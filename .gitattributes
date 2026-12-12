@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.figcraft filter=lfs diff=lfs merge=lfs -text
+*.png binary
+*.webp binary
+*.jar binary
