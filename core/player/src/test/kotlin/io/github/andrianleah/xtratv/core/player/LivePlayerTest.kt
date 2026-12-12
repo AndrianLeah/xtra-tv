@@ -1,0 +1,55 @@
+package io.github.andrianleah.xtratv.core.player
+
+import android.net.Uri
+import androidx.media3.common.C
+import androidx.media3.datasource.DataSpec
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.test.core.app.ApplicationProvider
+import com.github.andreyasadchy.xtra.player.hls.CandidateMasterSource
+import com.github.andreyasadchy.xtra.player.hls.ControlledVaftPlaylist
+import com.github.andreyasadchy.xtra.player.hls.TwitchPlaylistParserFactory
+import com.github.andreyasadchy.xtra.player.hls.VaftLoadErrorHandlingPolicy
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.IOException
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LivePlayerTest {
+    @Test
+    fun playUsesSplicingParser() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _ -> null })
+        try {
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+
+            assertTrue(player.lastParserFactory is TwitchPlaylistParserFactory)
+            assertTrue(player.lastLoadErrorPolicy is VaftLoadErrorHandlingPolicy)
+            assertEquals(AdState.Clean, player.adState.value)
+        } finally {
+            player.release()
+        }
+    }
+
+    private fun errorInfo(exception: IOException, count: Int) = LoadErrorHandlingPolicy.LoadErrorInfo(
+        LoadEventInfo(0, DataSpec(Uri.EMPTY), 0),
+        MediaLoadData(C.DATA_TYPE_MANIFEST),
+        exception,
+        count,
+    )
+
+    @Test
+    fun waitingForCleanMediaRetriesFast() {
+        val policy = VaftLoadErrorHandlingPolicy()
+
+        assertEquals(200L, policy.getRetryDelayMsFor(errorInfo(ControlledVaftPlaylist.WaitingForVerifiedMediaException(), 50)))
+        assertTrue(policy.getMinimumLoadableRetryCount(C.DATA_TYPE_MANIFEST) >= 100)
+        assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(errorInfo(IOException("offline"), 7)))
+    }
+}
