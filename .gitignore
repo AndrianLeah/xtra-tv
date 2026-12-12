@@ -1,0 +1,21 @@
+# Gradle and build output
+.gradle/
+.kotlin/
+build/
+/captures/
+*.apk
+*.aab
+
+# Local configuration and secrets
+local.properties
+*.keystore
+*.jks
+signing.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Plan execution scratch
+.superpowers/
