@@ -19,6 +19,7 @@ android {
 dependencies {
     implementation(project(":core:twitch"))
     implementation(project(":core:player"))
+    implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.media3.ui)
