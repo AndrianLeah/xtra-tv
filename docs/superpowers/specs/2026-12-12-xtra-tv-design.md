@@ -92,13 +92,17 @@ Dependency injection with Hilt, for its multibindings (`@IntoSet`), which give t
 ### Screens
 
 - **Sign in**: large code, QR code, one line of instructions, an expressive loading indicator while waiting; error and expired-code states with "New code" ("Nuovo codice").
-- **Following**: grid of 16:9 live thumbnails with avatar, title, category and viewers; the focused card grows with an expressive spring and gets a colour glow; loading, empty ("None of your followed channels is live" / "Nessun canale seguito è in diretta") and error states.
+- **Following**: grid of 16:9 live previews, four per row with the next row peeking (a scrolling carousel row was rejected as impractical), each with viewers and uptime on the preview and avatar, name, title and category below; the focused card gets a container and soft glow in the streamer's colour, grows with an expressive spring, and its avatar turns from a circle into a rounded square; loading, empty ("None of your followed channels is live" / "Nessun canale seguito è in diretta") and error states.
 - **Search**: a search field (system keyboard; on the Shield, Gboard rather than the phone-only keyboard) with results for channels (live first) and categories.
-- **Player**: full-screen video. OK shows the controls (info, quality, chat) and they hide after a few seconds; Back closes the open panel, then leaves. Chat is a dark translucent column on the right. The quality picker is a side panel. While the alternate source is playing, a small chip says so with its quality.
+- **Player**: OK shows the controls (info, quality, chat) and they hide after a few seconds; Back closes the open panel, then leaves. The quality picker is a side panel. Chat has three positions, chosen in Settings (with a picker that shows a diagram of each) and switchable from the player:
+  - **Beside the video** (default, Andrian's requirement: chat must never cover the video): the video shrinks to fit the space left of the chat column, letterboxed on black; channel info and controls sit in the black bars, not on the picture; chat in its own black column with a hairline divider.
+  - **Over the video, see-through**: full-size video, chat column on top with an adjustable translucent background.
+  - **Over the video, solid**: full-size video, chat column on a solid dark background.
+  Side (left or right), width and text size apply to all three. While the alternate source is playing, a small chip says so with its quality.
 - **Settings**: a list of sections, each opening its options on the right, reachable from the top navigation of every screen except the player. Proposed options (personalisation, to confirm in the mockups):
   - Appearance: accent colour of the focus glow (a few presets, Twitch purple by default), card size on Following (compact or large), language (system, English, Italiano).
   - Player: default quality (auto, source, or a fixed height), show stream info when a stream starts, show the "ad skipped" chip.
-  - Chat: shown by default, side (left or right), width, background opacity, text size, timestamps, animated emotes, BetterTTV / 7TV / FrankerFaceZ on or off, sub and raid notices.
+  - Chat: shown by default, position (beside the video, over it see-through, over it solid), side (left or right), width, background opacity when over the video, text size, timestamps, animated emotes, BetterTTV / 7TV / FrankerFaceZ on or off, sub and raid notices.
   - Account: who is signed in, sign out.
   - About: version, check for updates now, automatic update check, licence and credits (Xtra, AGPL-3.0).
 - **Update available**: a dialog with the new version and its release notes, "Update" and "Later"; a progress bar while downloading, then the system installer.
