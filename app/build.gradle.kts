@@ -1,0 +1,26 @@
+plugins {
+    id("xtratv.android.application")
+    id("xtratv.android.compose")
+}
+
+android {
+    defaultConfig {
+        applicationId = "io.github.andrianleah.xtratv"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+    }
+}
+
+dependencies {
+    implementation(project(":core:twitch"))
+    implementation(project(":core:player"))
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.media3.ui)
+    implementation(libs.coroutines.android)
+}

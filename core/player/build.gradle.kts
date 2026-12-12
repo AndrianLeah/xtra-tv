@@ -1,0 +1,12 @@
+plugins {
+    id("xtratv.android.library")
+}
+
+dependencies {
+    api(project(":core:adblock"))
+    api(libs.media3.exoplayer)
+    api(libs.okhttp)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.datasource.okhttp)
+    implementation(libs.coroutines.android)
+}
