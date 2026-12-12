@@ -9,7 +9,9 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.application")
         extensions.configure<ApplicationExtension> {
             namespace = xtraTvNamespace()
-            compileSdk = XtraTvBuild.COMPILE_SDK
+            compileSdk {
+                version = release(XtraTvBuild.COMPILE_SDK) { minorApiLevel = XtraTvBuild.COMPILE_SDK_MINOR }
+            }
             defaultConfig {
                 minSdk = XtraTvBuild.MIN_SDK
                 targetSdk = XtraTvBuild.TARGET_SDK

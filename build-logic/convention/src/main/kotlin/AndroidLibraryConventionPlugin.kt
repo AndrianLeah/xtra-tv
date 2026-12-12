@@ -9,7 +9,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         pluginManager.apply("com.android.library")
         extensions.configure<LibraryExtension> {
             namespace = xtraTvNamespace()
-            compileSdk = XtraTvBuild.COMPILE_SDK
+            compileSdk {
+                version = release(XtraTvBuild.COMPILE_SDK) { minorApiLevel = XtraTvBuild.COMPILE_SDK_MINOR }
+            }
             defaultConfig {
                 minSdk = XtraTvBuild.MIN_SDK
             }
