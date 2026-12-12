@@ -17,7 +17,7 @@ class AppGraph(context: Context) {
     private val deviceId: String = prefs.getString(DEVICE_ID, null)
         ?: (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("").also { prefs.edit { putString(DEVICE_ID, it) } }
     val auth = DeviceCodeAuth(http)
-    val tokens = PrefsTokenProvider(prefs, auth)
+    val tokens = PrefsTokenProvider(prefs, auth::refresh)
     val gql = GqlClient(http, tokens, deviceId)
     val streams = StreamSource(gql, http)
     val candidates = CandidateMasterSource { channel, type -> (streams.resolve(channel, type) as? MasterResult.Ready)?.url }

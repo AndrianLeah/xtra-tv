@@ -24,4 +24,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.media3.ui)
     implementation(libs.coroutines.android)
+
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.coroutines.test)
 }
