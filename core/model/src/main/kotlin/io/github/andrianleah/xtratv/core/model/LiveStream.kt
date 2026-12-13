@@ -1,6 +1,6 @@
 package io.github.andrianleah.xtratv.core.model
 
-/** A channel that is live now, as the lists show it. [previewUrl] keeps Twitch's `{width}x{height}` placeholders. */
+/** A channel that is live now, as the lists show it. [colorHex] is the streamer's chosen colour (`RRGGBB`), if any. */
 data class LiveStream(
     val userId: String,
     val login: String,
@@ -11,4 +11,5 @@ data class LiveStream(
     val viewers: Int,
     val startedAt: String?,
     val previewUrl: String?,
+    val colorHex: String? = null,
 )

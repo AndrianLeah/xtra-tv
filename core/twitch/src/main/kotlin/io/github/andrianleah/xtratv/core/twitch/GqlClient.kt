@@ -24,27 +24,25 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) {
-    /** Every followed channel that is live now, all pages. */
-    suspend fun followedLive(): List<LiveStream> {
+) : FollowedLiveSource, StreamInfoSource {
+    /** Every followed channel that is live now, all pages, with each channel's colour. */
+    override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
         var cursor: String? = null
         do {
-            val text = send(
-                persisted("FollowingLive_CurrentUser", FOLLOWING_LIVE_HASH, buildJsonObject {
-                    put("cursor", cursor)
-                    put("imageWidth", 50)
-                    put("includeCostreaming", true)
-                    put("limit", PAGE_SIZE)
-                }),
-                withAuth = true,
-            )
+            val text = send(plain(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }), withAuth = true)
             val users = json.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedLiveUsers
                 ?: throw TwitchHttpException(200, "no followed channels in the answer: $text")
             users.edges.mapNotNullTo(streams) { it.node.toLiveStream() }
             cursor = users.edges.lastOrNull()?.cursor
         } while (users.pageInfo?.hasNextPage == true && cursor != null)
         return streams
+    }
+
+    /** The channel's stream details, or null when it is offline or does not exist. */
+    override suspend fun streamInfo(login: String): LiveStream? {
+        val text = send(plain(STREAM_INFO_QUERY, buildJsonObject { put("login", login) }), withAuth = true)
+        return json.decodeFromString<StreamInfoResponse>(text).data?.user?.toLiveStream()
     }
 
     /** [deviceId] overrides this client's device id, as the ad splicer does for its candidate player types. */
@@ -70,6 +68,11 @@ class GqlClient(
             ?: throw TwitchHttpException(200, "no playback token in the answer: $text")
         return PlaybackToken(token.value, token.signature)
     }
+
+    private fun plain(query: String, variables: JsonObject): String = buildJsonObject {
+        put("query", query)
+        put("variables", variables)
+    }.toString()
 
     private fun persisted(operation: String, hash: String, variables: JsonObject): String = buildJsonObject {
         putJsonObject("extensions") {
@@ -114,6 +117,7 @@ class GqlClient(
             viewers = stream.viewersCount ?: 0,
             startedAt = stream.createdAt,
             previewUrl = stream.previewImageURL,
+            colorHex = primaryColorHex?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -128,6 +132,7 @@ class GqlClient(
         val login: String? = null,
         val displayName: String? = null,
         val profileImageURL: String? = null,
+        val primaryColorHex: String? = null,
         val stream: FollowedStream? = null,
     )
     @Serializable private class FollowedStream(
@@ -138,15 +143,21 @@ class GqlClient(
         val previewImageURL: String? = null,
     )
     @Serializable private class Game(val displayName: String? = null)
+    @Serializable private class StreamInfoResponse(val data: StreamInfoData? = null)
+    @Serializable private class StreamInfoData(val user: FollowedUser? = null)
 
     @Serializable private class PlaybackTokenResponse(val data: PlaybackTokenData? = null)
     @Serializable private class PlaybackTokenData(val streamPlaybackAccessToken: PlaybackTokenValue? = null)
     @Serializable private class PlaybackTokenValue(val value: String, val signature: String)
 
     companion object {
-        const val FOLLOWING_LIVE_HASH = "de3e2d0230fdb0a1da1e91e535ad839ddedaecc2c9c462c1d35d97e7b0b425ae"
+        private const val CHANNEL_FIELDS = "id login displayName profileImageURL(width: 70) primaryColorHex " +
+            "stream { title viewersCount createdAt game { displayName } previewImageURL(width: 640, height: 360) }"
+        // Plain queries, checked against Twitch with the TV client id on 2026-12-13.
+        const val FOLLOWED_LIVE_QUERY = "query FollowedLive(\$cursor: Cursor) { currentUser { followedLiveUsers(first: 100, " +
+            "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
+        const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
-        private const val PAGE_SIZE = 100
         private val JSON = "application/json".toMediaType()
         private val json = Json { ignoreUnknownKeys = true }
     }

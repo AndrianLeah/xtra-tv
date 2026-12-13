@@ -19,8 +19,10 @@ class DeviceCodeAuth(
     private val clientId: String = TwitchClientIds.TV,
     private val baseUrl: HttpUrl = "https://id.twitch.tv/".toHttpUrl(),
     private val nowEpochSec: () -> Long = { System.currentTimeMillis() / 1000 },
-) {
-    suspend fun start(scopes: List<String> = listOf("user:read:follows")): DeviceCode {
+) : DeviceSignIn {
+    override suspend fun start(): DeviceCode = start(listOf("user:read:follows"))
+
+    suspend fun start(scopes: List<String>): DeviceCode {
         val body = post("oauth2/device", "client_id" to clientId, "scopes" to scopes.joinToString(" "))
         val response = json.decodeFromString<DeviceCodeResponse>(body.text.ifSuccess(body.code))
         return DeviceCode(
@@ -32,7 +34,7 @@ class DeviceCodeAuth(
         )
     }
 
-    suspend fun poll(code: DeviceCode): PollResult {
+    override suspend fun poll(code: DeviceCode): PollResult {
         val body = post(
             "oauth2/token",
             "client_id" to clientId,

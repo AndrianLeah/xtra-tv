@@ -53,13 +53,59 @@ class GqlClientTest {
             listOf(LiveStream(
                 userId = "1", login = "lunaplays", displayName = "lunaplays", avatarUrl = "https://img.test/luna.png",
                 title = "Cozy farm marathon", category = "Stardew Valley", viewers = 4200,
-                startedAt = "2026-12-12T09:00:00Z", previewUrl = "https://img.test/luna-{width}x{height}.jpg",
+                startedAt = "2026-12-12T09:00:00Z", previewUrl = "https://img.test/luna-{width}x{height}.jpg", colorHex = null,
             )),
             streams,
         )
+    }
+
+    @Test
+    fun followedLiveReadsChannelColour() = runTest {
+        server.enqueue(ok("followed_colour.json"))
+
+        val streams = gql.followedLive()
+
+        assertEquals(listOf("FF90B3", null), streams.map { it.colorHex })
+        assertEquals("https://img.test/luna-640x360.jpg", streams.first().previewUrl)
+        assertEquals(null, streams.last().category)
+    }
+
+    @Test
+    fun followedLiveSendsPlainQueryWithColour() = runTest {
+        server.enqueue(ok("followed_single.json"))
+
+        gql.followedLive()
+
         val body = server.takeRequest().body.readUtf8()
-        assertTrue(body, body.contains("FollowingLive_CurrentUser"))
-        assertTrue(body, body.contains("de3e2d0230fdb0a1da1e91e535ad839ddedaecc2c9c462c1d35d97e7b0b425ae"))
+        assertTrue(body, body.contains("\"query\"") && body.contains("followedLiveUsers") && body.contains("primaryColorHex"))
+        assertFalse(body, body.contains("persistedQuery"))
+    }
+
+    @Test
+    fun streamInfoMapsFields() = runTest {
+        server.enqueue(ok("stream_info.json"))
+
+        val info = gql.streamInfo("strogo")
+
+        assertEquals(
+            LiveStream(
+                userId = "233741947", login = "strogo", displayName = "StRoGo", avatarUrl = "https://img.test/strogo.png",
+                title = "Major qualifier, day 2", category = "Counter-Strike", viewers = 68153,
+                startedAt = "2026-12-13T08:00:00Z", previewUrl = "https://img.test/strogo-640x360.jpg", colorHex = "00FF1F",
+            ),
+            info,
+        )
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"login\":\"strogo\""))
+    }
+
+    @Test
+    fun streamInfoIsNullWhenOfflineOrUnknown() = runTest {
+        server.enqueue(ok("stream_info_offline.json"))
+        server.enqueue(ok("stream_info_unknown.json"))
+
+        assertEquals(null, gql.streamInfo("strogo"))
+        assertEquals(null, gql.streamInfo("nobody"))
     }
 
     @Test

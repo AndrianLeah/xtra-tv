@@ -7,3 +7,10 @@ interface TokenProvider {
     suspend fun current(): AuthToken?
     suspend fun refreshed(): AuthToken?
 }
+
+/** A [TokenProvider] that also keeps the token: sign-in saves it, sign-out clears it. */
+interface TokenStore : TokenProvider {
+    suspend fun save(token: AuthToken)
+    suspend fun clear()
+    fun signedIn(): Boolean
+}

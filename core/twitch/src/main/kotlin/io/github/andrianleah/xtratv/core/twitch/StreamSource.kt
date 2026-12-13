@@ -14,8 +14,8 @@ class StreamSource(
     private val http: OkHttpClient,
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
-) {
-    suspend fun resolve(login: String, playerType: String = "site"): MasterResult = master(login) {
+) : MasterResolver {
+    override suspend fun resolve(login: String, playerType: String): MasterResult = master(login) {
         val token = gql.playbackToken(login, playerType)
         // Same fallback as Xtra: a token refused for this account may work anonymously.
         if (token.forbidden) gql.playbackToken(login, playerType, withAuth = false) else token
