@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.debug
+package io.github.andrianleah.xtratv.auth
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -18,15 +18,15 @@ import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
-class PrefsTokenProviderTest {
+class PrefsTokenStoreTest {
     private val now = 1_800_000_000L
     private val prefs = ApplicationProvider.getApplicationContext<Context>()
         .getSharedPreferences("tokens_test", Context.MODE_PRIVATE)
         .also { it.edit().clear().commit() }
     private val stored = AuthToken("old-access", "old-refresh", now + 30)
 
-    private fun provider(refresh: suspend (String) -> AuthToken) =
-        PrefsTokenProvider(prefs, refresh) { now }.also { it.save(stored) }
+    private suspend fun provider(refresh: suspend (String) -> AuthToken) =
+        PrefsTokenStore(prefs, refresh) { now }.also { it.save(stored) }
 
     @Test
     fun keepsTokenWhenRefreshFailsOnNetwork() = runTest {
@@ -57,5 +57,16 @@ class PrefsTokenProviderTest {
 
         assertEquals(listOf("old-refresh"), used)
         assertEquals(listOf("new-access-1", "new-access-1"), results.map { it?.accessToken })
+    }
+
+    @Test
+    fun signedInFollowsStoredToken() = runTest {
+        val tokens = PrefsTokenStore(prefs, { error("no refresh") }) { now }
+
+        assertEquals(false, tokens.signedIn())
+        tokens.save(stored)
+        assertEquals(true, tokens.signedIn())
+        tokens.clear()
+        assertEquals(false, tokens.signedIn())
     }
 }

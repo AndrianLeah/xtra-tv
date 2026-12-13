@@ -7,16 +7,18 @@ import androidx.activity.compose.setContent
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.shell.Shell
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var entries: Set<@JvmSuppressWildcards FeatureEntry>
+    @Inject lateinit var tokens: TokenStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Shell(entries, signedIn = false, initialRoute = debugRoute()) }
+        setContent { Shell(entries, signedIn = tokens.signedIn(), initialRoute = debugRoute()) }
     }
 
     /**

@@ -1,0 +1,38 @@
+package io.github.andrianleah.xtratv.di
+
+import android.content.Context
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import com.github.andreyasadchy.xtra.player.hls.AdLog
+import com.github.andreyasadchy.xtra.player.hls.CandidateMasterSource
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.core.player.LivePlayer
+import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.StreamSource
+import okhttp3.OkHttpClient
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object PlayerModule {
+    /** Ad-free copies, requested anonymously as the splicer's per-playback device id (thiscallnet's rule). */
+    @Provides @Singleton
+    fun candidates(streams: StreamSource): CandidateMasterSource = CandidateMasterSource { channel, type, deviceId ->
+        when (val result = streams.resolveAnonymously(channel, type, deviceId)) {
+            is MasterResult.Ready -> result.url
+            else -> null.also {
+                AdLog.Logcat.event("candidate_master_failed", mapOf("channel" to channel, "playerType" to type, "result" to result))
+            }
+        }
+    }
+
+    /** One player, so one video decoder, for the whole app. */
+    @OptIn(UnstableApi::class)
+    @Provides @Singleton
+    fun livePlayer(@ApplicationContext context: Context, http: OkHttpClient, candidates: CandidateMasterSource): LivePlayer =
+        LivePlayer(context, http, candidates)
+}

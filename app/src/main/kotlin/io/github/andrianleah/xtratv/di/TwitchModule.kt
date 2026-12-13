@@ -1,0 +1,61 @@
+package io.github.andrianleah.xtratv.di
+
+import android.content.Context
+import androidx.core.content.edit
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.auth.PrefsTokenStore
+import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
+import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
+import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.GqlClient
+import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
+import io.github.andrianleah.xtratv.core.twitch.StreamSource
+import io.github.andrianleah.xtratv.core.twitch.TokenProvider
+import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import okhttp3.OkHttpClient
+import javax.inject.Singleton
+import kotlin.random.Random
+
+@Module
+@InstallIn(SingletonComponent::class)
+object TwitchModule {
+    private const val AUTH_PREFS = "xtratv_auth"
+    private const val DEVICE_ID = "device_id"
+
+    @Provides @Singleton
+    fun http(): OkHttpClient = OkHttpClient()
+
+    @Provides @Singleton
+    fun tokenStore(@ApplicationContext context: Context, auth: DeviceCodeAuth): PrefsTokenStore =
+        PrefsTokenStore(context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE), auth::refresh)
+
+    @Provides fun tokens(store: PrefsTokenStore): TokenStore = store
+    @Provides fun tokenProvider(store: PrefsTokenStore): TokenProvider = store
+
+    @Provides @Singleton
+    fun deviceCodeAuth(http: OkHttpClient): DeviceCodeAuth = DeviceCodeAuth(http)
+
+    @Provides fun deviceSignIn(auth: DeviceCodeAuth): DeviceSignIn = auth
+
+    /** One device id for the app's own requests, kept across launches as the Twitch apps do. */
+    @Provides @Singleton
+    fun gql(@ApplicationContext context: Context, http: OkHttpClient, tokens: TokenProvider): GqlClient {
+        val prefs = context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE)
+        val deviceId = prefs.getString(DEVICE_ID, null)
+            ?: (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("").also { prefs.edit { putString(DEVICE_ID, it) } }
+        return GqlClient(http, tokens, deviceId)
+    }
+
+    @Provides fun followedLive(gql: GqlClient): FollowedLiveSource = gql
+    @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
+
+    @Provides @Singleton
+    fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http)
+
+    @Provides fun masterResolver(source: StreamSource): MasterResolver = source
+}
