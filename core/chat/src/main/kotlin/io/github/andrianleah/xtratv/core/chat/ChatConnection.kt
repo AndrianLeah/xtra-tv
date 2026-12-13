@@ -24,8 +24,8 @@ class ChatConnection(
     private val url: String = "wss://irc-ws.chat.twitch.tv",
     private val backoffMs: (attempt: Int) -> Long = { minOf(30_000L, 1_000L shl minOf(it, 5)) },
     private val nick: () -> String = { "justinfan" + Random.nextInt(1000, 10000) },
-) {
-    fun events(channelLogin: String): Flow<ChatEvent> = channelFlow {
+) : ChatEventSource {
+    override fun events(channelLogin: String): Flow<ChatEvent> = channelFlow {
         var attempt = 0
         while (isActive) {
             val openedAt = System.currentTimeMillis()

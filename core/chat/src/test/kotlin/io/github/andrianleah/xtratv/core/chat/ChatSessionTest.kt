@@ -1,0 +1,95 @@
+package io.github.andrianleah.xtratv.core.chat
+
+import io.github.andrianleah.xtratv.core.model.Badge
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ChatSessionTest {
+    private val sourPls = Emote("SourPls", "bttv/SourPls", true, false, EmoteSource.Bttv)
+    private val events = Channel<ChatEvent>(Channel.UNLIMITED)
+    private val source = ChatEventSource { events.receiveAsFlow() }
+    private val badges = BadgeSource { listOf(Badge("subscriber", "0", "badge/sub0", "Subscriber")) }
+
+    private class Provider(private val gate: CompletableDeferred<Unit>? = null, private val list: List<Emote>) : EmoteProvider {
+        override val source = EmoteSource.Bttv
+        override val priority = 1
+        override suspend fun global(): List<Emote> { gate?.await(); return list }
+        override suspend fun channel(channelId: String) = emptyList<Emote>()
+    }
+
+    private fun message(id: String, text: String, badges: List<Pair<String, String>> = emptyList()) =
+        ChatEvent.Message(id, "luna", "Luna", "#FF4500", badges, text, emptyList(), false)
+
+    @Test
+    fun messagesBecomeLinesWithEmotesAndBadges() = runTest {
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+
+        events.send(message("1", "SourPls", badges = listOf("subscriber" to "0")))
+        advanceTimeBy(151)
+
+        val line = session.lines.value.single()
+        assertEquals(listOf("badge/sub0"), line.badges)
+        assertEquals(listOf(Part.EmoteImage(sourPls, emptyList())), line.parts)
+        assertEquals("Luna", line.name)
+    }
+
+    @Test
+    fun keepsAtMost150AndBatches() = runTest {
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        val updates = mutableListOf<Int>()
+        backgroundScope.launch { session.lines.collect { updates += it.size } }
+        session.open("luna", "1")
+        runCurrent()
+
+        repeat(500) { events.send(message("m$it", "m$it")) }
+        advanceTimeBy(151)
+
+        assertEquals(150, session.lines.value.size)
+        assertEquals("m499", (session.lines.value.last().parts.single() as Part.Text).text)
+        assertEquals("one screen update for the batch: $updates", listOf(0, 150), updates)
+    }
+
+    @Test
+    fun deletedAndClearedRemoveLines() = runTest {
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("a", "one")); events.send(message("b", "two")); events.send(ChatEvent.Deleted("a"))
+        advanceTimeBy(151)
+        assertEquals(listOf("b"), session.lines.value.map { it.id })
+
+        events.send(ChatEvent.Cleared)
+        advanceTimeBy(151)
+        assertEquals(emptyList<ChatLine>(), session.lines.value)
+    }
+
+    @Test
+    fun chatStartsBeforeEmotesLoad() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+
+        events.send(message("1", "SourPls"))
+        advanceTimeBy(151)
+        assertEquals(listOf(Part.Text("SourPls")), session.lines.value.single().parts)
+
+        gate.complete(Unit)
+        runCurrent()
+        events.send(message("2", "SourPls"))
+        advanceTimeBy(151)
+        assertEquals(listOf(Part.EmoteImage(sourPls, emptyList())), session.lines.value.last().parts)
+    }
+}
