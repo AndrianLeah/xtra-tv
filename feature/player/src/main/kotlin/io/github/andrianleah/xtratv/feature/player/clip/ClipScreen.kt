@@ -161,7 +161,9 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
             OnDemandInfoPanel(playback?.clip?.title, meta, viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
         }
     }
-    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible) runCatching { root.requestFocus() } }
+    // Hidden controls hand focus back to the screen, for OK and the D-pad; not once the video has stopped playing,
+    // where the prompt or the end screen holds it.
+    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible && playing) runCatching { root.requestFocus() } }
     LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
 }
 
