@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.debug
 
 import android.content.Context
 import androidx.core.content.edit
+import com.github.andreyasadchy.xtra.player.hls.AdLog
 import com.github.andreyasadchy.xtra.player.hls.CandidateMasterSource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
@@ -20,7 +21,14 @@ class AppGraph(context: Context) {
     val tokens = PrefsTokenProvider(prefs, auth::refresh)
     val gql = GqlClient(http, tokens, deviceId)
     val streams = StreamSource(gql, http)
-    val candidates = CandidateMasterSource { channel, type -> (streams.resolve(channel, type) as? MasterResult.Ready)?.url }
+    val candidates = CandidateMasterSource { channel, type ->
+        when (val result = streams.resolve(channel, type)) {
+            is MasterResult.Ready -> result.url
+            else -> null.also {
+                AdLog.Logcat.event("candidate_master_failed", mapOf("channel" to channel, "playerType" to type, "result" to result))
+            }
+        }
+    }
 
     private companion object {
         const val DEVICE_ID = "device_id"

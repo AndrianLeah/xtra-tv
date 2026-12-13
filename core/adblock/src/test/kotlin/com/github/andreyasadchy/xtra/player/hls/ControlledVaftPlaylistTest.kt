@@ -80,6 +80,18 @@ class ControlledVaftPlaylistTest {
     }
 
     @Test
+    fun preRollIsReplacedByCleanCandidate() {
+        network.playlists["replacement.m3u8"] = media(10..14)
+
+        val published = awaitPublication(media(10..14, ads = (10..14).toSet())) {
+            it.segments.isNotEmpty() && it.segments.last().url.startsWith("https://cand.test/")
+        }
+
+        assertTrue(published.urls.toString(), published.urls.none { "vaft" in it })
+        assertTrue(events.toString(), "alternate_active" in events)
+    }
+
+    @Test
     fun waitsWhenEveryCandidateIsBlocked() {
         network.playlists["replacement.m3u8"] = media(10..14, ads = (10..14).toSet())
         val raw = media(10..14, ads = (10..14).toSet())

@@ -666,6 +666,8 @@ class ControlledVaftPlaylist(
             val results = Channel<Candidate?>(Channel.UNLIMITED)
             val types = PLAYER_TYPES.filter { it != primaryType }
             val jobs = types.map { type -> launch {
+                // Why this player type gave no candidate: logged, since ad behaviour on Twitch changes often.
+                var skipped = "no_master"
                 val candidate = try {
                     val master = candidateMaster(type)
                     val compatibleVariants = master?.variants?.filter {
@@ -680,6 +682,7 @@ class ControlledVaftPlaylist(
                         { abs(it.format.bitrate.toLong() - wanted.bitrate) },
                     ))
                     var selectedCandidate: Candidate? = null
+                    if (master != null) skipped = if (compatibleVariants.isNullOrEmpty()) "no_variant" else "no_media"
                     for (selected in compatibleVariants.orEmpty()) {
                         val source = try {
                             withTimeoutOrNull(1_500L) { fetch(selected.url) as? HlsMediaPlaylist }
@@ -692,7 +695,10 @@ class ControlledVaftPlaylist(
                         }
                         if (source == null || source.segments.isEmpty()) continue
                         val blocked = marked(source)
-                        if (blocked.lastOrNull() != false) continue
+                        if (blocked.lastOrNull() != false) {
+                            skipped = "ad_tail"
+                            continue
+                        }
                         val probe = Feed(feed.fingerprints).also {
                             it.published.addAll(feed.published)
                             it.lastProgressMs = feed.lastProgressMs
@@ -705,13 +711,16 @@ class ControlledVaftPlaylist(
                             selectedCandidate = Candidate(type, selected.url, source, selected.format)
                             break
                         }
+                        skipped = "not_aligned"
                     }
                     selectedCandidate
                 } catch (error: CancellationException) {
                     throw error
-                } catch (_: Exception) {
+                } catch (error: Exception) {
+                    skipped = "error:${error.javaClass.simpleName}"
                     null
                 }
+                if (candidate == null) log.event("candidate_skipped", mapOf("channel" to channel, "playerType" to type, "reason" to skipped))
                 results.trySend(candidate)
             } }
             var best: Candidate? = null
