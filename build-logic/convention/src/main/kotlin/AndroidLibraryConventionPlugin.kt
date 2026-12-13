@@ -18,6 +18,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             testOptions.unitTests.isIncludeAndroidResources = true
         }
         configureKotlin()
+        enforceModuleRules()
         dependencies {
             add("testImplementation", libs.findLibrary("junit").get())
             add("testImplementation", libs.findLibrary("robolectric").get())

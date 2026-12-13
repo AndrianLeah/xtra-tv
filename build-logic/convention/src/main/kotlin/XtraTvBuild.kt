@@ -1,4 +1,6 @@
+import org.gradle.api.GradleException
 import org.gradle.api.Project
+import org.gradle.api.artifacts.ProjectDependency
 import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
@@ -21,6 +23,26 @@ internal val Project.libs: VersionCatalog
 internal fun Project.configureKotlin() {
     extensions.configure<KotlinProjectExtension> {
         jvmToolchain(XtraTvBuild.JVM)
+    }
+}
+
+/**
+ * The module rules, checked on every build: dependencies point downwards only (`app` → `feature:*` → `core:*`), and
+ * features never depend on each other. A feature that needs another's screen navigates to a route in `core:navigation`.
+ */
+internal fun Project.enforceModuleRules() {
+    afterEvaluate {
+        val forbidden = configurations.flatMap { configuration ->
+            configuration.dependencies.withType(ProjectDependency::class.java).map { it.path }
+        }.distinct().filter { target ->
+            target == ":app" || (target.startsWith(":feature:") && target != path)
+        }
+        if (forbidden.isNotEmpty()) {
+            throw GradleException(
+                "$path must not depend on ${forbidden.joinToString()}: modules depend downwards only " +
+                    "(app → feature:* → core:*) and features never on each other.",
+            )
+        }
     }
 }
 
