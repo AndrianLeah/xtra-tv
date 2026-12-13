@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,6 +38,20 @@ class ChatPanelTest {
         compose.onNodeWithText("hello", substring = true).assertExists()
         compose.onNodeWithContentDescription("SourPls").assertExists()
         compose.onNodeWithText("sabbia gifted 5 subs").assertExists()
+    }
+
+    /** A reversed, keyed list would keep its old first line in view as new lines arrive (the chat looked frozen). */
+    @Test
+    fun theNewestLineStaysInView() {
+        fun line(n: Int) = ChatLine("m$n", "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text("message $n")), false, null)
+        var lines by mutableStateOf((1..40).map(::line))
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatPosition.Beside) } }
+        compose.waitForIdle()
+
+        lines = lines + line(41)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("message 41", substring = true).assertIsDisplayed()
     }
 
     @Test

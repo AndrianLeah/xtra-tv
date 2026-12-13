@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
@@ -55,9 +56,14 @@ fun ChatPanel(lines: List<ChatLine>, position: ChatPosition, modifier: Modifier 
         ChatPosition.OverSolid -> XtraColors.Toolbar
     }
     val vertical = if (position == ChatPosition.Beside) 40 else 48
+    val list = rememberLazyListState()
+    // New lines go in before the first item of this reversed, keyed list, and a keyed list keeps its old first item
+    // in view: without this the chat stops moving until that line is trimmed. Nobody scrolls chat, so always pin.
+    if (lines.isNotEmpty()) list.requestScrollToItem(0)
     Box(modifier.width(CHAT_WIDTH.px).fillMaxSize().background(background)) {
         if (position == ChatPosition.Beside) Box(Modifier.width(1.px).fillMaxSize().background(XtraColors.Divider))
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize().padding(horizontal = 32.px, vertical = vertical.px),
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(16.px, Alignment.Bottom),
