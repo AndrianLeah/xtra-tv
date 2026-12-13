@@ -20,7 +20,7 @@
 - Never show an ad: when the splicer waits (`AdState.Waiting`), the player covers the video with the "Skipping an ad" screen.
 - Never use Twitch's logo or glyph; the app mark is `Icon/Logo` from the mockups.
 - No app screenshots in the repository. Screenshots for comparing with mockups go to the scratchpad only.
-- Ask Andrian before every step on the Shield (install, wake, `am start`, key presses): the TV is shared at home.
+- Day-to-day device checks run on the Android TV emulator: AVD `XtraTV_API30` (image `system-images;android-30;android-tv;x86`, Android 11 like the Shield, 1920×1080, density 320). The Shield is used only for Task 9's final check, and only after asking Andrian (install, wake, `am start`, key presses): the TV is shared at home.
 - Commits: sentence-case imperative, no AI attribution.
 
 ## Review Focus
@@ -262,13 +262,13 @@
 - [ ] **Step 4: Run the tests.** Same command — Expected: PASS.
 - [ ] **Step 5: Commit** — `git commit -m "Add the Player screen"`
 
-### Task 9: On the Shield, with the remote only
+### Task 9: On the emulator, then on the Shield
 
 **Files:** none (results go to the plan's ledger; screenshots to the scratchpad only).
 
-- [ ] **Step 1: Ask Andrian** whether the Shield is free. Then run the full suite and `:app:assembleDebug`. Expected: every test passes; the APK builds.
-- [ ] **Step 2: Install** with `adb -s 192.168.1.142:5555 install -r` (`io.github.andrianleah.xtratv.debug`). Expected: `Success`.
-- [ ] **Step 3: Check with Andrian, by remote only:**
+- [ ] **Step 1: Run the full suite and `:app:assembleDebug`.** Expected: every test passes; the APK builds.
+- [ ] **Step 2: On the emulator** (`emulator -avd XtraTV_API30`, adb serial `emulator-5554`), install and drive the steps below with `adb shell input keyevent` (DPAD_*, DPAD_CENTER, BACK). Sign-in needs Andrian to enter the code once. Expected: each step works; fix failures test-first. Then ask Andrian whether the Shield is free, and install there with `adb -s 192.168.1.142:5555 install -r`. Expected: `Success`.
+- [ ] **Step 3: Check on the Shield with Andrian, by remote only:**
   - Launch from the launcher → Sign in shows a code and a QR.
   - He confirms on his phone → Following shows his live channels with previews and colours.
   - D-pad moves focus card by card, and up reaches the toolbar.
