@@ -66,7 +66,7 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
     val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
     val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
-    val animatedEmotes by viewModel.animatedEmotes.collectAsStateWithLifecycle()
+    val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     val frame = videoFrame(chatPosition, chatShown && playing)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
@@ -129,7 +129,7 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
             Video(viewModel)
             if (ad == AdState.Waiting && playing && beside) SkippingAd()
         }
-        if (chatShown && playing) ChatPanel(chatLines, chatPosition, Modifier.align(Alignment.TopEnd), animatedEmotes)
+        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(Alignment.TopEnd))
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (ui.controlsVisible) {

@@ -14,7 +14,11 @@ import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.chat.NoticeKind
 import io.github.andrianleah.xtratv.core.chat.Part
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
+import java.time.Instant
+import java.util.TimeZone
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,6 +29,45 @@ import org.robolectric.annotation.Config
 class ChatPanelTest {
     @get:Rule val compose = createComposeRule()
 
+    private val zone = TimeZone.getDefault()
+    @Before fun utc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    @After fun restore() = TimeZone.setDefault(zone)
+
+    private fun message(id: String, text: String, login: String = "luna", sentAt: Long = 0, deleted: Boolean = false) =
+        ChatLine(id, "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text(text)), false, null, login = login, sentAt = sentAt, deleted = deleted)
+
+    @Test
+    fun messageTimeShowsBeforeTheName() {
+        val at = Instant.parse("2026-12-13T14:05:32Z").toEpochMilli()
+        var style by mutableStateOf(ChatStyle(time = MessageTime.Seconds))
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(message("1", "hello", sentAt = at)), style) } }
+        compose.onNodeWithText("14:05:32", substring = true).assertExists()
+
+        style = ChatStyle(time = MessageTime.Off)
+        compose.onNodeWithText("14:05:32", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun deletedShownAsAPlaceholder() {
+        var style by mutableStateOf(ChatStyle(deleted = DeletedMessages.Show))
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(message("1", "secret words", deleted = true)), style) } }
+        compose.onNodeWithText("message deleted", substring = true).assertExists()
+        compose.onNodeWithText("secret words", substring = true).assertDoesNotExist()
+
+        style = ChatStyle(deleted = DeletedMessages.Hide)
+        compose.onNodeWithText("Luna", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun noticesAndBotsCanBeHidden() {
+        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null))
+        val lines = listOf(notice, message("b", "!commands", login = "nightbot"), message("u", "hi there"))
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle(notices = false, bots = false)) } }
+        compose.onNodeWithText("sabbia gifted 5 subs").assertDoesNotExist()
+        compose.onNodeWithText("!commands", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("hi there", substring = true).assertExists()
+    }
+
     @Test
     fun showsNameMessageAndNotice() {
         val sourPls = Emote("SourPls", "https://cdn.test/SourPls", true, false, EmoteSource.Bttv)
@@ -32,7 +75,7 @@ class ChatPanelTest {
             ChatLine("1", "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text("hello "), Part.EmoteImage(sourPls, emptyList())), false, null),
             ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null)),
         )
-        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatPosition.Beside) } }
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
 
         compose.onNodeWithText("Luna", substring = true).assertExists()
         compose.onNodeWithText("hello", substring = true).assertExists()
@@ -45,7 +88,7 @@ class ChatPanelTest {
     fun theNewestLineStaysInView() {
         fun line(n: Int) = ChatLine("m$n", "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text("message $n")), false, null)
         var lines by mutableStateOf((1..40).map(::line))
-        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatPosition.Beside) } }
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
         compose.waitForIdle()
 
         lines = lines + line(41)
@@ -59,7 +102,7 @@ class ChatPanelTest {
         val dink = Emote("dinkFR", "https://cdn.test/dinkFR", false, false, EmoteSource.SevenTv)
         val notice = ChatEvent.Notice(NoticeKind.Announcement, "", "check it out dinkFR")
         val lines = listOf(ChatLine("n", "", 0, emptyList(), listOf(Part.Text("check it out "), Part.EmoteImage(dink, emptyList())), false, notice))
-        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatPosition.Beside) } }
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
 
         compose.onNodeWithContentDescription("dinkFR").assertExists()
     }

@@ -12,6 +12,7 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import io.github.andrianleah.xtratv.core.chat.AllEmoteSources
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -54,7 +55,7 @@ class PlayerViewModel @Inject constructor(
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
     val chatPosition: StateFlow<ChatPosition> = settings.flow(ChatSettings.position).stateIn(viewModelScope, SharingStarted.Eagerly, ChatSettings.position.default)
     val chatShown: StateFlow<Boolean> = settings.flow(ChatSettings.shown).stateIn(viewModelScope, SharingStarted.Eagerly, ChatSettings.shown.default)
-    val animatedEmotes: StateFlow<Boolean> = settings.flow(ChatSettings.animatedEmotes).stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val chatStyle: StateFlow<ChatStyle> = ChatStyle.from(settings).stateIn(viewModelScope, SharingStarted.Eagerly, ChatStyle())
 
     /** The emote services the chat draws: none with Emotes off, else Twitch's own plus each service switched on. */
     val emoteSources: StateFlow<Set<EmoteSource>> = combine(

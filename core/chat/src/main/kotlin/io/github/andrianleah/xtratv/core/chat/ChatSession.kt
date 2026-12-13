@@ -31,6 +31,8 @@ data class ChatLine(
     val sentAt: Long = 0,
     /** Removed by a moderator: kept so the chat can show "message deleted", or hide it. */
     val deleted: Boolean = false,
+    /** Counts lines from the first, so alternating row colours stay with their line as new ones arrive. */
+    val seq: Long = 0,
 )
 
 /**
@@ -53,6 +55,7 @@ class ChatSession(
     @Volatile private var badgeUrls = emptyMap<String, String>()
     private var job: Job? = null
     private var notices = 0
+    private var seq = 0L
     @Volatile private var sources = AllEmoteSources
 
     // The lines on screen and the events behind them, so switching an emote service rebuilds what is shown.
@@ -128,7 +131,7 @@ class ChatSession(
         is ChatEvent.Notice -> {
             val id = "notice-${notices++}"
             events[id] = event
-            lines + ChatLine(id, "", 0, emptyList(), noticeParts(event), false, event, sentAt = event.sentAt)
+            lines + ChatLine(id, "", 0, emptyList(), noticeParts(event), false, event, sentAt = event.sentAt, seq = seq++)
         }
         is ChatEvent.Deleted -> lines.map { if (it.id == event.messageId) it.copy(deleted = true) else it }
         ChatEvent.Cleared -> {
@@ -155,5 +158,6 @@ class ChatSession(
         notice = null,
         login = message.login,
         sentAt = message.sentAt,
+        seq = seq++,
     )
 }

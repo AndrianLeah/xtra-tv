@@ -1,5 +1,11 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import java.time.format.DateTimeFormatter
+import java.time.ZoneId
+import java.time.Instant
+import io.github.andrianleah.xtratv.feature.player.R
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,75 +54,95 @@ private const val ANIMATED_LINES = 25
 internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedOn && lineFromNewest < ANIMATED_LINES
 
 /**
- * The chat column (mockups "Player · chat beside video", "… over video, see-through", "… over video, solid"):
- * 480 px, newest line at the bottom, 16 px between lines.
+ * The chat column (mockups "Player · chat beside video", "… over video, see-through", "… over video, solid"),
+ * newest line at the bottom, drawn as the chat options say ([style]).
  */
 @Composable
-fun ChatPanel(lines: List<ChatLine>, position: ChatPosition, modifier: Modifier = Modifier, animatedEmotes: Boolean = true) {
-    val background = when (position) {
+fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier) {
+    val background = when (style.position) {
         ChatPosition.Beside -> Color.Black
-        ChatPosition.OverSeeThrough -> Color.Black.copy(alpha = 0.78f)
+        ChatPosition.OverSeeThrough -> Color.Black.copy(alpha = style.background.alpha)
         ChatPosition.OverSolid -> XtraColors.Toolbar
     }
-    val vertical = if (position == ChatPosition.Beside) 40 else 48
+    val vertical = if (style.position == ChatPosition.Beside) 40 else 48
+    val shown = remember(lines, style) { lines.filter(style::shows) }
     val list = rememberLazyListState()
     // New lines go in before the first item of this reversed, keyed list, and a keyed list keeps its old first item
     // in view: without this the chat stops moving until that line is trimmed. Nobody scrolls chat, so always pin.
-    if (lines.isNotEmpty()) list.requestScrollToItem(0)
+    if (shown.isNotEmpty()) list.requestScrollToItem(0)
     Box(modifier.width(CHAT_WIDTH.px).fillMaxSize().background(background)) {
-        if (position == ChatPosition.Beside) Box(Modifier.width(1.px).fillMaxSize().background(XtraColors.Divider))
+        if (style.position == ChatPosition.Beside) Box(Modifier.width(1.px).fillMaxSize().background(XtraColors.Divider))
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().padding(horizontal = 32.px, vertical = vertical.px),
             reverseLayout = true,
-            verticalArrangement = Arrangement.spacedBy(16.px, Alignment.Bottom),
+            verticalArrangement = Arrangement.spacedBy(style.lineSpacing.px.px, Alignment.Bottom),
             userScrollEnabled = false,
         ) {
-            val newestFirst = lines.asReversed()
+            val newestFirst = shown.asReversed()
             items(newestFirst.size, key = { newestFirst[it].id }) { index ->
                 val line = newestFirst[index]
-                val animate = emoteAnimates(animatedEmotes, index)
-                if (line.notice != null) NoticeLine(line, animate) else MessageLine(line, animate)
+                val animate = emoteAnimates(style.animatedEmotes, index)
+                val row = if (style.alternateRows) Modifier.background(rowBackground(line.seq, true), RoundedCornerShape(8.px)) else Modifier
+                if (line.notice != null) NoticeLine(line, style, animate) else MessageLine(line, style, animate, row)
             }
         }
     }
 }
 
 @Composable
-private fun NoticeLine(line: ChatLine, animate: Boolean) {
+private fun NoticeLine(line: ChatLine, style: ChatStyle, animate: Boolean) {
     val notice = line.notice ?: return
     Column(
         Modifier.fillMaxWidth().background(Color(0xFF2A1A40), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
         verticalArrangement = Arrangement.spacedBy(4.px),
     ) {
-        if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(22), color = Color(0xFFE6D6FF))
+        if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(style.textSize.px), color = Color(0xFFE6D6FF))
         if (line.parts.isNotEmpty()) {
-            val text = remember(line.id) { buildAnnotatedString { appendParts(line.parts, actionColor = null) } }
-            Text(text, inlineContent = emoteContent(line.id, line.parts, animate), style = XtraType.body(20), color = Color(0xFFB9A6D9))
+            val text = remember(line.id, line.parts) { buildAnnotatedString { appendParts(line.parts, actionColor = null) } }
+            Text(text, inlineContent = emoteContent(line.id, line.parts, animate, style.emoteSize.px), style = XtraType.body(style.textSize.px - 2), color = Color(0xFFB9A6D9))
         }
     }
 }
 
-/** Badges, the name in its colour, then text with emotes inline (overlays stacked on their emote). */
+/** The time it was sent, if shown; badges, if shown; the name in its colour or white; then the text with emotes inline. */
 @Composable
-private fun MessageLine(line: ChatLine, animate: Boolean) {
-    val text = remember(line.id) {
+private fun MessageLine(line: ChatLine, style: ChatStyle, animate: Boolean, modifier: Modifier) {
+    val deletedLabel = stringResource(R.string.chat_message_deleted)
+    val nameColor = if (style.nameColours == NameColours.White) XtraColors.Text else Color(line.nameColor)
+    val text = remember(line, style.time, style.badges, nameColor, deletedLabel) {
         buildAnnotatedString {
-            line.badges.forEachIndexed { i, _ -> appendInlineContent("badge$i", " "); append(" ") }
-            withStyle(SpanStyle(color = Color(line.nameColor), fontWeight = FontWeight.Bold)) { append(line.name) }
+            sentTime(line.sentAt, style.time)?.let { withStyle(SpanStyle(color = XtraColors.Tertiary)) { append(it); append(" ") } }
+            if (style.badges) line.badges.forEachIndexed { i, _ -> appendInlineContent("badge$i", " "); append(" ") }
+            withStyle(SpanStyle(color = nameColor, fontWeight = FontWeight.Bold)) { append(line.name) }
             append(" ")
-            appendParts(line.parts, actionColor = if (line.action) Color(line.nameColor) else null)
+            if (line.deleted) {
+                withStyle(SpanStyle(color = XtraColors.Tertiary, fontStyle = FontStyle.Italic)) { append(deletedLabel) }
+            } else {
+                appendParts(line.parts, actionColor = if (line.action) nameColor else null)
+            }
         }
     }
-    val inline = remember(line.id) {
-        line.badges.withIndex().associate { (i, url) ->
+    val badges = remember(line.id, style.badges) {
+        if (!style.badges) emptyMap() else line.badges.withIndex().associate { (i, url) ->
             "badge$i" to InlineTextContent(Placeholder(24.pxSp, 24.pxSp, PlaceholderVerticalAlign.Center)) {
                 AsyncImage(url, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.px)))
             }
         }
-    } + emoteContent(line.id, line.parts, animate)
-    Text(text, inlineContent = inline, style = XtraType.body(22), color = Color(0xFFE4E4E8))
+    }
+    val emotes = if (line.deleted) emptyMap() else emoteContent(line.id, line.parts, animate, style.emoteSize.px)
+    Text(text, modifier, inlineContent = badges + emotes, style = XtraType.body(style.textSize.px), color = Color(0xFFE4E4E8))
 }
+
+/** "14:05" or "14:05:32" in the TV's time zone, or null when message times are off. */
+private fun sentTime(sentAt: Long, time: MessageTime): String? = when (time) {
+    MessageTime.Off -> null
+    MessageTime.Minutes -> TIME_MINUTES.format(Instant.ofEpochMilli(sentAt).atZone(ZoneId.systemDefault()))
+    MessageTime.Seconds -> TIME_SECONDS.format(Instant.ofEpochMilli(sentAt).atZone(ZoneId.systemDefault()))
+}
+
+private val TIME_MINUTES = DateTimeFormatter.ofPattern("HH:mm")
+private val TIME_SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /** Text parts as they are (in [actionColor] for /me), emotes as inline slots named `emote<index>`. */
 private fun AnnotatedString.Builder.appendParts(parts: List<Part>, actionColor: Color?) = parts.forEachIndexed { i, part ->
@@ -128,10 +154,10 @@ private fun AnnotatedString.Builder.appendParts(parts: List<Part>, actionColor: 
 
 /** The images for [appendParts]' emote slots, each with its zero-width emotes stacked on top. */
 @Composable
-private fun emoteContent(key: String, parts: List<Part>, animate: Boolean): Map<String, InlineTextContent> = remember(key, animate) {
+private fun emoteContent(key: String, parts: List<Part>, animate: Boolean, sizePx: Int): Map<String, InlineTextContent> = remember(key, parts, animate, sizePx) {
     parts.withIndex().filter { it.value is Part.EmoteImage }.associate { (i, part) ->
         part as Part.EmoteImage
-        "emote$i" to InlineTextContent(Placeholder(32.pxSp, 32.pxSp, PlaceholderVerticalAlign.Center)) {
+        "emote$i" to InlineTextContent(Placeholder(sizePx.pxSp, sizePx.pxSp, PlaceholderVerticalAlign.Center)) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmoteImage(part.emote, animate)
                 part.overlays.forEach { EmoteImage(it, animate) }

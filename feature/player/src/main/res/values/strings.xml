@@ -65,4 +65,5 @@
     <string name="chat_deleted_hide">Hide</string>
     <string name="chat_deleted_show">Show as “message deleted”</string>
     <string name="chat_bots">Bot messages</string>
+    <string name="chat_message_deleted">message deleted</string>
 </resources>

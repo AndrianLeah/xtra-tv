@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,6 +21,16 @@ class ChatLayoutTest {
         assertEquals(full, videoFrame(ChatPosition.OverSeeThrough, shown = true))
         assertEquals(full, videoFrame(ChatPosition.OverSolid, shown = true))
         assertEquals(full, videoFrame(ChatPosition.Beside, shown = false))
+    }
+
+    @Test
+    fun sizesFollowTheOptions() {
+        assertEquals(26, ChatTextSize.Large.px)
+        assertEquals(40, EmoteSize.Large.px)
+        assertEquals(24, LineSpacing.Relaxed.px)
+        assertEquals(Color(0xFF121214), rowBackground(seq = 1, alternate = true))
+        assertEquals(Color.Transparent, rowBackground(seq = 2, alternate = true))
+        assertEquals(Color.Transparent, rowBackground(seq = 1, alternate = false))
     }
 
     @Test

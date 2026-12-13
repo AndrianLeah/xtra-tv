@@ -69,12 +69,12 @@ class PlayerViewModelTest {
         val store = MemorySettingsStore()
         val vm = viewModel(FakeResolver(ready), FakePlayer(), store = store)
         runCurrent()
-        assertEquals(true, vm.animatedEmotes.value)
+        assertEquals(true, vm.chatStyle.value.animatedEmotes)
 
         store.set(ChatSettings.animatedEmotes, false)
         runCurrent()
 
-        assertEquals(false, vm.animatedEmotes.value)
+        assertEquals(false, vm.chatStyle.value.animatedEmotes)
     }
 
     @Test
