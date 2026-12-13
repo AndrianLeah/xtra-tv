@@ -24,8 +24,7 @@ class ChatLayoutTest {
 
     @Test
     fun chatStartsBesideAndShown() {
-        val prefs = ChatPrefs()
-        assertEquals(ChatPosition.Beside, prefs.position.value)
-        assertEquals(true, prefs.shown.value)
+        assertEquals(ChatPosition.Beside, ChatSettings.position.default)
+        assertEquals(true, ChatSettings.shown.default)
     }
 }

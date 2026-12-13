@@ -11,7 +11,13 @@ import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPrefs
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.core.chat.AllEmoteSources
+import io.github.andrianleah.xtratv.core.chat.EmoteSource
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -39,16 +45,31 @@ class PlayerViewModel @Inject constructor(
     private val resolver: MasterResolver,
     private val streamInfo: StreamInfoSource,
     private val player: LiveStreamPlayer,
-    private val chatPrefs: ChatPrefs,
+    private val settings: SettingsStore,
     chatSource: ChatEventSource,
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
-    val chatPosition: StateFlow<ChatPosition> get() = chatPrefs.position
-    val chatShown: StateFlow<Boolean> get() = chatPrefs.shown
-    val animatedEmotes: StateFlow<Boolean> get() = chatPrefs.animatedEmotes
+    val chatPosition: StateFlow<ChatPosition> = settings.flow(ChatSettings.position).stateIn(viewModelScope, SharingStarted.Eagerly, ChatSettings.position.default)
+    val chatShown: StateFlow<Boolean> = settings.flow(ChatSettings.shown).stateIn(viewModelScope, SharingStarted.Eagerly, ChatSettings.shown.default)
+    val animatedEmotes: StateFlow<Boolean> = settings.flow(ChatSettings.animatedEmotes).stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** The emote services the chat draws: none with Emotes off, else Twitch's own plus each service switched on. */
+    val emoteSources: StateFlow<Set<EmoteSource>> = combine(
+        settings.flow(ChatSettings.emotes), settings.flow(ChatSettings.sevenTv), settings.flow(ChatSettings.bttv), settings.flow(ChatSettings.ffz),
+    ) { emotes, sevenTv, bttv, ffz ->
+        if (!emotes) emptySet() else buildSet {
+            add(EmoteSource.Twitch)
+            if (sevenTv) add(EmoteSource.SevenTv)
+            if (bttv) add(EmoteSource.Bttv)
+            if (ffz) add(EmoteSource.Ffz)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, AllEmoteSources)
+
+    /** The chat options, which the player's Chat panel edits in place. */
+    val settingsStore: SettingsStore get() = settings
 
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
@@ -64,6 +85,10 @@ class PlayerViewModel @Inject constructor(
 
     private var job: Job? = null
     private var recoveries = 0
+
+    init {
+        viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }
+    }
 
     init {
         open()
@@ -98,20 +123,6 @@ class PlayerViewModel @Inject constructor(
         job?.cancel()
         chat.close()
         player.stop()
-    }
-
-    /** Hides the chat, or shows it at [position]. */
-    fun setChat(position: ChatPosition?) {
-        if (position == null) {
-            chatPrefs.shown.value = false
-        } else {
-            chatPrefs.position.value = position
-            chatPrefs.shown.value = true
-        }
-    }
-
-    fun setAnimatedEmotes(on: Boolean) {
-        chatPrefs.animatedEmotes.value = on
     }
 
     fun selectQuality(quality: Quality?) {

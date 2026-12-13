@@ -150,11 +150,7 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
                 send(UiEvent.Back)
             }
             Panel.Info -> InfoPanel((state as PlayerState.Playing).info, Modifier.align(Alignment.CenterEnd))
-            Panel.Chat -> ChatOptionsPanel(
-                chatPosition.takeIf { chatShown }, animatedEmotes, Modifier.align(Alignment.CenterEnd),
-                onPick = { viewModel.setChat(it); send(UiEvent.Back) },
-                onAnimatedEmotes = viewModel::setAnimatedEmotes,
-            )
+            Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd))
             Panel.None -> Unit
         }
     }

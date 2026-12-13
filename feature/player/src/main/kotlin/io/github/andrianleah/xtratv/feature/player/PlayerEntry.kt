@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
+import io.github.andrianleah.xtratv.core.settings.SettingsSection
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 
 object PlayerEntry : FeatureEntry {
@@ -22,4 +24,7 @@ object PlayerEntry : FeatureEntry {
 object PlayerFeatureModule {
     @Provides @IntoSet
     fun entry(): FeatureEntry = PlayerEntry
+
+    @Provides @IntoSet
+    fun chatSection(): SettingsSection = ChatSettings.section
 }

@@ -7,5 +7,6 @@ dependencies {
     implementation(project(":core:player"))
     implementation(libs.media3.ui)
     implementation(project(":core:chat"))
+    implementation(project(":core:settings"))
     implementation(libs.coil.compose)
 }

@@ -42,7 +42,10 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.core.settings.ActionScope
+import io.github.andrianleah.xtratv.core.settings.SettingsList
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -115,38 +118,13 @@ internal fun InfoPanel(info: LiveStream?, modifier: Modifier) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 
-/**
- * The Chat panel: the three positions and "Hide chat" ([current] null means hidden), then the animated-emotes switch,
- * which stays in the panel so its new state shows.
- */
+/** The Chat panel: every chat option, as in Settings, changed in place while the chat shows what it does. */
 @Composable
-internal fun ChatOptionsPanel(
-    current: ChatPosition?,
-    animatedEmotes: Boolean,
-    modifier: Modifier,
-    onPick: (ChatPosition?) -> Unit,
-    onAnimatedEmotes: (Boolean) -> Unit,
-) {
+internal fun ChatOptionsPanel(store: SettingsStore, modifier: Modifier) {
     val focus = remember { FocusRequester() }
-    val rows = listOf(
-        ChatPosition.Beside to R.string.player_chat_beside,
-        ChatPosition.OverSeeThrough to R.string.player_chat_over_see_through,
-        ChatPosition.OverSolid to R.string.player_chat_over_solid,
-        null to R.string.player_chat_hide,
-    )
+    val noActions = remember { object : ActionScope { override fun navigate(route: Any, clearBackStack: Boolean) = Unit } }
     SidePanel(stringResource(R.string.player_chat), modifier) {
-        rows.forEach { (position, label) ->
-            QualityRow(stringResource(label), null, position == current, Modifier.then(if (position == current) Modifier.focusRequester(focus) else Modifier)) {
-                onPick(position)
-            }
-        }
-        Spacer(Modifier.height(16.px))
-        QualityRow(
-            stringResource(R.string.player_chat_animated_emotes),
-            stringResource(if (animatedEmotes) R.string.player_on else R.string.player_off),
-            checked = false,
-            Modifier,
-        ) { onAnimatedEmotes(!animatedEmotes) }
+        SettingsList(ChatSettings.section.items, store, noActions, compact = true, Modifier.weight(1f), firstFocus = focus)
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

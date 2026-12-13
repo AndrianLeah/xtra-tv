@@ -5,7 +5,11 @@ import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPrefs
+import io.github.andrianleah.xtratv.core.chat.EmoteSource
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import kotlinx.coroutines.flow.emptyFlow
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
@@ -50,22 +54,49 @@ class PlayerViewModelTest {
         override suspend fun resolve(login: String, playerType: String): MasterResult { calls++; return queue.removeFirst() }
     }
 
-    private fun viewModel(resolver: MasterResolver, player: LiveStreamPlayer, master: String? = null) = PlayerViewModel(
+    private fun viewModel(resolver: MasterResolver, player: LiveStreamPlayer, master: String? = null, store: SettingsStore = MemorySettingsStore()) = PlayerViewModel(
         SavedStateHandle(mapOf("login" to "luna", "master" to master)), resolver, StreamInfoSource { info }, player,
-        ChatPrefs(), ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
     )
+
+    private val ready = MasterResult.Ready("https://usher/luna.m3u8")
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun animatedEmotesStartOnAndCanBeSwitchedOff() = runTest(dispatcher) {
-        val vm = viewModel(FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")), FakePlayer())
+        val store = MemorySettingsStore()
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), store = store)
+        runCurrent()
         assertEquals(true, vm.animatedEmotes.value)
 
-        vm.setAnimatedEmotes(false)
+        store.set(ChatSettings.animatedEmotes, false)
+        runCurrent()
 
         assertEquals(false, vm.animatedEmotes.value)
+    }
+
+    @Test
+    fun chatOptionsComeFromTheStore() = runTest(dispatcher) {
+        val store = MemorySettingsStore()
+        store.set(ChatSettings.position, ChatPosition.OverSolid)
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), store = store)
+        runCurrent()
+        assertEquals(ChatPosition.OverSolid, vm.chatPosition.value)
+    }
+
+    @Test
+    fun servicesSwitchedOffReachTheSession() = runTest(dispatcher) {
+        val store = MemorySettingsStore()
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), store = store)
+        store.set(ChatSettings.bttv, false)
+        runCurrent()
+        assertEquals(setOf(EmoteSource.Twitch, EmoteSource.SevenTv, EmoteSource.Ffz), vm.emoteSources.value)
+
+        store.set(ChatSettings.emotes, false)
+        runCurrent()
+        assertEquals(emptySet<EmoteSource>(), vm.emoteSources.value)
     }
 
     @Test
