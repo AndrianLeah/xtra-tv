@@ -2,7 +2,7 @@
 
 Xtra TV reuses code from [thiscallnet/Xtra](https://github.com/thiscallnet/Xtra), a fork of [crackededed/Xtra](https://github.com/crackededed/Xtra) (GNU AGPL-3.0). This file lists what was copied and from which commit, so upstream fixes can be found and ported by hand.
 
-Pinned commit: `2da1fc4da` (thiscallnet `master`, 2026-12-10). This repository keeps thiscallnet's history as branch `master` and remote `thiscallnet`.
+Pinned commit: `ab820b2c1` (thiscallnet `master`, 2026-12-13: #673, backup player types and warm routes). This repository keeps thiscallnet's history as branch `master` and remote `thiscallnet`.
 
 | Xtra TV file | thiscallnet path | What changed |
 |---|---|---|
@@ -15,6 +15,6 @@ Pinned commit: `2da1fc4da` (thiscallnet `master`, 2026-12-10). This repository k
 | `core/twitch/src/main/kotlin/io/github/andrianleah/xtratv/core/twitch/StreamSource.kt` (`resolveAnonymously`) | `app/src/main/java/com/github/andreyasadchy/xtra/repository/PlayerRepository.kt` (`loadStreamPlaybackAccessToken`) | Only the header rule for candidate tokens |
 | `core/twitch/src/main/kotlin/io/github/andrianleah/xtratv/core/twitch/UsherUrls.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/repository/PlayerRepository.kt` | Only the usher URL parameters |
 
-Ported past the pin: from `ab820b2c1` (#673) only the backup player types (`EXTRA_PLAYER_TYPES`, tried 600 ms later; `mobile_feed` on the Android platform). Still to port from it: warm route reuse, live-sequence alignment, the high-rendition cooldown and the stricter codec check. Move the pin once those are in.
+Not ported on purpose: thiscallnet's startup preloading (#680, #684: `PlaylistRequest`, `ProbedPlaylistDataSource`, `StreamPreloadCoordinator`); it is a speed-up, not ad handling.
 
 To see what changed upstream since the pin: `pwsh scripts/upstream-changes.ps1` (or Windows PowerShell). Port what matters, then move the pin.

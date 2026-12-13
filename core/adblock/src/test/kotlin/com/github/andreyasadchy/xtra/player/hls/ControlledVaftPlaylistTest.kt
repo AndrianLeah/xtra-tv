@@ -22,6 +22,9 @@ class ControlledVaftPlaylistTest {
     /** Master playlist file each candidate player type is served from. */
     private var candidateMaster: (playerType: String) -> String = { "master.m3u8" }
 
+    /** Moves the splicers' clock forward, to expire caches. */
+    @Volatile private var clockOffsetMs = 0L
+
     /** Device ids each splicer passed to its candidate source. */
     private val deviceIds = ConcurrentHashMap<ControlledVaftPlaylist, MutableSet<String>>()
 
@@ -39,7 +42,7 @@ class ControlledVaftPlaylistTest {
                     .setCodecs("avc1.640028").setAverageBitrate(6_000_000).build())
             },
             log = AdLog { name, _ -> synchronized(events) { events += name } },
-            clock = System::currentTimeMillis,
+            clock = { System.currentTimeMillis() + clockOffsetMs },
         )
         return created
     }
@@ -123,6 +126,107 @@ class ControlledVaftPlaylistTest {
 
         val type = published.segments.last().url.removePrefix("https://cand.test/").substringBefore('/')
         assertTrue(type, type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES)
+    }
+
+    // The next five tests port thiscallnet's ControlledVaftPlaylistInstrumentedTest additions in ab820b2c1 (#673).
+
+    private fun liveSequence(raw: String, gapAt: Int? = null): String =
+        raw.replace("#EXTM3U", "#EXTM3U\n#EXT-X-TWITCH-LIVE-SEQUENCE:10")
+            .let { if (gapAt == null) it else it.replace("s$gapAt.ts", "#EXT-X-GAP\ns$gapAt.ts") }
+
+    private fun startTimeOf(segment: Int) = EPOCH_US + segment * 2_000_000L
+
+    @Test
+    fun matchingLiveSequenceAndClockAvoidFingerprintReads() {
+        network.playlists["replacement.m3u8"] = liveSequence(media(10..14)).replace(".ts", "-backup.ts")
+        publish(liveSequence(media(10..12)))
+
+        val published = awaitPublication(liveSequence(media(10..14, ads = setOf(13, 14)))) { it.segments.size == 5 }
+
+        assertTrue(published.urls.toString(), published.segments.last().url.endsWith("s14-backup.ts"))
+        assertEquals("segment reads", 0, network.opened { it.endsWith(".ts") })
+    }
+
+    @Test
+    fun liveSequenceCannotUseAGapOnEitherSideAsAnOverlap() {
+        // Only segment 12 overlaps; with a gap on either side the clocks alone must not anchor.
+        for (incomingGap in listOf(true, false)) {
+            network.opens.clear()
+            network.playlists["replacement.m3u8"] =
+                liveSequence(media(10..14), gapAt = 12.takeIf { incomingGap }).replace(".ts", "-backup.ts")
+            val target = newSplicer()
+            try {
+                publish(liveSequence(media(10..12), gapAt = 12.takeIf { !incomingGap }), target)
+                awaitPublication(liveSequence(media(10..14, ads = setOf(13, 14)), gapAt = 12.takeIf { !incomingGap }), target) {
+                    it.segments.size == 5
+                }
+                assertTrue("incomingGap=$incomingGap", network.opened { it.endsWith(".ts") } > 0)
+            } finally {
+                target.close()
+            }
+        }
+    }
+
+    @Test
+    fun audioFirstCodecListRejectsAv1AndFindsAvc() {
+        network.playlists["master.m3u8"] = """
+            #EXTM3U
+            #EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080,CODECS="mp4a.40.2,av01.0.08M.08"
+            incompatible.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,CODECS="mp4a.40.2,avc1.4d401f"
+            compatible.m3u8
+        """.trimIndent()
+        network.fallback = media(10..14)
+        publish(media(10..12))
+
+        awaitPublication(media(10..14, ads = setOf(13, 14))) { it.segments.size == 5 }
+
+        assertEquals(720, splicer.formatAt(startTimeOf(14) + 1_000_000)?.height)
+    }
+
+    @Test
+    fun warmRouteRefreshesMediaEvenAfterTheMasterChanges() {
+        network.playlists["replacement.m3u8"] = media(10..14)
+        publish(media(10..12))
+        awaitPublication(media(10..14, ads = setOf(13, 14))) { it.segments.size == 5 }
+        awaitPublication(media(10..16)) { it.segments.size == 7 }
+        network.playlists["master.m3u8"] = """
+            #EXTM3U
+            #EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1280x720,CODECS="avc1.4d401f"
+            offline.m3u8
+        """.trimIndent()
+        network.failures += "offline.m3u8"
+        network.playlists["replacement.m3u8"] = media(10..18)
+        clockOffsetMs = 11_000 // the cached candidate masters expire
+
+        val published = awaitPublication(media(10..18, ads = setOf(17, 18))) { it.segments.size == 9 }
+
+        assertTrue(published.urls.toString(), published.segments.last().url.let { it.startsWith("https://cand.test/") && it.endsWith("/s18.ts") })
+    }
+
+    @Test
+    fun blocked1440RenditionIsNotImmediatelyRetriedByQualityRefresh() {
+        splicer.setAlternateQualityLimit(1440, 60f)
+        network.playlists["master.m3u8"] = """
+            #EXTM3U
+            #EXT-X-STREAM-INF:BANDWIDTH=9000000,RESOLUTION=2560x1440,FRAME-RATE=60,CODECS="avc1.640032"
+            high.m3u8
+            #EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080,FRAME-RATE=60,CODECS="avc1.640028"
+            lower.m3u8
+        """.trimIndent()
+        network.playlists["high.m3u8"] = media(10..14, ads = (10..14).toSet())
+        network.fallback = media(10..14)
+        publish(media(10..12))
+
+        awaitPublication(media(10..14, ads = setOf(13, 14))) { it.segments.size == 5 }
+
+        assertEquals(1080, splicer.formatAt(startTimeOf(14) + 1_000_000)?.height)
+        assertTrue(network.opened { it == "high.m3u8" } > 0)
+        network.fallback = media(10..16)
+        awaitPublication(media(10..16, ads = (13..16).toSet())) { it.segments.size == 7 }
+        // Each player type may try the high rung once, the delayed backups included.
+        assertTrue(network.opened { it == "high.m3u8" }.toString(),
+            network.opened { it == "high.m3u8" } <= ControlledVaftPlaylist.PLAYER_TYPES.size - 1)
     }
 
     @Test

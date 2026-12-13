@@ -9,6 +9,7 @@ import androidx.media3.exoplayer.hls.playlist.HlsPlaylist
 import java.io.ByteArrayInputStream
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Program time of segment 0 in the fixtures, in microseconds. */
 internal const val EPOCH_US = 1_800_000_000_000_000L
@@ -35,6 +36,17 @@ internal fun parse(text: String, uri: Uri): HlsPlaylist =
 internal class FakeNetwork : DataSource.Factory {
     val playlists = ConcurrentHashMap<String, String>()
 
+    /** Served for any playlist name missing from [playlists]. */
+    @Volatile var fallback: String? = null
+
+    /** File names that fail to open, like an offline rendition. */
+    val failures: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** How many times each file name was opened. */
+    val opens = ConcurrentHashMap<String, AtomicInteger>()
+
+    fun opened(predicate: (String) -> Boolean): Int = opens.filterKeys(predicate).values.sumOf { it.get() }
+
     override fun createDataSource(): DataSource = object : DataSource {
         private var opened: Uri? = null
         private var bytes = byteArrayOf()
@@ -44,8 +56,10 @@ internal class FakeNetwork : DataSource.Factory {
         override fun open(dataSpec: DataSpec): Long {
             opened = dataSpec.uri
             val name = dataSpec.uri.lastPathSegment.orEmpty()
+            opens.getOrPut(name) { AtomicInteger() }.incrementAndGet()
+            if (name in failures) throw java.io.IOException("offline: $name")
             bytes = if (name.endsWith(".m3u8")) {
-                (playlists[name] ?: throw java.io.IOException("no fixture for $name")).toByteArray()
+                (playlists[name] ?: fallback ?: throw java.io.IOException("no fixture for $name")).toByteArray()
             } else {
                 ByteArray(65_536) { (name.hashCode() + it).toByte() }
             }
