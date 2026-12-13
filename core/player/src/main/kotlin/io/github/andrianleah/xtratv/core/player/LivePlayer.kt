@@ -155,7 +155,9 @@ class LivePlayer(
         dropSplicer()
         val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(http))
             .createMediaSource(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
-        player.setMediaSource(source, startMs)
+        // ExoPlayer takes a start of exactly 0 as "the default position": the live edge of a broadcast still being
+        // recorded. 1 ms is the start, and is honoured.
+        player.setMediaSource(source, maxOf(startMs, 1))
         player.prepare()
         player.playWhenReady = true
     }

@@ -122,6 +122,21 @@ class LivePlayerTest {
         }
     }
 
+    /**
+     * ExoPlayer takes a start of exactly 0 as "the default position", which for a broadcast still being recorded is its
+     * live edge (seen on the emulator): from the start is asked as 1 ms.
+     */
+    @Test
+    fun aVodFromTheStartIsNotLeftToTheDefaultPosition() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
+            assertEquals(1L, player.player.currentPosition)
+        } finally {
+            player.release()
+        }
+    }
+
     @Test
     fun seekByStaysInsideTheVideo() {
         assertEquals(0L, seekTarget(positionMs = 4_000, deltaMs = -10_000, durationMs = 60_000))
