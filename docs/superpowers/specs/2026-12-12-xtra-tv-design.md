@@ -12,7 +12,7 @@ Andrian watches Twitch on an NVIDIA Shield TV 2019 connected to an OLED TV. The 
 - **Following** (home): followed channels that are live now.
 - **Search**: channels and categories; a category opens its live streams.
 - **Browse** (added by Andrian on 2026-12-13): popular live streams and top categories, as grids.
-- **Channel pages, past broadcasts (VODs) and clips** (added by Andrian on 2026-12-13): a channel page with its live status, its videos and its clips; a VOD player with seeking and resume; a clip player. Whether VODs replay their chat is still to decide.
+- **Channel pages, past broadcasts (VODs) and clips** (added by Andrian on 2026-12-13): a channel page with its live status, its videos and its clips; a VOD player with seeking and resume, its chat replayed beside the video by default and hidden with the Chat button, as on live streams (Andrian, 2026-12-13); a clip player.
 - **Player**: live stream without ads; chat over the video, shown or hidden; quality picker; stream info (title, category, viewers, uptime).
 - **Chat** (read-only) as people see it on Twitch: Twitch emotes plus custom emotes from BetterTTV, 7TV and FrankerFaceZ (channel and global sets, animated, 7TV zero-width emotes stacked on the previous one), Twitch badges and name colours, and notices for subs, gift subs, raids and announcements.
 - **Settings**: personalise the app (appearance, player, chat), see the account and sign out, check for updates.
