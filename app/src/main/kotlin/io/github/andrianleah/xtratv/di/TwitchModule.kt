@@ -8,6 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.auth.PrefsTokenStore
+import io.github.andrianleah.xtratv.core.player.deviceDecoders
+import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
@@ -61,7 +63,7 @@ object TwitchModule {
     @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
 
     @Provides @Singleton
-    fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http)
+    fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
 
     @Provides fun masterResolver(source: StreamSource): MasterResolver = source
 }

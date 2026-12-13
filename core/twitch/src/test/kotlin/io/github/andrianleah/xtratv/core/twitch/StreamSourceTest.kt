@@ -43,6 +43,24 @@ class StreamSourceTest {
     @After
     fun tearDown() = server.shutdown()
 
+    /** 1440p and 4K come as HEVC or AV1: usher offers them only to a request that says the TV can play them. */
+    @Test
+    fun asksUsherForTheDeviceCodecs() = runTest {
+        val http = OkHttpClient()
+        val gql = GqlClient(http, FakeTokens(), deviceId = "d".repeat(32), endpoint = server.url("/gql"))
+        val hevc = StreamSource(gql, http, usherBase = server.url("/"), random = { 42 }, codecs = "h265,h264")
+        repeat(2) {
+            server.enqueue(MockResponse().setBody(fixture("playback_token.json")))
+            server.enqueue(MockResponse().setBody("#EXTM3U\n"))
+        }
+
+        val main = hevc.resolve("lunaplays") as MasterResult.Ready
+        val candidate = hevc.resolveAnonymously("lunaplays", "embed", "e".repeat(32)) as MasterResult.Ready
+
+        assertEquals("h265,h264", main.url.toHttpUrl().queryParameter("supported_codecs"))
+        assertEquals("h265,h264", candidate.url.toHttpUrl().queryParameter("supported_codecs"))
+    }
+
     @Test
     fun resolvesMasterUrl() = runTest {
         server.enqueue(MockResponse().setBody(fixture("playback_token.json")))

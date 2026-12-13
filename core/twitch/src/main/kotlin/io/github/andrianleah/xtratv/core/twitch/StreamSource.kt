@@ -15,6 +15,8 @@ class StreamSource(
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
     private val newDeviceId: () -> String = { (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("") },
+    /** The codecs this TV plays (`av1,h265,h264`, …): usher offers 1440p and 4K only in HEVC or AV1. */
+    private val codecs: String = "h264",
 ) : MasterResolver {
     /**
      * The channel's stream, with the user's account (subscriptions and Turbo come without ads) and, as Xtra does by
@@ -37,7 +39,7 @@ class StreamSource(
     }
 
     private suspend fun master(login: String, token: suspend () -> PlaybackToken): MasterResult = try {
-        val url = UsherUrls.live(login, token(), random(), base = usherBase)
+        val url = UsherUrls.live(login, token(), random(), supportedCodecs = codecs, base = usherBase)
         val code = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(url).get().build()).execute().use { it.code }
         }
