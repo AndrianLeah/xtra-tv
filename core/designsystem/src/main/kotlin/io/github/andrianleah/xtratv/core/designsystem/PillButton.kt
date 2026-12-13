@@ -14,16 +14,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 
 /** A rounded text button (mockup "New code", "Try again"): light when focused, dark otherwise. */
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, unfocusedColor: Color = XtraColors.Toolbar) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Box(
         modifier
             .height(76.px)
-            .background(if (focused) XtraColors.Text else XtraColors.Toolbar, RoundedCornerShape(38.px))
+            .background(if (focused) XtraColors.Text else unfocusedColor, RoundedCornerShape(38.px))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 44.px),
         contentAlignment = Alignment.Center,

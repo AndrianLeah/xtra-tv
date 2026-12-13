@@ -49,9 +49,9 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import kotlinx.coroutines.delay
 
-private val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
+internal val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
 
-private val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
+internal val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /**
  * Full-size video (Plan 2 has no chat column: mockup "Player · chat over video, solid" without its chat). OK or a
@@ -173,7 +173,7 @@ private fun Video(viewModel: PlayerViewModel) {
 
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Opening() {
+internal fun Opening() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         LoadingIndicator(color = focusTones(XtraColors.TwitchPurple).shape, modifier = Modifier.size(72.px))
     }

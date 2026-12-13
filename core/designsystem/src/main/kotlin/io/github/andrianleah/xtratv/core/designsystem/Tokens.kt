@@ -42,6 +42,12 @@ object XtraColors {
 
     /** The watched share of a video (mockup "Video card"). */
     val Watched = Color(0xFFAD74FF)
+
+    /** A button on a dark surface (dialogs, the end of a video). */
+    val ButtonOnSurface = Color(0xFF26262A)
+
+    /** The "Past broadcast" badge. */
+    val PastBadge = Color(0xFF3A3A40)
 }
 
 val Bricolage = FontFamily(Font(R.font.bricolage_grotesque_bold, FontWeight.Bold))

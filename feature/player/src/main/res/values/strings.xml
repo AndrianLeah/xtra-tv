@@ -67,4 +67,20 @@
     <string name="chat_bots">Bot messages</string>
     <string name="chat_message_deleted">message deleted</string>
     <string name="player_channel">Channel</string>
+    <string name="vod_badge">PAST BROADCAST</string>
+    <string name="vod_past_broadcast">Past broadcast</string>
+    <string name="vod_views">%1$s views</string>
+    <string name="vod_resume_title">Resume from %1$s?</string>
+    <string name="vod_resume">Resume</string>
+    <string name="vod_start_over">Start over</string>
+    <string name="vod_ended_title">That’s the end of this broadcast</string>
+    <string name="vod_back_to">Back to %1$s</string>
+    <string name="vod_watch_again">Watch again</string>
+    <string name="vod_subs_title">This broadcast is for subscribers only</string>
+    <string name="vod_subs_body">Subscribe to %1$s on Twitch to watch it.</string>
+    <string name="vod_failed_title">Can’t play this broadcast</string>
+    <string name="vod_failed_body">Check the Shield’s network connection.</string>
+    <string name="vod_back">Back</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
 </resources>

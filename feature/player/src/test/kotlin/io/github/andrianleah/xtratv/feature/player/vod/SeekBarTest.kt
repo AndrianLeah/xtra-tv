@@ -1,0 +1,69 @@
+package io.github.andrianleah.xtratv.feature.player.vod
+
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class SeekBarTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** Each press moves the target 10 s; the video seeks once, to the target, when the key is let go. */
+    @Test
+    fun pressesMoveTheTargetAndReleaseSeeks() {
+        val seeks = mutableListOf<Long>()
+        var shown: Long? = -1
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            val focus = remember { FocusRequester() }
+            var target by remember { mutableStateOf<Long?>(null) }
+            // As the screen does: once a seek is asked, the known position is the target.
+            var position by remember { mutableLongStateOf(60_000L) }
+            shown = target
+            XtraTvTheme {
+                SeekBar(
+                    positionMs = position, durationMs = 600_000, target = target, width = 1130,
+                    onTarget = { target = it }, onSeek = { seeks += it; position = it }, onPlayPause = {},
+                    modifier = Modifier.focusRequester(focus),
+                )
+            }
+            SideEffect { runCatching { focus.requestFocus() } }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("seek-bar").performKeyInput { pressKey(Key.DirectionRight); pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        assertEquals(listOf(70_000L, 80_000L), seeks)
+
+        compose.onNodeWithTag("seek-bar").performKeyInput { pressKey(Key.DirectionLeft) }
+        compose.waitForIdle()
+        assertEquals(70_000L, seeks.last())
+        assertNull(shown)
+    }
+}

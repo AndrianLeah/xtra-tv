@@ -67,4 +67,20 @@
     <string name="chat_bots">Messaggi dei bot</string>
     <string name="chat_message_deleted">messaggio eliminato</string>
     <string name="player_channel">Canale</string>
+    <string name="vod_badge">TRASMISSIONE PASSATA</string>
+    <string name="vod_past_broadcast">Trasmissione passata</string>
+    <string name="vod_views">%1$s visualizzazioni</string>
+    <string name="vod_resume_title">Riprendere da %1$s?</string>
+    <string name="vod_resume">Riprendi</string>
+    <string name="vod_start_over">Ricomincia</string>
+    <string name="vod_ended_title">La trasmissione è finita</string>
+    <string name="vod_back_to">Torna a %1$s</string>
+    <string name="vod_watch_again">Guarda di nuovo</string>
+    <string name="vod_subs_title">Questa trasmissione è solo per gli abbonati</string>
+    <string name="vod_subs_body">Abbonati a %1$s su Twitch per guardarla.</string>
+    <string name="vod_failed_title">Impossibile riprodurre questa trasmissione</string>
+    <string name="vod_failed_body">Controlla la connessione di rete della Shield.</string>
+    <string name="vod_back">Indietro</string>
+    <string name="player_play">Riproduci</string>
+    <string name="player_pause">Pausa</string>
 </resources>

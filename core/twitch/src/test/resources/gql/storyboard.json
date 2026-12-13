@@ -1,0 +1,1 @@
+[{"count": 200, "width": 160, "rows": 40, "images": ["v-low-0.jpg", "v-low-1.jpg"], "interval": 117, "quality": "low", "cols": 5, "height": 90}, {"count": 200, "width": 220, "rows": 10, "images": ["v-high-0.jpg", "v-high-1.jpg", "v-high-2.jpg", "v-high-3.jpg"], "interval": 117, "quality": "high", "cols": 5, "height": 124}]
