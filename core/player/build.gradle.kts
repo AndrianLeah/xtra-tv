@@ -10,4 +10,7 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     implementation(libs.media3.session)
     implementation(libs.coroutines.android)
+    implementation(libs.datastore.preferences)
+    testImplementation(project(":core:settings"))
+    testImplementation(libs.coroutines.test)
 }

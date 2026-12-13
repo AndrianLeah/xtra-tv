@@ -14,6 +14,8 @@ import com.github.andreyasadchy.xtra.player.hls.TwitchPlaylistParserFactory
 import com.github.andreyasadchy.xtra.player.hls.VaftLoadErrorHandlingPolicy
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +72,51 @@ class LivePlayerTest {
             player.selectQuality(null)
             assertTrue(params().allowVideoMixedMimeTypeAdaptiveness)
             assertEquals(Int.MAX_VALUE, params().viewportHeight)
+        } finally {
+            player.release()
+        }
+    }
+
+    /** VOD playlists carry no ad markers (checked 2026-12-13): a past broadcast goes straight to the player. */
+    @Test
+    fun vodPlaysWithoutTheSplicer() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+            player.playVod("https://usher.test/vod/2955747194.m3u8", startMs = 90_000)
+
+            assertNull(player.lastParserFactory)
+            assertEquals("https://usher.test/vod/2955747194.m3u8", player.player.currentMediaItem?.localConfiguration?.uri.toString())
+            assertEquals(90_000L, player.positionMs())
+            assertEquals(AdState.Clean, player.adState.value)
+
+            player.playClip("https://clips.test/a-1080.mp4")
+            assertNull(player.lastParserFactory)
+            assertEquals("https://clips.test/a-1080.mp4", player.player.currentMediaItem?.localConfiguration?.uri.toString())
+        } finally {
+            player.release()
+        }
+    }
+
+    @Test
+    fun seekByStaysInsideTheVideo() {
+        assertEquals(0L, seekTarget(positionMs = 4_000, deltaMs = -10_000, durationMs = 60_000))
+        assertEquals(60_000L, seekTarget(positionMs = 55_000, deltaMs = 30_000, durationMs = 60_000))
+        assertEquals(40_000L, seekTarget(positionMs = 30_000, deltaMs = 10_000, durationMs = 60_000))
+        // Before the length is known, only the start bounds it.
+        assertEquals(40_000L, seekTarget(positionMs = 30_000, deltaMs = 10_000, durationMs = 0))
+    }
+
+    @Test
+    fun togglePausePausesAndResumes() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
+            assertFalse(player.paused.value)
+            player.togglePause()
+            assertTrue(player.paused.value)
+            player.togglePause()
+            assertFalse(player.paused.value)
         } finally {
             player.release()
         }

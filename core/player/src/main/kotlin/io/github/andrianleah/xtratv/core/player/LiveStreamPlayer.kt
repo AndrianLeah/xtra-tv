@@ -4,7 +4,7 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** What the player screen needs from the app's one live player; [LivePlayer] is the real one. */
+/** What the player screens need from the app's one player (live streams, past broadcasts, clips); [LivePlayer] is the real one. */
 interface LiveStreamPlayer {
     val adState: StateFlow<AdState>
 
@@ -17,7 +17,26 @@ interface LiveStreamPlayer {
     /** The Media3 player to show in a `PlayerView`; null in tests. */
     val mediaPlayer: Player?
 
+    /** True while paused, by [togglePause] or the remote's play/pause key. */
+    val paused: StateFlow<Boolean>
+
     fun play(channel: String, masterUrl: String)
+
+    /** A past broadcast from [startMs]. No ad splicing: VOD playlists carry no ads. */
+    fun playVod(url: String, startMs: Long)
+
+    /** A clip's video file. */
+    fun playClip(url: String)
+
+    fun positionMs(): Long
+
+    /** The video's length; 0 until it is known. */
+    fun durationMs(): Long
+
+    /** Moves by [deltaMs], kept between the start and the end of the video. */
+    fun seekBy(deltaMs: Long)
+
+    fun togglePause()
 
     fun stop()
 

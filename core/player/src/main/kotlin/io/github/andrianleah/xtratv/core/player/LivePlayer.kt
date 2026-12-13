@@ -16,6 +16,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import com.github.andreyasadchy.xtra.player.hls.AdLog
@@ -36,7 +37,13 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 
-/** One ExoPlayer for live Twitch streams, with every playlist passed through the ad splicer. */
+/** Where a seek by [deltaMs] lands: never before the start, nor past the end once the length is known. */
+internal fun seekTarget(positionMs: Long, deltaMs: Long, durationMs: Long): Long {
+    val target = (positionMs + deltaMs).coerceAtLeast(0)
+    return if (durationMs > 0) target.coerceAtMost(durationMs) else target
+}
+
+/** One ExoPlayer for the app: live streams with every playlist passed through the ad splicer, past broadcasts and clips as they come. */
 @UnstableApi
 class LivePlayer(
     context: Context,
@@ -62,6 +69,9 @@ class LivePlayer(
 
     private val _qualities = MutableStateFlow<List<Quality>>(emptyList())
     override val qualities: StateFlow<List<Quality>> = _qualities.asStateFlow()
+
+    private val _paused = MutableStateFlow(false)
+    override val paused: StateFlow<Boolean> = _paused.asStateFlow()
 
     private val _ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val ended: Flow<Unit> = _ended
@@ -95,6 +105,7 @@ class LivePlayer(
 
             // Back from a pause (play/pause key), a live stream resumes at the live edge.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                _paused.value = !playWhenReady
                 if (playWhenReady && player.isCurrentMediaItemLive && player.currentLiveOffset > LIVE_EDGE_SLACK_MS) {
                     player.seekToDefaultPosition()
                 }
@@ -110,6 +121,7 @@ class LivePlayer(
 
     override fun play(channel: String, masterUrl: String) {
         splicer?.close()
+        _adState.value = AdState.Clean
         val network = OkHttpDataSource.Factory(http)
         val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log).also { splicer = it }
         val parserFactory = TwitchPlaylistParserFactory(splicer::transform).also { lastParserFactory = it }
@@ -123,6 +135,42 @@ class LivePlayer(
         player.setMediaSource(source)
         player.prepare()
         player.playWhenReady = true
+    }
+
+    override fun playVod(url: String, startMs: Long) {
+        dropSplicer()
+        val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(http))
+            .createMediaSource(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+        player.setMediaSource(source, startMs)
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    override fun playClip(url: String) {
+        dropSplicer()
+        player.setMediaSource(ProgressiveMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(MediaItem.fromUri(url)))
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    override fun positionMs(): Long = player.currentPosition
+
+    override fun durationMs(): Long = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+
+    override fun seekBy(deltaMs: Long) = player.seekTo(seekTarget(player.currentPosition, deltaMs, durationMs()))
+
+    override fun togglePause() {
+        player.playWhenReady = !player.playWhenReady
+        _paused.value = !player.playWhenReady
+    }
+
+    /** Past broadcasts and clips play as they come: the live splicer and its state go. */
+    private fun dropSplicer() {
+        splicer?.close()
+        splicer = null
+        lastParserFactory = null
+        lastLoadErrorPolicy = null
+        _adState.value = AdState.Clean
     }
 
     override fun stop() = player.stop()

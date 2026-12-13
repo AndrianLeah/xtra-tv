@@ -48,6 +48,13 @@ class PlayerViewModelTest {
         override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
         override fun stop() = Unit
         override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
+        override val paused = MutableStateFlow(false)
+        override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
+        override fun playClip(url: String) { calls += "clip:$url" }
+        override fun positionMs() = 0L
+        override fun durationMs() = 0L
+        override fun seekBy(deltaMs: Long) = Unit
+        override fun togglePause() = Unit
     }
 
     private class FakeResolver(vararg answers: MasterResult) : MasterResolver {
