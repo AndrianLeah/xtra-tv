@@ -10,6 +10,8 @@ import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import kotlinx.coroutines.flow.emptyFlow
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
@@ -75,6 +77,23 @@ class PlayerViewModelTest {
         runCurrent()
 
         assertEquals(false, vm.chatStyle.value.animatedEmotes)
+    }
+
+    /** Review Focus 4: resizing or moving the chat must not restart the stream. */
+    @Test
+    fun changingWidthKeepsThePlayer() = runTest(dispatcher) {
+        val store = MemorySettingsStore()
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready), player, store = store)
+        runCurrent()
+
+        store.set(ChatSettings.width, ChatWidth.Wide)
+        store.set(ChatSettings.side, ChatSide.Left)
+        runCurrent()
+
+        assertEquals(1, player.played.size)
+        assertEquals(ChatWidth.Wide, vm.chatStyle.value.width)
+        assertEquals(ChatSide.Left, vm.chatStyle.value.side)
     }
 
     @Test

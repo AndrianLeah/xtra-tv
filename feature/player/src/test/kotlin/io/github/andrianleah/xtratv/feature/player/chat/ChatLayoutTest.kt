@@ -24,6 +24,16 @@ class ChatLayoutTest {
     }
 
     @Test
+    fun frameFollowsSideAndWidth() {
+        assertEquals(VideoFrame(0, 135, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Normal))
+        assertEquals(VideoFrame(480, 135, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Left, ChatWidth.Normal))
+        assertEquals(VideoFrame(0, 108, 1536, 864), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Narrow))
+        assertEquals(VideoFrame(0, 162, 1344, 756), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Wide))
+        assertEquals(full, videoFrame(ChatPosition.OverSolid, true, ChatSide.Left, ChatWidth.Wide))
+        assertEquals(full, videoFrame(ChatPosition.Beside, false, ChatSide.Left, ChatWidth.Wide))
+    }
+
+    @Test
     fun sizesFollowTheOptions() {
         assertEquals(26, ChatTextSize.Large.px)
         assertEquals(40, EmoteSize.Large.px)

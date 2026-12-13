@@ -7,9 +7,11 @@ import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** How the chat column is drawn, from the chat options; one value, so the column reads one flow, not thirteen. */
+/** How the chat column is drawn and placed, from the chat options; one value, so the screen reads one flow, not fifteen. */
 data class ChatStyle(
     val position: ChatPosition = ChatPosition.Beside,
+    val side: ChatSide = ChatSide.Right,
+    val width: ChatWidth = ChatWidth.Normal,
     val background: ChatBackground = ChatBackground.Dark,
     val textSize: ChatTextSize = ChatTextSize.Medium,
     val lineSpacing: LineSpacing = LineSpacing.Normal,
@@ -31,15 +33,15 @@ data class ChatStyle(
         fun from(store: SettingsStore): Flow<ChatStyle> = with(ChatSettings) {
             combine(
                 listOf<Flow<Any?>>(
-                    store.flow(position), store.flow(background), store.flow(textSize), store.flow(lineSpacing), store.flow(alternateRows),
+                    store.flow(position), store.flow(side), store.flow(width), store.flow(background), store.flow(textSize), store.flow(lineSpacing), store.flow(alternateRows),
                     store.flow(time), store.flow(badges), store.flow(nameColours), store.flow(animatedEmotes), store.flow(emoteSize),
                     store.flow(notices), store.flow(deleted), store.flow(bots),
                 ),
             ) { v ->
                 ChatStyle(
-                    v[0] as ChatPosition, v[1] as ChatBackground, v[2] as ChatTextSize, v[3] as LineSpacing, v[4] as Boolean,
-                    v[5] as MessageTime, v[6] as Boolean, v[7] as NameColours, v[8] as Boolean, v[9] as EmoteSize,
-                    v[10] as Boolean, v[11] as DeletedMessages, v[12] as Boolean,
+                    v[0] as ChatPosition, v[1] as ChatSide, v[2] as ChatWidth, v[3] as ChatBackground, v[4] as ChatTextSize,
+                    v[5] as LineSpacing, v[6] as Boolean, v[7] as MessageTime, v[8] as Boolean, v[9] as NameColours,
+                    v[10] as Boolean, v[11] as EmoteSize, v[12] as Boolean, v[13] as DeletedMessages, v[14] as Boolean,
                 )
             }
         }

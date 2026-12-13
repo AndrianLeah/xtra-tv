@@ -70,8 +70,11 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
     // New lines go in before the first item of this reversed, keyed list, and a keyed list keeps its old first item
     // in view: without this the chat stops moving until that line is trimmed. Nobody scrolls chat, so always pin.
     if (shown.isNotEmpty()) list.requestScrollToItem(0)
-    Box(modifier.width(CHAT_WIDTH.px).fillMaxSize().background(background)) {
-        if (style.position == ChatPosition.Beside) Box(Modifier.width(1.px).fillMaxSize().background(XtraColors.Divider))
+    Box(modifier.width(style.width.px.px).fillMaxSize().background(background)) {
+        // The hairline sits on the column's edge next to the video.
+        if (style.position == ChatPosition.Beside) {
+            Box(Modifier.align(if (style.side == ChatSide.Left) Alignment.TopEnd else Alignment.TopStart).width(1.px).fillMaxSize().background(XtraColors.Divider))
+        }
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().padding(horizontal = 32.px, vertical = vertical.px),

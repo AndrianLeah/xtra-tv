@@ -43,7 +43,7 @@ import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.feature.player.chat.CHAT_WIDTH
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
@@ -68,7 +68,7 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
-    val frame = videoFrame(chatPosition, chatShown && playing)
+    val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
     var ui by remember { mutableStateOf(PlayerUi()) }
     fun send(event: UiEvent) {
@@ -129,13 +129,15 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
             Video(viewModel)
             if (ad == AdState.Waiting && playing && beside) SkippingAd()
         }
-        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(Alignment.TopEnd))
+        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd))
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (ui.controlsVisible) {
                 Controls(
                     current.info, viewModel.login, qualities, selected, ui.panel,
                     layout = if (beside) ControlsLayout.Beside else if (chatShown) ControlsLayout.OverWithChat else ControlsLayout.Full,
+                    chatSide = chatStyle.side,
+                    chatWidth = chatStyle.width.px,
                     onOpen = { send(UiEvent.Open(it)) },
                 )
             }
@@ -143,7 +145,9 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave)
         }
         if (ad == AdState.Waiting && playing && !beside) SkippingAd()
-        AdFreeChip(ad, ui.controlsVisible, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = if (beside) (CHAT_WIDTH + 60).px else 116.px))
+        // The chip sits at the video's top right: past the chat column when it is on the right.
+        val chipEnd = (if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0) + if (beside) 60 else 116
+        AdFreeChip(ad, ui.controlsVisible, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px))
         if (state is PlayerState.Playing) when (ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
                 viewModel.selectQuality(it)
