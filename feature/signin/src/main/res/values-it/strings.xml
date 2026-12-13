@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Accedi a Twitch</string>
+    <string name="signin_step_open">Sul telefono, apri twitch.tv/activate</string>
+    <string name="signin_step_enter">Inserisci questo codice</string>
+    <string name="signin_requesting">Chiedo un codice…</string>
+    <string name="signin_waiting">In attesa della conferma su twitch.tv</string>
+    <string name="signin_expires_in">Il codice scade tra %1$s</string>
+    <string name="signin_unreachable">Impossibile raggiungere Twitch. Riprovo…</string>
+    <string name="signin_scan">Oppure inquadralo con il telefono</string>
+    <string name="signin_expired">Questo codice è scaduto</string>
+    <string name="signin_expired_body">I codici durano 30 minuti. Chiedine uno nuovo per riprovare.</string>
+    <string name="signin_new_code">Nuovo codice</string>
+    <string name="signin_failed">Impossibile ottenere un codice</string>
+    <string name="signin_failed_body">Controlla la connessione di rete della Shield.</string>
+    <string name="signin_retry">Riprova</string>
+</resources>

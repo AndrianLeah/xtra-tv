@@ -1,0 +1,154 @@
+package io.github.andrianleah.xtratv.feature.signin
+
+import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.DeviceCode
+import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
+import io.github.andrianleah.xtratv.core.twitch.PollResult
+import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SignInViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private val token = AuthToken("access", "refresh", 9_999)
+    private fun code(n: Int) = DeviceCode("device$n", "CODE000$n", "https://www.twitch.tv/activate?device-code=CODE000$n", 1_800, 5)
+
+    private class FakeSignIn(private val scope: TestScope) : DeviceSignIn {
+        val codes = ArrayDeque<() -> DeviceCode>()
+        val polls = ArrayDeque<() -> PollResult>()
+        val pollTimes = mutableListOf<Long>()
+        override suspend fun start(): DeviceCode = codes.removeFirst()()
+        override suspend fun poll(code: DeviceCode): PollResult {
+            pollTimes += scope.testScheduler.currentTime
+            return polls.removeFirstOrNull()?.invoke() ?: PollResult.Pending
+        }
+    }
+
+    private class FakeTokens : TokenStore {
+        var saved: AuthToken? = null
+        override suspend fun current() = saved
+        override suspend fun refreshed() = saved
+        override suspend fun save(token: AuthToken) { saved = token }
+        override suspend fun clear() { saved = null }
+        override fun signedIn() = saved != null
+    }
+
+    private val created = mutableListOf<SignInViewModel>()
+
+    private fun viewModel(signIn: DeviceSignIn, tokens: TokenStore = FakeTokens()): SignInViewModel =
+        SignInViewModel(signIn, tokens).also { created += it }
+
+    /** Polling goes on while a code is shown; in virtual time it would never let the test end. */
+    private fun stopPolling() = created.forEach { it.viewModelScope.cancel() }
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun pendingThenSuccessSavesTokenAndFinishes() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += { code(1) }
+            polls += listOf({ PollResult.Pending }, { PollResult.Pending }, { PollResult.Success(token) })
+        }
+        val tokens = FakeTokens()
+        val vm = viewModel(signIn, tokens)
+
+        runCurrent()
+        assertTrue(vm.state.value.toString(), vm.state.value is SignInState.Showing)
+        advanceTimeBy(15_001)
+
+        assertEquals(SignInState.Done, vm.state.value)
+        assertEquals(token, tokens.saved)
+        assertEquals(listOf(5_000L, 10_000L, 15_000L), signIn.pollTimes)
+        stopPolling()
+    }
+
+    @Test
+    fun slowDownAddsFiveSeconds() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += { code(1) }
+            polls += listOf({ PollResult.SlowDown }, { PollResult.Pending })
+        }
+        viewModel(signIn, FakeTokens())
+
+        advanceTimeBy(15_001)
+
+        assertEquals(listOf(5_000L, 15_000L), signIn.pollTimes)
+        stopPolling()
+    }
+
+    @Test
+    fun expiredShowsNewCodeAndNewCodeRestarts() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += listOf({ code(1) }, { code(2) })
+            polls += { PollResult.Expired }
+        }
+        val vm = viewModel(signIn, FakeTokens())
+
+        advanceTimeBy(5_001)
+        assertEquals(SignInState.Expired(code(1)), vm.state.value)
+
+        vm.newCode()
+        runCurrent()
+        assertEquals(code(2), (vm.state.value as SignInState.Showing).code)
+        stopPolling()
+    }
+
+    @Test
+    fun deniedOrStartFailureFails() = runTest(dispatcher) {
+        val denied = viewModel(FakeSignIn(this).apply { codes += { code(1) }; polls += { PollResult.Denied } }, FakeTokens())
+        advanceTimeBy(5_001)
+        assertEquals(SignInState.Failed, denied.state.value)
+
+        val signIn = FakeSignIn(this).apply { codes += listOf({ throw IOException("offline") }, { code(3) }) }
+        val failing = viewModel(signIn, FakeTokens())
+        runCurrent()
+        assertEquals(SignInState.Failed, failing.state.value)
+
+        failing.retry()
+        runCurrent()
+        assertEquals(code(3), (failing.state.value as SignInState.Showing).code)
+        stopPolling()
+    }
+
+    @Test
+    fun networkErrorsAreShownNotSwallowed() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += { code(1) }
+            polls += List(3) { { throw IOException("Wi-Fi dropped") } }
+            polls += { PollResult.Pending }
+        }
+        val vm = viewModel(signIn, FakeTokens())
+
+        advanceTimeBy(15_001)
+        assertEquals(true, (vm.state.value as SignInState.Showing).unreachable)
+
+        advanceTimeBy(5_000)
+        assertEquals(false, (vm.state.value as SignInState.Showing).unreachable)
+        assertEquals(4, signIn.pollTimes.size)
+        stopPolling()
+    }
+
+    @Test
+    fun countdownFormatsMinutesAndSeconds() {
+        assertEquals("29:41", countdown(0, 1_781))
+        assertEquals("0:05", countdown(0, 5))
+        assertEquals("0:00", countdown(100, 5))
+    }
+}
