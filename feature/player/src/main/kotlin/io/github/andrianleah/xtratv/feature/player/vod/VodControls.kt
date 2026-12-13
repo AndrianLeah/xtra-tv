@@ -99,12 +99,16 @@ internal fun VodControls(
 
     Box(Modifier.fillMaxSize()) {
         if (beside) {
-            PastBroadcastBadge(Modifier.absoluteOffset((left + 56).px, 44.px))
-            if (video != null) {
-                Text(
-                    video.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.absoluteOffset((left + 279).px, 46.px).width((right - left - 339).px),
-                )
+            // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
+            Row(
+                Modifier.absoluteOffset((left + 56).px, 44.px).width((right - left - 116).px),
+                horizontalArrangement = Arrangement.spacedBy(24.px),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PastBroadcastBadge(Modifier)
+                if (video != null) {
+                    Text(video.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             Avatar(name, details?.avatarUrl, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((left + 56).px, 994.px))
             Column(Modifier.absoluteOffset((left + 144).px, 986.px).width(700.px)) {

@@ -1,0 +1,46 @@
+package io.github.andrianleah.xtratv.feature.player.vod
+
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.twitch.VideoDetails
+import io.github.andrianleah.xtratv.feature.player.Panel
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "it-w960dp-h540dp-xhdpi")
+class VodControlsTest {
+    @get:Rule val compose = createComposeRule()
+
+    /** "TRASMISSIONE PASSATA" is longer than the English badge and ran into the title on the emulator: the title follows it. */
+    @Test
+    fun theTitleStartsAfterTheBadge() {
+        val details = VideoDetails(Video("1", "NEXT STREAM WEDNESDAY", 18_000, null, 153_900, null, "lirik", "LIRIK"), "", null, null, null)
+        compose.setContent {
+            XtraTvTheme {
+                VodControls(
+                    details = details, login = "lirik", beside = true, frame = VideoFrame(0, 135, 1440, 810),
+                    chatShown = true, chatSide = ChatSide.Right, chatWidth = 480,
+                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null,
+                    panel = Panel.None, onOpen = {},
+                )
+            }
+        }
+        val badge = compose.onNodeWithText("TRASMISSIONE PASSATA").getBoundsInRoot()
+        val title = compose.onNodeWithText("NEXT STREAM WEDNESDAY").getBoundsInRoot()
+        // The badge's own padding (14 px) then the mockup's 24 px gap: 19 dp at this test's scale (1 px = 0.5 dp).
+        // Robolectric measures the app's fonts far too narrow, so the overlap itself cannot show here: the title
+        // must follow the badge, not sit at a fixed x.
+        assertEquals(badge.right.value + 19f, title.left.value, 1f)
+    }
+}
