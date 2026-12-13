@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A Settings screen built from sections that modules contribute, saved on the TV, with the exhaustive chat options Andrian approved (also reachable from the player's Chat button) and the Account section.
+**Goal:** A Settings screen built from sections that modules contribute, saved on the TV, with the exhaustive chat options Andrian approved (also reachable from the player's Chat button) and the Account section; and streams up to 1440p and 4K with the QR sign-in.
 
 **Architecture:** `core:settings` holds typed settings (`Setting<T>`), a `SettingsStore` backed by DataStore, `SettingsSection` (the extension point, a Hilt set) and the rows that draw any section. `feature:settings` is the screen: sections on the left, the chosen section's rows on the right. Chat options are declared in `feature:player` next to the chat they change; what decides content (emote services, deleted messages, send time, bots) lives in `core:chat`, what decides drawing lives in the chat panel.
 
@@ -30,6 +30,7 @@
 3. 7TV switched off while BetterTTV has the same name (KEKW is on all three) → the BetterTTV emote shows, not the word; old lines change too. Test: Task 5 `switchingAServiceOffFallsBackToTheNextOne`.
 4. Chat width or side changed while a stream plays → the video resizes in place, playback does not restart. Test: Task 8 `changingWidthKeepsThePlayer` (the player's `play` count stays 1).
 5. Sign out from Settings → Sign in, and Back there leaves the app instead of returning to Settings. Test: Task 4 `signOutClearsTheTokenAndTheBackStack`.
+6. An ad break on a 1440p HEVC stream → the ad-free copy (anonymous, so 1080p at most) plays, then the stream returns to 1440p, with no ad and no frozen picture. Check: Task 10 Step 3 on the Shield (the splicer already matches codecs when it swaps; a unit test cannot show the decoder switch).
 
 ## Chat options (Task 6 declares them; keys are stored, never rename)
 
@@ -223,11 +224,33 @@ Ruling (planner): the mockup's chevron rows and the position picker dialog are r
 - [ ] **Step 4: Run them.** Same, then the full suite and `:app:assembleDebug` — Expected: PASS.
 - [ ] **Step 5: Commit** — `git commit -m "Let the chat sit on either side at three widths"`
 
-### Task 9: On the emulator, then on the Shield
+### Task 9: 1440p and 4K with the QR sign-in
+
+Found 2026-12-13: Twitch's stream token for the QR (TV device-code) sign-in says `maximum_resolution: ULTRA_HD`; without a login it says `FULL_HD`, reason `AUTHZ_NOT_LOGGED_IN`. The app asks usher only for `supported_codecs=h264`, which stops at 1080p; 1440p and 4K come as HEVC or AV1. The Shield 2019 decodes HEVC in hardware, not AV1.
+
+**Files:**
+- Create: `core/player/src/main/kotlin/.../VideoCodecs.kt`
+- Modify: `core/twitch/.../StreamSource.kt` (constructor `codecs: String = "h264"`, passed to `UsherUrls.live` for the stream and for the splicer's candidates), `app/.../di/TwitchModule.kt` (`StreamSource(gql, http, codecs = supportedCodecs(deviceDecoders()))`; `app` already sees `core:player`)
+- Test: `core/player/src/test/.../VideoCodecsTest.kt`, `core/twitch/src/test/.../StreamSourceTest.kt`
+
+**Interfaces:**
+- Produces: `data class Decoder(val mime: String, val hardware: Boolean)`; `fun supportedCodecs(decoders: List<Decoder>): String` (from `av1,h265,h264` in that order, keeping `av1` for a hardware `video/av01` decoder and `h265` for a hardware `video/hevc` one; `h264` always); `fun deviceDecoders(): List<Decoder>` (`MediaCodecList(REGULAR_CODECS)`, decoders only; hardware from `isHardwareAccelerated` on API 29+, else a name not starting with `OMX.google.` or `c2.android.`).
+
+- [ ] **Step 1: Write the failing tests:**
+  - `VideoCodecsTest.hardwareHevcAddsH265`: `[Decoder("video/hevc", true), Decoder("video/avc", true)]` → `"h265,h264"`.
+  - `VideoCodecsTest.softwareOnlyDecodersDoNotCount` (the emulator's HEVC decoder is software and would stutter at 1440p): `[Decoder("video/hevc", false)]` → `"h264"`.
+  - `VideoCodecsTest.av1ComesFirst`: hardware AV1 and HEVC → `"av1,h265,h264"`.
+  - `StreamSourceTest.asksUsherForTheDeviceCodecs`: `StreamSource(..., codecs = "h265,h264")` against MockWebServer → the usher request's `supported_codecs` query value is `h265,h264`, for `resolve` and for `resolveAnonymously`.
+- [ ] **Step 2: Run them.** `./gradlew :core:player:testDebugUnitTest :core:twitch:test` — Expected: FAIL.
+- [ ] **Step 3: Implement** the interfaces above. The quality list and its labels need no change (`2160p60`, `1440p60` come from the tracks ExoPlayer reports).
+- [ ] **Step 4: Run them.** Same, then the full suite and `:app:assembleDebug` — Expected: PASS.
+- [ ] **Step 5: Commit** — `git commit -m "Ask Twitch for HEVC and AV1 when the TV decodes them, for 1440p and 4K"`
+
+### Task 10: On the emulator, then on the Shield
 
 **Files:** none (results in the ledger; screenshots in the scratchpad only).
 
 - [ ] **Step 1: Full suite and `:app:assembleDebug`.** Expected: every test passes.
 - [ ] **Step 2: Emulator `XtraTV_API30`** (launch with `am start`, not `monkey`): Settings from the top bar; every chat option changed once from Settings and once from the player's Chat panel, each seen applied at once on a busy chat; Down past the last row stays in the panel; force-stop, relaunch → the options are still set; Sign out → Sign in, Back leaves the app. Expected: each works; fix failures test-first.
-- [ ] **Step 3: Shield, after asking Andrian**: the same by remote (screencap only), plus `dumpsys meminfo` and `top` for 5 minutes with emotes on, then off, on a busy chat. Expected: memory levels off; CPU lower with animated emotes off.
-- [ ] **Step 4: Commit fixes** (one per fix, each with its failing test) and write the ledger's Task 9 line.
+- [ ] **Step 3: Shield, after asking Andrian**: the same by remote (screencap only), plus `dumpsys meminfo` and `top` for 5 minutes with emotes on, then off, on a busy chat. Then a channel that streams in 1440p (the quality panel lists 1440p or 2160p): it plays at that quality, smoothly, and through an ad break (Review Focus 6); `top` while it plays. Expected: memory levels off; CPU lower with animated emotes off; 1440p plays. If Twitch's playlist offers nothing above 1080p even with the QR sign-in, ledger it and tell Andrian (the token allows it; usher would be the one refusing).
+- [ ] **Step 4: Commit fixes** (one per fix, each with its failing test) and write the ledger's Task 10 line.
