@@ -1,6 +1,7 @@
 plugins {
     id("xtratv.android.application")
     id("xtratv.android.compose")
+    id("xtratv.hilt")
 }
 
 android {
@@ -19,6 +20,11 @@ android {
 dependencies {
     implementation(project(":core:twitch"))
     implementation(project(":core:player"))
+    implementation(project(":core:navigation"))
+    implementation(project(":core:designsystem"))
+    implementation(project(":feature:signin"))
+    implementation(project(":feature:following"))
+    implementation(project(":feature:player"))
     implementation(libs.core.ktx)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)

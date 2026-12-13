@@ -27,6 +27,14 @@ gradlePlugin {
             id = "xtratv.android.compose"
             implementationClass = "AndroidComposeConventionPlugin"
         }
+        register("hilt") {
+            id = "xtratv.hilt"
+            implementationClass = "HiltConventionPlugin"
+        }
+        register("androidFeature") {
+            id = "xtratv.android.feature"
+            implementationClass = "AndroidFeatureConventionPlugin"
+        }
         register("jvmLibrary") {
             id = "xtratv.jvm.library"
             implementationClass = "JvmLibraryConventionPlugin"
