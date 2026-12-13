@@ -23,4 +23,16 @@ object UsherUrls {
         .addQueryParameter("token", token.value)
         .build()
         .toString()
+
+    /** A past broadcast's multivariant playlist. */
+    fun vod(videoId: String, token: PlaybackToken, random: Int, supportedCodecs: String = "h264", base: HttpUrl = DEFAULT_BASE): String =
+        base.newBuilder()
+            .addPathSegments("vod/$videoId.m3u8")
+            .addQueryParameter("allow_source", "true")
+            .addQueryParameter("p", random.toString())
+            .addQueryParameter("sig", token.signature)
+            .addQueryParameter("supported_codecs", supportedCodecs)
+            .addQueryParameter("token", token.value)
+            .build()
+            .toString()
 }

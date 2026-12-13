@@ -14,7 +14,11 @@ import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
 import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
+import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackQueries
+import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.VodResolver
+import io.github.andrianleah.xtratv.core.twitch.VodSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
@@ -75,6 +79,10 @@ object TwitchModule {
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q
     @Provides fun clips(q: ChannelQueries): ClipsSource = q
+    @Provides @Singleton
+    fun vodSource(gql: GqlClient, http: OkHttpClient): VodSource = VodSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
+    @Provides fun vodResolver(source: VodSource): VodResolver = source
+    @Provides fun clipPlayback(gql: GqlClient): ClipPlaybackSource = ClipPlaybackQueries(gql)
 
     @Provides @Singleton
     fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http, codecs = supportedCodecs(deviceDecoders()))

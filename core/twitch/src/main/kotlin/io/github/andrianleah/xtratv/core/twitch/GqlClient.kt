@@ -118,6 +118,24 @@ class GqlClient(
     /** Sends a plain [query]: for the query classes built on this client ([BrowseQueries], [ChannelQueries]). */
     internal suspend fun query(query: String, variables: JsonObject, withAuth: Boolean = true): String = send(plain(query, variables), withAuth)
 
+    /** A past broadcast's playback token (the persisted query, as a VOD); forbidden for subscriber-only videos. */
+    internal suspend fun vodPlaybackToken(videoId: String): PlaybackToken {
+        val text = send(
+            persisted("PlaybackAccessToken", PLAYBACK_ACCESS_TOKEN_HASH, buildJsonObject {
+                put("isLive", false)
+                put("login", "")
+                put("isVod", true)
+                put("vodID", videoId)
+                put("platform", "web")
+                put("playerType", "site")
+            }),
+            withAuth = true,
+        )
+        val token = json.decodeFromString<VodTokenResponse>(text).data?.videoPlaybackAccessToken
+            ?: throw TwitchHttpException(200, "no VOD playback token in the answer")
+        return PlaybackToken(token.value, token.signature)
+    }
+
     private fun plain(query: String, variables: JsonObject): String = buildJsonObject {
         put("query", query)
         put("variables", variables)
@@ -222,6 +240,8 @@ class GqlClient(
     @Serializable private class PlaybackTokenResponse(val data: PlaybackTokenData? = null)
     @Serializable private class PlaybackTokenData(val streamPlaybackAccessToken: PlaybackTokenValue? = null)
     @Serializable private class PlaybackTokenValue(val value: String, val signature: String)
+    @Serializable private class VodTokenResponse(val data: VodTokenData? = null)
+    @Serializable private class VodTokenData(val videoPlaybackAccessToken: PlaybackTokenValue? = null)
 
     companion object {
         private const val CHANNEL_FIELDS = "id login displayName profileImageURL(width: 70) primaryColorHex " +
