@@ -146,7 +146,8 @@ private fun Playing(graph: AppGraph, player: LivePlayer, channel: String, master
         }
     }
     AndroidView(
-        factory = { context -> PlayerView(context).apply { useController = false; this.player = player.player } },
+        // Without keepScreenOn the TV's screen-off timeout (5 min on the Shield) blanks a stream nobody touches.
+        factory = { context -> PlayerView(context).apply { useController = false; keepScreenOn = true; this.player = player.player } },
         modifier = Modifier.fillMaxSize(),
     )
     Text(
