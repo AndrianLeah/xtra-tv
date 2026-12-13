@@ -18,7 +18,7 @@
     <string name="player_back_to_following">Back to Following</string>
     <string name="player_chat">Chat</string>
     <string name="player_chat_beside">Beside the video</string>
-    <string name="player_chat_over_see_through">Over the video, see-through</string>
-    <string name="player_chat_over_solid">Over the video, solid</string>
+    <string name="player_chat_over_see_through">On top, see-through</string>
+    <string name="player_chat_over_solid">On top, solid</string>
     <string name="player_chat_hide">Hide chat</string>
 </resources>
