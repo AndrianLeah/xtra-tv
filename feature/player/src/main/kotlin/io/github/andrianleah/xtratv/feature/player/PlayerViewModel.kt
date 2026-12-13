@@ -66,6 +66,8 @@ class PlayerViewModel @Inject constructor(
                 MasterResult.Offline -> return@launch run { details.cancel(); _state.value = PlayerState.Offline(login) }
                 is MasterResult.Failed -> return@launch run { details.cancel(); _state.value = PlayerState.Failed }
             }
+            // The app has one player: apply this screen's choice (Auto at first), never the last channel's.
+            player.selectQuality(_selected.value)
             player.play(login, url)
             _state.value = PlayerState.Playing(null)
             _state.value = PlayerState.Playing(details.await())

@@ -29,13 +29,14 @@ class PlayerViewModelTest {
 
     private class FakePlayer : LiveStreamPlayer {
         val played = mutableListOf<Pair<String, String>>()
+        val calls = mutableListOf<String>()
         override val adState = MutableStateFlow<AdState>(AdState.Clean)
         override val qualities = MutableStateFlow<List<Quality>>(emptyList())
         override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         override val mediaPlayer = null
-        override fun play(channel: String, masterUrl: String) { played += channel to masterUrl }
+        override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
         override fun stop() = Unit
-        override fun selectQuality(quality: Quality?) = Unit
+        override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
     }
 
     private class FakeResolver(vararg answers: MasterResult) : MasterResolver {
@@ -79,6 +80,17 @@ class PlayerViewModelTest {
         runCurrent()
 
         assertEquals(PlayerState.Offline("luna"), vm.state.value)
+    }
+
+    @Test
+    fun newStreamStartsOnAuto() = runTest(dispatcher) {
+        // One player serves the whole app: a quality picked on the last channel must not cap this one.
+        val player = FakePlayer()
+        viewModel(FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")), player)
+
+        runCurrent()
+
+        assertEquals(listOf("quality:null", "play"), player.calls)
     }
 
     @Test
