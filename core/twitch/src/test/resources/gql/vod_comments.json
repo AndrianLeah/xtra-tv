@@ -1,0 +1,109 @@
+{
+ "data": {
+  "video": {
+   "comments": {
+    "edges": [
+     {
+      "node": {
+       "id": "15e398a5-2034-4982-bde6-f9095b8fb03e",
+       "contentOffsetSeconds": 50,
+       "createdAt": "2026-12-11T17:04:46.411Z",
+       "commenter": {
+        "login": "chateat3r",
+        "displayName": "chateat3r"
+       },
+       "message": {
+        "fragments": [
+         {
+          "text": "yo FirstTime",
+          "emote": null
+         }
+        ],
+        "userBadges": [
+         {
+          "setID": "the-cube",
+          "version": "1"
+         }
+        ],
+        "userColor": "#5F9EA0"
+       }
+      }
+     },
+     {
+      "node": {
+       "id": "f299eb69-3af3-41fd-a7c2-fa09731837a0",
+       "contentOffsetSeconds": 51,
+       "createdAt": "2026-12-11T17:04:46.982Z",
+       "commenter": {
+        "login": "mohowkmrt",
+        "displayName": "mohowkmrt"
+       },
+       "message": {
+        "fragments": [
+         {
+          "text": "fuh",
+          "emote": null
+         }
+        ],
+        "userBadges": [
+         {
+          "setID": "nasa-artemis-ii",
+          "version": "1"
+         }
+        ],
+        "userColor": "#008000"
+       }
+      }
+     },
+     {
+      "node": {
+       "id": "61334dbb-51aa-4cb6-aaa4-677ddd0106e6",
+       "contentOffsetSeconds": 57,
+       "createdAt": "2026-12-11T17:04:53.378Z",
+       "commenter": {
+        "login": "fossabot",
+        "displayName": "Fossabot"
+       },
+       "message": {
+        "fragments": [
+         {
+          "text": "\"Early/On-Time (+5 mins)\" won the prediction! ",
+          "emote": null
+         },
+         {
+          "text": "PogChamp",
+          "emote": {
+           "emoteID": "305954156"
+          }
+         },
+         {
+          "text": " 31.25% of people voted correctly, meaning 713120 points will be distributed among 10 users.",
+          "emote": null
+         }
+        ],
+        "userBadges": [
+         {
+          "setID": "moderator",
+          "version": "1"
+         },
+         {
+          "setID": "",
+          "version": ""
+         },
+         {
+          "setID": "bot-badge",
+          "version": "1"
+         }
+        ],
+        "userColor": "#1976D2"
+       }
+      }
+     }
+    ],
+    "pageInfo": {
+     "hasNextPage": true
+    }
+   }
+  }
+ }
+}
