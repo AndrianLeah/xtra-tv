@@ -57,6 +57,25 @@ class StreamSourceTest {
     }
 
     @Test
+    fun eachStreamGetsAFreshDeviceIdWithTheAccount() = runTest {
+        // As Xtra's default (random device id on): a new X-Device-Id per stream, the user's token kept.
+        repeat(2) {
+            server.enqueue(MockResponse().setBody(fixture("playback_token.json")))
+            server.enqueue(MockResponse().setBody("#EXTM3U\n"))
+        }
+
+        source.resolve("lunaplays")
+        val first = server.takeRequest().also { server.takeRequest() }
+        source.resolve("lunaplays")
+        val second = server.takeRequest()
+
+        val ids = listOf(first, second).map { it.getHeader("X-Device-Id").orEmpty() }
+        assertTrue(ids.toString(), ids.all { it.matches(Regex("[0-9a-f]{32}")) && it != "d".repeat(32) })
+        assertTrue("a new id for each stream: $ids", ids[0] != ids[1])
+        assertEquals("OAuth old", first.getHeader("Authorization"))
+    }
+
+    @Test
     fun resolvesCandidateAnonymouslyAsGivenDevice() = runTest {
         server.enqueue(MockResponse().setBody(fixture("playback_token.json")))
         server.enqueue(MockResponse().setBody("#EXTM3U\n"))

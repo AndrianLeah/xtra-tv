@@ -14,11 +14,18 @@ class StreamSource(
     private val http: OkHttpClient,
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
+    private val newDeviceId: () -> String = { (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("") },
 ) : MasterResolver {
+    /**
+     * The channel's stream, with the user's account (subscriptions and Turbo come without ads) and, as Xtra does by
+     * default, a new random device id for each stream: in tests on 2026-12-13 Twitch put pre-rolls on requests
+     * without a device id and none on requests with a fresh one.
+     */
     override suspend fun resolve(login: String, playerType: String): MasterResult = master(login) {
-        val token = gql.playbackToken(login, playerType)
+        val deviceId = newDeviceId()
+        val token = gql.playbackToken(login, playerType, deviceId = deviceId)
         // Same fallback as Xtra: a token refused for this account may work anonymously.
-        if (token.forbidden) gql.playbackToken(login, playerType, withAuth = false) else token
+        if (token.forbidden) gql.playbackToken(login, playerType, withAuth = false, deviceId = deviceId) else token
     }
 
     /**
