@@ -11,6 +11,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.player.LivePlayer
+import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import okhttp3.OkHttpClient
@@ -35,4 +36,8 @@ object PlayerModule {
     @Provides @Singleton
     fun livePlayer(@ApplicationContext context: Context, http: OkHttpClient, candidates: CandidateMasterSource): LivePlayer =
         LivePlayer(context, http, candidates)
+
+    @OptIn(UnstableApi::class)
+    @Provides
+    fun liveStreamPlayer(player: LivePlayer): LiveStreamPlayer = player
 }

@@ -9,5 +9,5 @@ sealed interface AdState {
     data object Waiting : AdState
 
     /** An ad is being skipped by playing the same stream from another Twitch player type. */
-    data class AlternateSource(val playerType: String, val height: Int?) : AdState
+    data class AlternateSource(val playerType: String, val height: Int?, val frameRate: Float? = null) : AdState
 }

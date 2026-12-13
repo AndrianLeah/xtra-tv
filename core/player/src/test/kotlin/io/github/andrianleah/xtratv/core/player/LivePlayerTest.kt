@@ -52,4 +52,20 @@ class LivePlayerTest {
         assertTrue(policy.getMinimumLoadableRetryCount(C.DATA_TYPE_MANIFEST) >= 100)
         assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(errorInfo(IOException("offline"), 7)))
     }
+
+    @Test
+    fun selectQualityCapsVideoHeight() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.selectQuality(Quality(720, 60f))
+            assertEquals(720, player.player.trackSelectionParameters.maxVideoHeight)
+            assertEquals(720, player.player.trackSelectionParameters.minVideoHeight)
+
+            player.selectQuality(null)
+            assertEquals(Int.MAX_VALUE, player.player.trackSelectionParameters.maxVideoHeight)
+            assertEquals(0, player.player.trackSelectionParameters.minVideoHeight)
+        } finally {
+            player.release()
+        }
+    }
 }

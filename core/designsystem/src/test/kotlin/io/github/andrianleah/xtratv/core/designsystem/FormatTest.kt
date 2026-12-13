@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.following
+package io.github.andrianleah.xtratv.core.designsystem
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

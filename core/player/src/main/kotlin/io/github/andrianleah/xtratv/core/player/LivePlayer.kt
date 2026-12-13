@@ -4,7 +4,13 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.Tracks
+import androidx.media3.session.MediaSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,11 +42,21 @@ class LivePlayer(
     private val http: OkHttpClient,
     private val candidates: CandidateMasterSource,
     private val log: AdLog = AdLog.Logcat,
-) {
+) : LiveStreamPlayer {
     val player: ExoPlayer = ExoPlayer.Builder(context).build()
+    override val mediaPlayer: Player get() = player
+
+    /** Lets the remote's play/pause key reach the player. */
+    private val session = MediaSession.Builder(context, player).build()
 
     private val _adState = MutableStateFlow<AdState>(AdState.Clean)
-    val adState: StateFlow<AdState> = _adState.asStateFlow()
+    override val adState: StateFlow<AdState> = _adState.asStateFlow()
+
+    private val _qualities = MutableStateFlow<List<Quality>>(emptyList())
+    override val qualities: StateFlow<List<Quality>> = _qualities.asStateFlow()
+
+    private val _ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val ended: Flow<Unit> = _ended
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var splicer: ControlledVaftPlaylist? = null
@@ -51,6 +67,31 @@ class LivePlayer(
         private set
 
     init {
+        player.addListener(object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                _qualities.value = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+                    .flatMap { group -> (0 until group.length).map { group.getTrackFormat(it) } }
+                    .filter { it.height > 0 }
+                    .map { Quality(it.height, if (it.frameRate > 0f) it.frameRate else 30f) }
+                    .distinct()
+                    .sortedWith(compareByDescending<Quality> { it.height }.thenByDescending { it.frameRate })
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) _ended.tryEmit(Unit)
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                _ended.tryEmit(Unit)
+            }
+
+            // Back from a pause (play/pause key), a live stream resumes at the live edge.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady && player.isCurrentMediaItemLive && player.currentLiveOffset > LIVE_EDGE_SLACK_MS) {
+                    player.seekToDefaultPosition()
+                }
+            }
+        })
         scope.launch {
             while (isActive) {
                 _adState.value = sample()
@@ -59,7 +100,7 @@ class LivePlayer(
         }
     }
 
-    fun play(channel: String, masterUrl: String) {
+    override fun play(channel: String, masterUrl: String) {
         splicer?.close()
         val network = OkHttpDataSource.Factory(http)
         val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log).also { splicer = it }
@@ -76,8 +117,24 @@ class LivePlayer(
         player.playWhenReady = true
     }
 
+    override fun stop() = player.stop()
+
+    override fun selectQuality(quality: Quality?) {
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
+            if (quality == null) {
+                setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).setMinVideoSize(0, 0)
+                setMaxVideoFrameRate(Int.MAX_VALUE).setMinVideoFrameRate(0)
+            } else {
+                setMaxVideoSize(Int.MAX_VALUE, quality.height).setMinVideoSize(0, quality.height)
+                setMaxVideoFrameRate(kotlin.math.ceil(quality.frameRate).toInt())
+            }
+        }.build()
+        splicer?.setAlternateQualityLimit(quality?.height, quality?.frameRate)
+    }
+
     fun release() {
         scope.cancel()
+        session.release()
         splicer?.close()
         splicer = null
         player.release()
@@ -91,8 +148,13 @@ class LivePlayer(
         return if (playerType == ControlledVaftPlaylist.PLAYER_TYPES.first()) {
             AdState.Clean
         } else {
-            AdState.AlternateSource(playerType, splicer.formatAt(epochUs)?.height)
+            val format = splicer.formatAt(epochUs)
+            AdState.AlternateSource(playerType, format?.height, format?.frameRate?.takeIf { it > 0f })
         }
+    }
+
+    private companion object {
+        const val LIVE_EDGE_SLACK_MS = 10_000L
     }
 
     /** Program date-time of the playing position: the published playlist starts at its first segment's time. */

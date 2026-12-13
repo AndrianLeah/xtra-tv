@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.following
+package io.github.andrianleah.xtratv.core.designsystem
 
 import java.math.RoundingMode
 import java.text.DecimalFormat

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_quality">Qualità</string>
+    <string name="player_quality_auto">Automatica</string>
+    <string name="player_quality_now">ora %1$s</string>
+    <string name="player_quality_source"> · Sorgente</string>
+    <string name="player_info">Informazioni</string>
+    <string name="player_viewers">%1$s spettatori</string>
+    <string name="player_live_for">In diretta da %1$s, dalle %2$s</string>
+    <string name="player_skipping_title">Salto la pubblicità</string>
+    <string name="player_skipping_body">Cerco una copia del live senza pubblicità. Di solito bastano pochi secondi.</string>
+    <string name="player_ad_free">Pubblicità saltata · copia senza pubblicità, %1$s</string>
+    <string name="player_ad_free_plain">Pubblicità saltata · copia senza pubblicità</string>
+    <string name="player_offline_title">%1$s è offline</string>
+    <string name="player_offline_body">La diretta è terminata.</string>
+    <string name="player_failed_title">Impossibile aprire questa diretta</string>
+    <string name="player_failed_body">Controlla la connessione di rete della Shield, poi riprova dai Seguiti.</string>
+    <string name="player_back_to_following">Torna ai Seguiti</string>
+</resources>

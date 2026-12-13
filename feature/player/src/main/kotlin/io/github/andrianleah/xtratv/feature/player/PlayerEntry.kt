@@ -1,0 +1,25 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
+import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+
+object PlayerEntry : FeatureEntry {
+    override fun NavGraphBuilder.register(navController: NavController) {
+        composable<PlayerRoute> { PlayerScreen(onLeave = { navController.popBackStack() }) }
+    }
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+object PlayerFeatureModule {
+    @Provides @IntoSet
+    fun entry(): FeatureEntry = PlayerEntry
+}

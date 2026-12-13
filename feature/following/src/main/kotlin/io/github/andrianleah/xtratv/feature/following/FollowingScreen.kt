@@ -41,6 +41,8 @@ import io.github.andrianleah.xtratv.core.designsystem.StreamCard
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.formatUptime
+import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute

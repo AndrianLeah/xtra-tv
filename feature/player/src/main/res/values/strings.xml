@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_quality">Quality</string>
+    <string name="player_quality_auto">Auto</string>
+    <string name="player_quality_now">now %1$s</string>
+    <string name="player_quality_source"> · Source</string>
+    <string name="player_info">Info</string>
+    <string name="player_viewers">%1$s viewers</string>
+    <string name="player_live_for">Live for %1$s, since %2$s</string>
+    <string name="player_skipping_title">Skipping an ad</string>
+    <string name="player_skipping_body">Looking for an ad-free copy of the stream. Usually a few seconds.</string>
+    <string name="player_ad_free">Ad skipped · ad-free copy, %1$s</string>
+    <string name="player_ad_free_plain">Ad skipped · ad-free copy</string>
+    <string name="player_offline_title">%1$s is offline</string>
+    <string name="player_offline_body">The stream has ended.</string>
+    <string name="player_failed_title">Can\'t open this stream</string>
+    <string name="player_failed_body">Check the Shield\'s network connection, then try again from Following.</string>
+    <string name="player_back_to_following">Back to Following</string>
+</resources>

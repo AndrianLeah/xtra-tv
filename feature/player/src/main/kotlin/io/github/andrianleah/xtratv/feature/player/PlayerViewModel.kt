@@ -1,0 +1,99 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface PlayerState {
+    data object Opening : PlayerState
+    data class Playing(val info: LiveStream?) : PlayerState
+    data class Offline(val login: String) : PlayerState
+    data object Failed : PlayerState
+}
+
+@HiltViewModel
+class PlayerViewModel @Inject constructor(
+    saved: SavedStateHandle,
+    private val resolver: MasterResolver,
+    private val streamInfo: StreamInfoSource,
+    private val player: LiveStreamPlayer,
+) : ViewModel() {
+    val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
+    private var debugMaster: String? = saved["master"]
+
+    private val _state = MutableStateFlow<PlayerState>(PlayerState.Opening)
+    val state: StateFlow<PlayerState> = _state.asStateFlow()
+    val adState: StateFlow<AdState> get() = player.adState
+    val qualities: StateFlow<List<Quality>> get() = player.qualities
+    val mediaPlayer get() = player.mediaPlayer
+
+    private val _selected = MutableStateFlow<Quality?>(null)
+    val selectedQuality: StateFlow<Quality?> = _selected.asStateFlow()
+
+    private var job: Job? = null
+    private var recoveries = 0
+
+    init {
+        open()
+        viewModelScope.launch { player.ended.collect { recover() } }
+    }
+
+    /** Opens the channel: a fresh token and the live edge. */
+    fun open() {
+        job?.cancel()
+        recoveries = 0
+        _state.value = PlayerState.Opening
+        job = viewModelScope.launch {
+            val details = async { runCatching { streamInfo.streamInfo(login) }.getOrNull() }
+            // Debug builds can pass a playlist (ad tests); it is used once, then the channel resolves normally.
+            val url = debugMaster?.also { debugMaster = null } ?: when (val result = resolver.resolve(login)) {
+                is MasterResult.Ready -> result.url
+                MasterResult.Offline -> return@launch run { details.cancel(); _state.value = PlayerState.Offline(login) }
+                is MasterResult.Failed -> return@launch run { details.cancel(); _state.value = PlayerState.Failed }
+            }
+            player.play(login, url)
+            _state.value = PlayerState.Playing(null)
+            _state.value = PlayerState.Playing(details.await())
+        }
+    }
+
+    fun stop() {
+        job?.cancel()
+        player.stop()
+    }
+
+    fun selectQuality(quality: Quality?) {
+        _selected.value = quality
+        player.selectQuality(quality)
+    }
+
+    /** The stream ended or stopped loading: still live means a fresh playlist, otherwise it is offline. */
+    private suspend fun recover() {
+        val playing = _state.value as? PlayerState.Playing ?: return
+        if (++recoveries > MAX_RECOVERIES) return run { _state.value = PlayerState.Failed }
+        when (val result = resolver.resolve(login)) {
+            is MasterResult.Ready -> player.play(login, result.url).also { _state.value = playing }
+            MasterResult.Offline -> _state.value = PlayerState.Offline(login)
+            is MasterResult.Failed -> _state.value = PlayerState.Failed
+        }
+    }
+
+    private companion object {
+        const val MAX_RECOVERIES = 3
+    }
+}
