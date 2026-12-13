@@ -27,7 +27,7 @@ class ClipPlaybackTest {
     @Test
     fun clipUrlIsTheBestQualitySigned() = runTest {
         server.enqueue(MockResponse().setBody(fixture("clip_playback.json")))
-        val url = clips.clipUrl("a")!!.toHttpUrl()
+        val url = clips.clip("a")!!.url.toHttpUrl()
         assertEquals("/a-1080.mp4", url.encodedPath)
         assertEquals("clipsig", url.queryParameter("sig"))
         assertEquals("""{"clip_uri":"a"}""", url.queryParameter("token"))
@@ -36,6 +36,19 @@ class ClipPlaybackTest {
     @Test
     fun missingClipIsNull() = runTest {
         server.enqueue(MockResponse().setBody(fixture("clip_missing.json")))
-        assertNull(clips.clipUrl("gone"))
+        assertNull(clips.clip("gone"))
+    }
+
+    /** The clip player shows who clipped it, its views and age, and the channel. Hand-written fixture. */
+    @Test
+    fun clipComesWithItsDetails() = runTest {
+        server.enqueue(MockResponse().setBody(fixture("clip_playback.json")))
+        val playback = clips.clip("a")!!
+        assertEquals("that jump was clean", playback.clip.title)
+        assertEquals("kairo_tv", playback.clip.clipper)
+        assertEquals(8_100, playback.clip.views)
+        assertEquals(30, playback.clip.durationSeconds)
+        assertEquals("lunaplays", playback.clip.channelLogin)
+        assertEquals("FF90B3", playback.colorHex)
     }
 }

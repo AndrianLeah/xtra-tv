@@ -73,6 +73,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
     var ui by remember { mutableStateOf(PlayerUi()) }
+    val now = remember { java.time.Instant.now() }
     var target by remember { mutableStateOf<Long?>(null) }
     var position by remember { mutableLongStateOf(0L) }
     var duration by remember { mutableLongStateOf(0L) }
@@ -172,7 +173,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                     viewModel.selectQuality(it)
                     send(UiEvent.Back)
                 }
-                Panel.Info -> VodInfoPanel(details, viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
+                Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
                 Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd))
                 Panel.None -> Unit
             }

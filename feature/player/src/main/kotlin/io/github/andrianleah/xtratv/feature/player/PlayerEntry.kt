@@ -12,7 +12,9 @@ import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
+import io.github.andrianleah.xtratv.core.navigation.ClipRoute
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.feature.player.clip.ClipScreen
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
 import io.github.andrianleah.xtratv.feature.player.vod.VodScreen
 
@@ -23,6 +25,9 @@ object PlayerEntry : FeatureEntry {
         }
         composable<VodRoute> {
             VodScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
+        }
+        composable<ClipRoute> {
+            ClipScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
         }
     }
 }

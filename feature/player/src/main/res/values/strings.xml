@@ -83,4 +83,11 @@
     <string name="vod_back">Back</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
+    <string name="clip_label">Clip</string>
+    <string name="clip_clipped_by">clipped by %1$s</string>
+    <string name="clip_ended_title">End of the clip</string>
+    <string name="clip_replay">Replay</string>
+    <string name="clip_missing_title">This clip is gone</string>
+    <string name="clip_missing_body">It may have been deleted.</string>
+    <string name="clip_failed_title">Can’t play this clip</string>
 </resources>
