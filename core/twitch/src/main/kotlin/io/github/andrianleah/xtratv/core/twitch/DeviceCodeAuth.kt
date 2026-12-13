@@ -62,7 +62,8 @@ class DeviceCodeAuth(
         return json.decodeFromString<TokenResponse>(body.text.ifSuccess(body.code)).toToken()
     }
 
-    private fun TokenResponse.toToken() = AuthToken(accessToken, refreshToken, nowEpochSec() + expiresIn)
+    // Twitch's TV client gets tokens with no expires_in: they never expire by time, only when Twitch rejects them (401).
+    private fun TokenResponse.toToken() = AuthToken(accessToken, refreshToken, expiresIn?.let { nowEpochSec() + it } ?: Long.MAX_VALUE)
 
     private class Reply(val code: Int, val text: String)
 
@@ -88,7 +89,7 @@ class DeviceCodeAuth(
     private class TokenResponse(
         @SerialName("access_token") val accessToken: String,
         @SerialName("refresh_token") val refreshToken: String? = null,
-        @SerialName("expires_in") val expiresIn: Long,
+        @SerialName("expires_in") val expiresIn: Long? = null,
     )
 
     @Serializable

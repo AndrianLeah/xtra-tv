@@ -146,6 +146,20 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun unexpectedPollErrorFailsWithoutCrashing() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += { code(1) }
+            polls += { throw IllegalStateException("a field Twitch did not send") }
+        }
+        val vm = viewModel(signIn)
+
+        advanceTimeBy(5_001)
+
+        assertEquals(SignInState.Failed, vm.state.value)
+        stopPolling()
+    }
+
+    @Test
     fun countdownFormatsMinutesAndSeconds() {
         assertEquals("29:41", countdown(0, 1_781))
         assertEquals("0:05", countdown(0, 5))

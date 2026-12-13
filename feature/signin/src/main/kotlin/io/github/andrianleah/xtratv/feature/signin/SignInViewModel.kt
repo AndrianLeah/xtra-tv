@@ -90,6 +90,10 @@ class SignInViewModel @Inject constructor(
                 // A network drop: keep the code and keep polling, but say so after three in a row.
                 if (++failures >= 3) _state.value = SignInState.Showing(code, expiresAt, unreachable = true)
                 continue
+            } catch (e: Exception) {
+                // Anything else (an answer we cannot read) must show an error, never crash the app.
+                _state.value = SignInState.Failed
+                return
             }
             failures = 0
             when (result) {

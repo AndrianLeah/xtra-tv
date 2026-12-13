@@ -88,6 +88,14 @@ class DeviceCodeAuthTest {
     }
 
     @Test
+    fun tokenWithoutExpiryNeverExpiresByTime() = runTest {
+        // Seen on 2026-12-13: Twitch's TV client gets a token answer with no expires_in (the app crashed on it).
+        server.enqueue(MockResponse().setBody("""{"access_token":"a","refresh_token":"r","scope":[],"token_type":"bearer"}"""))
+
+        assertEquals(PollResult.Success(AuthToken("a", "r", Long.MAX_VALUE)), auth.poll(code))
+    }
+
+    @Test
     fun refreshUsesRefreshGrant() = runTest {
         server.enqueue(MockResponse().setBody(
             """{"access_token":"a2","refresh_token":"r2","expires_in":14400,"token_type":"bearer"}""",
