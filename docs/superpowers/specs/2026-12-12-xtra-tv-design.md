@@ -11,6 +11,8 @@ Andrian watches Twitch on an NVIDIA Shield TV 2019 connected to an OLED TV. The 
 - **Sign in**: enter a code at twitch.tv/activate on the phone (QR code on screen); no typing on the TV.
 - **Following** (home): followed channels that are live now.
 - **Search**: channels and categories; a category opens its live streams.
+- **Browse** (added by Andrian on 2026-12-13): popular live streams and top categories, as grids.
+- **Channel pages, past broadcasts (VODs) and clips** (added by Andrian on 2026-12-13): a channel page with its live status, its videos and its clips; a VOD player with seeking and resume; a clip player. Whether VODs replay their chat is still to decide.
 - **Player**: live stream without ads; chat over the video, shown or hidden; quality picker; stream info (title, category, viewers, uptime).
 - **Chat** (read-only) as people see it on Twitch: Twitch emotes plus custom emotes from BetterTTV, 7TV and FrankerFaceZ (channel and global sets, animated, 7TV zero-width emotes stacked on the previous one), Twitch badges and name colours, and notices for subs, gift subs, raids and announcements.
 - **Settings**: personalise the app (appearance, player, chat), see the account and sign out, check for updates.
@@ -20,7 +22,7 @@ Andrian watches Twitch on an NVIDIA Shield TV 2019 connected to an OLED TV. The 
 
 ## Non-goals (first version)
 
-VODs, clips, channel pages, sending chat messages, emote picker, 7TV name paints and cosmetic badges, notifications, drops, multiview, downloads, picture-in-picture, captions, casting, live rewind, low-latency mode, phone layouts. Never on the Play Store: it removes Twitch's ads and uses Twitch's private API, so it is distributed only as an APK on GitHub releases and sideloaded.
+Sending chat messages, emote picker, 7TV name paints and cosmetic badges, notifications, drops, multiview, downloads, picture-in-picture, captions, casting, live rewind, low-latency mode, phone layouts. Never on the Play Store: it removes Twitch's ads and uses Twitch's private API, so it is distributed only as an APK on GitHub releases and sideloaded.
 
 ## Anti-goals (a failure even if it works)
 
