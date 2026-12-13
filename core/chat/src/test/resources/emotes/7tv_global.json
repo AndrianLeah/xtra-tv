@@ -1,0 +1,39 @@
+{
+ "id": "01JH0VF0VXCK1WM83GC8WFMCDR",
+ "name": "Christmas Global Emotes",
+ "emotes": [
+  {
+   "id": "01FAKVAFMR0002EV4FV3363QF2",
+   "name": "gachiGASM",
+   "flags": 0,
+   "data": {
+    "animated": false,
+    "host": {
+     "url": "//cdn.7tv.app/emote/01FAKVAFMR0002EV4FV3363QF2"
+    }
+   }
+  },
+  {
+   "id": "01GFB08JM800048HXB8RN3PMP7",
+   "name": "GuitarTime",
+   "flags": 0,
+   "data": {
+    "animated": true,
+    "host": {
+     "url": "//cdn.7tv.app/emote/01GFB08JM800048HXB8RN3PMP7"
+    }
+   }
+  },
+  {
+   "id": "01FHPDFPMG000DWASEV07BSCYM",
+   "name": "SteerR",
+   "flags": 1,
+   "data": {
+    "animated": true,
+    "host": {
+     "url": "//cdn.7tv.app/emote/01FHPDFPMG000DWASEV07BSCYM"
+    }
+   }
+  }
+ ]
+}

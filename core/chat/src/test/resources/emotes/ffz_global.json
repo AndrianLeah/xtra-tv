@@ -1,0 +1,72 @@
+{
+ "default_sets": [
+  3,
+  1539687
+ ],
+ "sets": {
+  "3": {
+   "id": 3,
+   "emoticons": [
+    {
+     "id": 9,
+     "name": "ZrehplaR",
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/9/1",
+      "2": "https://cdn.frankerfacez.com/emote/9/2",
+      "4": "https://cdn.frankerfacez.com/emote/9/4"
+     },
+     "animated": null
+    },
+    {
+     "id": 6,
+     "name": "YooHoo",
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/6/1",
+      "2": "https://cdn.frankerfacez.com/emote/6/2",
+      "4": "https://cdn.frankerfacez.com/emote/6/4"
+     },
+     "animated": null
+    }
+   ]
+  },
+  "1539687": {
+   "id": 1539687,
+   "emoticons": [
+    {
+     "id": 723890,
+     "name": "ffzW",
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/723890/1",
+      "2": "https://cdn.frankerfacez.com/emote/723890/2",
+      "4": "https://cdn.frankerfacez.com/emote/723890/4"
+     },
+     "animated": null
+    },
+    {
+     "id": 720508,
+     "name": "ffzX",
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720508/1",
+      "2": "https://cdn.frankerfacez.com/emote/720508/2",
+      "4": "https://cdn.frankerfacez.com/emote/720508/4"
+     },
+     "animated": null
+    }
+   ]
+  },
+  "1532818": {
+   "id": 1532818,
+   "emoticons": [
+    {
+     "id": 720507,
+     "name": "ffzHyper",
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720507/1",
+      "2": "https://cdn.frankerfacez.com/emote/720507/2",
+      "4": "https://cdn.frankerfacez.com/emote/720507/4"
+     }
+    }
+   ]
+  }
+ }
+}

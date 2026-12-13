@@ -1,0 +1,30 @@
+{
+ "id": "71092938",
+ "emote_set": {
+  "id": "01JBFJ7JMP7ND89794FJBV34JV",
+  "emotes": [
+   {
+    "id": "01FNEXWQJG000FZADBM40VPG4E",
+    "name": "peepoClap",
+    "flags": 0,
+    "data": {
+     "animated": true,
+     "host": {
+      "url": "//cdn.7tv.app/emote/01FNEXWQJG000FZADBM40VPG4E"
+     }
+    }
+   },
+   {
+    "id": "01FSNR3W780000JPZ36BHMFRNR",
+    "name": "D:",
+    "flags": 0,
+    "data": {
+     "animated": false,
+     "host": {
+      "url": "//cdn.7tv.app/emote/01FSNR3W780000JPZ36BHMFRNR"
+     }
+    }
+   }
+  ]
+ }
+}

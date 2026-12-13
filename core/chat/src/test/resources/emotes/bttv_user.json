@@ -1,0 +1,25 @@
+{
+ "id": "54ee387568de69310be170d6",
+ "channelEmotes": [
+  {
+   "id": "5faf106542cf82644d8792e2",
+   "code": "sumClap",
+   "imageType": "gif",
+   "animated": true
+  },
+  {
+   "id": "5faf21fdf32aa26441c8a471",
+   "code": "sumHYPERSmash",
+   "imageType": "gif",
+   "animated": true
+  }
+ ],
+ "sharedEmotes": [
+  {
+   "id": "5590b223b344e2c42a9e28e3",
+   "code": "EZ",
+   "imageType": "png",
+   "animated": false
+  }
+ ]
+}
