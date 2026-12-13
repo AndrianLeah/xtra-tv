@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +45,7 @@ internal fun ChannelResultCard(channel: ChannelResult, onClick: () -> Unit, modi
     val tones = remember(channel.colorHex) { focusTones(brandColor(channel.colorHex)) }
     val locale = LocalConfiguration.current.locales[0]
     Column(
-        modifier.width(210.px)
+        modifier.width(210.px).testTag("channel-${channel.login}")
             .background(if (focused) tones.container else Color.Transparent, RoundedCornerShape(36.px))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.px, vertical = 24.px),

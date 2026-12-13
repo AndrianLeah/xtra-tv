@@ -33,10 +33,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -61,6 +69,19 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
+    SearchContent(state, text, { text = it; viewModel.query(it) }, onChannel, onCategory, viewModel::retry)
+}
+
+/** The page without its view model, so tests can drive it with any state. */
+@Composable
+internal fun SearchContent(
+    state: SearchState,
+    text: String,
+    onText: (String) -> Unit,
+    onChannel: (login: String) -> Unit,
+    onCategory: (Category) -> Unit,
+    onRetry: () -> Unit,
+) {
     val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
@@ -68,7 +89,7 @@ fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> U
         if (topNav.items.isNotEmpty()) {
             TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px))
         }
-        SearchField(text, { text = it; viewModel.query(it) }, Modifier.absoluteOffset(116.px, 214.px).focusRequester(field))
+        SearchField(text, onText, Modifier.absoluteOffset(116.px, 214.px).focusRequester(field).testTag("search-field"))
         Box(Modifier.padding(top = 354.px).fillMaxSize()) {
             when (val current = state) {
                 SearchState.Idle, SearchState.Searching -> Unit
@@ -84,18 +105,22 @@ fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> U
                     stringResource(R.string.search_unreachable_title),
                     stringResource(R.string.search_unreachable_body),
                     Modifier.absoluteOffset(460.px, 116.px),
-                ) { PillButton(stringResource(R.string.search_retry), viewModel::retry) }
+                ) { PillButton(stringResource(R.string.search_retry), onRetry) }
             }
         }
     }
     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
 }
 
-/** Mockup "Field": 1688×96, radius 48, light stroke when focused; OK opens the system keyboard. */
+/**
+ * Mockup "Field": 1688×96, radius 48, light stroke when focused; OK opens the system keyboard. Up and Down leave the
+ * field (to the top bar, to the results) whatever device sends them; Left and Right still move the cursor.
+ */
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val focusManager = LocalFocusManager.current
     BasicTextField(
         value = text,
         onValueChange = onText,
@@ -105,7 +130,13 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onText(text) }),
         interactionSource = interaction,
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { event ->
+            event.type == KeyEventType.KeyDown && when (event.key) {
+                Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Down)
+                Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Up)
+                else -> false
+            }
+        },
         decorationBox = { inner ->
             Row(
                 Modifier.width(1688.px).height(96.px)
