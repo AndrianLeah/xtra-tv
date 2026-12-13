@@ -1,0 +1,33 @@
+package io.github.andrianleah.xtratv.core.settings
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * One section of the Settings screen, contributed by the module that owns its options through a Hilt `@IntoSet`.
+ * The screen draws every section from these descriptions, so adding an option never touches the screen.
+ */
+data class SettingsSection(
+    val id: String,
+    @StringRes val title: Int,
+    @DrawableRes val icon: Int,
+    val order: Int,
+    val items: List<SettingItem>,
+)
+
+/** A row of a section. */
+sealed interface SettingItem {
+    data class Switch(val setting: SwitchSetting) : SettingItem
+
+    data class Choice(val setting: ChoiceSetting<*>) : SettingItem
+
+    /** A row that does something (sign out) instead of holding a value; [detail] is shown as its value. */
+    data class Action(@StringRes val title: Int, val detail: Flow<String?>, val run: suspend ActionScope.() -> Unit) : SettingItem
+}
+
+/** What an [SettingItem.Action] may do outside its section. */
+interface ActionScope {
+    /** Goes to [route]; with [clearBackStack] nothing before it remains, so Back there leaves the app. */
+    fun navigate(route: Any, clearBackStack: Boolean)
+}

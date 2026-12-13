@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":feature:player"))
     implementation(project(":feature:search"))
     implementation(project(":core:chat"))
+    implementation(project(":core:settings"))
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)

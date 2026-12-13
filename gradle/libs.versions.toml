@@ -1,4 +1,5 @@
 [versions]
+datastore = "1.3.0"
 agp = "9.3.1"
 kotlin = "2.4.10"
 coroutines = "1.11.0"
@@ -20,6 +21,7 @@ coil = "3.5.0"
 zxing = "3.5.4"
 
 [libraries]
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlin-serialization-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
