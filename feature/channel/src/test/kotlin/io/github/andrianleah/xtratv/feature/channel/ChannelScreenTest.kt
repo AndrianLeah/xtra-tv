@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.channel
 
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -51,6 +52,31 @@ class ChannelScreenTest {
     @Test
     fun comingBackFocusesTheVideoYouOpened() {
         show(ChannelState("luna", HeaderState.Ready(page(stream)), videos = ListState.Ready(listOf(video("1"), video("2")))), lastOpened = "2")
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-2").assertIsFocused()
+    }
+
+    /**
+     * Opened on Watch live, then a video, then Back: the page is restored, not new, and must still land on the video
+     * (on the emulator it went back to Watch live, and OK opened the live stream).
+     */
+    @Test
+    fun backFromAVideoLandsOnItAfterStartingOnWatchLive() {
+        val restore = StateRestorationTester(compose)
+        var lastOpened: String? = null
+        val state = ChannelState("luna", HeaderState.Ready(page(stream)), videos = ListState.Ready(listOf(video("1"), video("2"))))
+        restore.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(state, lastOpened, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertIsFocused()
+
+        lastOpened = "2"
+        restore.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
         compose.onNodeWithTag("video-2").assertIsFocused()
     }

@@ -20,7 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -121,8 +120,9 @@ private fun BoxScope.Page(
     val watchFocus = remember { FocusRequester() }
     val tabsFocus = remember { FocusRequester() }
     // The list takes focus when it shows: at once on an offline channel or back from a video, and after picking a
-    // tab; picking a period keeps focus on the period chips. A live channel starts on Watch live.
-    var listTakesFocus by rememberSaveable { mutableStateOf(page.live == null || lastOpened != null) }
+    // tab; picking a period keeps focus on the period chips. A live channel starts on Watch live. Not saved with the
+    // page: back from a video, the page is composed again and [lastOpened] decides.
+    var listTakesFocus by remember(lastOpened) { mutableStateOf(page.live == null || lastOpened != null) }
     LaunchedEffect(Unit) { if (!listTakesFocus) runCatching { watchFocus.requestFocus() } }
 
     Avatar(page.displayName, page.avatarUrl, size = 120, corner = 40f, brand = brandColor(page.colorHex), modifier = Modifier.absoluteOffset(116.px, 84.px))
