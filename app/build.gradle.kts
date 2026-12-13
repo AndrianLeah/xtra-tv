@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":feature:following"))
     implementation(project(":feature:player"))
     implementation(project(":feature:search"))
+    implementation(project(":feature:settings"))
     implementation(project(":core:chat"))
     implementation(project(":core:settings"))
     implementation(libs.coil.compose)

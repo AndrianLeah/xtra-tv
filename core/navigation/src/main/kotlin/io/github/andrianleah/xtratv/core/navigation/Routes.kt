@@ -12,6 +12,9 @@ data object FollowingRoute
 @Serializable
 data object SearchRoute
 
+@Serializable
+data object SettingsRoute
+
 /** A category's live streams; [name] looks them up, [displayName] is the title. */
 @Serializable
 data class CategoryRoute(val name: String, val displayName: String)
