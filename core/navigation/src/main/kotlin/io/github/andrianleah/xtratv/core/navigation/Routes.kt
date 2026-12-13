@@ -9,6 +9,13 @@ data object SignInRoute
 @Serializable
 data object FollowingRoute
 
+@Serializable
+data object SearchRoute
+
+/** A category's live streams; [name] looks them up, [displayName] is the title. */
+@Serializable
+data class CategoryRoute(val name: String, val displayName: String)
+
 /** [master] plays that playlist instead of resolving one: debug builds only, for ad tests. */
 @Serializable
 data class PlayerRoute(val login: String, val master: String? = null)

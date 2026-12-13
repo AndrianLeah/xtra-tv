@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Cerca</string>
+    <string name="search_hint">Canali e categorie</string>
+    <string name="search_channels">Canali</string>
+    <string name="search_categories">Categorie</string>
+    <string name="search_live">In diretta · %1$s</string>
+    <string name="search_offline">Offline</string>
+    <string name="search_viewers">%1$s spettatori</string>
+    <string name="search_no_results">Nessun risultato per “%1$s”</string>
+    <string name="search_no_results_body">Prova con un altro nome.</string>
+    <string name="search_unreachable_title">Impossibile raggiungere Twitch</string>
+    <string name="search_unreachable_body">Controlla la connessione di rete della Shield.</string>
+    <string name="search_retry">Riprova</string>
+    <string name="category_none_title">Nessuno è in diretta in %1$s ora</string>
+</resources>

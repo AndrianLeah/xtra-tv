@@ -1,0 +1,85 @@
+package io.github.andrianleah.xtratv.feature.search
+
+import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.twitch.SearchResults
+import io.github.andrianleah.xtratv.core.twitch.SearchSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+    private fun results(name: String) = SearchResults(listOf(ChannelResult(name, name, null, null, 10, null)), listOf(Category(name, name, null, 1)))
+
+    @Before fun setUp() = Dispatchers.setMain(dispatcher)
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun debouncesTyping() = runTest(dispatcher) {
+        val asked = mutableListOf<Pair<String, Long>>()
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) })
+
+        vm.query("m"); advanceTimeBy(100)
+        vm.query("mi"); advanceTimeBy(100)
+        vm.query("min"); advanceTimeBy(401)
+        runCurrent()
+
+        assertEquals(listOf("min" to 600L), asked)
+        assertEquals(SearchState.Results(results("min")), vm.state.value)
+    }
+
+    @Test
+    fun onlyTheLatestQueryWins() = runTest(dispatcher) {
+        val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) })
+
+        vm.query("min"); advanceTimeBy(500)
+        vm.query("minecraft"); advanceTimeBy(500)
+        advanceTimeBy(2_000)
+
+        assertEquals(SearchState.Results(results("minecraft")), vm.state.value)
+    }
+
+    @Test
+    fun blankIsIdle() = runTest(dispatcher) {
+        val vm = SearchViewModel(SearchSource { results(it) })
+        vm.query("minecraft"); advanceTimeBy(500)
+        vm.query("  "); advanceTimeBy(500)
+        assertEquals(SearchState.Idle, vm.state.value)
+    }
+
+    @Test
+    fun noResults() = runTest(dispatcher) {
+        val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) })
+        vm.query("zzzz"); advanceTimeBy(500)
+        assertEquals(SearchState.NoResults("zzzz"), vm.state.value)
+    }
+
+    @Test
+    fun tryAgainRepeatsTheSameQuery() = runTest(dispatcher) {
+        var calls = 0
+        val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) })
+        vm.query("min"); advanceTimeBy(500)
+        vm.retry(); advanceTimeBy(500)
+        assertEquals(SearchState.Results(results("min")), vm.state.value)
+    }
+
+    @Test
+    fun errorIsUnreachable() = runTest(dispatcher) {
+        val vm = SearchViewModel(SearchSource { throw IOException("offline") })
+        vm.query("min"); advanceTimeBy(500)
+        assertEquals(SearchState.Unreachable, vm.state.value)
+    }
+}

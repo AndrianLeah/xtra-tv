@@ -8,11 +8,13 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.auth.PrefsTokenStore
+import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
@@ -53,6 +55,8 @@ object TwitchModule {
 
     @Provides fun followedLive(gql: GqlClient): FollowedLiveSource = gql
     @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
+    @Provides fun search(gql: GqlClient): SearchSource = gql
+    @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
 
     @Provides @Singleton
     fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http)

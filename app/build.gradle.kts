@@ -25,6 +25,7 @@ dependencies {
     implementation(project(":feature:signin"))
     implementation(project(":feature:following"))
     implementation(project(":feature:player"))
+    implementation(project(":feature:search"))
     implementation(project(":core:chat"))
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)

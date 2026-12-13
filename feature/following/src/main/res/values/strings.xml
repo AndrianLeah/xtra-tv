@@ -5,6 +5,7 @@
     <string name="following_none_body">Search for a channel or a category to watch something now.</string>
     <string name="following_unreachable_title">Can\'t reach Twitch</string>
     <string name="following_unreachable_body">Check the Shield\'s network connection. Trying again in %1$d seconds.</string>
+    <string name="following_search">Search</string>
     <string name="following_retry">Try again</string>
     <plurals name="following_live_count">
         <item quantity="one">%1$d channel live</item>
