@@ -16,4 +16,9 @@
     <string name="player_failed_title">Impossibile aprire questa diretta</string>
     <string name="player_failed_body">Controlla la connessione di rete della Shield, poi riprova dai Seguiti.</string>
     <string name="player_back_to_following">Torna ai Seguiti</string>
+    <string name="player_chat">Chat</string>
+    <string name="player_chat_beside">Accanto al video</string>
+    <string name="player_chat_over_see_through">Sopra il video, trasparente</string>
+    <string name="player_chat_over_solid">Sopra il video, pieno</string>
+    <string name="player_chat_hide">Nascondi chat</string>
 </resources>

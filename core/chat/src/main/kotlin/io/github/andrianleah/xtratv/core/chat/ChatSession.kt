@@ -4,13 +4,11 @@ import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Where chat events come from: [ChatConnection] in the app, a fake in tests. */
@@ -32,7 +30,7 @@ data class ChatLine(
 /**
  * A channel's chat as lines ready to draw. Events are applied in batches every [flushMs] (one screen update for a
  * burst), and at most [maxLines] are kept. Chat starts at once with Twitch emotes; third-party emotes and badges
- * apply as soon as they have loaded.
+ * apply as soon as they have loaded. [scope] must run on one thread (the screen's): batching state is not locked.
  */
 class ChatSession(
     private val source: ChatEventSource,
@@ -65,31 +63,36 @@ class ChatSession(
                     emptyMap()
                 }
             }
-            val pending = Channel<ChatEvent>(Channel.UNLIMITED)
-            launch { source.events(channelLogin).collect { pending.send(it) } }
+            // Batches without a running timer: the first event of a burst schedules one flush [flushMs] later,
+            // so an idle chat costs nothing (no wake-ups on the TV) and a busy one updates the screen ~7 times a second.
+            val pending = ArrayDeque<ChatEvent>()
+            var flushScheduled = false
             var lines = emptyList<ChatLine>()
-            while (isActive) {
-                delay(flushMs)
-                var next = lines
-                var changed = false
-                while (true) {
-                    val event = pending.tryReceive().getOrNull() ?: break
-                    changed = true
-                    next = when (event) {
-                        is ChatEvent.Message -> next + line(event)
-                        is ChatEvent.Notice -> next + ChatLine("notice-${notices++}", "", 0, emptyList(),
-                            event.userText?.let { listOf(Part.Text(it)) }.orEmpty(), false, event)
-                        is ChatEvent.Deleted -> next.filterNot { it.id == event.messageId }
-                        ChatEvent.Cleared -> emptyList()
+            source.events(channelLogin).collect { event ->
+                pending.addLast(event)
+                if (flushScheduled) return@collect
+                flushScheduled = true
+                launch {
+                    delay(flushMs)
+                    flushScheduled = false
+                    var next = lines
+                    while (pending.isNotEmpty()) {
+                        next = apply(next, pending.removeFirst())
+                        if (next.size > maxLines * 2) next = next.takeLast(maxLines)
                     }
-                    if (next.size > maxLines * 2) next = next.takeLast(maxLines)
-                }
-                if (changed) {
                     lines = next.takeLast(maxLines)
                     _lines.value = lines
                 }
             }
         }
+    }
+
+    private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
+        is ChatEvent.Message -> lines + line(event)
+        is ChatEvent.Notice -> lines + ChatLine("notice-${notices++}", "", 0, emptyList(),
+            event.userText?.let { listOf(Part.Text(it)) }.orEmpty(), false, event)
+        is ChatEvent.Deleted -> lines.filterNot { it.id == event.messageId }
+        ChatEvent.Cleared -> emptyList()
     }
 
     fun close() {

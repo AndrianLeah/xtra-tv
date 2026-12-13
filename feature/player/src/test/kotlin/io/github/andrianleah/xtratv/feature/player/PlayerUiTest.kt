@@ -29,4 +29,11 @@ class PlayerUiTest {
 
         assertEquals(true, closed.on(UiEvent.Back).second)
     }
+
+    @Test
+    fun chatPanelOpensAndCloses() {
+        val opened = PlayerUi().on(UiEvent.Open(Panel.Chat)).first
+        assertEquals(Panel.Chat, opened.panel)
+        assertEquals(Panel.None, opened.on(UiEvent.Back).first.panel)
+    }
 }

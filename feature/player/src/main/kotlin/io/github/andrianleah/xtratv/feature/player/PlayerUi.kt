@@ -1,6 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
-enum class Panel { None, Quality, Info }
+enum class Panel { None, Quality, Info, Chat }
 
 sealed interface UiEvent {
     /** OK on the remote. */

@@ -4,7 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatLine
+import io.github.andrianleah.xtratv.core.chat.ChatSession
+import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPrefs
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -32,7 +39,16 @@ class PlayerViewModel @Inject constructor(
     private val resolver: MasterResolver,
     private val streamInfo: StreamInfoSource,
     private val player: LiveStreamPlayer,
+    private val chatPrefs: ChatPrefs,
+    chatSource: ChatEventSource,
+    emoteCatalog: EmoteCatalog,
+    badges: BadgeSource,
 ) : ViewModel() {
+    private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
+    val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
+    val chatPosition: StateFlow<ChatPosition> get() = chatPrefs.position
+    val chatShown: StateFlow<Boolean> get() = chatPrefs.shown
+
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
 
@@ -70,13 +86,27 @@ class PlayerViewModel @Inject constructor(
             player.selectQuality(_selected.value)
             player.play(login, url)
             _state.value = PlayerState.Playing(null)
-            _state.value = PlayerState.Playing(details.await())
+            val info = details.await()
+            _state.value = PlayerState.Playing(info)
+            // The emote services know channels by id, which the stream details carry.
+            info?.userId?.takeIf { it.isNotBlank() }?.let { chat.open(login, it) }
         }
     }
 
     fun stop() {
         job?.cancel()
+        chat.close()
         player.stop()
+    }
+
+    /** Hides the chat, or shows it at [position]. */
+    fun setChat(position: ChatPosition?) {
+        if (position == null) {
+            chatPrefs.shown.value = false
+        } else {
+            chatPrefs.position.value = position
+            chatPrefs.shown.value = true
+        }
     }
 
     fun selectQuality(quality: Quality?) {

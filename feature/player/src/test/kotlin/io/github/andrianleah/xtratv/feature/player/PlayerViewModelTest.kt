@@ -1,7 +1,12 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import androidx.lifecycle.SavedStateHandle
+import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPrefs
+import kotlinx.coroutines.flow.emptyFlow
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -47,6 +52,7 @@ class PlayerViewModelTest {
 
     private fun viewModel(resolver: MasterResolver, player: LiveStreamPlayer, master: String? = null) = PlayerViewModel(
         SavedStateHandle(mapOf("login" to "luna", "master" to master)), resolver, StreamInfoSource { info }, player,
+        ChatPrefs(), ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
     )
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
