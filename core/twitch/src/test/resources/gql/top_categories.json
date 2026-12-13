@@ -1,0 +1,32 @@
+{
+ "data": {
+  "games": {
+   "edges": [
+    {
+     "node": {
+      "name": "Just Chatting",
+      "displayName": "Just Chatting",
+      "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/509658-180x240.jpg",
+      "viewersCount": 560170
+     }
+    },
+    {
+     "node": {
+      "name": "Rocket League",
+      "displayName": "Rocket League",
+      "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/30921-180x240.jpg",
+      "viewersCount": 365211
+     }
+    },
+    {
+     "node": {
+      "name": "Path of Exile 2",
+      "displayName": "Path of Exile 2",
+      "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1702520304_IGDB-180x240.jpg",
+      "viewersCount": 167170
+     }
+    }
+   ]
+  }
+ }
+}

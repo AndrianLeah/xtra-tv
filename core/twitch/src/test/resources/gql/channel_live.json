@@ -1,0 +1,24 @@
+{
+ "data": {
+  "user": {
+   "id": "52130765",
+   "login": "squeezie",
+   "displayName": "Squeezie",
+   "description": "ça live chaque mercredi de 20h à 00h ",
+   "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/1939615e-a34d-4fab-a035-8c3d8ffae278-profile_image-150x150.png",
+   "primaryColorHex": "01B3F9",
+   "followers": {
+    "totalCount": 5951904
+   },
+   "stream": {
+    "title": "On est en Grande Finale ! (21h) | Kick Off Londres avec @itachi et @brawks #M8WIN",
+    "viewersCount": 140487,
+    "createdAt": "2026-12-13T19:00:11Z",
+    "previewImageURL": "https://static-cdn.jtvnw.net/previews-ttv/live_user_squeezie-640x360.jpg",
+    "game": {
+     "displayName": "Rocket League"
+    }
+   }
+  }
+ }
+}

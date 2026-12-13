@@ -10,7 +10,14 @@ import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.auth.PrefsTokenStore
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
+import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
 import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
+import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
+import io.github.andrianleah.xtratv.core.twitch.ChannelSource
+import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
+import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
@@ -61,6 +68,13 @@ object TwitchModule {
     @Provides fun search(gql: GqlClient): SearchSource = gql
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
+    @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)
+    @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)
+    @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
+    @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
+    @Provides fun channel(q: ChannelQueries): ChannelSource = q
+    @Provides fun videos(q: ChannelQueries): VideosSource = q
+    @Provides fun clips(q: ChannelQueries): ClipsSource = q
 
     @Provides @Singleton
     fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http, codecs = supportedCodecs(deviceDecoders()))

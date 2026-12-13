@@ -1,0 +1,16 @@
+{
+ "data": {
+  "user": {
+   "id": "44445592",
+   "login": "pokimane",
+   "displayName": "pokimane",
+   "description": "hi ♡ i stream sometimes 📧 Business inquiries: teampokimane@wmeagency.com",
+   "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/912232e8-9e53-4fb7-aac4-14aed07869ca-profile_image-150x150.png",
+   "primaryColorHex": "E1B5D9",
+   "followers": {
+    "totalCount": 9422902
+   },
+   "stream": null
+  }
+ }
+}

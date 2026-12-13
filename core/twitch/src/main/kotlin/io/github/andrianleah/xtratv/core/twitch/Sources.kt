@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
@@ -47,4 +51,29 @@ fun interface BadgeSource {
 /** The signed-in account's display name, or null when the token is refused (signed out elsewhere, expired). */
 fun interface CurrentUserSource {
     suspend fun currentUser(): String?
+}
+
+/** The most watched live streams right now (Browse → Live). */
+fun interface PopularLiveSource {
+    suspend fun popularLive(): List<LiveStream>
+}
+
+/** The most watched categories right now (Browse → Categories). */
+fun interface TopCategoriesSource {
+    suspend fun topCategories(): List<Category>
+}
+
+/** A channel's page; null when no channel has that login. */
+fun interface ChannelSource {
+    suspend fun channel(login: String): ChannelPage?
+}
+
+/** A channel's past broadcasts, newest first. */
+fun interface VideosSource {
+    suspend fun videos(login: String): List<Video>
+}
+
+/** A channel's most viewed clips of [period]. */
+fun interface ClipsSource {
+    suspend fun clips(login: String, period: ClipPeriod): List<Clip>
 }

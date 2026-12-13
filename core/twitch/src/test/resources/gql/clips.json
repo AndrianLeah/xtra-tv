@@ -1,0 +1,51 @@
+{
+ "data": {
+  "user": {
+   "login": "lirik",
+   "displayName": "LIRIK",
+   "clips": {
+    "edges": [
+     {
+      "node": {
+       "slug": "ReliablePowerfulOilBatChest-ydNija0st6UB0byp",
+       "title": "Lirik finds An Easter egg",
+       "durationSeconds": 60,
+       "viewCount": 57274,
+       "createdAt": "2026-11-18T20:39:17Z",
+       "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/190964a6-90c1-4fe7-b844-7108330bb962/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+       "curator": {
+        "displayName": "ToriWoo"
+       }
+      }
+     },
+     {
+      "node": {
+       "slug": "PlainDiligentOstrichPartyTime-PnISl-0Z9sTNCexW",
+       "title": "perfectly timed npc dialogue",
+       "durationSeconds": 37,
+       "viewCount": 35180,
+       "createdAt": "2026-11-23T19:10:47Z",
+       "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/45295699-8a98-46e8-8d29-5b4ce87b9820/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+       "curator": {
+        "displayName": "en3x_"
+       }
+      }
+     },
+     {
+      "node": {
+       "slug": "FriendlyJazzyIcecreamTheTarFu-tJ7LjZOopbwMVXFl",
+       "title": "LOL Movie",
+       "durationSeconds": 33,
+       "viewCount": 11774,
+       "createdAt": "2026-12-01T18:21:15Z",
+       "thumbnailURL": "https://static-cdn.jtvnw.net/twitch-video-assets/twitch-vap-video-assets-prod-us-west-2/7d0c2235-1d33-466a-8905-a36912f21565/landscape/thumb/thumb-0000000000-1920x1080.jpg",
+       "curator": {
+        "displayName": "dice3000"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

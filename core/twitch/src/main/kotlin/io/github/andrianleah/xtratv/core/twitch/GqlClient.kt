@@ -67,17 +67,7 @@ class GqlClient(
 
     override suspend fun categoryStreams(name: String): List<LiveStream> {
         val text = send(plain(CATEGORY_QUERY, buildJsonObject { put("name", name) }), withAuth = true)
-        return json.decodeFromString<CategoryResponse>(text).data?.game?.streams?.edges.orEmpty().mapNotNull { edge ->
-            val node = edge.node ?: return@mapNotNull null
-            val caster = node.broadcaster ?: return@mapNotNull null
-            val login = caster.login ?: return@mapNotNull null
-            LiveStream(
-                userId = caster.id.orEmpty(), login = login, displayName = caster.displayName ?: login,
-                avatarUrl = caster.profileImageURL, title = node.title.orEmpty(), category = node.game?.displayName,
-                viewers = node.viewersCount ?: 0, startedAt = node.createdAt, previewUrl = node.previewImageURL,
-                colorHex = caster.primaryColorHex?.takeIf { it.isNotBlank() },
-            )
-        }
+        return json.decodeFromString<CategoryResponse>(text).data?.game?.streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }
     }
 
     override suspend fun currentUser(): String? = try {
@@ -124,6 +114,9 @@ class GqlClient(
             ?: throw TwitchHttpException(200, "no playback token in the answer: $text")
         return PlaybackToken(token.value, token.signature)
     }
+
+    /** Sends a plain [query]: for the query classes built on this client ([BrowseQueries], [ChannelQueries]). */
+    internal suspend fun query(query: String, variables: JsonObject, withAuth: Boolean = true): String = send(plain(query, variables), withAuth)
 
     private fun plain(query: String, variables: JsonObject): String = buildJsonObject {
         put("query", query)
@@ -218,17 +211,7 @@ class GqlClient(
     @Serializable private class SearchGame(val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null)
     @Serializable private class CategoryResponse(val data: CategoryData? = null)
     @Serializable private class CategoryData(val game: CategoryGame? = null)
-    @Serializable private class CategoryGame(val streams: CategoryStreams? = null)
-    @Serializable private class CategoryStreams(val edges: List<CategoryEdge> = emptyList())
-    @Serializable private class CategoryEdge(val node: CategoryNode? = null)
-    @Serializable private class CategoryNode(
-        val title: String? = null,
-        val viewersCount: Int? = null,
-        val createdAt: String? = null,
-        val previewImageURL: String? = null,
-        val game: Game? = null,
-        val broadcaster: FollowedUser? = null,
-    )
+    @Serializable private class CategoryGame(val streams: NodeEdgesJson<StreamNodeJson>? = null)
     @Serializable private class BadgesResponse(val data: BadgesData? = null)
     @Serializable private class BadgesData(val badges: List<BadgeJson>? = null, val user: BadgesUser? = null)
     @Serializable private class BadgesUser(val broadcastBadges: List<BadgeJson>? = null)
