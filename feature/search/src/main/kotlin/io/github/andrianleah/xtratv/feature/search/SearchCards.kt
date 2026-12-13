@@ -45,7 +45,7 @@ internal fun ChannelResultCard(channel: ChannelResult, onClick: () -> Unit, modi
     val tones = remember(channel.colorHex) { focusTones(brandColor(channel.colorHex)) }
     val locale = LocalConfiguration.current.locales[0]
     Column(
-        modifier.width(210.px).testTag("channel-${channel.login}")
+        modifier.width(210.px).testTag(channelKey(channel.login))
             .background(if (focused) tones.container else Color.Transparent, RoundedCornerShape(36.px))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 12.px, vertical = 24.px),
@@ -78,7 +78,7 @@ internal fun CategoryCard(category: Category, onClick: () -> Unit, modifier: Mod
     val locale = LocalConfiguration.current.locales[0]
     val purple = focusTones(XtraColors.TwitchPurple)
     Column(
-        modifier.width(180.px).clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        modifier.width(180.px).testTag(categoryKey(category.name)).clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(14.px),
     ) {
         Box(Modifier.size(180.px, 240.px).clip(RoundedCornerShape(24.px)).background(if (focused) purple.shape else XtraColors.Surface)) {

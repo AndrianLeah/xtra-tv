@@ -70,14 +70,23 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
-    SearchContent(state, text, { text = it; viewModel.query(it) }, onChannel, onCategory, viewModel::retry)
+    // The result opened last, so Back from the stream or category lands on it instead of on the field.
+    var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    SearchContent(
+        state, text, lastOpened, { text = it; viewModel.query(it) },
+        { lastOpened = channelKey(it); onChannel(it) }, { lastOpened = categoryKey(it.name); onCategory(it) }, viewModel::retry,
+    )
 }
+
+internal fun channelKey(login: String) = "channel-$login"
+internal fun categoryKey(name: String) = "category-$name"
 
 /** The page without its view model, so tests can drive it with any state. */
 @Composable
 internal fun SearchContent(
     state: SearchState,
     text: String,
+    lastOpened: String?,
     onText: (String) -> Unit,
     onChannel: (login: String) -> Unit,
     onCategory: (Category) -> Unit,
@@ -86,6 +95,9 @@ internal fun SearchContent(
     val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
+    val opened = remember { FocusRequester() }
+    val canReturn = state is SearchState.Results && lastOpened != null &&
+        (state.results.channels.any { channelKey(it.login) == lastOpened } || state.results.categories.any { categoryKey(it.name) == lastOpened })
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(stringResource(R.string.search_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
         if (topNav.items.isNotEmpty()) {
@@ -100,7 +112,7 @@ internal fun SearchContent(
         Box(Modifier.padding(top = 354.px).fillMaxSize()) {
             when (val current = state) {
                 SearchState.Idle, SearchState.Searching -> Unit
-                is SearchState.Results -> Results(current, onChannel, onCategory, firstResult)
+                is SearchState.Results -> Results(current, onChannel, onCategory, firstResult, lastOpened.takeIf { canReturn }, opened)
                 is SearchState.NoResults -> StateMessage(
                     DesignR.drawable.ic_search,
                     stringResource(R.string.search_no_results, current.query),
@@ -116,7 +128,7 @@ internal fun SearchContent(
             }
         }
     }
-    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+    LaunchedEffect(Unit) { runCatching { if (canReturn) opened.requestFocus() else field.requestFocus() } }
 }
 
 /**
@@ -165,8 +177,18 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onCategory: (Category) -> Unit, first: FocusRequester) {
+private fun Results(
+    state: SearchState.Results,
+    onChannel: (String) -> Unit,
+    onCategory: (Category) -> Unit,
+    first: FocusRequester,
+    lastOpened: String?,
+    opened: FocusRequester,
+) {
     val channels = state.results.channels
+    fun focus(isFirst: Boolean, key: String) = Modifier
+        .then(if (isFirst) Modifier.focusRequester(first) else Modifier)
+        .then(if (key == lastOpened) Modifier.focusRequester(opened) else Modifier)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 116.px, end = 116.px, bottom = 80.px),
         verticalArrangement = Arrangement.spacedBy(24.px),
@@ -175,7 +197,7 @@ private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onC
             Text(stringResource(R.string.search_channels), style = XtraType.label(26), color = XtraColors.Secondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
                 channels.forEachIndexed { i, channel ->
-                    ChannelResultCard(channel, { onChannel(channel.login) }, if (i == 0) Modifier.focusRequester(first) else Modifier)
+                    ChannelResultCard(channel, { onChannel(channel.login) }, focus(i == 0, channelKey(channel.login)))
                 }
             }
         }
@@ -183,7 +205,7 @@ private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onC
             Text(stringResource(R.string.search_categories), style = XtraType.label(26), color = XtraColors.Secondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(32.px), verticalArrangement = Arrangement.spacedBy(24.px)) {
                 state.results.categories.forEachIndexed { i, category ->
-                    CategoryCard(category, { onCategory(category) }, if (i == 0 && channels.isEmpty()) Modifier.focusRequester(first) else Modifier)
+                    CategoryCard(category, { onCategory(category) }, focus(i == 0 && channels.isEmpty(), categoryKey(category.name)))
                 }
             }
         }

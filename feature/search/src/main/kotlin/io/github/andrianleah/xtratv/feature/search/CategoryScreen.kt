@@ -9,6 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -30,16 +33,24 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 @Composable
 fun CategoryScreen(onOpen: (login: String) -> Unit, viewModel: CategoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The stream opened last, so Back lands on its card, as on Following.
+    var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    CategoryContent(viewModel.title, state, lastOpened, { lastOpened = it; onOpen(it) }, viewModel::load)
+}
+
+/** The page without its view model, so tests can drive it with any state. */
+@Composable
+internal fun CategoryContent(title: String, state: CategoryState, lastOpened: String?, onOpen: (login: String) -> Unit, onRetry: () -> Unit) {
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(
-            viewModel.title, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            title, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.absoluteOffset(116.px, 84.px).width(1688.px),
         )
         when (val current = state) {
             CategoryState.Loading -> StreamGridSkeleton()
-            is CategoryState.Live -> StreamGrid(current.streams, null) { onOpen(it.login) }
+            is CategoryState.Live -> StreamGrid(current.streams, lastOpened) { onOpen(it.login) }
             CategoryState.NobodyLive -> StateMessage(
-                DesignR.drawable.ic_search, stringResource(R.string.category_none_title, viewModel.title), "",
+                DesignR.drawable.ic_search, stringResource(R.string.category_none_title, title), "",
                 Modifier.absoluteOffset(460.px, 330.px),
             )
             CategoryState.Unreachable -> {
@@ -47,7 +58,7 @@ fun CategoryScreen(onOpen: (login: String) -> Unit, viewModel: CategoryViewModel
                 StateMessage(
                     DesignR.drawable.ic_info, stringResource(R.string.search_unreachable_title), stringResource(R.string.search_unreachable_body),
                     Modifier.absoluteOffset(460.px, 330.px),
-                ) { PillButton(stringResource(R.string.search_retry), viewModel::load, Modifier.focusRequester(focus)) }
+                ) { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus)) }
                 LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
             }
         }

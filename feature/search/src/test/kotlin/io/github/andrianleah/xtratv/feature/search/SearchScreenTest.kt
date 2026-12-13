@@ -45,17 +45,23 @@ class SearchScreenTest {
         listOf(TopNavItem(FollowingRoute, R.string.search_title, DesignR.drawable.ic_following, 0), TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, 1)),
     ) {}
 
-    private fun show() {
+    private fun show(lastOpened: String? = null, focusField: Boolean = true) {
         lateinit var inputMode: InputModeManager
         compose.setContent {
             inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav) {
-                XtraTvTheme { SearchContent(results, "lirik", {}, {}, {}, {}) }
+                TvMode { XtraTvTheme { SearchContent(results, "lirik", lastOpened, {}, {}, {}, {}) } }
             }
         }
         compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
-        compose.onNodeWithTag("search-field").requestFocus()
+        if (focusField) compose.onNodeWithTag("search-field").requestFocus()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun comingBackFocusesTheResultYouOpened() {
+        show(lastOpened = "channel-c3", focusField = false)
+        compose.onNodeWithTag("channel-c3").assertIsFocused()
     }
 
     @Test
