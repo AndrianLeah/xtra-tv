@@ -130,6 +130,11 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
             .fillMaxSize()
             .background(Color.Black)
             .onPreviewKeyEvent { event ->
+                // Back first, before the focus system: left to it, the first Back only clears focus from a panel row.
+                if (event.key == Key.Back) {
+                    if (event.type == KeyEventType.KeyUp) send(UiEvent.Back)
+                    return@onPreviewKeyEvent true
+                }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val hidden = !ui.controlsVisible
                 when {
@@ -259,7 +264,7 @@ private fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPlay
             Modifier.then(if (selected == null) Modifier.focusRequester(focus) else Modifier),
         ) { onPick(null) }
         qualities.forEachIndexed { index, quality ->
-            val label = labels[index] + if (index == 0) stringResource(R.string.player_quality_source) else ""
+            val label = labels[index] + if (index == 0) " · " + stringResource(R.string.player_quality_source) else ""
             QualityRow(label, null, quality == selected, Modifier.then(if (quality == selected) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
         }
     }

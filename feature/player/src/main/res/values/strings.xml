@@ -3,7 +3,7 @@
     <string name="player_quality">Quality</string>
     <string name="player_quality_auto">Auto</string>
     <string name="player_quality_now">now %1$s</string>
-    <string name="player_quality_source"> · Source</string>
+    <string name="player_quality_source">Source</string>
     <string name="player_info">Info</string>
     <string name="player_viewers">%1$s viewers</string>
     <string name="player_live_for">Live for %1$s, since %2$s</string>
