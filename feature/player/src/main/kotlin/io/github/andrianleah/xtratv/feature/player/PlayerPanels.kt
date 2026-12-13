@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -114,9 +115,18 @@ internal fun InfoPanel(info: LiveStream?, modifier: Modifier) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 
-/** Mockup-style side panel with the three chat positions and "Hide chat"; [current] null means hidden. */
+/**
+ * The Chat panel: the three positions and "Hide chat" ([current] null means hidden), then the animated-emotes switch,
+ * which stays in the panel so its new state shows.
+ */
 @Composable
-internal fun ChatPositionPanel(current: ChatPosition?, modifier: Modifier, onPick: (ChatPosition?) -> Unit) {
+internal fun ChatOptionsPanel(
+    current: ChatPosition?,
+    animatedEmotes: Boolean,
+    modifier: Modifier,
+    onPick: (ChatPosition?) -> Unit,
+    onAnimatedEmotes: (Boolean) -> Unit,
+) {
     val focus = remember { FocusRequester() }
     val rows = listOf(
         ChatPosition.Beside to R.string.player_chat_beside,
@@ -130,6 +140,13 @@ internal fun ChatPositionPanel(current: ChatPosition?, modifier: Modifier, onPic
                 onPick(position)
             }
         }
+        Spacer(Modifier.height(16.px))
+        QualityRow(
+            stringResource(R.string.player_chat_animated_emotes),
+            stringResource(if (animatedEmotes) R.string.player_on else R.string.player_off),
+            checked = false,
+            Modifier,
+        ) { onAnimatedEmotes(!animatedEmotes) }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

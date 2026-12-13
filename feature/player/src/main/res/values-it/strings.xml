@@ -20,5 +20,8 @@
     <string name="player_chat_beside">Accanto al video</string>
     <string name="player_chat_over_see_through">Sopra, trasparente</string>
     <string name="player_chat_over_solid">Sopra, pieno</string>
+    <string name="player_chat_animated_emotes">Emote animate</string>
+    <string name="player_on">Attive</string>
+    <string name="player_off">Disattivate</string>
     <string name="player_chat_hide">Nascondi chat</string>
 </resources>

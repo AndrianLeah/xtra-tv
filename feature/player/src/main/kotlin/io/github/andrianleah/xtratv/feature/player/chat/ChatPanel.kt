@@ -44,12 +44,15 @@ import io.github.andrianleah.xtratv.core.designsystem.pxSp
 /** Only the newest lines play animated emotes; older ones show the first frame (2 GB RAM). */
 private const val ANIMATED_LINES = 25
 
+/** Whether emotes on the line [lineFromNewest] lines up from the bottom move: never when switched off. */
+internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedOn && lineFromNewest < ANIMATED_LINES
+
 /**
  * The chat column (mockups "Player · chat beside video", "… over video, see-through", "… over video, solid"):
  * 480 px, newest line at the bottom, 16 px between lines.
  */
 @Composable
-fun ChatPanel(lines: List<ChatLine>, position: ChatPosition, modifier: Modifier = Modifier) {
+fun ChatPanel(lines: List<ChatLine>, position: ChatPosition, modifier: Modifier = Modifier, animatedEmotes: Boolean = true) {
     val background = when (position) {
         ChatPosition.Beside -> Color.Black
         ChatPosition.OverSeeThrough -> Color.Black.copy(alpha = 0.78f)
@@ -72,14 +75,15 @@ fun ChatPanel(lines: List<ChatLine>, position: ChatPosition, modifier: Modifier 
             val newestFirst = lines.asReversed()
             items(newestFirst.size, key = { newestFirst[it].id }) { index ->
                 val line = newestFirst[index]
-                if (line.notice != null) NoticeLine(line) else MessageLine(line, animate = index < ANIMATED_LINES)
+                val animate = emoteAnimates(animatedEmotes, index)
+                if (line.notice != null) NoticeLine(line, animate) else MessageLine(line, animate)
             }
         }
     }
 }
 
 @Composable
-private fun NoticeLine(line: ChatLine) {
+private fun NoticeLine(line: ChatLine, animate: Boolean) {
     val notice = line.notice ?: return
     Column(
         Modifier.fillMaxWidth().background(Color(0xFF2A1A40), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
@@ -88,7 +92,7 @@ private fun NoticeLine(line: ChatLine) {
         if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(22), color = Color(0xFFE6D6FF))
         if (line.parts.isNotEmpty()) {
             val text = remember(line.id) { buildAnnotatedString { appendParts(line.parts, actionColor = null) } }
-            Text(text, inlineContent = emoteContent(line.id, line.parts, animate = true), style = XtraType.body(20), color = Color(0xFFB9A6D9))
+            Text(text, inlineContent = emoteContent(line.id, line.parts, animate), style = XtraType.body(20), color = Color(0xFFB9A6D9))
         }
     }
 }

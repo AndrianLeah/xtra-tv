@@ -59,6 +59,16 @@ class PlayerViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun animatedEmotesStartOnAndCanBeSwitchedOff() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")), FakePlayer())
+        assertEquals(true, vm.animatedEmotes.value)
+
+        vm.setAnimatedEmotes(false)
+
+        assertEquals(false, vm.animatedEmotes.value)
+    }
+
+    @Test
     fun opensResolvedStream() = runTest(dispatcher) {
         val player = FakePlayer()
         val vm = viewModel(FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")), player)

@@ -48,6 +48,7 @@ class PlayerViewModel @Inject constructor(
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
     val chatPosition: StateFlow<ChatPosition> get() = chatPrefs.position
     val chatShown: StateFlow<Boolean> get() = chatPrefs.shown
+    val animatedEmotes: StateFlow<Boolean> get() = chatPrefs.animatedEmotes
 
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
@@ -107,6 +108,10 @@ class PlayerViewModel @Inject constructor(
             chatPrefs.position.value = position
             chatPrefs.shown.value = true
         }
+    }
+
+    fun setAnimatedEmotes(on: Boolean) {
+        chatPrefs.animatedEmotes.value = on
     }
 
     fun selectQuality(quality: Quality?) {
