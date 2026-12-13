@@ -38,7 +38,9 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 class SearchScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private val results = SearchState.Results(SearchResults(listOf(ChannelResult("lirik", "LIRIK", null, null, 15_000, null)), emptyList()))
+    private val results = SearchState.Results(
+        SearchResults((0..6).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, emptyList()),
+    )
     private val nav = TopNav(
         listOf(TopNavItem(FollowingRoute, R.string.search_title, DesignR.drawable.ic_following, 0), TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, 1)),
     ) {}
@@ -57,10 +59,10 @@ class SearchScreenTest {
     }
 
     @Test
-    fun downFromTheFieldReachesTheResults() {
+    fun downFromTheFieldGoesToTheFirstResult() {
         show()
         compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionDown) }
-        compose.onNodeWithTag("channel-lirik").assertIsFocused()
+        compose.onNodeWithTag("channel-c0").assertIsFocused()
     }
 
     @Test

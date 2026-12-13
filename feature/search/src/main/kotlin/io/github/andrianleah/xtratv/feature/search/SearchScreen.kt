@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -84,16 +85,22 @@ internal fun SearchContent(
 ) {
     val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
+    val firstResult = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(stringResource(R.string.search_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
         if (topNav.items.isNotEmpty()) {
             TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px))
         }
-        SearchField(text, onText, Modifier.absoluteOffset(116.px, 214.px).focusRequester(field).testTag("search-field"))
+        SearchField(
+            text, onText,
+            Modifier.absoluteOffset(116.px, 214.px).focusRequester(field).testTag("search-field")
+                // Down goes to the best match, not to whichever card sits under the middle of the wide field.
+                .focusProperties { if (state is SearchState.Results) down = firstResult },
+        )
         Box(Modifier.padding(top = 354.px).fillMaxSize()) {
             when (val current = state) {
                 SearchState.Idle, SearchState.Searching -> Unit
-                is SearchState.Results -> Results(current, onChannel, onCategory)
+                is SearchState.Results -> Results(current, onChannel, onCategory, firstResult)
                 is SearchState.NoResults -> StateMessage(
                     DesignR.drawable.ic_search,
                     stringResource(R.string.search_no_results, current.query),
@@ -158,7 +165,8 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onCategory: (Category) -> Unit) {
+private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onCategory: (Category) -> Unit, first: FocusRequester) {
+    val channels = state.results.channels
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 116.px, end = 116.px, bottom = 80.px),
         verticalArrangement = Arrangement.spacedBy(24.px),
@@ -166,13 +174,17 @@ private fun Results(state: SearchState.Results, onChannel: (String) -> Unit, onC
         if (state.results.channels.isNotEmpty()) {
             Text(stringResource(R.string.search_channels), style = XtraType.label(26), color = XtraColors.Secondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
-                state.results.channels.forEach { channel -> ChannelResultCard(channel, { onChannel(channel.login) }) }
+                channels.forEachIndexed { i, channel ->
+                    ChannelResultCard(channel, { onChannel(channel.login) }, if (i == 0) Modifier.focusRequester(first) else Modifier)
+                }
             }
         }
         if (state.results.categories.isNotEmpty()) {
             Text(stringResource(R.string.search_categories), style = XtraType.label(26), color = XtraColors.Secondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(32.px), verticalArrangement = Arrangement.spacedBy(24.px)) {
-                state.results.categories.forEach { category -> CategoryCard(category, { onCategory(category) }) }
+                state.results.categories.forEachIndexed { i, category ->
+                    CategoryCard(category, { onCategory(category) }, if (i == 0 && channels.isEmpty()) Modifier.focusRequester(first) else Modifier)
+                }
             }
         }
     }
