@@ -96,7 +96,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
                 DesignR.drawable.ic_following,
                 stringResource(R.string.following_none_title),
                 stringResource(R.string.following_none_body),
-                Modifier.absoluteOffset(560.px, 330.px),
+                Modifier.absoluteOffset(460.px, 330.px),
             )
             is FollowingState.Unreachable -> {
                 val focus = remember { FocusRequester() }
@@ -104,7 +104,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
                     DesignR.drawable.ic_info,
                     stringResource(R.string.following_unreachable_title),
                     stringResource(R.string.following_unreachable_body, state.retryInSec),
-                    Modifier.absoluteOffset(560.px, 330.px),
+                    Modifier.absoluteOffset(460.px, 330.px),
                 ) {
                     PillButton(stringResource(R.string.following_retry), onRetry, Modifier.focusRequester(focus))
                 }

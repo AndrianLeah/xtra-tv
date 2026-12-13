@@ -19,10 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 
-/** An empty or error state (mockups "nobody live", "can't reach Twitch"): icon circle, title, body, buttons. */
+/**
+ * An empty or error state (mockups "nobody live", "can't reach Twitch"): icon circle, title, body, buttons.
+ * 1000 px wide, not the mockup's 800: on the Shield the 44 px title wraps at 800.
+ */
 @Composable
 fun StateMessage(icon: Int, title: String, body: String, modifier: Modifier = Modifier, buttons: @Composable RowScope.() -> Unit = {}) {
-    Column(modifier.width(800.px), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.px)) {
+    Column(modifier.width(1000.px), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.px)) {
         Box(Modifier.size(104.px).background(XtraColors.IconCircle, CircleShape), contentAlignment = Alignment.Center) {
             Icon(painterResource(icon), contentDescription = null, tint = XtraColors.Meta, modifier = Modifier.size(48.px))
         }
