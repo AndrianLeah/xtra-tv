@@ -94,6 +94,21 @@ class ChatSessionTest {
         assertEquals(emptyList<ChatLine>(), session.lines.value)
     }
 
+    /** The chat list keys lines by id: the same message twice would crash it (seen on the emulator, 2026-12-13). */
+    @Test
+    fun aRepeatedMessageIsShownOnce() = runTest {
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("a", "one")); events.send(message("b", "two")); events.send(message("a", "one"))
+        advanceTimeBy(151)
+        assertEquals(listOf("a", "b"), session.lines.value.map { it.id })
+
+        events.send(ChatEvent.Cleared); events.send(message("a", "one"))
+        advanceTimeBy(151)
+        assertEquals(listOf("a"), session.lines.value.map { it.id })
+    }
+
     /** KEKW is on 7TV and BetterTTV: with 7TV switched off, lines already on screen show BetterTTV's. */
     @Test
     fun switchingAServiceOffFallsBackToTheNextOne() = runTest {

@@ -51,6 +51,28 @@ class ReplayChatSourceTest {
         assertEquals(listOf("a"), messages(got))
     }
 
+    /**
+     * Twitch starts a page up to 10 s before the offset asked for (seen 2026-12-13): the next page repeats comments
+     * already shown, which must not show again (on the emulator, a repeated id crashed the chat list).
+     */
+    @Test
+    fun overlappingPagesDoNotRepeatComments() = runTest {
+        val all = listOf(comment("a", 5), comment("b", 10), comment("c", 20), comment("d", 40))
+        val pages = VodCommentsSource { _, offset -> all.filter { it.offsetSeconds >= offset - 10 }.take(2) }
+        var position = 0L
+        val got = mutableListOf<ChatEvent>()
+        backgroundScope.launch { ReplayChatSource("v", pages, { position }).events("luna").collect { got += it } }
+        advanceTimeBy(600)
+        position = 12_000
+        advanceTimeBy(1_100)
+        position = 25_000
+        advanceTimeBy(1_100)
+        position = 45_000
+        advanceTimeBy(1_100)
+
+        assertEquals(listOf("a", "b", "c", "d"), messages(got))
+    }
+
     /** Review Focus 2: emote positions count code points, as Twitch's live tags do. */
     @Test
     fun fragmentsBecomeCodePointRanges() {

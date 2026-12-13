@@ -124,7 +124,8 @@ class ChatSession(
     }
 
     private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
-        is ChatEvent.Message -> {
+        // A message already on screen is not added again: the list keys lines by id.
+        is ChatEvent.Message -> if (events.containsKey(event.id)) lines else {
             events[event.id] = event
             lines + line(event)
         }

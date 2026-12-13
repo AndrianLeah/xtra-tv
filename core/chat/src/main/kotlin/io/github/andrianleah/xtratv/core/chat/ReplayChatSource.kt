@@ -37,7 +37,9 @@ class ReplayChatSource(
             } catch (e: Exception) {
                 emptyList()
             }
-            page.filter { it.id !in seen && buffer.none { b -> b.id == it.id } }.let { buffer += it }
+            // A page starts up to ~10 s before [from]: what lies before the ids still remembered was shown already.
+            val floor = seen.values.maxOrNull()?.let { it - SEEN_WINDOW_S } ?: Int.MIN_VALUE
+            page.filter { it.offsetSeconds >= floor && it.id !in seen && buffer.none { b -> b.id == it.id } }.let { buffer += it }
             buffer.sortBy { it.offsetSeconds }
         }
 
@@ -60,12 +62,15 @@ class ReplayChatSource(
                 if (seen.put(comment.id, comment.offsetSeconds) == null) emit(comment.toMessage())
             }
             val newest = seen.values.maxOrNull() ?: 0
-            seen.values.removeAll { it < newest - 2 }
+            seen.values.removeAll { it < newest - SEEN_WINDOW_S }
             lastSecond = second
             delay(tickMs)
         }
     }
 }
+
+/** How many seconds of shown comment ids are remembered, where pages overlap. */
+private const val SEEN_WINDOW_S = 2
 
 /** The comment as a chat message: fragment texts joined, each emote fragment a Twitch emote range in code points. */
 fun VodComment.toMessage(): ChatEvent.Message {
