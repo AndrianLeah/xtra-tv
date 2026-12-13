@@ -90,7 +90,7 @@ class ChatSession(
     private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
         is ChatEvent.Message -> lines + line(event)
         is ChatEvent.Notice -> lines + ChatLine("notice-${notices++}", "", 0, emptyList(),
-            event.userText?.let { listOf(Part.Text(it)) }.orEmpty(), false, event)
+            event.userText?.let { buildParts(it, event.twitchEmotes, emotes) }.orEmpty(), false, event)
         is ChatEvent.Deleted -> lines.filterNot { it.id == event.messageId }
         ChatEvent.Cleared -> emptyList()
     }

@@ -10,7 +10,10 @@ sealed interface Part {
  * Splits a message into text and emotes: Twitch's own ranges first (counted in code points), then each word
  * looked up in [emotes]. A zero-width emote right after an emote (one space between) stacks on it.
  */
-fun buildParts(event: ChatEvent.Message, emotes: Emotes): List<Part> {
+fun buildParts(event: ChatEvent.Message, emotes: Emotes): List<Part> = buildParts(event.text, event.twitchEmotes, emotes)
+
+/** [buildParts] for any text with Twitch's emote ranges: a message, or what a user wrote in a sub or announcement. */
+fun buildParts(text: String, twitchEmotes: List<TwitchEmoteRange>, emotes: Emotes): List<Part> {
     val parts = mutableListOf<Part>()
     fun addText(text: String) {
         if (text.isEmpty()) return
@@ -39,9 +42,9 @@ fun buildParts(event: ChatEvent.Message, emotes: Emotes): List<Part> {
         if (emote != null) addEmote(emote) else addText(word)
     }
 
-    val codePoints = event.text.codePoints().toArray()
+    val codePoints = text.codePoints().toArray()
     var at = 0
-    for (range in event.twitchEmotes) {
+    for (range in twitchEmotes) {
         if (range.start < at || range.endInclusive >= codePoints.size || range.endInclusive < range.start) continue
         addWords(String(codePoints, at, range.start - at))
         val name = String(codePoints, range.start, range.endInclusive - range.start + 1)

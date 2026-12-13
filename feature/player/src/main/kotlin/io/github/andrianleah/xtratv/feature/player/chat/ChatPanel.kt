@@ -79,44 +79,55 @@ private fun NoticeLine(line: ChatLine) {
         Modifier.fillMaxWidth().background(Color(0xFF2A1A40), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
         verticalArrangement = Arrangement.spacedBy(4.px),
     ) {
-        Text(notice.systemText, style = XtraType.bold(22), color = Color(0xFFE6D6FF))
-        notice.userText?.let { Text(it, style = XtraType.body(20), color = Color(0xFFB9A6D9)) }
+        if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(22), color = Color(0xFFE6D6FF))
+        if (line.parts.isNotEmpty()) {
+            val text = remember(line.id) { buildAnnotatedString { appendParts(line.parts, actionColor = null) } }
+            Text(text, inlineContent = emoteContent(line.id, line.parts, animate = true), style = XtraType.body(20), color = Color(0xFFB9A6D9))
+        }
     }
 }
 
 /** Badges, the name in its colour, then text with emotes inline (overlays stacked on their emote). */
 @Composable
 private fun MessageLine(line: ChatLine, animate: Boolean) {
-    val inline = remember(line.id, animate) { HashMap<String, InlineTextContent>() }
     val text = remember(line.id) {
         buildAnnotatedString {
             line.badges.forEachIndexed { i, _ -> appendInlineContent("badge$i", " "); append(" ") }
             withStyle(SpanStyle(color = Color(line.nameColor), fontWeight = FontWeight.Bold)) { append(line.name) }
             append(" ")
-            line.parts.forEachIndexed { i, part ->
-                when (part) {
-                    is Part.Text -> if (line.action) withStyle(SpanStyle(color = Color(line.nameColor))) { append(part.text) } else append(part.text)
-                    is Part.EmoteImage -> appendInlineContent("emote$i", part.emote.name)
-                }
+            appendParts(line.parts, actionColor = if (line.action) Color(line.nameColor) else null)
+        }
+    }
+    val inline = remember(line.id) {
+        line.badges.withIndex().associate { (i, url) ->
+            "badge$i" to InlineTextContent(Placeholder(24.pxSp, 24.pxSp, PlaceholderVerticalAlign.Center)) {
+                AsyncImage(url, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.px)))
             }
         }
-    }
-    line.badges.forEachIndexed { i, url ->
-        inline["badge$i"] = InlineTextContent(Placeholder(24.pxSp, 24.pxSp, PlaceholderVerticalAlign.Center)) {
-            AsyncImage(url, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.px)))
-        }
-    }
-    line.parts.forEachIndexed { i, part ->
-        if (part is Part.EmoteImage) {
-            inline["emote$i"] = InlineTextContent(Placeholder(32.pxSp, 32.pxSp, PlaceholderVerticalAlign.Center)) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    EmoteImage(part.emote, animate)
-                    part.overlays.forEach { EmoteImage(it, animate) }
-                }
-            }
-        }
-    }
+    } + emoteContent(line.id, line.parts, animate)
     Text(text, inlineContent = inline, style = XtraType.body(22), color = Color(0xFFE4E4E8))
+}
+
+/** Text parts as they are (in [actionColor] for /me), emotes as inline slots named `emote<index>`. */
+private fun AnnotatedString.Builder.appendParts(parts: List<Part>, actionColor: Color?) = parts.forEachIndexed { i, part ->
+    when (part) {
+        is Part.Text -> if (actionColor != null) withStyle(SpanStyle(color = actionColor)) { append(part.text) } else append(part.text)
+        is Part.EmoteImage -> appendInlineContent("emote$i", part.emote.name)
+    }
+}
+
+/** The images for [appendParts]' emote slots, each with its zero-width emotes stacked on top. */
+@Composable
+private fun emoteContent(key: String, parts: List<Part>, animate: Boolean): Map<String, InlineTextContent> = remember(key, animate) {
+    parts.withIndex().filter { it.value is Part.EmoteImage }.associate { (i, part) ->
+        part as Part.EmoteImage
+        "emote$i" to InlineTextContent(Placeholder(32.pxSp, 32.pxSp, PlaceholderVerticalAlign.Center)) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EmoteImage(part.emote, animate)
+                part.overlays.forEach { EmoteImage(it, animate) }
+            }
+        }
+    }
 }
 
 @Composable

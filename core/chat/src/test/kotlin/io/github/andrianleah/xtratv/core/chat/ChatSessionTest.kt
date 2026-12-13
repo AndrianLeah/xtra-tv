@@ -46,6 +46,21 @@ class ChatSessionTest {
     }
 
     @Test
+    fun noticeTextGetsEmotesToo() = runTest {
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+
+        events.send(ChatEvent.Notice(NoticeKind.Resub, "Luna subscribed", "love Kappa SourPls", listOf(TwitchEmoteRange("25", 5, 9))))
+        advanceTimeBy(151)
+
+        val parts = session.lines.value.single().parts
+        assertEquals(Part.Text("love "), parts[0])
+        assertEquals("Kappa", (parts[1] as Part.EmoteImage).emote.name)
+        assertEquals(Part.EmoteImage(sourPls, emptyList()), parts[3])
+    }
+
+    @Test
     fun keepsAtMost150AndBatches() = runTest {
         val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
         val updates = mutableListOf<Int>()

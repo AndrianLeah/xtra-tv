@@ -65,6 +65,12 @@ class IrcParserTest {
     }
 
     @Test
+    fun usernoticeKeepsTheEmotesOfItsText() {
+        val notice = event("@msg-id=resub;emotes=25:5-9;system-msg=x :tmi.twitch.tv USERNOTICE #c :love Kappa") as ChatEvent.Notice
+        assertEquals(listOf(TwitchEmoteRange("25", 5, 9)), notice.twitchEmotes)
+    }
+
+    @Test
     fun clearmsgAndClearchat() {
         assertEquals(ChatEvent.Deleted("abc"), event("@target-msg-id=abc :tmi.twitch.tv CLEARMSG #c :bad words"))
         assertEquals(ChatEvent.Cleared, event(":tmi.twitch.tv CLEARCHAT #c"))

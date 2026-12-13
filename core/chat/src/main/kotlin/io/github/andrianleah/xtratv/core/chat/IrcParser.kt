@@ -38,6 +38,7 @@ object IrcParser {
             },
             systemText = line.tags["system-msg"].orEmpty(),
             userText = line.trailing?.takeIf { it.isNotBlank() },
+            twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),
         )
         "CLEARMSG" -> line.tags["target-msg-id"]?.let { ChatEvent.Deleted(it) }
         // Without a user it clears the whole chat; with one it is a ban or timeout, which a viewer does not need.

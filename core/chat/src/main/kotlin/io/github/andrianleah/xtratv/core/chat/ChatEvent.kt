@@ -18,7 +18,13 @@ sealed interface ChatEvent {
         val action: Boolean,
     ) : ChatEvent
 
-    data class Notice(val kind: NoticeKind, val systemText: String, val userText: String?) : ChatEvent
+    /** A sub, gift, raid or announcement: Twitch's own wording, plus what the user wrote (with its Twitch emotes). */
+    data class Notice(
+        val kind: NoticeKind,
+        val systemText: String,
+        val userText: String?,
+        val twitchEmotes: List<TwitchEmoteRange> = emptyList(),
+    ) : ChatEvent
 
     data class Deleted(val messageId: String) : ChatEvent
 

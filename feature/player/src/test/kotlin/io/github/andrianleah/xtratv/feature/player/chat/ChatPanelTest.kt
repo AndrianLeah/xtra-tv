@@ -35,4 +35,14 @@ class ChatPanelTest {
         compose.onNodeWithContentDescription("SourPls").assertExists()
         compose.onNodeWithText("sabbia gifted 5 subs").assertExists()
     }
+
+    @Test
+    fun noticeShowsTheEmotesInItsText() {
+        val dink = Emote("dinkFR", "https://cdn.test/dinkFR", false, false, EmoteSource.SevenTv)
+        val notice = ChatEvent.Notice(NoticeKind.Announcement, "", "check it out dinkFR")
+        val lines = listOf(ChatLine("n", "", 0, emptyList(), listOf(Part.Text("check it out "), Part.EmoteImage(dink, emptyList())), false, notice))
+        compose.setContent { XtraTvTheme { ChatPanel(lines, ChatPosition.Beside) } }
+
+        compose.onNodeWithContentDescription("dinkFR").assertExists()
+    }
 }
