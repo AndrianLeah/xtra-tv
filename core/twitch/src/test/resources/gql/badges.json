@@ -1,0 +1,58 @@
+{
+ "data": {
+  "badges": [
+   {
+    "setID": "broadcaster",
+    "version": "1",
+    "imageURL": "https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85cc1/2",
+    "title": "Broadcaster"
+   },
+   {
+    "setID": "moderator",
+    "version": "1",
+    "imageURL": "https://static-cdn.jtvnw.net/badges/v1/3267646d-33f0-4b17-b3df-f923a41db1d0/2",
+    "title": "Moderator"
+   },
+   {
+    "setID": "subscriber",
+    "version": "0",
+    "imageURL": "https://static-cdn.jtvnw.net/badges/v1/5d9f2208-5dd8-11e7-8513-2ff4adfae661/2",
+    "title": "Subscriber"
+   },
+   {
+    "setID": "subscriber",
+    "version": "6",
+    "imageURL": "https://static-cdn.jtvnw.net/badges/v1/ed51a614-2c44-4a60-80b6-62908436b43a/2",
+    "title": "6-Month Subscriber"
+   },
+   {
+    "setID": "subscriber",
+    "version": "5",
+    "imageURL": "https://static-cdn.jtvnw.net/badges/v1/b4e6b13a-a76f-4c56-87e1-9375a7aaa610/2",
+    "title": "9-Month Subscriber"
+   }
+  ],
+  "user": {
+   "broadcastBadges": [
+    {
+     "setID": "campaign-233741947-24c052df-77c8-4400-8a73-dcf25b81e425-mw",
+     "version": "1",
+     "imageURL": "https://static-cdn.jtvnw.net/badges/v1/d6a82d23-16f1-4e4e-9b9b-8d9820e76ae9/2",
+     "title": "MajorSingapore2026"
+    },
+    {
+     "setID": "campaign-233741947-24c052df-77c8-4400-8a73-dcf25b81e425-ranking",
+     "version": "1",
+     "imageURL": "https://static-cdn.jtvnw.net/badges/v1/e6f266b5-d1d9-423c-993f-240ab405e5d5/2",
+     "title": "MajorTopGifter"
+    },
+    {
+     "setID": "subscriber",
+     "version": "0",
+     "imageURL": "https://channel.test/subscriber-0.png",
+     "title": "Subscriber"
+    }
+   ]
+  }
+ }
+}

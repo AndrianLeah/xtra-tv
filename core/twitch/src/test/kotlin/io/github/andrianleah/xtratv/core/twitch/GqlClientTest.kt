@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -211,5 +212,81 @@ class GqlClientTest {
         gql.playbackToken("lunaplays", "popout", withAuth = false, deviceId = "f".repeat(32))
 
         assertEquals("f".repeat(32), server.takeRequest().getHeader("X-Device-Id"))
+    }
+
+    @Test
+    fun searchMapsChannelsAndCategories() = runTest {
+        server.enqueue(ok("search.json"))
+
+        val results = gql.search("minecraft")
+
+        val yogscast = results.channels.first { it.login == "yogscast" }
+        assertEquals(3427, yogscast.viewers)
+        assertEquals("Minecraft", yogscast.category)
+        assertEquals("1D1C59", yogscast.colorHex)
+        val offline = results.channels.first { it.login == "minecraft" }
+        assertEquals(null, offline.viewers)
+        assertEquals(
+            Category("Minecraft", "Minecraft", "https://static-cdn.jtvnw.net/ttv-boxart/27471_IGDB-180x240.jpg", 46098),
+            results.categories.first(),
+        )
+        val body = server.takeRequest()
+        assertTrue(body.body.readUtf8().contains("searchFor"))
+    }
+
+    @Test
+    fun searchSortsLiveChannelsFirst() = runTest {
+        server.enqueue(ok("search.json"))
+
+        val logins = gql.search("minecraft").channels.map { it.login }
+
+        assertEquals("minecraft", logins.last())
+    }
+
+    @Test
+    fun searchWithNoResults() = runTest {
+        server.enqueue(ok("search_empty.json"))
+
+        assertEquals(SearchResults(emptyList(), emptyList()), gql.search("zzzz"))
+    }
+
+    @Test
+    fun categoryStreamsMapsBroadcasterAndStream() = runTest {
+        server.enqueue(ok("category_streams.json"))
+
+        val first = gql.categoryStreams("Minecraft").first()
+
+        assertEquals("yogscast", first.login)
+        assertEquals("20786541", first.userId)
+        assertEquals("Yogscast", first.displayName)
+        assertEquals(3427, first.viewers)
+        assertEquals("2026-12-13T10:59:36Z", first.startedAt)
+        assertEquals("Minecraft", first.category)
+        assertEquals("https://static-cdn.jtvnw.net/previews-ttv/live_user_yogscast-640x360.jpg", first.previewUrl)
+        assertEquals("1D1C59", first.colorHex)
+    }
+
+    @Test
+    fun badgesMergeChannelOverGlobal() = runTest {
+        server.enqueue(ok("badges.json"))
+
+        val badges = gql.badges("strogo")
+
+        assertEquals("https://channel.test/subscriber-0.png", badges.single { it.setId == "subscriber" && it.version == "0" }.imageUrl)
+        assertEquals(
+            "https://static-cdn.jtvnw.net/badges/v1/3267646d-33f0-4b17-b3df-f923a41db1d0/2",
+            badges.single { it.setId == "moderator" }.imageUrl,
+        )
+    }
+
+    @Test
+    fun badgeRequestsUseTheChannelLogin() = runTest {
+        server.enqueue(ok("badges.json"))
+
+        gql.badges("strogo")
+
+        val request = server.takeRequest()
+        assertTrue(request.body.readUtf8().contains("\"login\":\"strogo\""))
+        assertFalse(request.headers.names().contains("Authorization"))
     }
 }

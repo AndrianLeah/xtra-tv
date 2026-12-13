@@ -1,0 +1,67 @@
+{
+ "data": {
+  "searchFor": {
+   "channels": {
+    "edges": [
+     {
+      "item": {
+       "login": "minecraft",
+       "displayName": "Minecraft",
+       "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c6284d38-5148-424b-a6cc-be06d2fc4aec-profile_image-150x150.png",
+       "primaryColorHex": "30A133",
+       "stream": null
+      }
+     },
+     {
+      "item": {
+       "login": "geminitay",
+       "displayName": "GeminiTay",
+       "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/c4f4723e-28d1-4970-9015-4d12f272dd6a-profile_image-150x150.png",
+       "primaryColorHex": "4ABA8D",
+       "stream": {
+        "viewersCount": 3173,
+        "game": {
+         "displayName": "Minecraft"
+        }
+       }
+      }
+     },
+     {
+      "item": {
+       "login": "yogscast",
+       "displayName": "Yogscast",
+       "profileImageURL": "https://static-cdn.jtvnw.net/jtv_user_pictures/29532548-dedd-4898-84cb-62782f64ef30-profile_image-150x150.png",
+       "primaryColorHex": "1D1C59",
+       "stream": {
+        "viewersCount": 3427,
+        "game": {
+         "displayName": "Minecraft"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "games": {
+    "edges": [
+     {
+      "item": {
+       "name": "Minecraft",
+       "displayName": "Minecraft",
+       "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/27471_IGDB-180x240.jpg",
+       "viewersCount": 46098
+      }
+     },
+     {
+      "item": {
+       "name": "Minecraft Dungeons II",
+       "displayName": "Minecraft Dungeons II",
+       "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2042681592_IGDB-180x240.jpg",
+       "viewersCount": 16
+      }
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,6 +1,9 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.Badge
+import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,7 +27,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource {
+) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
@@ -43,6 +46,52 @@ class GqlClient(
     override suspend fun streamInfo(login: String): LiveStream? {
         val text = send(plain(STREAM_INFO_QUERY, buildJsonObject { put("login", login) }), withAuth = true)
         return json.decodeFromString<StreamInfoResponse>(text).data?.user?.toLiveStream()
+    }
+
+    override suspend fun search(query: String): SearchResults {
+        val text = send(plain(SEARCH_QUERY, buildJsonObject { put("q", query) }), withAuth = false)
+        val found = json.decodeFromString<SearchResponse>(text).data?.searchFor
+        val channels = found?.channels?.edges.orEmpty().mapNotNull { edge ->
+            val user = edge.item ?: return@mapNotNull null
+            val login = user.login ?: return@mapNotNull null
+            ChannelResult(login, user.displayName ?: login, user.profileImageURL, user.primaryColorHex?.takeIf { it.isNotBlank() },
+                user.stream?.viewersCount, user.stream?.game?.displayName)
+        }.sortedBy { it.viewers == null }
+        val categories = found?.games?.edges.orEmpty().mapNotNull { edge ->
+            val game = edge.item ?: return@mapNotNull null
+            val name = game.name ?: return@mapNotNull null
+            Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
+        }
+        return SearchResults(channels, categories)
+    }
+
+    override suspend fun categoryStreams(name: String): List<LiveStream> {
+        val text = send(plain(CATEGORY_QUERY, buildJsonObject { put("name", name) }), withAuth = true)
+        return json.decodeFromString<CategoryResponse>(text).data?.game?.streams?.edges.orEmpty().mapNotNull { edge ->
+            val node = edge.node ?: return@mapNotNull null
+            val caster = node.broadcaster ?: return@mapNotNull null
+            val login = caster.login ?: return@mapNotNull null
+            LiveStream(
+                userId = caster.id.orEmpty(), login = login, displayName = caster.displayName ?: login,
+                avatarUrl = caster.profileImageURL, title = node.title.orEmpty(), category = node.game?.displayName,
+                viewers = node.viewersCount ?: 0, startedAt = node.createdAt, previewUrl = node.previewImageURL,
+                colorHex = caster.primaryColorHex?.takeIf { it.isNotBlank() },
+            )
+        }
+    }
+
+    override suspend fun badges(channelLogin: String): List<Badge> {
+        val text = send(plain(BADGES_QUERY, buildJsonObject { put("login", channelLogin) }), withAuth = false)
+        val data = json.decodeFromString<BadgesResponse>(text).data
+        fun List<BadgeJson>?.mapped() = orEmpty().mapNotNull { b ->
+            val set = b.setID ?: return@mapNotNull null
+            val version = b.version ?: return@mapNotNull null
+            val url = b.imageURL ?: return@mapNotNull null
+            Badge(set, version, url, b.title.orEmpty())
+        }
+        val merged = LinkedHashMap<String, Badge>()
+        (data?.badges.mapped() + data?.user?.broadcastBadges.mapped()).forEach { merged["${it.setId}/${it.version}"] = it }
+        return merged.values.toList()
     }
 
     /** [deviceId] overrides this client's device id, as the ad splicer does for its candidate player types. */
@@ -143,6 +192,37 @@ class GqlClient(
         val previewImageURL: String? = null,
     )
     @Serializable private class Game(val displayName: String? = null)
+    @Serializable private class SearchResponse(val data: SearchData? = null)
+    @Serializable private class SearchData(val searchFor: SearchFor? = null)
+    @Serializable private class SearchFor(val channels: Edges<SearchUser>? = null, val games: Edges<SearchGame>? = null)
+    @Serializable private class Edges<T>(val edges: List<Item<T>> = emptyList())
+    @Serializable private class Item<T>(val item: T? = null)
+    @Serializable private class SearchUser(
+        val login: String? = null,
+        val displayName: String? = null,
+        val profileImageURL: String? = null,
+        val primaryColorHex: String? = null,
+        val stream: SearchStream? = null,
+    )
+    @Serializable private class SearchStream(val viewersCount: Int? = null, val game: Game? = null)
+    @Serializable private class SearchGame(val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null)
+    @Serializable private class CategoryResponse(val data: CategoryData? = null)
+    @Serializable private class CategoryData(val game: CategoryGame? = null)
+    @Serializable private class CategoryGame(val streams: CategoryStreams? = null)
+    @Serializable private class CategoryStreams(val edges: List<CategoryEdge> = emptyList())
+    @Serializable private class CategoryEdge(val node: CategoryNode? = null)
+    @Serializable private class CategoryNode(
+        val title: String? = null,
+        val viewersCount: Int? = null,
+        val createdAt: String? = null,
+        val previewImageURL: String? = null,
+        val game: Game? = null,
+        val broadcaster: FollowedUser? = null,
+    )
+    @Serializable private class BadgesResponse(val data: BadgesData? = null)
+    @Serializable private class BadgesData(val badges: List<BadgeJson>? = null, val user: BadgesUser? = null)
+    @Serializable private class BadgesUser(val broadcastBadges: List<BadgeJson>? = null)
+    @Serializable private class BadgeJson(val setID: String? = null, val version: String? = null, val imageURL: String? = null, val title: String? = null)
     @Serializable private class StreamInfoResponse(val data: StreamInfoData? = null)
     @Serializable private class StreamInfoData(val user: FollowedUser? = null)
 
@@ -156,6 +236,14 @@ class GqlClient(
         // Plain queries, checked against Twitch with the TV client id on 2026-12-13.
         const val FOLLOWED_LIVE_QUERY = "query FollowedLive(\$cursor: Cursor) { currentUser { followedLiveUsers(first: 100, " +
             "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
+        const val SEARCH_QUERY = "query Search(\$q: String!) { searchFor(userQuery: \$q, platform: \"web\") { channels { edges { item { " +
+            "... on User { login displayName profileImageURL(width: 150) primaryColorHex stream { viewersCount game { displayName } } } } } } " +
+            "games { edges { item { ... on Game { name displayName boxArtURL(width: 180, height: 240) viewersCount } } } } } }"
+        const val CATEGORY_QUERY = "query Category(\$name: String!) { game(name: \$name) { streams(first: 60) { edges { node { title viewersCount " +
+            "createdAt previewImageURL(width: 640, height: 360) game { displayName } broadcaster { id login displayName " +
+            "profileImageURL(width: 70) primaryColorHex } } } } } }"
+        const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
+            "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
         private val JSON = "application/json".toMediaType()
