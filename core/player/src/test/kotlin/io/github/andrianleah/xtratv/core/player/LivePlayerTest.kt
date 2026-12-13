@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.player
 
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSpec
@@ -51,6 +52,27 @@ class LivePlayerTest {
         assertEquals(200L, policy.getRetryDelayMsFor(errorInfo(ControlledVaftPlaylist.WaitingForVerifiedMediaException(), 50)))
         assertTrue(policy.getMinimumLoadableRetryCount(C.DATA_TYPE_MANIFEST) >= 100)
         assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(errorInfo(IOException("offline"), 7)))
+    }
+
+    /**
+     * Auto may climb to a 1440p that only comes in HEVC above an H.264 ladder (squeezie, 2026-12-13): it may mix
+     * codecs, and is not held to the display size. Choosing a quality keeps both.
+     */
+    @Test
+    fun autoMayMixCodecsUpToTheSource() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            fun params() = (player.player.trackSelector as DefaultTrackSelector).parameters
+            assertTrue(params().allowVideoMixedMimeTypeAdaptiveness)
+            assertEquals(Int.MAX_VALUE, params().viewportHeight)
+
+            player.selectQuality(Quality(720, 60f))
+            player.selectQuality(null)
+            assertTrue(params().allowVideoMixedMimeTypeAdaptiveness)
+            assertEquals(Int.MAX_VALUE, params().viewportHeight)
+        } finally {
+            player.release()
+        }
     }
 
     @Test

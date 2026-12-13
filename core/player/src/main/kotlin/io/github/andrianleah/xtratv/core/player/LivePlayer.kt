@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.player
 
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -43,7 +44,14 @@ class LivePlayer(
     private val candidates: CandidateMasterSource,
     private val log: AdLog = AdLog.Logcat,
 ) : LiveStreamPlayer {
-    val player: ExoPlayer = ExoPlayer.Builder(context).build()
+    /**
+     * Auto climbs as high as the network allows, the source included: a 1440p that only comes in HEVC above an H.264
+     * ladder (Andrian: "Auto up to 1440p") needs codecs mixed while adapting, and no cap at the display's size.
+     */
+    private val trackSelector = DefaultTrackSelector(context).apply {
+        setParameters(buildUponParameters().setAllowVideoMixedMimeTypeAdaptiveness(true).clearViewportSizeConstraints())
+    }
+    val player: ExoPlayer = ExoPlayer.Builder(context).setTrackSelector(trackSelector).build()
     override val mediaPlayer: Player get() = player
 
     /** Lets the remote's play/pause key reach the player. */
