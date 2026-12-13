@@ -1,0 +1,96 @@
+package io.github.andrianleah.xtratv.core.settings
+
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class SettingsListTest {
+    @get:Rule val compose = createComposeRule()
+
+    private enum class Size { Small, Medium, Large }
+
+    private val emotes = SwitchSetting("chat.emotes", android.R.string.ok, default = true)
+    private val size = enumChoice("chat.size", android.R.string.selectAll, Size.Small) {
+        when (it) { Size.Small -> android.R.string.copy; Size.Medium -> android.R.string.cut; Size.Large -> android.R.string.paste }
+    }
+    private val store = MemorySettingsStore()
+    private val noActions = object : ActionScope { override fun navigate(route: Any, clearBackStack: Boolean) = Unit }
+
+    /** Key input from the first frame, as on a TV remote (tests otherwise start in touch mode, where rows cannot take focus). */
+    private fun show() = compose.setContent {
+        val inputMode = LocalInputModeManager.current
+        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        XtraTvTheme { SettingsList(listOf(SettingItem.Switch(emotes), SettingItem.Choice(size)), store, noActions, compact = false) }
+    }
+
+    @Test
+    fun switchRowFlips() {
+        show()
+        compose.onNodeWithTag("setting-chat.emotes").performClick()
+        compose.waitForIdle()
+        assertEquals(false, runBlocking { store.flow(emotes).first() })
+    }
+
+    @Test
+    fun choiceRowMovesToTheNextValueAndWraps() {
+        show()
+        compose.onNodeWithText("Copy").assertExists()
+        compose.onNodeWithTag("setting-chat.size").performClick()
+        compose.onNodeWithText("Cut").assertExists()
+        compose.onNodeWithTag("setting-chat.size").performClick()
+        compose.onNodeWithText("Paste").assertExists()
+        compose.onNodeWithTag("setting-chat.size").performClick()
+        compose.onNodeWithText("Copy").assertExists()
+        assertEquals(Size.Small, runBlocking { store.flow(size).first() })
+    }
+
+    /** A store whose saves wait for [release], like DataStore writing while the next OK comes in. */
+    private class SlowStore : SettingsStore {
+        val inner = MemorySettingsStore()
+        val release = CompletableDeferred<Unit>()
+        override fun <T> flow(setting: Setting<T>) = inner.flow(setting)
+        override suspend fun <T> set(setting: Setting<T>, value: T) {
+            release.await()
+            inner.set(setting, value)
+        }
+    }
+
+    /** OK pressed faster than the store saves: each press moves on from the last one, and the last value is saved. */
+    @Test
+    fun fastPressesKeepTheLastValue() {
+        val slow = SlowStore()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { SettingsList(listOf(SettingItem.Choice(size)), slow, noActions, compact = false) }
+        }
+        compose.onNodeWithTag("setting-chat.size").requestFocus()
+        repeat(5) { compose.onNodeWithTag("setting-chat.size").performKeyInput { pressKey(Key.DirectionCenter) } }
+        compose.onNodeWithText("Paste").assertExists()
+        slow.release.complete(Unit)
+        compose.waitForIdle()
+        assertEquals(Size.Large, runBlocking { slow.inner.flow(size).first() })
+    }
+}
