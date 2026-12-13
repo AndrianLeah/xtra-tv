@@ -57,6 +57,20 @@ class StreamSourceTest {
     }
 
     @Test
+    fun resolvesCandidateAnonymouslyAsGivenDevice() = runTest {
+        server.enqueue(MockResponse().setBody(fixture("playback_token.json")))
+        server.enqueue(MockResponse().setBody("#EXTM3U\n"))
+
+        val result = source.resolveAnonymously("lunaplays", "popout", deviceId = "f".repeat(32))
+
+        assertTrue(result.toString(), result is MasterResult.Ready)
+        val token = server.takeRequest()
+        assertFalse(token.headers.names().contains("Authorization"))
+        assertEquals("f".repeat(32), token.getHeader("X-Device-Id"))
+        assertTrue(token.body.readUtf8().contains("\"playerType\":\"popout\""))
+    }
+
+    @Test
     fun retriesWithoutAuthWhenForbidden() = runTest {
         server.enqueue(MockResponse().setBody(fixture("playback_token_forbidden.json")))
         server.enqueue(MockResponse().setBody(fixture("playback_token.json")))

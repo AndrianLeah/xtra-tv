@@ -47,17 +47,24 @@ class GqlClient(
         return streams
     }
 
-    suspend fun playbackToken(login: String, playerType: String, withAuth: Boolean = true): PlaybackToken {
+    /** [deviceId] overrides this client's device id, as the ad splicer does for its candidate player types. */
+    suspend fun playbackToken(
+        login: String,
+        playerType: String,
+        withAuth: Boolean = true,
+        deviceId: String = this.deviceId,
+    ): PlaybackToken {
         val text = send(
             persisted("PlaybackAccessToken", PLAYBACK_ACCESS_TOKEN_HASH, buildJsonObject {
                 put("isLive", true)
                 put("login", login)
                 put("isVod", false)
                 put("vodID", "")
-                put("platform", if (playerType.equals("autoplay", ignoreCase = true)) "android" else "web")
+                put("platform", if (playerType.equals("autoplay", ignoreCase = true) || playerType == "mobile_feed") "android" else "web")
                 put("playerType", playerType)
             }),
             withAuth = withAuth,
+            deviceId = deviceId,
         )
         val token = json.decodeFromString<PlaybackTokenResponse>(text).data?.streamPlaybackAccessToken
             ?: throw TwitchHttpException(200, "no playback token in the answer: $text")
@@ -76,14 +83,14 @@ class GqlClient(
     }.toString()
 
     /** Sends [body]; on 401 asks for a refreshed token once and retries once. */
-    private suspend fun send(body: String, withAuth: Boolean): String {
-        var reply = post(body, if (withAuth) tokens.current() else null)
-        if (reply.first == 401 && withAuth) reply = post(body, tokens.refreshed())
+    private suspend fun send(body: String, withAuth: Boolean, deviceId: String = this.deviceId): String {
+        var reply = post(body, if (withAuth) tokens.current() else null, deviceId)
+        if (reply.first == 401 && withAuth) reply = post(body, tokens.refreshed(), deviceId)
         if (reply.first !in 200..299) throw TwitchHttpException(reply.first, reply.second)
         return reply.second
     }
 
-    private suspend fun post(body: String, token: AuthToken?): Pair<Int, String> = withContext(Dispatchers.IO) {
+    private suspend fun post(body: String, token: AuthToken?, deviceId: String): Pair<Int, String> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(endpoint)
             .header("Client-Id", clientId)

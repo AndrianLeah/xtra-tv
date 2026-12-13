@@ -19,17 +19,32 @@ class ControlledVaftPlaylistTest {
     private val primaryUri = Uri.parse("https://primary.test/chunked/index.m3u8")
     private val network = FakeNetwork()
     private val events = mutableListOf<String>()
-    private val splicer = ControlledVaftPlaylist(
-        network = network,
-        candidates = CandidateMasterSource { _, type -> "https://cand.test/$type/master.m3u8" },
-        channel = "fixture",
-        formats = ConcurrentHashMap<String, Format>().apply {
-            put(primaryUri.toString(), Format.Builder().setHeight(1080).setWidth(1920).setFrameRate(60f)
-                .setCodecs("avc1.640028").setAverageBitrate(6_000_000).build())
-        },
-        log = AdLog { name, _ -> synchronized(events) { events += name } },
-        clock = System::currentTimeMillis,
-    )
+    /** Master playlist file each candidate player type is served from. */
+    private var candidateMaster: (playerType: String) -> String = { "master.m3u8" }
+
+    /** Device ids each splicer passed to its candidate source. */
+    private val deviceIds = ConcurrentHashMap<ControlledVaftPlaylist, MutableSet<String>>()
+
+    private fun newSplicer(): ControlledVaftPlaylist {
+        lateinit var created: ControlledVaftPlaylist
+        created = ControlledVaftPlaylist(
+            network = network,
+            candidates = CandidateMasterSource { _, type, deviceId ->
+                deviceIds.getOrPut(created) { ConcurrentHashMap.newKeySet() } += deviceId
+                "https://cand.test/$type/${candidateMaster(type)}"
+            },
+            channel = "fixture",
+            formats = ConcurrentHashMap<String, Format>().apply {
+                put(primaryUri.toString(), Format.Builder().setHeight(1080).setWidth(1920).setFrameRate(60f)
+                    .setCodecs("avc1.640028").setAverageBitrate(6_000_000).build())
+            },
+            log = AdLog { name, _ -> synchronized(events) { events += name } },
+            clock = System::currentTimeMillis,
+        )
+        return created
+    }
+
+    private val splicer = newSplicer()
 
     init {
         network.playlists["master.m3u8"] = """
@@ -42,13 +57,17 @@ class ControlledVaftPlaylistTest {
     @After
     fun tearDown() = splicer.close()
 
-    private fun publish(raw: String): HlsMediaPlaylist =
-        splicer.transform(primaryUri, parse(raw, primaryUri), raw) as HlsMediaPlaylist
+    private fun publish(raw: String, target: ControlledVaftPlaylist = splicer): HlsMediaPlaylist =
+        target.transform(primaryUri, parse(raw, primaryUri), raw) as HlsMediaPlaylist
 
-    private fun awaitPublication(raw: String, predicate: (HlsMediaPlaylist) -> Boolean): HlsMediaPlaylist {
+    private fun awaitPublication(
+        raw: String,
+        target: ControlledVaftPlaylist = splicer,
+        predicate: (HlsMediaPlaylist) -> Boolean,
+    ): HlsMediaPlaylist {
         val deadline = System.currentTimeMillis() + 8_000
         while (System.currentTimeMillis() < deadline) {
-            val result = try { publish(raw) } catch (_: ControlledVaftPlaylist.WaitingForVerifiedMediaException) { null }
+            val result = try { publish(raw, target) } catch (_: ControlledVaftPlaylist.WaitingForVerifiedMediaException) { null }
             if (result != null && predicate(result)) return result
             Thread.sleep(50)
         }
@@ -89,6 +108,40 @@ class ControlledVaftPlaylistTest {
 
         assertTrue(published.urls.toString(), published.urls.none { "vaft" in it })
         assertTrue(events.toString(), "alternate_active" in events)
+    }
+
+    @Test
+    fun extraPlayerTypesCoverAnAdOnEveryMainType() {
+        network.playlists["replacement.m3u8"] = media(10..14, ads = (10..14).toSet())
+        network.playlists["extra-master.m3u8"] = network.playlists.getValue("master.m3u8").replace("replacement.m3u8", "extra.m3u8")
+        network.playlists["extra.m3u8"] = media(10..14)
+        candidateMaster = { type -> if (type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES) "extra-master.m3u8" else "master.m3u8" }
+
+        val published = awaitPublication(media(10..14, ads = (10..14).toSet())) {
+            it.segments.isNotEmpty() && it.segments.last().url.endsWith("/s14.ts")
+        }
+
+        val type = published.segments.last().url.removePrefix("https://cand.test/").substringBefore('/')
+        assertTrue(type, type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES)
+    }
+
+    @Test
+    fun candidatesShareOneRandomDeviceIdPerPlayback() {
+        network.playlists["replacement.m3u8"] = media(10..14)
+        val preRoll = media(10..14, ads = (10..14).toSet())
+        val other = newSplicer()
+        try {
+            awaitPublication(preRoll) { it.segments.isNotEmpty() }
+            awaitPublication(preRoll, other) { it.segments.isNotEmpty() }
+
+            val first = deviceIds.getValue(splicer)
+            val second = deviceIds.getValue(other)
+            assertEquals(first.toString(), 1, first.size)
+            assertTrue(first.single(), first.single().matches(Regex("[0-9a-f]{32}")))
+            assertTrue("a new playback gets a new id", first != second)
+        } finally {
+            other.close()
+        }
     }
 
     @Test

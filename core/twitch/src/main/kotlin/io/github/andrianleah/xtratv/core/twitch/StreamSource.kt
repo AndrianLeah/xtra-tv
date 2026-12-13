@@ -15,11 +15,22 @@ class StreamSource(
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
 ) {
-    suspend fun resolve(login: String, playerType: String = "site"): MasterResult = try {
-        var token = gql.playbackToken(login, playerType)
+    suspend fun resolve(login: String, playerType: String = "site"): MasterResult = master(login) {
+        val token = gql.playbackToken(login, playerType)
         // Same fallback as Xtra: a token refused for this account may work anonymously.
-        if (token.forbidden) token = gql.playbackToken(login, playerType, withAuth = false)
-        val url = UsherUrls.live(login, token, random(), base = usherBase)
+        if (token.forbidden) gql.playbackToken(login, playerType, withAuth = false) else token
+    }
+
+    /**
+     * A candidate for the ad splicer: anonymous, as [deviceId], like thiscallnet's splicer. With the app's own
+     * device id Twitch can put the same ad break on every player type.
+     */
+    suspend fun resolveAnonymously(login: String, playerType: String, deviceId: String): MasterResult = master(login) {
+        gql.playbackToken(login, playerType, withAuth = false, deviceId = deviceId)
+    }
+
+    private suspend fun master(login: String, token: suspend () -> PlaybackToken): MasterResult = try {
+        val url = UsherUrls.live(login, token(), random(), base = usherBase)
         val code = withContext(Dispatchers.IO) {
             http.newCall(Request.Builder().url(url).get().build()).execute().use { it.code }
         }

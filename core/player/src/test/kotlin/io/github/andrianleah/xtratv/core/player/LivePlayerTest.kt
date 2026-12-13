@@ -25,7 +25,7 @@ import java.io.IOException
 class LivePlayerTest {
     @Test
     fun playUsesSplicingParser() {
-        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _ -> null })
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
         try {
             player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
 

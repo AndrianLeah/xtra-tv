@@ -21,8 +21,8 @@ class AppGraph(context: Context) {
     val tokens = PrefsTokenProvider(prefs, auth::refresh)
     val gql = GqlClient(http, tokens, deviceId)
     val streams = StreamSource(gql, http)
-    val candidates = CandidateMasterSource { channel, type ->
-        when (val result = streams.resolve(channel, type)) {
+    val candidates = CandidateMasterSource { channel, type, candidateDeviceId ->
+        when (val result = streams.resolveAnonymously(channel, type, candidateDeviceId)) {
             is MasterResult.Ready -> result.url
             else -> null.also {
                 AdLog.Logcat.event("candidate_master_failed", mapOf("channel" to channel, "playerType" to type, "result" to result))

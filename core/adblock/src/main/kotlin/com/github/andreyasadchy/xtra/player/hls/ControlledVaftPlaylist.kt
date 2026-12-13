@@ -31,6 +31,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.UUID
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -93,6 +94,8 @@ class ControlledVaftPlaylist(
 
     private data class Resolution(val candidate: Candidate?, val anchor: Pair<Int, Published>?, val primary: Boolean)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** One anonymous viewer for every candidate request of this playback, as thiscallnet's splicer. */
+    private val deviceId = UUID.randomUUID().toString().replace("-", "")
     @Volatile private var closed = false
 
     fun close() {
@@ -412,7 +415,7 @@ class ControlledVaftPlaylist(
         val now = clock()
         if (cached != null && now - cached.fetchedMs < 10_000L) return cached.playlist
         return try {
-            val url = candidates.masterUrl(channel, type) ?: return cached?.playlist
+            val url = candidates.masterUrl(channel, type, deviceId) ?: return cached?.playlist
             (fetch(Uri.parse(url)) as? HlsMultivariantPlaylist)?.also {
                 candidateMasters[type] = CachedMaster(it, now)
             } ?: cached?.playlist
@@ -669,6 +672,9 @@ class ControlledVaftPlaylist(
                 // Why this player type gave no candidate: logged, since ad behaviour on Twitch changes often.
                 var skipped = "no_master"
                 val candidate = try {
+                    // Backups for when Twitch puts the break on every main type; later, so the
+                    // healthy path does not double its token traffic (thiscallnet #673).
+                    if (type in EXTRA_PLAYER_TYPES) delay(600L)
                     val master = candidateMaster(type)
                     val compatibleVariants = master?.variants?.filter {
                         // Keep codec compatibility and media kind; a lower temporary rung is usable.
@@ -774,7 +780,10 @@ class ControlledVaftPlaylist(
     }
 
     companion object {
+        /** Backup player types, as thiscallnet's TwitchVaftController.EXTRA_PLAYER_TYPES (ab820b2c1). */
+        val EXTRA_PLAYER_TYPES = listOf("mobile_feed", "picture-by-picture", "frontpage", "channel_home_live")
+
         /** Twitch player types, primary first, as thiscallnet's TwitchVaftController.PLAYER_TYPES. */
-        val PLAYER_TYPES = listOf("site", "popout", "mobile_web", "embed", "autoplay")
+        val PLAYER_TYPES = listOf("site", "popout", "mobile_web", "embed", "autoplay") + EXTRA_PLAYER_TYPES
     }
 }

@@ -140,11 +140,30 @@ class GqlClientTest {
     }
 
     @Test
+    fun playbackTokenUsesAndroidPlatformForMobileFeed() = runTest {
+        server.enqueue(ok("playback_token.json"))
+
+        gql.playbackToken("lunaplays", "mobile_feed", withAuth = false)
+
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"platform\":\"android\""))
+    }
+
+    @Test
     fun playbackTokenWithoutAuthSendsNoAuthorization() = runTest {
         server.enqueue(ok("playback_token.json"))
 
         gql.playbackToken("lunaplays", "site", withAuth = false)
 
         assertFalse(server.takeRequest().headers.names().contains("Authorization"))
+    }
+
+    @Test
+    fun playbackTokenUsesGivenDeviceId() = runTest {
+        server.enqueue(ok("playback_token.json"))
+
+        gql.playbackToken("lunaplays", "popout", withAuth = false, deviceId = "f".repeat(32))
+
+        assertEquals("f".repeat(32), server.takeRequest().getHeader("X-Device-Id"))
     }
 }
