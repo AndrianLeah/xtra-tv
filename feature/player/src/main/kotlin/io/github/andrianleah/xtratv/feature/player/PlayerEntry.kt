@@ -11,11 +11,14 @@ import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 
 object PlayerEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
-        composable<PlayerRoute> { PlayerScreen(onLeave = { navController.popBackStack() }) }
+        composable<PlayerRoute> {
+            PlayerScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
+        }
     }
 }
 

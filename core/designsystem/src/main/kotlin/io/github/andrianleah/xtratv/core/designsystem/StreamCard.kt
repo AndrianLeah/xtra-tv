@@ -22,13 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
@@ -50,23 +43,7 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
     Column(
         modifier
             .size(398.px, 327.px)
-            .drawBehind {
-                if (progress <= 0f) return@drawBehind
-                val inset = 14.px.toPx() * progress
-                val topLeft = Offset(-inset, -inset)
-                val box = Size(size.width + 2 * inset, size.height + 2 * inset)
-                val radius = CornerRadius(38.px.toPx())
-                drawIntoCanvas { canvas ->
-                    val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = tones.container.toArgb()
-                        setShadowLayer(56.px.toPx() / 2f, 0f, 0f, brand.copy(alpha = 0.22f * progress).toArgb())
-                    }
-                    canvas.nativeCanvas.drawRoundRect(
-                        topLeft.x, topLeft.y, topLeft.x + box.width, topLeft.y + box.height, radius.x, radius.y, glow,
-                    )
-                }
-                drawRoundRect(tones.container.copy(alpha = progress), topLeft, box, radius)
-            }
+            .focusGlow(progress, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(16.px),
     ) {
@@ -90,14 +67,18 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
 
 /** A streamer's avatar, [size] px square with [corner] px corners; the initial on the brand colour until it loads. */
 @Composable
-fun Avatar(stream: LiveStream, size: Int, corner: Float, brand: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+fun Avatar(stream: LiveStream, size: Int, corner: Float, brand: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) =
+    Avatar(stream.displayName, stream.avatarUrl, size, corner, brand, modifier)
+
+@Composable
+fun Avatar(displayName: String, avatarUrl: String?, size: Int, corner: Float, brand: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Box(
         modifier.size(size.px).clip(RoundedCornerShape(corner.px)).background(focusTones(brand).shape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stream.displayName.take(1).uppercase(), style = XtraType.display(size * 32 / 68), color = focusTones(brand).onShape)
-        if (stream.avatarUrl != null) {
-            AsyncImage(stream.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Text(displayName.take(1).uppercase(), style = XtraType.display(size * 32 / 68), color = focusTones(brand).onShape)
+        if (avatarUrl != null) {
+            AsyncImage(avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
     }
 }

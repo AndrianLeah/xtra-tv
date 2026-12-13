@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,13 +97,14 @@ internal fun QualityRow(label: String, detail: String?, checked: Boolean, modifi
 }
 
 @Composable
-internal fun InfoPanel(info: LiveStream?, modifier: Modifier) {
+internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val started = info?.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
     val focus = remember { FocusRequester() }
-    SidePanel(stringResource(R.string.player_info), modifier.focusRequester(focus).focusable()) {
+    // With the stream known, focus sits on the Channel button; without it, on the panel itself.
+    SidePanel(stringResource(R.string.player_info), if (info == null) modifier.focusRequester(focus).focusable() else modifier) {
         if (info == null) return@SidePanel
         Text(info.title, style = XtraType.body(26), color = XtraColors.Text)
         info.category?.let { Text(it, style = XtraType.body(24), color = XtraColors.Secondary) }
@@ -114,6 +116,7 @@ internal fun InfoPanel(info: LiveStream?, modifier: Modifier) {
                 color = XtraColors.Secondary,
             )
         }
+        PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.padding(top = 12.px).focusRequester(focus))
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

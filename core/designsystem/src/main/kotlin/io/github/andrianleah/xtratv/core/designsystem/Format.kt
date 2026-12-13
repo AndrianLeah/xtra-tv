@@ -17,7 +17,12 @@ fun formatViewers(count: Int, locale: Locale): String {
 /** How long the stream has been live: 1:12:03, or 12:03 under an hour; empty when unknown. */
 fun formatUptime(startedAt: Instant?, now: Instant): String {
     if (startedAt == null) return ""
-    val seconds = Duration.between(startedAt, now).seconds.coerceAtLeast(0)
+    return formatDuration(Duration.between(startedAt, now).seconds)
+}
+
+/** A length: 4:12:08, or 0:30 under an hour. */
+fun formatDuration(totalSeconds: Long): String {
+    val seconds = totalSeconds.coerceAtLeast(0)
     val h = seconds / 3_600
     val m = seconds % 3_600 / 60
     val s = seconds % 60

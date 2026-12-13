@@ -9,6 +9,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.CategoryRoute
+import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
@@ -21,7 +22,7 @@ object SearchEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<SearchRoute> {
             SearchScreen(
-                onChannel = { navController.navigate(PlayerRoute(it)) },
+                onChannel = { navController.navigate(ChannelRoute(it)) },
                 onCategory = { navController.navigate(CategoryRoute(it.name, it.displayName)) },
             )
         }

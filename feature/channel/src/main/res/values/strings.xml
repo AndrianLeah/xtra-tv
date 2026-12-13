@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">%1$s followers</string>
+    <string name="channel_last_live">%1$s · last live %2$s</string>
+    <string name="channel_live_details">%1$s · %2$s viewers</string>
+    <string name="channel_viewers">%1$s viewers</string>
+    <string name="channel_watch_live">Watch live</string>
+    <string name="channel_videos">Videos</string>
+    <string name="channel_clips">Clips</string>
+    <string name="channel_last_week">Last 7 days</string>
+    <string name="channel_last_month">Last 30 days</string>
+    <string name="channel_all_time">All time</string>
+    <string name="channel_views">%1$s views</string>
+    <string name="channel_clipped_by">Clipped by %1$s · %2$s views</string>
+    <string name="channel_no_videos">No past broadcasts yet</string>
+    <string name="channel_no_clips">No clips in this period</string>
+    <string name="channel_unknown">No channel called “%1$s”</string>
+    <string name="channel_unreachable_title">Can’t reach Twitch</string>
+    <string name="channel_unreachable_body">Check the Shield’s network connection.</string>
+    <string name="channel_retry">Try again</string>
+</resources>

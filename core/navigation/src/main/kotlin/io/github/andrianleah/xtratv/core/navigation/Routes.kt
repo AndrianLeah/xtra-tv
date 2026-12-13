@@ -22,6 +22,18 @@ data object SettingsRoute
 @Serializable
 data class CategoryRoute(val name: String, val displayName: String)
 
+/** A channel's page: its stream when live, its past broadcasts and clips. */
+@Serializable
+data class ChannelRoute(val login: String)
+
+/** A past broadcast of [login]'s channel. */
+@Serializable
+data class VodRoute(val videoId: String, val login: String)
+
+/** A clip of [login]'s channel. */
+@Serializable
+data class ClipRoute(val slug: String, val login: String)
+
 /** [master] plays that playlist instead of resolving one: debug builds only, for ad tests. */
 @Serializable
 data class PlayerRoute(val login: String, val master: String? = null)

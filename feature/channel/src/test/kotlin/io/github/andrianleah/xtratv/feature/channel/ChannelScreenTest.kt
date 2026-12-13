@@ -1,0 +1,73 @@
+package io.github.andrianleah.xtratv.feature.channel
+
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.model.ChannelPage
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Video
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class ChannelScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val stream = LiveStream("1", "luna", "Luna", null, "title", "Stardew Valley", 4_200, null, null)
+    private fun page(live: LiveStream?) = ChannelPage("1", "luna", "Luna", null, null, 182_000, "Cozy farming", live)
+    private fun video(id: String) = Video(id, "Video $id", 3_600, "2026-12-11T10:00:00Z", 18_000, null, "luna", "Luna")
+
+    private fun show(state: ChannelState, lastOpened: String? = null) = compose.setContent {
+        TvMode {
+            XtraTvTheme {
+                ChannelContent(state, lastOpened, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {})
+            }
+        }
+    }
+
+    @Test
+    fun liveChannelFocusesWatchLive() {
+        show(ChannelState("luna", HeaderState.Ready(page(stream)), videos = ListState.Ready(listOf(video("1"), video("2")))))
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertIsFocused()
+        compose.onNodeWithText("Stardew Valley · 4.2K viewers").assertExists()
+    }
+
+    @Test
+    fun offlineChannelFocusesTheFirstVideo() {
+        show(ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Ready(listOf(video("1"), video("2")))))
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-1").assertIsFocused()
+        compose.onNodeWithText("Watch live").assertDoesNotExist()
+    }
+
+    /** Back from a video lands on its card, even on a live channel. */
+    @Test
+    fun comingBackFocusesTheVideoYouOpened() {
+        show(ChannelState("luna", HeaderState.Ready(page(stream)), videos = ListState.Ready(listOf(video("1"), video("2")))), lastOpened = "2")
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-2").assertIsFocused()
+    }
+
+    /** Review Focus 5. */
+    @Test
+    fun emptyTabIsNotAnError() {
+        show(ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Empty))
+        compose.waitForIdle()
+        compose.onNodeWithText("No past broadcasts yet").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        compose.onNodeWithTag("tab-0").assertIsFocused()
+    }
+
+    @Test
+    fun unknownChannelSaysSo() {
+        show(ChannelState("luna", HeaderState.Unknown))
+        compose.onNodeWithText("No channel called “luna”").assertExists()
+    }
+}

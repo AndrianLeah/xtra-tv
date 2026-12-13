@@ -66,4 +66,5 @@
     <string name="chat_deleted_show">Mostra “messaggio eliminato”</string>
     <string name="chat_bots">Messaggi dei bot</string>
     <string name="chat_message_deleted">messaggio eliminato</string>
+    <string name="player_channel">Canale</string>
 </resources>

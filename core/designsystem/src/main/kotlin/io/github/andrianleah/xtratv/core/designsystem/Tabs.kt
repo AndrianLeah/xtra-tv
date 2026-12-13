@@ -19,19 +19,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 
 /**
  * Mockup component "Tab" in its pill (Browse, channel pages): 68 px chips, the [selected] one light. OK picks a
- * tab. The mockup draws no focused state; focus rings the chip in light so it shows on either.
+ * tab. The mockup draws no focused state; focus rings the chip in light so it shows on either. [selectedFocus]
+ * focuses the selected chip.
  */
 @Composable
-fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, selectedFocus: FocusRequester? = null) {
     Row(
         modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px),
         horizontalArrangement = Arrangement.spacedBy(6.px),
     ) {
-        labels.forEachIndexed { index, label -> TabChip(label, index == selected, { onSelect(index) }, Modifier.testTag("tab-$index")) }
+        labels.forEachIndexed { index, label ->
+            val tag = Modifier.testTag("tab-$index")
+            TabChip(label, index == selected, { onSelect(index) }, if (index == selected && selectedFocus != null) tag.focusRequester(selectedFocus) else tag)
+        }
     }
 }
 

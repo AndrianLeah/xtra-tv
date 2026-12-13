@@ -58,7 +58,7 @@ private val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
  * D-pad key shows the stream info and the controls; they hide after 5 seconds. Back closes the open panel, then leaves.
  */
 @Composable
-fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
+fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val ad by viewModel.adState.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
@@ -153,7 +153,7 @@ fun PlayerScreen(onLeave: () -> Unit, viewModel: PlayerViewModel = hiltViewModel
                 viewModel.selectQuality(it)
                 send(UiEvent.Back)
             }
-            Panel.Info -> InfoPanel((state as PlayerState.Playing).info, Modifier.align(Alignment.CenterEnd))
+            Panel.Info -> InfoPanel((state as PlayerState.Playing).info, onChannel, Modifier.align(Alignment.CenterEnd))
             Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd))
             Panel.None -> Unit
         }

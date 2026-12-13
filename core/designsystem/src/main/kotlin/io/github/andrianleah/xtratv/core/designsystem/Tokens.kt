@@ -39,6 +39,9 @@ object XtraColors {
     val Chip = Color(0xFF1A1A1E)
     val ChipText = Color(0xFFC8C8D0)
     val TwitchPurple = Color(0xFF9146FF)
+
+    /** The watched share of a video (mockup "Video card"). */
+    val Watched = Color(0xFFAD74FF)
 }
 
 val Bricolage = FontFamily(Font(R.font.bricolage_grotesque_bold, FontWeight.Bold))
