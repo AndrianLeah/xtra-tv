@@ -76,7 +76,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
         }
         when (state) {
             FollowingState.Loading -> StreamGridSkeleton()
-            is FollowingState.Live -> StreamGrid(state.streams, lastOpened, onOpen)
+            is FollowingState.Live -> StreamGrid(state.streams, lastOpened, onOpen = onOpen)
             FollowingState.NobodyLive -> {
                 val focus = remember { FocusRequester() }
                 StateMessage(

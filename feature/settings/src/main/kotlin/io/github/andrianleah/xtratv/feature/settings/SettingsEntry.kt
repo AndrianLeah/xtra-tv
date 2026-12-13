@@ -16,7 +16,7 @@ import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 object SettingsEntry : FeatureEntry {
-    override val topNavItem = TopNavItem(SettingsRoute, R.string.settings_title, DesignR.drawable.ic_settings, order = 2)
+    override val topNavItem = TopNavItem(SettingsRoute, R.string.settings_title, DesignR.drawable.ic_settings, order = 3)
 
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<SettingsRoute> {

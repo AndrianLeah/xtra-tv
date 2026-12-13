@@ -10,6 +10,9 @@ data object SignInRoute
 data object FollowingRoute
 
 @Serializable
+data object BrowseRoute
+
+@Serializable
 data object SearchRoute
 
 @Serializable

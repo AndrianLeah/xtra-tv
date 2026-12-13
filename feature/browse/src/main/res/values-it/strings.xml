@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">Esplora</string>
+    <string name="browse_live">In diretta</string>
+    <string name="browse_categories">Categorie</string>
+    <string name="browse_empty">Niente da mostrare al momento</string>
+    <string name="browse_unreachable_title">Impossibile raggiungere Twitch</string>
+    <string name="browse_unreachable_body">Controlla la connessione di rete della Shield.</string>
+    <string name="browse_retry">Riprova</string>
+</resources>

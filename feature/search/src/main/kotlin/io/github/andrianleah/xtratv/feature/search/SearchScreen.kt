@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors

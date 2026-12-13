@@ -27,17 +27,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
  * Live streams as the 4-column grid of the mockups (Following, a category's streams): 398×327 px cards 32 px apart,
- * the third row peeking. Focus goes once to [focusLogin]'s card (else the first) when the grid appears; refreshes
+ * the third row peeking; [top] is where the grid starts below the header. Focus goes once to [focusLogin]'s card (else the first) when the grid appears; refreshes
  * never move it.
  */
 @Composable
-fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, onOpen: (LiveStream) -> Unit) {
+fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = 200.px, onOpen: (LiveStream) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
@@ -56,7 +57,7 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, onOpen: (LiveStre
         contentPadding = PaddingValues(start = 116.px, end = 116.px, top = 40.px, bottom = 80.px),
         horizontalArrangement = Arrangement.spacedBy(32.px),
         verticalArrangement = Arrangement.spacedBy(35.px),
-        modifier = Modifier.fillMaxSize().padding(top = 200.px),
+        modifier = Modifier.fillMaxSize().padding(top = top),
     ) {
         items(streams, key = { it.login }) { stream ->
             StreamCard(
@@ -73,14 +74,14 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, onOpen: (LiveStre
 
 /** Placeholder cards while the list loads: dark shapes only, no animation (OLED). */
 @Composable
-fun StreamGridSkeleton() {
+fun StreamGridSkeleton(top: Dp = 200.px) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         contentPadding = PaddingValues(start = 116.px, end = 116.px, top = 40.px),
         horizontalArrangement = Arrangement.spacedBy(32.px),
         verticalArrangement = Arrangement.spacedBy(35.px),
         userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize().padding(top = 200.px),
+        modifier = Modifier.fillMaxSize().padding(top = top),
     ) {
         items(8) {
             Column(verticalArrangement = Arrangement.spacedBy(16.px)) {

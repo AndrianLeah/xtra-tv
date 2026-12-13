@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":feature:signin"))
     implementation(project(":feature:following"))
+    implementation(project(":feature:browse"))
     implementation(project(":feature:player"))
     implementation(project(":feature:search"))
     implementation(project(":feature:settings"))

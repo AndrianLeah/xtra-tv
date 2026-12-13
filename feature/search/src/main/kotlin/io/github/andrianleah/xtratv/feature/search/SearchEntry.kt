@@ -16,7 +16,7 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 object SearchEntry : FeatureEntry {
-    override val topNavItem = TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, order = 1)
+    override val topNavItem = TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, order = 2)
 
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<SearchRoute> {
