@@ -71,6 +71,12 @@ class IrcParserTest {
     }
 
     @Test
+    fun readsTheSendTime() {
+        val message = event("@tmi-sent-ts=1734100000000;id=1 :luna!luna@luna.tmi.twitch.tv PRIVMSG #c :hi") as ChatEvent.Message
+        assertEquals(1734100000000, message.sentAt)
+    }
+
+    @Test
     fun clearmsgAndClearchat() {
         assertEquals(ChatEvent.Deleted("abc"), event("@target-msg-id=abc :tmi.twitch.tv CLEARMSG #c :bad words"))
         assertEquals(ChatEvent.Cleared, event(":tmi.twitch.tv CLEARCHAT #c"))

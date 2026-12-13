@@ -10,10 +10,11 @@ sealed interface Part {
  * Splits a message into text and emotes: Twitch's own ranges first (counted in code points), then each word
  * looked up in [emotes]. A zero-width emote right after an emote (one space between) stacks on it.
  */
-fun buildParts(event: ChatEvent.Message, emotes: Emotes): List<Part> = buildParts(event.text, event.twitchEmotes, emotes)
+fun buildParts(event: ChatEvent.Message, emotes: Emotes, sources: Set<EmoteSource> = AllEmoteSources): List<Part> =
+    buildParts(event.text, event.twitchEmotes, emotes, sources)
 
 /** [buildParts] for any text with Twitch's emote ranges: a message, or what a user wrote in a sub or announcement. */
-fun buildParts(text: String, twitchEmotes: List<TwitchEmoteRange>, emotes: Emotes): List<Part> {
+fun buildParts(text: String, twitchEmotes: List<TwitchEmoteRange>, emotes: Emotes, sources: Set<EmoteSource> = AllEmoteSources): List<Part> {
     val parts = mutableListOf<Part>()
     fun addText(text: String) {
         if (text.isEmpty()) return
@@ -38,13 +39,14 @@ fun buildParts(text: String, twitchEmotes: List<TwitchEmoteRange>, emotes: Emote
     }
     fun addWords(text: String) = text.split(' ').forEachIndexed { index, word ->
         if (index > 0) addText(" ")
-        val emote = if (word.isEmpty()) null else emotes.find(word)
+        val emote = if (word.isEmpty()) null else emotes.find(word, sources)
         if (emote != null) addEmote(emote) else addText(word)
     }
 
     val codePoints = text.codePoints().toArray()
     var at = 0
-    for (range in twitchEmotes) {
+    // Twitch's own emotes are switched off with the rest: their words stay text.
+    for (range in if (EmoteSource.Twitch in sources) twitchEmotes else emptyList()) {
         if (range.start < at || range.endInclusive >= codePoints.size || range.endInclusive < range.start) continue
         addWords(String(codePoints, at, range.start - at))
         val name = String(codePoints, range.start, range.endInclusive - range.start + 1)

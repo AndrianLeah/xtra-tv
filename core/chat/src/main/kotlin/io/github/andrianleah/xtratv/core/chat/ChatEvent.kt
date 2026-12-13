@@ -16,6 +16,8 @@ sealed interface ChatEvent {
         val text: String,
         val twitchEmotes: List<TwitchEmoteRange>,
         val action: Boolean,
+        /** When Twitch received it, in epoch milliseconds (`tmi-sent-ts`). */
+        val sentAt: Long = 0,
     ) : ChatEvent
 
     /** A sub, gift, raid or announcement: Twitch's own wording, plus what the user wrote (with its Twitch emotes). */
@@ -24,6 +26,7 @@ sealed interface ChatEvent {
         val systemText: String,
         val userText: String?,
         val twitchEmotes: List<TwitchEmoteRange> = emptyList(),
+        val sentAt: Long = 0,
     ) : ChatEvent
 
     data class Deleted(val messageId: String) : ChatEvent

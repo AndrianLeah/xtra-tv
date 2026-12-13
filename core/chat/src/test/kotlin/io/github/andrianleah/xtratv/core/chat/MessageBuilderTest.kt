@@ -7,7 +7,7 @@ class MessageBuilderTest {
     private val sourPls = Emote("SourPls", "bttv/SourPls", true, false, EmoteSource.Bttv)
     private val omegalul = Emote("OMEGALUL", "7tv/OMEGALUL", false, false, EmoteSource.SevenTv)
     private val rainTime = Emote("RainTime", "7tv/RainTime", true, true, EmoteSource.SevenTv)
-    private val emotes = Emotes(channel = mapOf("OMEGALUL" to omegalul), global = mapOf("SourPls" to sourPls, "RainTime" to rainTime))
+    private val emotes = Emotes.of(channel = mapOf("OMEGALUL" to omegalul), global = mapOf("SourPls" to sourPls, "RainTime" to rainTime))
 
     private fun message(text: String, ranges: List<TwitchEmoteRange> = emptyList()) =
         ChatEvent.Message("id", "u", "U", null, emptyList(), text, ranges, false)

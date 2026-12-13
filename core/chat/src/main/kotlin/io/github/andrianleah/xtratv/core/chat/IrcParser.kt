@@ -39,6 +39,7 @@ object IrcParser {
             systemText = line.tags["system-msg"].orEmpty(),
             userText = line.trailing?.takeIf { it.isNotBlank() },
             twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),
+            sentAt = sentAt(line),
         )
         "CLEARMSG" -> line.tags["target-msg-id"]?.let { ChatEvent.Deleted(it) }
         // Without a user it clears the whole chat; with one it is a ban or timeout, which a viewer does not need.
@@ -60,8 +61,12 @@ object IrcParser {
             text = text,
             twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),
             action = action,
+            sentAt = sentAt(line),
         )
     }
+
+    /** Twitch's own time for the message; without it, when it arrived. */
+    private fun sentAt(line: IrcLine): Long = line.tags["tmi-sent-ts"]?.toLongOrNull() ?: System.currentTimeMillis()
 
     /** `25:0-4,12-16/1902:6-10`, sorted by position. */
     private fun emoteRanges(tag: String): List<TwitchEmoteRange> = tag.split('/').filter { ':' in it }.flatMap { group ->

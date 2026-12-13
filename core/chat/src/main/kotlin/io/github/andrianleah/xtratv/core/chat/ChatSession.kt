@@ -25,6 +25,12 @@ data class ChatLine(
     val parts: List<Part>,
     val action: Boolean,
     val notice: ChatEvent.Notice?,
+    /** Who wrote it (empty for notices), for hiding bots. */
+    val login: String = "",
+    /** When Twitch received it, in epoch milliseconds. */
+    val sentAt: Long = 0,
+    /** Removed by a moderator: kept so the chat can show "message deleted", or hide it. */
+    val deleted: Boolean = false,
 )
 
 /**
@@ -47,11 +53,18 @@ class ChatSession(
     @Volatile private var badgeUrls = emptyMap<String, String>()
     private var job: Job? = null
     private var notices = 0
+    @Volatile private var sources = AllEmoteSources
+
+    // The lines on screen and the events behind them, so switching an emote service rebuilds what is shown.
+    private var current = emptyList<ChatLine>()
+    private val events = HashMap<String, ChatEvent>()
 
     fun open(channelLogin: String, channelId: String) {
         close()
         emotes = Emotes.None
         badgeUrls = emptyMap()
+        current = emptyList()
+        events.clear()
         job = scope.launch {
             launch { emotes = catalog.load(channelId) }
             launch {
@@ -67,7 +80,6 @@ class ChatSession(
             // so an idle chat costs nothing (no wake-ups on the TV) and a busy one updates the screen ~7 times a second.
             val pending = ArrayDeque<ChatEvent>()
             var flushScheduled = false
-            var lines = emptyList<ChatLine>()
             source.events(channelLogin).collect { event ->
                 pending.addLast(event)
                 if (flushScheduled) return@collect
@@ -75,25 +87,57 @@ class ChatSession(
                 launch {
                     delay(flushMs)
                     flushScheduled = false
-                    var next = lines
+                    var next = current
                     while (pending.isNotEmpty()) {
                         next = apply(next, pending.removeFirst())
                         if (next.size > maxLines * 2) next = next.takeLast(maxLines)
                     }
-                    lines = next.takeLast(maxLines)
-                    _lines.value = lines
+                    current = next.takeLast(maxLines)
+                    val kept = current.mapTo(HashSet()) { it.id }
+                    events.keys.retainAll(kept)
+                    _lines.value = current
                 }
             }
         }
     }
 
-    private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
-        is ChatEvent.Message -> lines + line(event)
-        is ChatEvent.Notice -> lines + ChatLine("notice-${notices++}", "", 0, emptyList(),
-            event.userText?.let { buildParts(it, event.twitchEmotes, emotes) }.orEmpty(), false, event)
-        is ChatEvent.Deleted -> lines.filterNot { it.id == event.messageId }
-        ChatEvent.Cleared -> emptyList()
+    /**
+     * Shows emotes from [sources] only ([EmoteSource.Twitch] included, or Twitch's own stay text too); the lines
+     * already on screen are rebuilt, so a service switched off falls back to the next one that has the name.
+     */
+    fun setEmoteSources(sources: Set<EmoteSource>) {
+        if (sources == this.sources) return
+        this.sources = sources
+        scope.launch {
+            current = current.map { line ->
+                when (val event = events[line.id]) {
+                    is ChatEvent.Message -> line.copy(parts = buildParts(event, emotes, sources))
+                    is ChatEvent.Notice -> line.copy(parts = noticeParts(event))
+                    else -> line
+                }
+            }
+            _lines.value = current
+        }
     }
+
+    private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
+        is ChatEvent.Message -> {
+            events[event.id] = event
+            lines + line(event)
+        }
+        is ChatEvent.Notice -> {
+            val id = "notice-${notices++}"
+            events[id] = event
+            lines + ChatLine(id, "", 0, emptyList(), noticeParts(event), false, event, sentAt = event.sentAt)
+        }
+        is ChatEvent.Deleted -> lines.map { if (it.id == event.messageId) it.copy(deleted = true) else it }
+        ChatEvent.Cleared -> {
+            events.clear()
+            emptyList()
+        }
+    }
+
+    private fun noticeParts(notice: ChatEvent.Notice) = notice.userText?.let { buildParts(it, notice.twitchEmotes, emotes, sources) }.orEmpty()
 
     fun close() {
         job?.cancel()
@@ -106,8 +150,10 @@ class ChatSession(
         name = message.displayName,
         nameColor = readableNameColor(message.colorHex, message.login),
         badges = message.badges.mapNotNull { (set, version) -> badgeUrls["$set/$version"] },
-        parts = buildParts(message, emotes),
+        parts = buildParts(message, emotes, sources),
         action = message.action,
         notice = null,
+        login = message.login,
+        sentAt = message.sentAt,
     )
 }

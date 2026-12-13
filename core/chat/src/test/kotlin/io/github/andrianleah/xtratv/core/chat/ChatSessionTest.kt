@@ -20,9 +20,12 @@ class ChatSessionTest {
     private val source = ChatEventSource { events.receiveAsFlow() }
     private val badges = BadgeSource { listOf(Badge("subscriber", "0", "badge/sub0", "Subscriber")) }
 
-    private class Provider(private val gate: CompletableDeferred<Unit>? = null, private val list: List<Emote>) : EmoteProvider {
-        override val source = EmoteSource.Bttv
-        override val priority = 1
+    private class Provider(
+        private val gate: CompletableDeferred<Unit>? = null,
+        private val list: List<Emote>,
+        override val source: EmoteSource = EmoteSource.Bttv,
+        override val priority: Int = 1,
+    ) : EmoteProvider {
         override suspend fun global(): List<Emote> { gate?.await(); return list }
         override suspend fun channel(channelId: String) = emptyList<Emote>()
     }
@@ -76,18 +79,52 @@ class ChatSessionTest {
         assertEquals("one screen update for the batch: $updates", listOf(0, 150), updates)
     }
 
+    /** Kept and marked, so the chat can show "message deleted" when that option is on. */
     @Test
-    fun deletedAndClearedRemoveLines() = runTest {
+    fun deletedLinesAreMarkedNotDropped() = runTest {
         val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
         events.send(message("a", "one")); events.send(message("b", "two")); events.send(ChatEvent.Deleted("a"))
         advanceTimeBy(151)
-        assertEquals(listOf("b"), session.lines.value.map { it.id })
+        assertEquals(listOf("a" to true, "b" to false), session.lines.value.map { it.id to it.deleted })
 
         events.send(ChatEvent.Cleared)
         advanceTimeBy(151)
         assertEquals(emptyList<ChatLine>(), session.lines.value)
+    }
+
+    /** KEKW is on 7TV and BetterTTV: with 7TV switched off, lines already on screen show BetterTTV's. */
+    @Test
+    fun switchingAServiceOffFallsBackToTheNextOne() = runTest {
+        val kekw7tv = Emote("KEKW", "7tv/KEKW", false, false, EmoteSource.SevenTv)
+        val kekwBttv = Emote("KEKW", "bttv/KEKW", false, false, EmoteSource.Bttv)
+        val catalog = EmoteCatalog(setOf(Provider(list = listOf(kekw7tv), source = EmoteSource.SevenTv, priority = 0), Provider(list = listOf(kekwBttv))))
+        val session = ChatSession(source, catalog, badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("1", "KEKW"))
+        advanceTimeBy(151)
+        assertEquals(kekw7tv, (session.lines.value.single().parts.single() as Part.EmoteImage).emote)
+
+        session.setEmoteSources(setOf(EmoteSource.Twitch, EmoteSource.Bttv, EmoteSource.Ffz))
+        runCurrent()
+
+        assertEquals(kekwBttv, (session.lines.value.single().parts.single() as Part.EmoteImage).emote)
+    }
+
+    @Test
+    fun emotesOffLeavesText() = runTest {
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        session.open("luna", "1")
+        runCurrent()
+        events.send(ChatEvent.Message("1", "luna", "Luna", null, emptyList(), "Kappa SourPls", listOf(TwitchEmoteRange("25", 0, 4)), false))
+        advanceTimeBy(151)
+
+        session.setEmoteSources(emptySet())
+        runCurrent()
+
+        assertEquals(listOf(Part.Text("Kappa SourPls")), session.lines.value.single().parts)
     }
 
     @Test

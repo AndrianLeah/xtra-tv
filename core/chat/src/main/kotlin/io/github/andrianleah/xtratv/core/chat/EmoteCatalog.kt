@@ -6,12 +6,20 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeout
 
-/** Third-party emotes for one channel: the channel's sets first, then the global ones. */
-class Emotes(val channel: Map<String, Emote>, val global: Map<String, Emote>) {
-    fun find(word: String): Emote? = channel[word] ?: global[word]
+/**
+ * Third-party emotes for one channel. Each name keeps every service's emote in priority order, so switching a
+ * service off falls back to the next one that has the name: the channel's sets first, then the global ones.
+ */
+class Emotes(val channel: Map<String, List<Emote>>, val global: Map<String, List<Emote>>) {
+    fun find(word: String, sources: Set<EmoteSource> = AllEmoteSources): Emote? =
+        channel[word]?.firstOrNull { it.source in sources } ?: global[word]?.firstOrNull { it.source in sources }
 
     companion object {
         val None = Emotes(emptyMap(), emptyMap())
+
+        /** One emote per name, for tests and simple cases. */
+        fun of(channel: Map<String, Emote>, global: Map<String, Emote>) =
+            Emotes(channel.mapValues { listOf(it.value) }, global.mapValues { listOf(it.value) })
     }
 }
 
@@ -21,12 +29,12 @@ class EmoteCatalog(private val providers: Set<EmoteProvider>) {
         val loaded = providers.sortedBy { it.priority }.map { provider ->
             async { safe { provider.global() } to safe { provider.channel(channelId) } }
         }.awaitAll()
-        val channel = LinkedHashMap<String, Emote>()
-        val global = LinkedHashMap<String, Emote>()
-        // Sorted by priority: the first provider to name an emote keeps it.
+        val channel = LinkedHashMap<String, MutableList<Emote>>()
+        val global = LinkedHashMap<String, MutableList<Emote>>()
+        // Sorted by priority: each name lists its emotes from the first provider to the last.
         loaded.forEach { (globals, channels) ->
-            globals.forEach { global.putIfAbsent(it.name, it) }
-            channels.forEach { channel.putIfAbsent(it.name, it) }
+            globals.forEach { global.getOrPut(it.name) { mutableListOf() } += it }
+            channels.forEach { channel.getOrPut(it.name) { mutableListOf() } += it }
         }
         Emotes(channel, global)
     }
