@@ -13,9 +13,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -25,9 +27,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import io.github.andrianleah.xtratv.core.model.DeviceCode
@@ -133,8 +137,30 @@ private fun Playing(graph: AppGraph, player: LivePlayer, channel: String, master
     var status by remember { mutableStateOf("Opening $channel…") }
     val adState by player.adState.collectAsState()
     BackHandler(onBack = onBack)
-    LaunchedEffect(channel) {
-        if (master != null) {
+    // Without it the TV's screen-off timeout (5 min on the Shield) blanks a stream nobody touches. Set on the
+    // attached root view: keepScreenOn on the PlayerView, set before it is attached, never reaches the window.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    // Leaving the screen (sleep, Home, another app) stops the stream: a running player keeps downloading and holds
+    // a wake lock while the TV sleeps. Coming back opens the channel again, at the live edge with a fresh token.
+    var session by remember { mutableIntStateOf(0) }
+    var stopped by remember { mutableStateOf(false) }
+    LifecycleStartEffect(Unit) {
+        if (stopped) {
+            stopped = false
+            session++
+        }
+        onStopOrDispose {
+            player.player.stop()
+            stopped = true
+        }
+    }
+    LaunchedEffect(channel, session) {
+        status = "Opening $channel…"
+        if (master != null && session == 0) {
             player.play(channel, master)
             status = ""
             return@LaunchedEffect
@@ -146,8 +172,7 @@ private fun Playing(graph: AppGraph, player: LivePlayer, channel: String, master
         }
     }
     AndroidView(
-        // Without keepScreenOn the TV's screen-off timeout (5 min on the Shield) blanks a stream nobody touches.
-        factory = { context -> PlayerView(context).apply { useController = false; keepScreenOn = true; this.player = player.player } },
+        factory = { context -> PlayerView(context).apply { useController = false; this.player = player.player } },
         modifier = Modifier.fillMaxSize(),
     )
     Text(
