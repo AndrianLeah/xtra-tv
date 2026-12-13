@@ -27,7 +27,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource {
+) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource, CurrentUserSource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
@@ -78,6 +78,13 @@ class GqlClient(
                 colorHex = caster.primaryColorHex?.takeIf { it.isNotBlank() },
             )
         }
+    }
+
+    override suspend fun currentUser(): String? = try {
+        val text = send(plain(CURRENT_USER_QUERY, buildJsonObject { }), withAuth = true)
+        json.decodeFromString<MeResponse>(text).data?.currentUser?.displayName
+    } catch (e: TwitchHttpException) {
+        if (e.code == 401) null else throw e
     }
 
     override suspend fun badges(channelLogin: String): List<Badge> {
@@ -170,6 +177,9 @@ class GqlClient(
         )
     }
 
+    @Serializable private class MeResponse(val data: MeData? = null)
+    @Serializable private class MeData(val currentUser: Me? = null)
+    @Serializable private class Me(val displayName: String? = null)
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: CurrentUser? = null)
     @Serializable private class CurrentUser(val followedLiveUsers: FollowedUsers? = null)
@@ -244,6 +254,7 @@ class GqlClient(
             "profileImageURL(width: 70) primaryColorHex } } } } } }"
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
+        const val CURRENT_USER_QUERY = "query { currentUser { displayName } }"
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
         private val JSON = "application/json".toMediaType()

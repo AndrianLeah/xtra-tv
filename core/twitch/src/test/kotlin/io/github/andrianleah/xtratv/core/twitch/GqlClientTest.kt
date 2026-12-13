@@ -44,6 +44,20 @@ class GqlClientTest {
 
     private fun ok(name: String) = MockResponse().setBody(fixture(name))
 
+    /** Hand-written fixture: a captured one would carry Andrian's account into a public repository. */
+    @Test
+    fun currentUserName() = runTest {
+        server.enqueue(ok("current_user.json"))
+        assertEquals("Luna", gql.currentUser())
+    }
+
+    @Test
+    fun currentUserIsNullWhenTheTokenIsRefused() = runTest {
+        server.enqueue(MockResponse().setResponseCode(401))
+        server.enqueue(MockResponse().setResponseCode(401))
+        assertEquals(null, gql.currentUser())
+    }
+
     @Test
     fun followedLiveMapsFields() = runTest {
         server.enqueue(ok("followed_single.json"))

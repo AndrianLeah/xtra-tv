@@ -43,3 +43,8 @@ fun interface CategoryStreamsSource {
 fun interface BadgeSource {
     suspend fun badges(channelLogin: String): List<Badge>
 }
+
+/** The signed-in account's display name, or null when the token is refused (signed out elsewhere, expired). */
+fun interface CurrentUserSource {
+    suspend fun currentUser(): String?
+}

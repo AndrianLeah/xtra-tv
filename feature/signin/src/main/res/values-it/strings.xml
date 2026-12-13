@@ -14,4 +14,7 @@
     <string name="signin_failed">Impossibile ottenere un codice</string>
     <string name="signin_failed_body">Controlla la connessione di rete della Shield.</string>
     <string name="signin_retry">Riprova</string>
+    <string name="account_title">Account</string>
+    <string name="account_signed_in_as">Accesso come</string>
+    <string name="account_sign_out">Esci</string>
 </resources>
