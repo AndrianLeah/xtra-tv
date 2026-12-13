@@ -43,6 +43,15 @@ internal fun seekTarget(positionMs: Long, deltaMs: Long, durationMs: Long): Long
     return if (durationMs > 0) target.coerceAtMost(durationMs) else target
 }
 
+private const val LIVE_EDGE_SLACK_MS = 10_000L
+
+/**
+ * Whether playing again goes to the live edge: only for a live stream more than 10 s behind it. A past broadcast still
+ * being recorded is live to the player as well, and must stay where it is.
+ */
+internal fun jumpsToLiveEdge(liveStream: Boolean, itemLive: Boolean, liveOffsetMs: Long): Boolean =
+    liveStream && itemLive && liveOffsetMs > LIVE_EDGE_SLACK_MS
+
 /** One ExoPlayer for the app: live streams with every playlist passed through the ad splicer, past broadcasts and clips as they come. */
 @UnstableApi
 class LivePlayer(
@@ -79,6 +88,10 @@ class LivePlayer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var splicer: ControlledVaftPlaylist? = null
 
+    /** A live stream is playing (not a past broadcast or a clip, even one the player sees as live). */
+    internal var playingLiveStream = false
+        private set
+
     internal var lastParserFactory: HlsPlaylistParserFactory? = null
         private set
     internal var lastLoadErrorPolicy: LoadErrorHandlingPolicy? = null
@@ -106,7 +119,7 @@ class LivePlayer(
             // Back from a pause (play/pause key), a live stream resumes at the live edge.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 _paused.value = !playWhenReady
-                if (playWhenReady && player.isCurrentMediaItemLive && player.currentLiveOffset > LIVE_EDGE_SLACK_MS) {
+                if (playWhenReady && jumpsToLiveEdge(playingLiveStream, player.isCurrentMediaItemLive, player.currentLiveOffset)) {
                     player.seekToDefaultPosition()
                 }
             }
@@ -120,6 +133,7 @@ class LivePlayer(
     }
 
     override fun play(channel: String, masterUrl: String) {
+        playingLiveStream = true
         splicer?.close()
         _adState.value = AdState.Clean
         val network = OkHttpDataSource.Factory(http)
@@ -166,6 +180,7 @@ class LivePlayer(
 
     /** Past broadcasts and clips play as they come: the live splicer and its state go. */
     private fun dropSplicer() {
+        playingLiveStream = false
         splicer?.close()
         splicer = null
         lastParserFactory = null
@@ -209,9 +224,6 @@ class LivePlayer(
         }
     }
 
-    private companion object {
-        const val LIVE_EDGE_SLACK_MS = 10_000L
-    }
 
     /** Program date-time of the playing position: the published playlist starts at its first segment's time. */
     private fun programTimeUs(): Long? {

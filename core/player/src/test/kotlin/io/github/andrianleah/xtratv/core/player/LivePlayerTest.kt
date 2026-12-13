@@ -98,6 +98,30 @@ class LivePlayerTest {
         }
     }
 
+    /**
+     * Review Focus 6: a past broadcast still being recorded is "live" to the player too. Only a live stream goes back to
+     * the live edge when it plays again; on the emulator the recording VOD opened at its end instead of its start.
+     */
+    @Test
+    fun onlyALiveStreamJumpsToTheLiveEdge() {
+        assertTrue(jumpsToLiveEdge(liveStream = true, itemLive = true, liveOffsetMs = 60_000))
+        assertFalse(jumpsToLiveEdge(liveStream = false, itemLive = true, liveOffsetMs = 60_000))
+        assertFalse(jumpsToLiveEdge(liveStream = true, itemLive = true, liveOffsetMs = 2_000))
+
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+            assertTrue(player.playingLiveStream)
+            player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
+            assertFalse(player.playingLiveStream)
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+            player.playClip("https://clips.test/a.mp4")
+            assertFalse(player.playingLiveStream)
+        } finally {
+            player.release()
+        }
+    }
+
     @Test
     fun seekByStaysInsideTheVideo() {
         assertEquals(0L, seekTarget(positionMs = 4_000, deltaMs = -10_000, durationMs = 60_000))
