@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The loudness meter (debug only): reads the output mix's level. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <application>
+        <receiver android:name="io.github.andrianleah.xtratv.debug.LoudnessMeter" android:exported="true" />
+    </application>
+</manifest>

@@ -12,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.core.player.DynamicsLeveler
 import io.github.andrianleah.xtratv.core.player.LivePlayer
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.ResumePositions
@@ -53,7 +54,7 @@ object PlayerModule {
     @OptIn(UnstableApi::class)
     @Provides @Singleton
     fun livePlayer(@ApplicationContext context: Context, http: OkHttpClient, candidates: CandidateMasterSource, proxies: PlaylistProxies): LivePlayer =
-        LivePlayer(context, http, candidates, proxyTypes = proxies.types)
+        LivePlayer(context, http, candidates, proxyTypes = proxies.types, leveler = DynamicsLeveler())
 
     @OptIn(UnstableApi::class)
     @Provides
