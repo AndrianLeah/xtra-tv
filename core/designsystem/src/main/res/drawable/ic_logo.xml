@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Xtra TV mark in one colour (tinted where used), the play cut out. -->
+<!-- The Xtra TV mark in one colour (tinted where used). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.44" android:strokeLineCap="round" android:pathData="M6.47,4.03L10.89,7.63M16.37,2.75L12.41,7.63" />
-    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M5.89,7.63H18.11A4.89,4.89 0,0 1,23,12.52V16.37A4.89,4.89 0,0 1,18.11,21.25H5.89A4.89,4.89 0,0 1,1,16.37V12.52A4.89,4.89 0,0 1,5.89,7.63ZM10.43,12.41Q10.43,11.59 11.15,11.97L15.3,14.18Q16.02,14.56 15.3,14.94L11.15,17.15Q10.43,17.53 10.43,16.71Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="1.37" android:strokeLineCap="round" android:pathData="M4.46,4.39L7.12,6.65M10.82,3.12L7.12,6.65" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M4.57,6.55H19.43A3.57,3.57 0,0 1,23,10.12V17.99A3.57,3.57 0,0 1,19.43,21.56H4.57A3.57,3.57 0,0 1,1,17.99V10.12A3.57,3.57 0,0 1,4.57,6.55ZM4.62,7.79H19.38A2.28,2.28 0,0 1,21.66,10.07V17.94A2.28,2.28 0,0 1,19.38,20.22H4.62A2.28,2.28 0,0 1,2.34,17.94V10.07A2.28,2.28 0,0 1,4.62,7.79Z" />
+    <group>
+        <clip-path android:pathData="M4.57,6.55H19.43A3.57,3.57 0,0 1,23,10.12V17.99A3.57,3.57 0,0 1,19.43,21.56H4.57A3.57,3.57 0,0 1,1,17.99V10.12A3.57,3.57 0,0 1,4.57,6.55Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M0.69,11.85L23.31,11.85L23.31,13.63L0.69,14.57ZM6.58,5.73L8.78,5.73L27.49,22.18L20.01,22.18Z" />
+    </group>
 </vector>
