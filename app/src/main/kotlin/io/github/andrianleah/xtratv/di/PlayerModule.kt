@@ -1,7 +1,8 @@
 package io.github.andrianleah.xtratv.di
 
+import io.github.andrianleah.xtratv.people.PersonData
+import io.github.andrianleah.xtratv.core.player.CurrentResumePositions
 import android.content.Context
-import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.github.andreyasadchy.xtra.player.hls.AdLog
@@ -12,17 +13,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.player.LivePlayer
-import io.github.andrianleah.xtratv.core.player.DataStoreResumePositions
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.settings.settingsDataStore
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.PlaylistProxies
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import okhttp3.OkHttpClient
-import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 
 @Module
@@ -61,8 +59,7 @@ object PlayerModule {
     @Provides
     fun liveStreamPlayer(player: LivePlayer): LiveStreamPlayer = player
 
-    /** Its own file, apart from the settings: DataStore allows one instance per file. */
+    /** The resume points of the person watching (Plan 8), in their own folder ([PersonData]). */
     @Provides @Singleton
-    fun resumePositions(@ApplicationContext context: Context): ResumePositions =
-        DataStoreResumePositions(settingsDataStore(context.preferencesDataStoreFile("vod_positions").toOkioPath()))
+    fun resumePositions(person: PersonData): ResumePositions = CurrentResumePositions(person.positions)
 }

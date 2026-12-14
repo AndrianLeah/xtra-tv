@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.di
 
+import io.github.andrianleah.xtratv.people.PersonData
+import io.github.andrianleah.xtratv.core.settings.ScopedSettingsStore
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -15,7 +17,10 @@ import io.github.andrianleah.xtratv.core.settings.settingsDataStore
 import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 
-/** One settings file for the whole app: DataStore refuses two instances on the same file. */
+/**
+ * The app's settings (Plan 8): the TV's own in today's settings file, every other one in the file of the person
+ * watching ([PersonData]). DataStore refuses two instances on the same file.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object SettingsModule {
@@ -24,5 +29,6 @@ object SettingsModule {
         settingsDataStore(context.preferencesDataStoreFile("settings").toOkioPath())
 
     @Provides @Singleton
-    fun store(dataStore: DataStore<Preferences>): SettingsStore = DataStoreSettingsStore(dataStore)
+    fun store(dataStore: DataStore<Preferences>, person: PersonData): SettingsStore =
+        ScopedSettingsStore(DataStoreSettingsStore(dataStore), person.settings)
 }

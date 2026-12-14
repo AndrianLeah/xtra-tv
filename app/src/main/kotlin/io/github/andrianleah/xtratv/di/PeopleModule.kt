@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.di
 
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import okio.Path.Companion.toOkioPath
+import io.github.andrianleah.xtratv.people.PersonData
 import android.content.Context
 import dagger.Module
 import dagger.Provides
@@ -27,9 +32,17 @@ import javax.inject.Singleton
 object PeopleModule {
     /** The list; the first time, today's sign-in moves into it before anything reads the files it moves. */
     @Provides @Singleton
-    fun people(@ApplicationContext context: Context, tokens: Provider<PersonTokens>): People =
-        PrefsPeople(context.getSharedPreferences("xtratv_people", Context.MODE_PRIVATE)) { id -> tokens.get().delete(id) }
+    fun people(@ApplicationContext context: Context, tokens: Provider<PersonTokens>, data: Provider<PersonData>): People =
+        PrefsPeople(context.getSharedPreferences("xtratv_people", Context.MODE_PRIVATE)) { id ->
+            data.get().delete(id)
+            tokens.get().delete(id)
+        }
             .also { LegacyMove(context, it, ::newPersonId).run() }
+
+    /** Only the current person's settings and resume points are open, in `files/datastore/people/<id>/`. */
+    @Provides @Singleton
+    fun personData(@ApplicationContext context: Context, people: People): PersonData =
+        PersonData(context.filesDir.toOkioPath() / "datastore" / "people", people.current, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     @Provides @Singleton
     fun personTokens(@ApplicationContext context: Context, auth: DeviceCodeAuth, people: Provider<People>): PersonTokens =
