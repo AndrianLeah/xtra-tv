@@ -47,6 +47,10 @@ object PlayerModule {
         }
     }
 
+    /** Ad-handling events in logcat (tag `XtraTvAd`), read back in device checks. */
+    @Provides
+    fun adLog(): AdLog = AdLog.Logcat
+
     /** One player, so one video decoder, for the whole app. */
     @OptIn(UnstableApi::class)
     @Provides @Singleton

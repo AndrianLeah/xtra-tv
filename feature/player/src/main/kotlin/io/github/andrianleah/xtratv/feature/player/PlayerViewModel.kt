@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.feature.player
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.github.andreyasadchy.xtra.player.hls.AdLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.ChatLine
@@ -20,6 +21,7 @@ import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -46,6 +48,8 @@ class PlayerViewModel @Inject constructor(
     chatSource: ChatEventSource,
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
+    recordings: RecordingLookup,
+    log: AdLog,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
@@ -73,7 +77,29 @@ class PlayerViewModel @Inject constructor(
     val selectedQuality: StateFlow<Quality?> = _selected.asStateFlow()
 
     private var job: Job? = null
+    private var backJob: Job? = null
     private var recoveries = 0
+
+    private val timeline = LiveTimeline(
+        login, player, recordings, quality = { _selected.value }, playing = { _state.value is PlayerState.Playing },
+        scope = viewModelScope, log = log,
+    )
+
+    /** Live, or behind on the broadcast's recording (after an ad break, a rewind or a long pause). */
+    val position: StateFlow<LivePosition> get() = timeline.position
+
+    /** How far behind live the picture is; 0 while live. */
+    fun behindMs(): Long = timeline.behindMs()
+
+    /** The playing video's position and length (the recording's, while behind), for the live bar. */
+    fun positionMs(): Long = player.positionMs()
+    fun durationMs(): Long = player.durationMs()
+
+    /** The live bar can move into the recording. */
+    val canRewind: StateFlow<Boolean> get() = timeline.canRewind
+
+    /** The "Ad break skipped · N s behind" chip's seconds; null when it is not shown. */
+    val adSkippedBehindS: StateFlow<Int?> get() = timeline.adSkippedBehindS
 
     init {
         viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }
@@ -87,7 +113,9 @@ class PlayerViewModel @Inject constructor(
     /** Opens the channel: a fresh token and the live edge. */
     fun open() {
         job?.cancel()
+        backJob?.cancel()
         recoveries = 0
+        timeline.reset()
         _state.value = PlayerState.Opening
         job = viewModelScope.launch {
             val details = async { runCatching { streamInfo.streamInfo(login) }.getOrNull() }
@@ -101,6 +129,7 @@ class PlayerViewModel @Inject constructor(
             player.selectQuality(_selected.value)
             player.play(login, url)
             _state.value = PlayerState.Playing(null)
+            timeline.lookUp()
             val info = details.await()
             _state.value = PlayerState.Playing(info)
             // The emote services know channels by id, which the stream details carry.
@@ -110,6 +139,8 @@ class PlayerViewModel @Inject constructor(
 
     fun stop() {
         job?.cancel()
+        backJob?.cancel()
+        timeline.stop()
         chat.close()
         player.stop()
     }
@@ -119,12 +150,42 @@ class PlayerViewModel @Inject constructor(
         player.selectQuality(quality)
     }
 
-    /** The stream ended or stopped loading: still live means a fresh playlist, otherwise it is offline. */
+    /** Behind: into the recording, or back by [stepMs]. */
+    fun rewind(stepMs: Long) = timeline.rewind(stepMs)
+
+    /** Behind: forward by [stepMs]. */
+    fun forward(stepMs: Long) = timeline.forward(stepMs)
+
+    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on. */
+    fun backToLive() {
+        if (timeline.position.value == LivePosition.Live || _state.value !is PlayerState.Playing) return
+        backJob?.cancel()
+        backJob = viewModelScope.launch {
+            when (val result = resolver.resolve(login)) {
+                is MasterResult.Ready -> {
+                    player.selectQuality(_selected.value)
+                    player.play(login, result.url)
+                    timeline.wentLive("viewer")
+                }
+                MasterResult.Offline -> _state.value = PlayerState.Offline(login)
+                is MasterResult.Failed -> Unit
+            }
+        }
+    }
+
+    /**
+     * The stream ended or stopped loading: still live means a fresh playlist, otherwise it is offline. Behind, this is
+     * the recording's end or error: the same check, so a broadcast that ended shows as ended.
+     */
     private suspend fun recover() {
         val playing = _state.value as? PlayerState.Playing ?: return
         if (++recoveries > MAX_RECOVERIES) return run { _state.value = PlayerState.Failed }
         when (val result = resolver.resolve(login)) {
-            is MasterResult.Ready -> player.play(login, result.url).also { _state.value = playing }
+            is MasterResult.Ready -> {
+                player.play(login, result.url)
+                timeline.wentLive("recovery")
+                _state.value = playing
+            }
             MasterResult.Offline -> _state.value = PlayerState.Offline(login)
             is MasterResult.Failed -> _state.value = PlayerState.Failed
         }

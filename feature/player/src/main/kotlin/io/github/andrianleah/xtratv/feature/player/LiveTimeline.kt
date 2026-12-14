@@ -1,0 +1,215 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import com.github.andreyasadchy.xtra.player.hls.AdLog
+import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.twitch.Recording
+import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+
+/**
+ * Live or behind on the broadcast's in-progress recording, for one live playback (Plan 7). During an ad break with no
+ * clean copy anywhere, the picture moves to the recording after [SWITCH_AFTER_WAITING_MS] and stays there; the viewer
+ * rewinds into it, and comes back with Back to live. A channel with no readable recording lets the splicer try the
+ * playlist proxies instead. The chat is not touched: only the picture is behind.
+ *
+ * The live stream itself is played by the view model ([PlayerViewModel.open], [PlayerViewModel.backToLive]), which
+ * calls [reset], [lookUp] and [wentLive] around it.
+ */
+internal class LiveTimeline(
+    private val login: String,
+    private val player: LiveStreamPlayer,
+    private val recordings: RecordingLookup,
+    private val quality: () -> Quality?,
+    /** A live stream is on screen (not opening, offline or failed). */
+    private val playing: () -> Boolean,
+    private val scope: CoroutineScope,
+    private val log: AdLog,
+) {
+    private val _position = MutableStateFlow<LivePosition>(LivePosition.Live)
+    val position: StateFlow<LivePosition> = _position.asStateFlow()
+
+    private val _canRewind = MutableStateFlow(false)
+    /** A readable recording is known: the live bar can move into it. */
+    val canRewind: StateFlow<Boolean> = _canRewind.asStateFlow()
+
+    private val _adSkippedBehindS = MutableStateFlow<Int?>(null)
+    /** The "Ad break skipped · 18 s behind" chip's seconds, for [CHIP_MS] after a switch because of an ad. */
+    val adSkippedBehindS: StateFlow<Int?> = _adSkippedBehindS.asStateFlow()
+
+    /** The last lookup's answer; null while none has answered for this playback. */
+    private var recording: Recording? = null
+    private var lookup: Deferred<Recording>? = null
+    private var chip: Job? = null
+
+    /** Counts a pause while live with a readable recording; [pausedMs] is how long it has lasted. */
+    private var pauseClock: Job? = null
+    private var pausedMs = 0L
+
+    init {
+        // A wait for a clean copy that lasts 2 s moves the picture to the recording.
+        scope.launch {
+            combine(player.adState, _position) { ad, at -> ad is AdState.Waiting && at == LivePosition.Live }
+                .distinctUntilChanged()
+                .collectLatest { waiting ->
+                    if (!waiting) return@collectLatest
+                    delay(SWITCH_AFTER_WAITING_MS)
+                    if (playing()) skipBreak()
+                }
+        }
+        scope.launch { player.paused.collect { paused -> if (paused) paused() else resumed() } }
+    }
+
+    /** How far behind live the picture is; 0 while live. Read by the screen while its controls show, as the VOD's position. */
+    fun behindMs(): Long = if (_position.value is LivePosition.Behind) player.behindLiveMs() else 0L
+
+    /** The stream stops (sleep, Home): a pause in progress is no longer counted. */
+    fun stop() {
+        pauseClock?.cancel()
+        pauseClock = null
+        pausedMs = 0
+    }
+
+    /** A new live playback: live, no recording known, proxies off until this channel's lookup answers. */
+    fun reset() {
+        stop()
+        lookup?.cancel()
+        lookup = null
+        recording = null
+        _canRewind.value = false
+        chip?.cancel()
+        _adSkippedBehindS.value = null
+        _position.value = LivePosition.Live
+        player.useProxies(false)
+    }
+
+    /** Looks the recording up in the background; the stream does not wait for it. */
+    fun lookUp() {
+        lookup = scope.async { recordings.find(login).also(::learn) }
+    }
+
+    /** The live stream plays again ([why]: the viewer's Back to live, or a recovery): proxies as the last lookup said. */
+    fun wentLive(why: String) {
+        val wasBehind = _position.value != LivePosition.Live
+        chip?.cancel()
+        _adSkippedBehindS.value = null
+        _position.value = LivePosition.Live
+        player.useProxies(recording == Recording.None)
+        if (wasBehind) log.event("back_to_live", mapOf("channel" to login, "why" to why))
+    }
+
+    /** Live: into the recording, [stepMs] behind its edge (when one is readable). Behind: back by [stepMs]. */
+    fun rewind(stepMs: Long) {
+        when (_position.value) {
+            LivePosition.Live -> (recording as? Recording.Readable)?.let { switchTo(it, stepMs, BehindReason.Rewind) }
+            is LivePosition.Behind -> player.seekBy(-stepMs)
+        }
+    }
+
+    /** Behind: forward by [stepMs], staying on the recording even at its end. Live: nothing. */
+    fun forward(stepMs: Long) {
+        if (_position.value is LivePosition.Behind) player.seekBy(stepMs)
+    }
+
+    private suspend fun skipBreak() {
+        val found = (recording as? Recording.Readable) ?: lookAgain()
+        // Nothing readable: the splicer (proxies included) keeps looking, under today's "Skipping an ad" wait.
+        if (found !is Recording.Readable) return
+        if (_position.value != LivePosition.Live || player.adState.value !is AdState.Waiting) return
+        switchTo(found, 0, BehindReason.AdBreak)
+        showChip()
+    }
+
+    /** A stream that has just started may not have had its recording at the first lookup. */
+    private suspend fun lookAgain(): Recording =
+        (lookup?.takeIf { it.isActive } ?: scope.async { recordings.find(login).also(::learn) }.also { lookup = it }).await()
+
+    private fun learn(found: Recording) {
+        recording = found
+        _canRewind.value = found is Recording.Readable
+        when (found) {
+            is Recording.Readable -> {
+                log.event("recording_found", mapOf("channel" to login, "video" to found.videoId))
+                // Proxies never play a channel whose recording is readable.
+                player.useProxies(false)
+            }
+            Recording.None -> {
+                log.event("recording_none", mapOf("channel" to login))
+                player.useProxies(true)
+                log.event("proxies_on", mapOf("channel" to login))
+            }
+        }
+    }
+
+    private fun switchTo(found: Recording.Readable, behindLiveMs: Long, reason: BehindReason) {
+        // The app has one player: the chosen quality carries over (Auto stays Auto).
+        player.selectQuality(quality())
+        player.playRecording(found.url, behindLiveMs)
+        _position.value = LivePosition.Behind(reason)
+        log.event("recording_switch", mapOf("channel" to login, "reason" to reason, "behindMs" to behindLiveMs))
+    }
+
+    /** The chip waits for the recording's length (how far behind it is), then shows for [CHIP_MS]. */
+    private fun showChip() {
+        chip?.cancel()
+        chip = scope.launch {
+            var waited = 0L
+            var behind = player.behindLiveMs()
+            while (behind <= 0 && waited < CHIP_WAIT_MS) {
+                delay(250)
+                waited += 250
+                behind = player.behindLiveMs()
+            }
+            if (behind <= 0) return@launch
+            _adSkippedBehindS.value = ((behind + 500) / 1_000).toInt()
+            delay(CHIP_MS)
+            _adSkippedBehindS.value = null
+        }
+    }
+
+    /**
+     * A pause while live, on a channel with a readable recording, is counted in [PAUSE_TICK_MS] steps (a few hundred
+     * milliseconds of error are fine): one longer than [PAUSE_TO_RECORDING_MS] resumes on the recording ([resumed]).
+     */
+    private fun paused() {
+        stop()
+        if (_position.value != LivePosition.Live || recording !is Recording.Readable) return
+        pauseClock = scope.launch {
+            while (true) {
+                delay(PAUSE_TICK_MS)
+                pausedMs += PAUSE_TICK_MS
+            }
+        }
+    }
+
+    /** Back from a long pause, the picture continues from the paused moment on the recording instead of jumping to live. */
+    private fun resumed() {
+        val counted = pauseClock != null
+        val longMs = pausedMs
+        stop()
+        val found = recording as? Recording.Readable ?: return
+        if (counted && longMs > PAUSE_TO_RECORDING_MS && _position.value == LivePosition.Live && playing()) {
+            switchTo(found, longMs, BehindReason.Pause)
+        }
+    }
+
+    companion object {
+        const val SWITCH_AFTER_WAITING_MS = 2_000L
+        const val PAUSE_TO_RECORDING_MS = 10_000L
+        const val CHIP_MS = 5_000L
+        private const val CHIP_WAIT_MS = 10_000L
+        private const val PAUSE_TICK_MS = 500L
+    }
+}

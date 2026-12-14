@@ -19,6 +19,13 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
+import io.github.andrianleah.xtratv.core.twitch.Recording
+import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import com.github.andreyasadchy.xtra.player.hls.AdLog
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.advanceTimeBy
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,23 +48,41 @@ class PlayerViewModelTest {
     private class FakePlayer : LiveStreamPlayer {
         val played = mutableListOf<Pair<String, String>>()
         val calls = mutableListOf<String>()
+        var behind = 0L
         override val adState = MutableStateFlow<AdState>(AdState.Clean)
         override val qualities = MutableStateFlow<List<Quality>>(emptyList())
         override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         override val mediaPlayer = null
         override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
+        override fun useProxies(on: Boolean) { calls += "proxies:$on" }
         override fun stop() = Unit
         override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
         override val paused = MutableStateFlow(false)
         override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
         override fun playClip(url: String) { calls += "clip:$url" }
-        override fun playRecording(url: String, behindLiveMs: Long) = Unit
-        override fun behindLiveMs() = 0L
+        override fun playRecording(url: String, behindLiveMs: Long) { calls += "rec:$url@$behindLiveMs" }
+        override fun behindLiveMs() = behind
         override fun positionMs() = 0L
         override fun durationMs() = 0L
-        override fun seekBy(deltaMs: Long) = Unit
+        override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs" }
         override fun togglePause() = Unit
+
+        val recordings get() = calls.filter { it.startsWith("rec:") }
     }
+
+    /** The recording lookup's answers, in turn; the last one repeats. */
+    private class FakeRecordings(vararg answers: Recording) : RecordingLookup {
+        private val queue = ArrayDeque(answers.toList())
+        var calls = 0
+        override suspend fun find(login: String): Recording {
+            calls++
+            return if (queue.size > 1) queue.removeFirst() else queue.first()
+        }
+    }
+
+    private val readable = Recording.Readable("2958400574", "rec")
+    private val events = mutableListOf<String>()
+    private val log = AdLog { name, fields -> events += if ("reason" in fields) "$name:${fields["reason"]}" else name }
 
     private class FakeResolver(vararg answers: MasterResult) : MasterResolver {
         val queue = ArrayDeque(answers.toList())
@@ -65,9 +90,15 @@ class PlayerViewModelTest {
         override suspend fun resolve(login: String, playerType: String): MasterResult { calls++; return queue.removeFirst() }
     }
 
-    private fun viewModel(resolver: MasterResolver, player: LiveStreamPlayer, master: String? = null, store: SettingsStore = MemorySettingsStore()) = PlayerViewModel(
+    private fun viewModel(
+        resolver: MasterResolver,
+        player: LiveStreamPlayer,
+        master: String? = null,
+        store: SettingsStore = MemorySettingsStore(),
+        recordings: RecordingLookup = FakeRecordings(Recording.None),
+    ) = PlayerViewModel(
         SavedStateHandle(mapOf("login" to "luna", "master" to master)), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log,
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
@@ -165,7 +196,7 @@ class PlayerViewModelTest {
 
         runCurrent()
 
-        assertEquals(listOf("quality:null", "play"), player.calls)
+        assertEquals(listOf("quality:null", "play"), player.calls.filterNot { it.startsWith("proxies:") })
     }
 
     @Test
@@ -178,5 +209,275 @@ class PlayerViewModelTest {
 
         assertEquals(listOf("luna" to "https://x"), player.played)
         assertEquals(0, resolver.calls)
+    }
+
+    // Plan 7: ad breaks without interruption, and rewinding the live.
+
+    private fun liveWith(recordings: RecordingLookup, vararg answers: MasterResult = arrayOf(ready)): Pair<PlayerViewModel, FakePlayer> {
+        val player = FakePlayer()
+        return viewModel(FakeResolver(*answers), player, recordings = recordings) to player
+    }
+
+    @Test
+    fun aBreakWithNoCleanCopyMovesToTheRecordingAfterTwoSeconds() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(1_999); runCurrent()
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(emptyList<String>(), player.recordings)
+
+        advanceTimeBy(1); runCurrent()
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+        assertTrue(events.toString(), "recording_found" in events && "recording_switch:AdBreak" in events)
+    }
+
+    @Test
+    fun aShortWaitStaysLive() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(1_000); runCurrent()
+        player.adState.value = AdState.Clean
+        advanceTimeBy(5_000); runCurrent()
+
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(emptyList<String>(), player.recordings)
+    }
+
+    @Test
+    fun afterTheBreakItStaysOnTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+
+        player.adState.value = AdState.Clean
+        advanceTimeBy(60_000); runCurrent()
+
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(1, player.played.size)
+    }
+
+    @Test
+    fun theAdSkippedChipSaysHowFarBehindThenGoes() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        player.behind = 18_000
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+
+        assertEquals(18, vm.adSkippedBehindS.value)
+        assertEquals(18_000L, vm.behindMs())
+        advanceTimeBy(5_000); runCurrent()
+        assertNull(vm.adSkippedBehindS.value)
+    }
+
+    @Test
+    fun withoutARecordingProxiesAreSwitchedOnAndTheWaitStays() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None))
+        runCurrent()
+        assertEquals("proxies:true", player.calls.last { it.startsWith("proxies:") })
+        assertTrue(events.toString(), "recording_none" in events && "proxies_on" in events)
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(10_000); runCurrent()
+
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(emptyList<String>(), player.recordings)
+        assertEquals(false, vm.canRewind.value)
+    }
+
+    @Test
+    fun withARecordingProxiesStayOff() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        assertTrue(player.calls.toString(), "proxies:true" !in player.calls)
+        assertEquals(true, vm.canRewind.value)
+    }
+
+    @Test
+    fun aRecordingFoundLaterIsUsed() = runTest(dispatcher) {
+        val recordings = FakeRecordings(Recording.None, readable)
+        val (vm, player) = liveWith(recordings)
+        runCurrent()
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+
+        assertEquals(2, recordings.calls)
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+        assertEquals("proxies:false", player.calls.last { it.startsWith("proxies:") })
+    }
+
+    @Test
+    fun rewindFromLiveMovesIntoTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+
+        vm.rewind(10_000)
+
+        assertEquals(listOf("rec:rec@10000"), player.recordings)
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+    }
+
+    @Test
+    fun rewindWithoutARecordingDoesNothing() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None))
+        runCurrent()
+
+        vm.rewind(10_000)
+
+        assertEquals(emptyList<String>(), player.recordings)
+        assertEquals(LivePosition.Live, vm.position.value)
+    }
+
+    @Test
+    fun forwardAndRewindSeekWhileBehind() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        vm.forward(10_000)
+        assertTrue("forward does nothing while live", player.calls.none { it.startsWith("seek:") })
+
+        vm.rewind(10_000)
+        vm.rewind(30_000)
+        vm.forward(10_000)
+
+        assertEquals(listOf("seek:-30000", "seek:10000"), player.calls.filter { it.startsWith("seek:") })
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+    }
+
+    @Test
+    fun backToLivePlaysTheLiveStreamAgain() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, MasterResult.Ready("https://usher/luna2.m3u8"))
+        runCurrent()
+        vm.rewind(10_000)
+
+        vm.backToLive()
+        runCurrent()
+
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals("luna" to "https://usher/luna2.m3u8", player.played.last())
+        assertEquals(0L, vm.behindMs())
+        assertTrue(events.toString(), "back_to_live" in events)
+    }
+
+    @Test
+    fun aLongPauseResumesOnTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+
+        player.paused.value = true
+        runCurrent()
+        advanceTimeBy(11_000); runCurrent()
+        player.paused.value = false
+        runCurrent()
+
+        val behind = player.recordings.single().substringAfter('@').toLong()
+        assertTrue("$behind", behind in 10_500L..11_500L)
+        assertEquals(LivePosition.Behind(BehindReason.Pause), vm.position.value)
+    }
+
+    @Test
+    fun aShortPauseStaysLive() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+
+        player.paused.value = true
+        runCurrent()
+        advanceTimeBy(5_000); runCurrent()
+        player.paused.value = false
+        runCurrent()
+
+        assertEquals(emptyList<String>(), player.recordings)
+        assertEquals(LivePosition.Live, vm.position.value)
+    }
+
+    @Test
+    fun theChosenQualityCarriesOverToTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        val hd = Quality(720, 60f)
+        vm.selectQuality(hd)
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+
+        val beforeSwitch = player.calls.subList(0, player.calls.indexOf("rec:rec@0"))
+        assertEquals("quality:$hd", beforeSwitch.last { it.startsWith("quality:") })
+    }
+
+    /** Review Focus 1: the recording plays to its end, then today's handling, never an error loop. */
+    @Test
+    fun theStreamEndingWhileBehindEndsQuietly() = runTest(dispatcher) {
+        val resolver = FakeResolver(ready, MasterResult.Offline)
+        val player = FakePlayer()
+        val vm = viewModel(resolver, player, recordings = FakeRecordings(readable))
+        runCurrent()
+        vm.rewind(10_000)
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+        assertEquals(2, resolver.calls)
+        assertEquals(1, player.played.size)
+    }
+
+    /** Review Focus 2: the recording has no ads, and no splicer runs. */
+    @Test
+    fun aBreakWhileBehindChangesNothing() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        vm.rewind(10_000)
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(10_000); runCurrent()
+
+        assertEquals(listOf("rec:rec@10000"), player.recordings)
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+    }
+
+    /** Review Focus 3: back to the recording's edge after 2 s, never an ad in between. */
+    @Test
+    fun backToLiveDuringABreakReturnsToTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, ready)
+        runCurrent()
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+
+        vm.backToLive()
+        runCurrent()
+        assertEquals(LivePosition.Live, vm.position.value)
+        advanceTimeBy(2_000); runCurrent()
+
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(listOf("rec:rec@0", "rec:rec@0"), player.recordings)
+    }
+
+    /** Review Focus 4: a slow or failing lookup never delays the stream's start. */
+    @Test
+    fun theStreamStartsBeforeTheLookupAnswers() = runTest(dispatcher) {
+        val (vm, player) = liveWith(RecordingLookup { awaitCancellation() })
+        runCurrent()
+
+        assertEquals(listOf("luna" to ready.url), player.played)
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(false, vm.canRewind.value)
+    }
+
+    /** Review Focus 5: the shared player keeps nothing from the last channel; proxies off until this lookup answers. */
+    @Test
+    fun openingResetsProxiesUntilTheLookupAnswers() = runTest(dispatcher) {
+        val (_, player) = liveWith(RecordingLookup { awaitCancellation() })
+        runCurrent()
+
+        assertEquals(listOf("proxies:false", "quality:null", "play"), player.calls)
     }
 }
