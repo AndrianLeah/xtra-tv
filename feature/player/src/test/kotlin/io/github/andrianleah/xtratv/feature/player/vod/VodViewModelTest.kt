@@ -191,4 +191,24 @@ class VodViewModelTest {
         assertEquals(VodState.Ended, vm.state.value)
         assertEquals(Triple(id, 15_128_000L, 15_128_000L), positions.sets.last())
     }
+
+    /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
+    @Test
+    fun aStoppedVodIgnoresAnotherScreensEnd() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+        vm.stop()
+        runCurrent()
+        val saved = positions.sets.toList()
+
+        player.position = 15_128_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(saved, positions.sets)
+    }
 }

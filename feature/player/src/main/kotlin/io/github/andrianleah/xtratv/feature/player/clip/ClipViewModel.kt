@@ -42,6 +42,8 @@ class ClipViewModel @Inject constructor(
     val paused: StateFlow<Boolean> get() = player.paused
     val mediaPlayer get() = player.mediaPlayer
     private var job: Job? = null
+    /** The screen shows this clip (from [open] to [stop]); left in the back stack it ignores the shared player. */
+    private var active = false
 
     init {
         viewModelScope.launch { player.ended.collect { onEnded() } }
@@ -50,6 +52,7 @@ class ClipViewModel @Inject constructor(
 
     /** Looks the clip up (its signed URL expires, so again after each return to the screen) and plays it. */
     fun open() {
+        active = true
         job?.cancel()
         _state.value = ClipState.Opening
         job = viewModelScope.launch {
@@ -77,6 +80,7 @@ class ClipViewModel @Inject constructor(
     fun togglePause() = player.togglePause()
 
     fun stop() {
+        active = false
         job?.cancel()
         player.stop()
     }
@@ -90,7 +94,7 @@ class ClipViewModel @Inject constructor(
     }
 
     private fun onEnded() {
-        if (_state.value != ClipState.Playing) return
+        if (!active || _state.value != ClipState.Playing) return
         val length = durationMs()
         _state.value = if (length > 0 && player.positionMs() >= length - END_SLACK_MS) ClipState.Ended else ClipState.Failed
     }

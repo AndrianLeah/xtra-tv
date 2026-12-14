@@ -97,6 +97,8 @@ class VodViewModel @Inject constructor(
     private var job: Job? = null
     private var chatOpen = false
     private var stoppedAtMs: Long? = null
+    /** The screen shows this video (from [open] to [stop]); left in the back stack it ignores the shared player. */
+    private var active = false
 
     init {
         viewModelScope.launch { options.emoteSources.collect { chat.setEmoteSources(it) } }
@@ -134,6 +136,7 @@ class VodViewModel @Inject constructor(
 
     /** The screen is going: remember where the video was, then stop it and its chat. */
     fun stop() {
+        active = false
         job?.cancel()
         if (_state.value == VodState.Playing) {
             val at = player.positionMs()
@@ -146,6 +149,7 @@ class VodViewModel @Inject constructor(
     }
 
     private fun open(askToResume: Boolean, startAtMs: Long?) {
+        active = true
         job?.cancel()
         _state.value = VodState.Opening
         job = viewModelScope.launch {
@@ -186,7 +190,7 @@ class VodViewModel @Inject constructor(
 
     /** At the end: the end screen, and the position forgotten (nothing to resume). Earlier: it failed. */
     private fun onEnded() {
-        if (_state.value != VodState.Playing) return
+        if (!active || _state.value != VodState.Playing) return
         val length = lengthMs()
         if (length > 0 && player.positionMs() >= length - END_SLACK_MS) {
             _state.value = VodState.Ended

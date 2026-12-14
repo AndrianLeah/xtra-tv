@@ -89,4 +89,18 @@ class ClipViewModelTest {
         assertEquals(ClipState.Missing, vm.state.value)
         assertEquals(emptyList<String>(), player.calls)
     }
+
+    /** Left in the back stack: another video's end or error is not this clip's. */
+    @Test
+    fun aStoppedClipIgnoresAnotherScreensEnd() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(player)
+        runCurrent()
+        vm.stop()
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(ClipState.Playing, vm.state.value)
+    }
 }
