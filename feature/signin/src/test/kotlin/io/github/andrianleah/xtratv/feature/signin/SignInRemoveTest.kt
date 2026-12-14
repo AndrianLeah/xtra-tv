@@ -1,0 +1,30 @@
+package io.github.andrianleah.xtratv.feature.signin
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Mockup 6: Sign in for a person who must sign in again offers "Remove from this TV"; Sign in otherwise does not. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class SignInRemoveTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun removeShowsForAPersonToSignInAgain() {
+        compose.setContent { XtraTvTheme { SignInContent(SignInState.Requesting, onNewCode = {}, onRetry = {}, onRemove = {}) } }
+        compose.onNodeWithText("Remove from this TV").assertIsDisplayed()
+    }
+
+    @Test
+    fun otherwiseThereIsNoRemove() {
+        compose.setContent { XtraTvTheme { SignInContent(SignInState.Requesting, onNewCode = {}, onRetry = {}, onRemove = null) } }
+        compose.onNodeWithText("Remove from this TV").assertDoesNotExist()
+    }
+}

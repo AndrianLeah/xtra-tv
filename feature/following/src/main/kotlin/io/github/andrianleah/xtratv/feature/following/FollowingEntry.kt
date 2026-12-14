@@ -22,7 +22,7 @@ object FollowingEntry : FeatureEntry {
         composable<FollowingRoute> {
             FollowingScreen(
                 onOpen = { navController.navigate(PlayerRoute(it)) },
-                onSignedOut = { navController.navigate(SignInRoute) { popUpTo<FollowingRoute> { inclusive = true } } },
+                onSignedOut = { navController.navigate(SignInRoute()) { popUpTo<FollowingRoute> { inclusive = true } } },
             )
         }
     }

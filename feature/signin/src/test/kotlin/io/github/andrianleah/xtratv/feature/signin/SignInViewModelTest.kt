@@ -4,6 +4,7 @@ import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.PollResult
+import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.accounts.AccountAdder
 import io.github.andrianleah.xtratv.core.accounts.Person
 import androidx.lifecycle.viewModelScope
@@ -49,8 +50,8 @@ class SignInViewModelTest {
 
     private val created = mutableListOf<SignInViewModel>()
 
-    private fun viewModel(signIn: DeviceSignIn, adder: AccountAdder = FakeAdder()): SignInViewModel =
-        SignInViewModel(signIn, adder).also { created += it }
+    private fun viewModel(signIn: DeviceSignIn, adder: AccountAdder = FakeAdder(), people: FakePeople = FakePeople(), personId: String? = null): SignInViewModel =
+        SignInViewModel(SavedStateHandle(mapOf("back" to false, "personId" to personId)), signIn, adder, people).also { created += it }
 
     /** Polling goes on while a code is shown; in virtual time it would never let the test end. */
     private fun stopPolling() = created.forEach { it.viewModelScope.cancel() }
@@ -176,6 +177,18 @@ class SignInViewModelTest {
         advanceTimeBy(5_001)
 
         assertEquals(SignInState.Failed, vm.state.value)
+        stopPolling()
+    }
+
+    /** Mockup 6: "Remove from this TV" takes the person off, with their data (after the screen's confirmation). */
+    @Test
+    fun removeTakesThePersonOff() = runTest(dispatcher) {
+        val people = FakePeople(Person("a", "1", "andrian", "Andrian", null), Person("b", "2", "mia", "Mia", null, needsSignIn = true))
+        val vm = viewModel(FakeSignIn(this).apply { codes += { code(1) } }, people = people, personId = "b")
+
+        vm.remove()
+
+        assertEquals(listOf("b"), people.removed)
         stopPolling()
     }
 }

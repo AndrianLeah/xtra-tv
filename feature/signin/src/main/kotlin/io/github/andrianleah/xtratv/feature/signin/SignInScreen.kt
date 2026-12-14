@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,15 +49,31 @@ private val Purple = focusTones(XtraColors.TwitchPurple)
 
 /** Mockups "Sign in" and "Sign in · code expired": code and QR for twitch.tv/activate, no typing on the TV. */
 @Composable
-fun SignInScreen(onDone: () -> Unit, viewModel: SignInViewModel = hiltViewModel()) {
+fun SignInScreen(onDone: () -> Unit, onBack: (() -> Unit)?, onRemoved: () -> Unit, viewModel: SignInViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state) { if (state == SignInState.Done) onDone() }
-    SignInContent(state, onNewCode = viewModel::newCode, onRetry = viewModel::retry)
+    // Opened to add a person: Back returns to where they came from. Otherwise there is nothing behind it.
+    if (onBack != null) BackHandler(onBack = onBack)
+    var confirming by remember { mutableStateOf(false) }
+    SignInContent(state, onNewCode = viewModel::newCode, onRetry = viewModel::retry, onRemove = viewModel.personId?.let { { confirming = true } })
+    if (confirming) {
+        ConfirmDialog(
+            title = stringResource(R.string.account_sign_out_title, viewModel.personName.orEmpty()),
+            message = stringResource(R.string.account_sign_out_body),
+            action = stringResource(R.string.account_sign_out),
+            onConfirm = {
+                confirming = false
+                viewModel.remove()
+                onRemoved()
+            },
+            onCancel = { confirming = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: () -> Unit) {
+internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: () -> Unit, onRemove: (() -> Unit)? = null) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() / 1000 } }
     val code = when (state) {
@@ -88,6 +108,17 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             is SignInState.Expired -> Problem(stringResource(R.string.signin_expired), stringResource(R.string.signin_expired_body), stringResource(R.string.signin_new_code), onNewCode, focus)
             SignInState.Failed -> Problem(stringResource(R.string.signin_failed), stringResource(R.string.signin_failed_body), stringResource(R.string.signin_retry), onRetry, focus)
             SignInState.Done -> Unit
+        }
+        // Mockup 6: a person who must sign in again can be taken off the TV instead (it asks first).
+        if (onRemove != null) {
+            val problem = state is SignInState.Expired || state == SignInState.Failed
+            val remove = remember { FocusRequester() }
+            PillButton(
+                stringResource(R.string.signin_remove), onRemove, Modifier.absoluteOffset(116.px, if (problem) 996.px else 912.px).focusRequester(remove),
+                unfocusedColor = XtraColors.ButtonOnSurface, size = PillButtonSize.Compact,
+            )
+            // The only thing to press while the code shows, so it has the focus.
+            LaunchedEffect(problem) { if (!problem) runCatching { remove.requestFocus() } }
         }
         Box(
             Modifier.absoluteOffset(1344.px, 250.px).size(460.px).alpha(if (faded || code == null) 0.12f else 1f)

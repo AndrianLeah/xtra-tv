@@ -3,8 +3,19 @@ package io.github.andrianleah.xtratv.core.navigation
 import kotlinx.serialization.Serializable
 
 /** Routes more than one feature uses live here, so features never depend on each other. */
+/**
+ * Sign in. [back]: opened to add a person, so Back returns to where they came from (otherwise there is nothing behind
+ * it). [personId]: that person must sign in again; the screen also offers to remove them from the TV.
+ */
 @Serializable
-data object SignInRoute
+data class SignInRoute(val back: Boolean = false, val personId: String? = null)
+
+/**
+ * "Who's watching?" (Plan 8). [auto]: the app starting, or coming back after half an hour: the start rule decides first and
+ * may go straight in, or to Sign in. Otherwise (the top bar's picture) the people are always shown.
+ */
+@Serializable
+data class WhoRoute(val auto: Boolean = false)
 
 @Serializable
 data object FollowingRoute

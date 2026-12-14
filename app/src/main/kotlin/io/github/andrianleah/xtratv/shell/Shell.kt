@@ -20,7 +20,7 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 
 fun topNavigation(entries: Set<FeatureEntry>): List<TopNavItem> = entries.mapNotNull { it.topNavItem }.sortedBy { it.order }
 
-fun startRoute(signedIn: Boolean): Any = if (signedIn) FollowingRoute else SignInRoute
+fun startRoute(signedIn: Boolean): Any = if (signedIn) FollowingRoute else SignInRoute()
 
 /** The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route. */
 @Composable

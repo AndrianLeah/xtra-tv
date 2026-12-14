@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import io.github.andrianleah.xtratv.core.accounts.People
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -39,9 +41,17 @@ fun countdown(nowEpochSec: Long, expiresAtEpochSec: Long): String {
 
 @HiltViewModel
 class SignInViewModel @Inject constructor(
+    saved: SavedStateHandle,
     private val signIn: DeviceSignIn,
     private val adder: AccountAdder,
+    private val people: People,
 ) : ViewModel() {
+    /** Set when this person must sign in again ("Who's watching?"): the screen also offers to remove them. */
+    val personId: String? = saved.get<String>("personId")
+
+    /** Their name, for the question before removing them. */
+    val personName: String? get() = people.all.value.find { it.id == personId }?.name()
+
     internal var nowEpochSec: () -> Long = { System.currentTimeMillis() / 1000 }
 
     private val _state = MutableStateFlow<SignInState>(SignInState.Requesting)
@@ -53,6 +63,11 @@ class SignInViewModel @Inject constructor(
     }
 
     fun newCode() = request()
+
+    /** "Remove from this TV", once confirmed: the person goes, with their settings, resume points and sign-in. */
+    fun remove() {
+        personId?.let(people::remove)
+    }
 
     fun retry() = request()
 

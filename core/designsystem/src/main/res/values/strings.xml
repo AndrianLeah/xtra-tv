@@ -26,4 +26,5 @@
         <item quantity="one">%1$d year ago</item>
         <item quantity="other">%1$d years ago</item>
     </plurals>
+    <string name="designsystem_cancel">Cancel</string>
 </resources>

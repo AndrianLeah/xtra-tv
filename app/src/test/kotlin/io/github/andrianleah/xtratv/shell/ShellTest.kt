@@ -29,6 +29,6 @@ class ShellTest {
     @Test
     fun startRouteDependsOnSignIn() {
         assertEquals(FollowingRoute, startRoute(signedIn = true))
-        assertEquals(SignInRoute, startRoute(signedIn = false))
+        assertEquals(SignInRoute(), startRoute(signedIn = false))
     }
 }

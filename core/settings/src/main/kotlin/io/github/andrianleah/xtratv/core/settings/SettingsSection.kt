@@ -30,4 +30,7 @@ sealed interface SettingItem {
 interface ActionScope {
     /** Goes to [route]; with [clearBackStack] nothing before it remains, so Back there leaves the app. */
     fun navigate(route: Any, clearBackStack: Boolean)
+
+    /** Asks before something that cannot be undone (signing a person out); true when confirmed. Where nothing can ask: no. */
+    suspend fun confirm(title: String, message: String, action: String): Boolean = false
 }

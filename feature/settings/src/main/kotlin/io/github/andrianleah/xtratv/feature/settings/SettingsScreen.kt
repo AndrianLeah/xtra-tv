@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.feature.settings
 
+import kotlinx.coroutines.CompletableDeferred
+import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -69,6 +72,22 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
     val sectionFocus = remember(sorted.size) { List(sorted.size) { FocusRequester() } }
     val panelFirst = remember { FocusRequester() }
     val topNav = LocalTopNav.current
+    // A question before something that cannot be undone (mockup "sign-out confirmation"), answered by the dialog below.
+    val asking = remember { mutableStateOf<Question?>(null) }
+    val asks = remember(actions) {
+        object : ActionScope {
+            override fun navigate(route: Any, clearBackStack: Boolean) = actions.navigate(route, clearBackStack)
+            override suspend fun confirm(title: String, message: String, action: String): Boolean {
+                val question = Question(title, message, action)
+                asking.value = question
+                return try {
+                    question.answer.await()
+                } finally {
+                    asking.value = null
+                }
+            }
+        }
+    }
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(stringResource(R.string.settings_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
         if (topNav.items.isNotEmpty()) {
@@ -97,14 +116,29 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
                 verticalArrangement = Arrangement.spacedBy(4.px),
             ) {
                 Text(stringResource(section.title), style = XtraType.display(44), color = XtraColors.Text, modifier = Modifier.padding(bottom = 4.px))
-                key(section.id) { SettingsList(section.items, store, actions, compact = false, Modifier.weight(1f), firstFocus = panelFirst) }
+                key(section.id) { SettingsList(section.items, store, asks, compact = false, Modifier.weight(1f), firstFocus = panelFirst) }
             }
         }
+    }
+    asking.value?.let { question ->
+        ConfirmDialog(
+            question.title, question.message, question.action,
+            onConfirm = { question.answer.complete(true) },
+            onCancel = {
+                question.answer.complete(false)
+                runCatching { panelFirst.requestFocus() }
+            },
+        )
     }
     LaunchedEffect(Unit) {
         withFrameNanos { }
         runCatching { sectionFocus.getOrNull(open)?.requestFocus() }
     }
+}
+
+/** A question a settings action asks before acting; [answer] is the viewer's. */
+private class Question(val title: String, val message: String, val action: String) {
+    val answer = CompletableDeferred<Boolean>()
 }
 
 /** Mockup "Sections": 420×76, radius 38, icon 30, label SemiBold 26; the open section on `#1E1E22`, focus light. */
