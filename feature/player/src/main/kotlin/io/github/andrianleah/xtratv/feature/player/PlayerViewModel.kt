@@ -79,6 +79,8 @@ class PlayerViewModel @Inject constructor(
     private var job: Job? = null
     private var backJob: Job? = null
     private var recoveries = 0
+    /** The screen shows this stream (from [open] to [stop]); a live screen left in the back stack ignores the shared player. */
+    private var active = false
 
     private val timeline = LiveTimeline(
         login, player, recordings, quality = { _selected.value }, playing = { _state.value is PlayerState.Playing },
@@ -116,6 +118,7 @@ class PlayerViewModel @Inject constructor(
         job?.cancel()
         backJob?.cancel()
         recoveries = 0
+        active = true
         timeline.reset()
         _state.value = PlayerState.Opening
         job = viewModelScope.launch {
@@ -139,6 +142,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun stop() {
+        active = false
         job?.cancel()
         backJob?.cancel()
         timeline.stop()
@@ -179,8 +183,10 @@ class PlayerViewModel @Inject constructor(
      * the recording's end or error: the same check, so a broadcast that ended shows as ended.
      */
     private suspend fun recover() {
+        if (!active) return
         val playing = _state.value as? PlayerState.Playing ?: return
         if (++recoveries > MAX_RECOVERIES) return run { _state.value = PlayerState.Failed }
+        if (timeline.position.value is LivePosition.Behind) timeline.leftRecording()
         when (val result = resolver.resolve(login)) {
             is MasterResult.Ready -> {
                 player.play(login, result.url)

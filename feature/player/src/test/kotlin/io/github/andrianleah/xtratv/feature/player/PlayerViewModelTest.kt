@@ -23,6 +23,7 @@ import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -505,5 +506,85 @@ class PlayerViewModelTest {
 
         assertEquals(LivePosition.Live, vm.position.value)
         assertEquals(emptyList<String>(), player.recordings)
+    }
+
+    // Final review: a live screen left in the back stack (the channel's page, a past broadcast) leaves the shared player alone.
+
+    @Test
+    fun aStoppedScreenLeavesAnotherScreensPauseAlone() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        vm.stop()
+
+        player.paused.value = true
+        runCurrent()
+        advanceTimeBy(11_000); runCurrent()
+        player.paused.value = false
+        runCurrent()
+
+        assertEquals(emptyList<String>(), player.recordings)
+        assertEquals(LivePosition.Live, vm.position.value)
+    }
+
+    @Test
+    fun aStoppedScreenLeavesAnotherScreensBreakAlone() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        vm.stop()
+
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(3_000); runCurrent()
+
+        assertEquals(emptyList<String>(), player.recordings)
+        assertEquals(LivePosition.Live, vm.position.value)
+    }
+
+    @Test
+    fun aLookupAnsweringAfterTheScreenStoppedTouchesNothing() = runTest(dispatcher) {
+        val answer = CompletableDeferred<Recording>()
+        val (vm, player) = liveWith(RecordingLookup { answer.await() })
+        runCurrent()
+        vm.stop()
+        val before = player.calls.size
+
+        answer.complete(Recording.None)
+        runCurrent()
+
+        assertEquals(emptyList<String>(), player.calls.drop(before))
+    }
+
+    @Test
+    fun aStoppedScreenLeavesAnotherScreensEndAlone() = runTest(dispatcher) {
+        val resolver = FakeResolver(ready, ready)
+        val player = FakePlayer()
+        viewModel(resolver, player).also { runCurrent() }.stop()
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(1, resolver.calls)
+        assertEquals(1, player.played.size)
+    }
+
+    /** A recording that ends or fails to play is not tried again: no loop of switches ending on the error screen. */
+    @Test
+    fun aRecordingThatFailsIsNotTriedAgain() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, ready)
+        runCurrent()
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(2_000); runCurrent()
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+
+        player.adState.value = AdState.Clean
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(LivePosition.Live, vm.position.value)
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(3_000); runCurrent()
+
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(false, vm.canRewind.value)
+        assertTrue(vm.state.value is PlayerState.Playing)
     }
 }

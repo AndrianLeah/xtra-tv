@@ -51,8 +51,16 @@ internal class LiveTimeline(
     /** The "Ad break skipped · 18 s behind" chip's seconds, for [CHIP_MS] after a switch because of an ad. */
     val adSkippedBehindS: StateFlow<Int?> = _adSkippedBehindS.asStateFlow()
 
+    /**
+     * The screen shows this playback: between [stop] and [reset] (the channel's page or a past broadcast on top, sleep,
+     * Home) nothing here acts on the shared player, which another screen may be using.
+     */
+    private var active = false
+
     /** The last lookup's answer; null while none has answered for this playback. */
     private var recording: Recording? = null
+    /** A recording that ended or failed to play in this playback ([leftRecording]): not tried again. */
+    private var failedVideo: String? = null
     private var lookup: Deferred<Recording>? = null
     private var chip: Job? = null
 
@@ -71,7 +79,7 @@ internal class LiveTimeline(
                 .collectLatest { waiting ->
                     if (!waiting) return@collectLatest
                     delay(SWITCH_AFTER_WAITING_MS)
-                    if (playing()) skipBreak()
+                    if (active && playing()) skipBreak()
                 }
         }
         scope.launch { player.paused.collect { paused -> if (paused) paused() else resumed() } }
@@ -80,31 +88,43 @@ internal class LiveTimeline(
     /** How far behind live the picture is; 0 while live. Read by the screen while its controls show, as the VOD's position. */
     fun behindMs(): Long = if (_position.value is LivePosition.Behind) player.behindLiveMs() else 0L
 
-    /** The stream stops (sleep, Home): a pause in progress is no longer counted. */
+    /** The screen stops: a pause in progress is no longer counted, and a lookup in flight no longer answers. */
     fun stop() {
-        pauseClock?.cancel()
-        pauseClock = null
-        pausedMs = 0
+        active = false
+        stopPauseClock()
+        lookup?.cancel()
+        lookup = null
+        forceTimer?.cancel()
     }
 
     /** A new live playback: live, no recording known, proxies off until this channel's lookup answers. */
     fun reset() {
         stop()
-        forceTimer?.cancel()
         forced.value = false
-        lookup?.cancel()
-        lookup = null
         recording = null
+        failedVideo = null
         _canRewind.value = false
         chip?.cancel()
         _adSkippedBehindS.value = null
         _position.value = LivePosition.Live
         player.useProxies(false)
+        active = true
+    }
+
+    /**
+     * The recording ended or failed to play, and the live stream is resolved again ([PlayerViewModel.recover]): it is
+     * not tried again in this playback, so a recording that cannot play never loops into the error screen.
+     */
+    fun leftRecording() {
+        failedVideo = (recording as? Recording.Readable)?.videoId ?: failedVideo
+        recording = Recording.None
+        _canRewind.value = false
+        log.event("recording_failed", mapOf("channel" to login))
     }
 
     /** Looks the recording up in the background; the stream does not wait for it. */
     fun lookUp() {
-        lookup = scope.async { recordings.find(login).also(::learn) }
+        lookup = scope.async { learn(recordings.find(login)) }
         forcedBreakAfterMs?.let { after ->
             forceTimer = scope.launch {
                 delay(after)
@@ -149,9 +169,11 @@ internal class LiveTimeline(
 
     /** A stream that has just started may not have had its recording at the first lookup. */
     private suspend fun lookAgain(): Recording =
-        (lookup?.takeIf { it.isActive } ?: scope.async { recordings.find(login).also(::learn) }.also { lookup = it }).await()
+        (lookup?.takeIf { it.isActive } ?: scope.async { learn(recordings.find(login)) }.also { lookup = it }).await()
 
-    private fun learn(found: Recording) {
+    /** Keeps the lookup's [answer] (a recording that failed here counts as none) and returns what was kept. */
+    private fun learn(answer: Recording): Recording {
+        val found = if (answer is Recording.Readable && answer.videoId == failedVideo) Recording.None else answer
         recording = found
         _canRewind.value = found is Recording.Readable
         when (found) {
@@ -166,6 +188,7 @@ internal class LiveTimeline(
                 log.event("proxies_on", mapOf("channel" to login))
             }
         }
+        return found
     }
 
     private fun switchTo(found: Recording.Readable, behindLiveMs: Long, reason: BehindReason) {
@@ -199,8 +222,8 @@ internal class LiveTimeline(
      * milliseconds of error are fine): one longer than [PAUSE_TO_RECORDING_MS] resumes on the recording ([resumed]).
      */
     private fun paused() {
-        stop()
-        if (_position.value != LivePosition.Live || recording !is Recording.Readable) return
+        stopPauseClock()
+        if (!active || _position.value != LivePosition.Live || recording !is Recording.Readable) return
         pauseClock = scope.launch {
             while (true) {
                 delay(PAUSE_TICK_MS)
@@ -213,11 +236,17 @@ internal class LiveTimeline(
     private fun resumed() {
         val counted = pauseClock != null
         val longMs = pausedMs
-        stop()
+        stopPauseClock()
         val found = recording as? Recording.Readable ?: return
         if (counted && longMs > PAUSE_TO_RECORDING_MS && _position.value == LivePosition.Live && playing()) {
             switchTo(found, longMs, BehindReason.Pause)
         }
+    }
+
+    private fun stopPauseClock() {
+        pauseClock?.cancel()
+        pauseClock = null
+        pausedMs = 0
     }
 
     companion object {
