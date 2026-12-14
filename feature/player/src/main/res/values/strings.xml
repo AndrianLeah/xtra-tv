@@ -90,4 +90,7 @@
     <string name="clip_missing_title">This clip is gone</string>
     <string name="clip_missing_body">It may have been deleted.</string>
     <string name="clip_failed_title">Can’t play this clip</string>
+    <string name="live_back_to_live">Back to live</string>
+    <string name="live_mark">LIVE</string>
+    <string name="live_ad_break_skipped">Ad break skipped · %1$d s behind</string>
 </resources>

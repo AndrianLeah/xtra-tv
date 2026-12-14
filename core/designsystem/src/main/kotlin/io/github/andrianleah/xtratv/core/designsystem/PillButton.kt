@@ -16,19 +16,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
+/** Mockup component "Button"'s Size: Regular in dialogs and panels; Compact where a row has less room (the live bar). */
+enum class PillButtonSize(internal val height: Int, internal val padding: Int, internal val label: Int) {
+    Regular(height = 76, padding = 44, label = 26),
+    Compact(height = 48, padding = 28, label = 22),
+}
+
 /** A rounded text button (mockup "New code", "Try again"): light when focused, dark otherwise. */
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, unfocusedColor: Color = XtraColors.Toolbar) {
+fun PillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    unfocusedColor: Color = XtraColors.Toolbar,
+    size: PillButtonSize = PillButtonSize.Regular,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     Box(
         modifier
-            .height(76.px)
-            .background(if (focused) XtraColors.Text else unfocusedColor, RoundedCornerShape(38.px))
+            .height(size.height.px)
+            .background(if (focused) XtraColors.Text else unfocusedColor, RoundedCornerShape((size.height / 2).px))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 44.px),
+            .padding(horizontal = size.padding.px),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = XtraType.label(26), color = if (focused) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
+        Text(text, style = XtraType.label(size.label), color = if (focused) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
     }
 }

@@ -47,6 +47,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
+import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.delay
 
 internal val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
@@ -67,6 +68,9 @@ fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMo
     val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
+    val livePosition by viewModel.position.collectAsStateWithLifecycle()
+    val canRewind by viewModel.canRewind.collectAsStateWithLifecycle()
+    val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
@@ -100,6 +104,19 @@ fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMo
         while (ui.controlsVisible) {
             delay(500)
             send(UiEvent.Tick(500))
+        }
+    }
+
+    // The live bar follows the video only while the controls show, as on past broadcasts.
+    var behindMs by remember { mutableLongStateOf(0L) }
+    var positionMs by remember { mutableLongStateOf(0L) }
+    var durationMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(playing, ui.controlsVisible, livePosition) {
+        while (playing && ui.controlsVisible) {
+            behindMs = viewModel.behindMs()
+            positionMs = viewModel.positionMs()
+            durationMs = viewModel.durationMs()
+            delay(500)
         }
     }
 
@@ -139,6 +156,17 @@ fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMo
                     chatSide = chatStyle.side,
                     chatWidth = chatStyle.width.px,
                     onOpen = { send(UiEvent.Open(it)) },
+                    live = LiveBarState(
+                        position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
+                        canRewind = canRewind,
+                        onRewind = { viewModel.rewind(it) },
+                        onSeek = { to ->
+                            val delta = to - positionMs
+                            if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
+                            positionMs = to
+                        },
+                        onBackToLive = { viewModel.backToLive() },
+                    ),
                 )
             }
             is PlayerState.Offline -> Ended(stringResource(R.string.player_offline_title, current.login), stringResource(R.string.player_offline_body), onLeave)
@@ -148,6 +176,7 @@ fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMo
         // The chip sits at the video's top right: past the chat column when it is on the right.
         val chipEnd = (if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0) + if (beside) 60 else 116
         AdFreeChip(ad, ui.controlsVisible, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px))
+        AdBreakChip(adSkippedBehindS, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px))
         if (state is PlayerState.Playing) when (ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
                 viewModel.selectQuality(it)

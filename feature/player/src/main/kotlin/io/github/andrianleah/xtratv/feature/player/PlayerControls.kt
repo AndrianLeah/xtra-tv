@@ -67,20 +67,24 @@ internal fun Controls(
     chatSide: ChatSide,
     chatWidth: Int,
     onOpen: (Panel) -> Unit,
+    live: LiveBarState = LiveBarState(),
 ) {
     // With the chat on the left, everything placed from the left edge moves past the column.
     val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
+    // Where the video's area ends on the right: before the chat column when it lies over the video's right side.
+    val right = 1920 - if (layout == ControlsLayout.OverWithChat && chatSide == ChatSide.Right) chatWidth else 0
     // The pill ends 51 px before the column (chat on the right) or the screen edge (chat on the left).
     val pillEnd = (if (chatSide == ChatSide.Right) chatWidth else 0) + 51
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
+    val startedAt = info?.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
     val brand = brandColor(info?.colorHex)
     val shown = info ?: LiveStream(login, login, login, null, "", null, 0, null, null)
     val meta = listOfNotNull(
         shown.category,
         info?.let { stringResource(R.string.player_viewers, formatViewers(it.viewers, locale)) },
-        formatUptime(info?.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, now).takeIf { it.isNotEmpty() },
+        formatUptime(startedAt, now).takeIf { it.isNotEmpty() },
     ).joinToString("  ·  ")
     Box(Modifier.fillMaxSize()) {
         if (layout == ControlsLayout.Beside) {
@@ -90,19 +94,19 @@ internal fun Controls(
                 Text(shown.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.absoluteOffset((start + 150).px, 46.px).width((1920 - chatWidth - 210).px))
             }
-            Avatar(shown, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((start + 56).px, 952.px))
-            Column(Modifier.absoluteOffset((start + 144).px, 946.px).width(760.px)) {
+            Avatar(shown, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((start + 56).px, 994.px))
+            Column(Modifier.absoluteOffset((start + 144).px, 986.px).width(760.px)) {
                 Text(shown.displayName, style = XtraType.display(34), color = XtraColors.Text, maxLines = 1)
                 Text(meta, style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
             }
         } else {
             Box(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(520.px)
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().height(640.px)
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))),
             )
             LiveBadge(Modifier.absoluteOffset((start + 116).px, 72.px))
-            Avatar(shown, size = 96, corner = 32f, brand = brand, modifier = Modifier.absoluteOffset((start + 116).px, 836.px))
-            Column(Modifier.absoluteOffset((start + 236).px, 826.px).width(if (layout == ControlsLayout.Full) 1100.px else 680.px)) {
+            Avatar(shown, size = 96, corner = 32f, brand = brand, modifier = Modifier.absoluteOffset((start + 116).px, 690.px))
+            Column(Modifier.absoluteOffset((start + 236).px, 680.px).width(if (layout == ControlsLayout.Full) 1100.px else 680.px)) {
                 Text(shown.displayName, style = XtraType.display(48), color = XtraColors.Text, maxLines = 1)
                 if (shown.title.isNotEmpty()) {
                     Text(shown.title, style = XtraType.body(24), color = XtraColors.Text.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -110,6 +114,18 @@ internal fun Controls(
                 Text(meta, style = XtraType.body(22), color = XtraColors.Meta, maxLines = 1, modifier = Modifier.padding(top = 6.px))
             }
         }
+        // Mockups "Player — live bar: …": the bar row above the pill, as on past broadcasts.
+        val beside = layout == ControlsLayout.Beside
+        val barFocus = remember { FocusRequester() }
+        val barLeft = start + if (beside) 56 else 116
+        val barRight = (if (beside) start + 1920 - chatWidth else right) - if (beside) 56 else 116
+        LiveBar(
+            position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
+            uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },
+            canRewind = live.canRewind, onRewind = live.onRewind, onSeek = live.onSeek, onBackToLive = live.onBackToLive,
+            barFocus = barFocus, beside = beside,
+            modifier = Modifier.absoluteOffset(barLeft.px, (if (beside) 932 else 865).px).width((barRight - barLeft).px),
+        )
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val first = remember { FocusRequester() }
         val pill: @Composable (Modifier) -> Unit = { modifier ->
@@ -120,14 +136,28 @@ internal fun Controls(
             }
         }
         when (layout) {
-            // Mockups: at y 948 (beside) or 968 (over).
-            ControlsLayout.Beside -> pill(Modifier.align(Alignment.TopEnd).padding(top = 948.px, end = pillEnd.px))
+            // Mockups: at y 984 (beside) or 968 (over).
+            ControlsLayout.Beside -> pill(Modifier.align(Alignment.TopEnd).padding(top = 984.px, end = pillEnd.px))
             ControlsLayout.OverWithChat -> pill(Modifier.align(Alignment.TopEnd).padding(top = 968.px, end = pillEnd.px))
             ControlsLayout.Full -> pill(Modifier.align(Alignment.BottomCenter).padding(bottom = (1080 - 968 - 84).px))
         }
-        LaunchedEffect(panel) { if (panel == Panel.None) runCatching { first.requestFocus() } }
+        // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
+        val behind = live.position is LivePosition.Behind
+        LaunchedEffect(panel, behind) { if (panel == Panel.None) runCatching { (if (behind) barFocus else first).requestFocus() } }
     }
 }
+
+/** What the live bar shows and does; the default is a stream that is live with no recording to rewind into. */
+internal data class LiveBarState(
+    val position: LivePosition = LivePosition.Live,
+    val behindMs: Long = 0,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val canRewind: Boolean = false,
+    val onRewind: (Long) -> Unit = {},
+    val onSeek: (Long) -> Unit = {},
+    val onBackToLive: () -> Unit = {},
+)
 
 /** A control in the pill: light when focused; [label] always shown when given, else only the icon. */
 @Composable

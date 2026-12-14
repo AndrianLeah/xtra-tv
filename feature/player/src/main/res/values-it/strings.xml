@@ -90,4 +90,7 @@
     <string name="clip_missing_title">Questa clip non c’è più</string>
     <string name="clip_missing_body">Potrebbe essere stata eliminata.</string>
     <string name="clip_failed_title">Impossibile riprodurre questa clip</string>
+    <string name="live_back_to_live">Torna in diretta</string>
+    <string name="live_mark">IN DIRETTA</string>
+    <string name="live_ad_break_skipped">Pausa pubblicitaria saltata · %1$d s indietro</string>
 </resources>

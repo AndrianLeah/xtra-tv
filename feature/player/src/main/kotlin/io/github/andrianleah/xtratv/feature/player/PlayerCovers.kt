@@ -67,6 +67,13 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
     )
 }
 
+/** "Ad break skipped · 18 s behind" (mockup "Player — live bar: Behind after an ad break"), while [seconds] is known. */
+@Composable
+internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
+    if (seconds == null) return
+    OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraColors.AdFreeDot)
+}
+
 /** The stream is offline, or could not be opened (mockup "Player · stream ended"). */
 @Composable
 internal fun Ended(title: String, body: String, onLeave: () -> Unit) {
