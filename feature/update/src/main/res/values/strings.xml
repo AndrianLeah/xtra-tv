@@ -9,7 +9,7 @@
     <string name="update_failed_body">Stopped at %1$s of %2$s MB. Check the Shield’s network connection.</string>
     <string name="update_retry">Try again</string>
     <string name="update_permission_title">Allow Xtra TV to install updates</string>
-    <string name="update_permission_body">On the Shield: Settings → Device Preferences → Security &amp; restrictions → Unknown sources → Xtra TV.</string>
+    <string name="update_permission_body">On the Shield: Settings → Device Preferences → Security &amp; restrictions → Unknown sources → Xtra TV. Android then closes Xtra TV: open it again and choose Update.</string>
     <string name="update_open_settings">Open settings</string>
     <string name="update_installing">Installing…</string>
     <string name="update_install_failed_title">Couldn’t install the update</string>

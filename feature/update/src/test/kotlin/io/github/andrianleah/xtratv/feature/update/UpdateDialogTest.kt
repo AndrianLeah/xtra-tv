@@ -51,4 +51,15 @@ class UpdateDialogTest {
         compose.onNodeWithText("Stopped at 9.4 of 15.6 MB. Check the Shield’s network connection.").assertExists()
         compose.onNodeWithText("Try again").assertIsFocused()
     }
+
+    /** Android closes the app when "Install unknown apps" changes (seen on the Shield): the dialog says so up front. */
+    @Test
+    fun missingPermissionSaysAndroidClosesTheApp() {
+        show(UpdateUi.NeedsPermission)
+        compose.onNodeWithText("Allow Xtra TV to install updates").assertExists()
+        compose.onNodeWithText(
+            "On the Shield: Settings → Device Preferences → Security & restrictions → Unknown sources → Xtra TV. " +
+                "Android then closes Xtra TV: open it again and choose Update.",
+        ).assertExists()
+    }
 }
