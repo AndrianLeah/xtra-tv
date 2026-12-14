@@ -1,6 +1,11 @@
 package io.github.andrianleah.xtratv.feature.browse
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class BrowseScreenTest {
@@ -46,6 +52,18 @@ class BrowseScreenTest {
         compose.onNodeWithTag("category-Chess").assertIsFocused()
         compose.onNodeWithTag("category-Art").assertExists()
         compose.onNodeWithTag("card-a").assertDoesNotExist()
+    }
+
+    /** Up from the grid lands on the tab in use, not on whichever chip is nearest (seen on the emulator). */
+    @Test
+    fun upFromTheGridLandsOnTheSelectedTab() {
+        show(BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream("a"), stream("b"), stream("c"), stream("d"))), TabState.Loading))
+        compose.waitForIdle()
+        // The first card sits under both chips and Categories is nearer to its middle: Up must still land on Live, the tab in use.
+        compose.onNodeWithTag("card-a").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-1").assertIsNotFocused()
+        compose.onNodeWithTag("tab-0").assertIsFocused()
     }
 
     @Test
