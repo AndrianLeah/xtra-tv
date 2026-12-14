@@ -176,4 +176,25 @@ class LivePlayerTest {
             player.release()
         }
     }
+
+    /** Proxies are switched on per playback, by the view model, once it knows the channel has no readable recording. */
+    @Test
+    fun proxiesReachTheSplicerOnlyWhenSwitchedOn() {
+        val player = LivePlayer(
+            ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null },
+            proxyTypes = listOf("proxy:a"),
+        )
+        try {
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+            assertEquals(emptyList<String>(), player.splicerProxyTypes())
+
+            player.useProxies(true)
+            assertEquals(listOf("proxy:a"), player.splicerProxyTypes())
+
+            player.useProxies(false)
+            assertEquals(emptyList<String>(), player.splicerProxyTypes())
+        } finally {
+            player.release()
+        }
+    }
 }

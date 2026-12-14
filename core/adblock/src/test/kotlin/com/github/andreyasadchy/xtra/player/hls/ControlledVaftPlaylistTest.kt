@@ -28,12 +28,16 @@ class ControlledVaftPlaylistTest {
     /** Device ids each splicer passed to its candidate source. */
     private val deviceIds = ConcurrentHashMap<ControlledVaftPlaylist, MutableSet<String>>()
 
-    private fun newSplicer(): ControlledVaftPlaylist {
+    /** Player types each splicer asked its candidate source for, in order. */
+    private val askedTypes = ConcurrentHashMap<ControlledVaftPlaylist, MutableList<String>>()
+
+    private fun newSplicer(proxyTypes: () -> List<String> = { emptyList() }): ControlledVaftPlaylist {
         lateinit var created: ControlledVaftPlaylist
         created = ControlledVaftPlaylist(
             network = network,
             candidates = CandidateMasterSource { _, type, deviceId ->
                 deviceIds.getOrPut(created) { ConcurrentHashMap.newKeySet() } += deviceId
+                askedTypes.getOrPut(created) { java.util.Collections.synchronizedList(mutableListOf()) } += type
                 "https://cand.test/$type/${candidateMaster(type)}"
             },
             channel = "fixture",
@@ -43,6 +47,7 @@ class ControlledVaftPlaylistTest {
             },
             log = AdLog { name, _ -> synchronized(events) { events += name } },
             clock = { System.currentTimeMillis() + clockOffsetMs },
+            proxyTypes = proxyTypes,
         )
         return created
     }
@@ -277,5 +282,51 @@ class ControlledVaftPlaylistTest {
 
         assertTrue(published.urls.toString(), published.urls.none { "vaft" in it })
         assertTrue(events.toString(), "primary_restored" in events)
+    }
+
+    private fun asked(target: ControlledVaftPlaylist): List<String> = askedTypes[target]?.let { synchronized(it) { it.toList() } }.orEmpty()
+
+    /** Proxies are the last candidates, and only for a playback that switched them on (Plan 7). */
+    @Test
+    fun proxiesAreAskedOnlyWhenSwitchedOn() {
+        network.playlists["replacement.m3u8"] = media(10..14, ads = (10..14).toSet())
+        val preRoll = media(10..14, ads = (10..14).toSet())
+        val withProxies = newSplicer { listOf("proxy:a") }
+        try {
+            val until = System.currentTimeMillis() + 3_000
+            while (System.currentTimeMillis() < until && "proxy:a" !in asked(withProxies)) {
+                runCatching { publish(preRoll) }
+                runCatching { publish(preRoll, withProxies) }
+                Thread.sleep(50)
+            }
+
+            assertTrue(asked(splicer).toString(), asked(splicer).none { it.startsWith("proxy:") })
+            val order = asked(withProxies)
+            val proxyAt = order.indexOf("proxy:a")
+            assertTrue(order.toString(), proxyAt >= 0)
+            val twitchTypes = ControlledVaftPlaylist.PLAYER_TYPES.drop(1)
+            assertTrue(order.toString(), twitchTypes.all { it in order.subList(0, proxyAt) })
+        } finally {
+            withProxies.close()
+        }
+    }
+
+    @Test
+    fun aCleanProxyReplacesTheAdWhenEveryTwitchTypeHasIt() {
+        network.playlists["replacement.m3u8"] = media(10..14, ads = (10..14).toSet())
+        network.playlists["proxy-master.m3u8"] = network.playlists.getValue("master.m3u8").replace("replacement.m3u8", "proxy.m3u8")
+        network.playlists["proxy.m3u8"] = media(10..14)
+        candidateMaster = { type -> if (type.startsWith("proxy:")) "proxy-master.m3u8" else "master.m3u8" }
+        val withProxies = newSplicer { listOf("proxy:a") }
+        try {
+            val published = awaitPublication(media(10..14, ads = (10..14).toSet()), withProxies) {
+                it.segments.isNotEmpty() && it.segments.last().url.startsWith("https://cand.test/proxy:a/")
+            }
+
+            assertTrue(published.urls.toString(), published.urls.none { "vaft" in it })
+            assertTrue(withProxies.isWaiting().not())
+        } finally {
+            withProxies.close()
+        }
     }
 }

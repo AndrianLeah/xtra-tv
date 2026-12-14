@@ -59,6 +59,8 @@ class ControlledVaftPlaylist(
     private val primaryType: String = "site",
     private val livePriority: Boolean = true,
     private val enabled: Boolean = true,
+    /** Extra player types tried after every Twitch type (Xtra TV's playlist proxies); asked at each search. */
+    private val proxyTypes: () -> List<String> = { emptyList() },
 ) {
     class WaitingForVerifiedMediaException : IOException("Verified live media is being resolved")
     private data class Published(
@@ -738,7 +740,8 @@ class ControlledVaftPlaylist(
         val deadline = clock() + 7_000L
         return coroutineScope {
             val results = Channel<Candidate?>(Channel.UNLIMITED)
-            val types = PLAYER_TYPES.filter { it != primaryType }
+            val proxies = proxyTypes()
+            val types = PLAYER_TYPES.filter { it != primaryType } + proxies
             val jobs = types.map { type -> launch {
                 // Why this player type gave no candidate: logged, since ad behaviour on Twitch changes often.
                 var skipped = "no_master"
@@ -746,6 +749,8 @@ class ControlledVaftPlaylist(
                     // Backups for when Twitch puts the break on every main type; later, so the
                     // healthy path does not double its token traffic (thiscallnet #673).
                     if (type in EXTRA_PLAYER_TYPES) delay(600L)
+                    // Proxies last: Twitch's own backups answer first (about 1.3 s on the Shield).
+                    if (type in proxies) delay(PROXY_DELAY_MS)
                     val master = candidateMaster(type)
                     // Skip repeat upgrade probes, but keep the high rung as a
                     // last resort if every lower rendition fails during recovery.
@@ -862,6 +867,9 @@ class ControlledVaftPlaylist(
     }
 
     companion object {
+        /** How long a proxy candidate waits, so it is asked after every Twitch type. */
+        const val PROXY_DELAY_MS = 1_200L
+
         /** Backup player types, as thiscallnet's TwitchVaftController.EXTRA_PLAYER_TYPES (ab820b2c1). */
         val EXTRA_PLAYER_TYPES = listOf("mobile_feed", "picture-by-picture", "frontpage", "channel_home_live")
 

@@ -59,6 +59,8 @@ class LivePlayer(
     private val http: OkHttpClient,
     private val candidates: CandidateMasterSource,
     private val log: AdLog = AdLog.Logcat,
+    /** The playlist proxies' player types, tried by the splicer only while [useProxies] is on. */
+    private val proxyTypes: List<String> = emptyList(),
 ) : LiveStreamPlayer {
     /**
      * Auto climbs as high as the network allows, the source included: a 1440p that only comes in HEVC above an H.264
@@ -87,6 +89,9 @@ class LivePlayer(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var splicer: ControlledVaftPlaylist? = null
+
+    /** Read by the splicer on its own threads. */
+    @Volatile private var proxiesOn = false
 
     /** A live stream is playing (not a past broadcast or a clip, even one the player sees as live). */
     internal var playingLiveStream = false
@@ -137,7 +142,8 @@ class LivePlayer(
         splicer?.close()
         _adState.value = AdState.Clean
         val network = OkHttpDataSource.Factory(http)
-        val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log).also { splicer = it }
+        val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log, proxyTypes = ::splicerProxyTypes)
+            .also { splicer = it }
         val parserFactory = TwitchPlaylistParserFactory(splicer::transform).also { lastParserFactory = it }
         val loadErrorPolicy = VaftLoadErrorHandlingPolicy().also { lastLoadErrorPolicy = it }
         val source = HlsMediaSource.Factory(network)
@@ -150,6 +156,13 @@ class LivePlayer(
         player.prepare()
         player.playWhenReady = true
     }
+
+    override fun useProxies(on: Boolean) {
+        proxiesOn = on
+    }
+
+    /** What the splicer is offered as proxy candidates right now. */
+    internal fun splicerProxyTypes(): List<String> = if (proxiesOn) proxyTypes else emptyList()
 
     override fun playVod(url: String, startMs: Long) {
         dropSplicer()

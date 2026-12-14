@@ -16,7 +16,10 @@ import io.github.andrianleah.xtratv.core.player.DataStoreResumePositions
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.settingsDataStore
+import io.github.andrianleah.xtratv.core.player.deviceDecoders
+import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.PlaylistProxies
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -25,9 +28,17 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object PlayerModule {
-    /** Ad-free copies, requested anonymously as the splicer's per-playback device id (thiscallnet's rule). */
+    /** The playlist proxies, asked for the same codecs as Twitch (`StreamSource`). */
     @Provides @Singleton
-    fun candidates(streams: StreamSource): CandidateMasterSource = CandidateMasterSource { channel, type, deviceId ->
+    fun proxies(): PlaylistProxies = PlaylistProxies(codecs = supportedCodecs(deviceDecoders()))
+
+    /**
+     * Ad-free copies, requested anonymously as the splicer's per-playback device id (thiscallnet's rule). A proxy is
+     * sent the channel name only: no Twitch request, no token, no device id.
+     */
+    @Provides @Singleton
+    fun candidates(streams: StreamSource, proxies: PlaylistProxies): CandidateMasterSource = CandidateMasterSource { channel, type, deviceId ->
+        proxies.masterUrl(type, channel)?.let { return@CandidateMasterSource it }
         when (val result = streams.resolveAnonymously(channel, type, deviceId)) {
             is MasterResult.Ready -> result.url
             else -> null.also {
@@ -39,8 +50,8 @@ object PlayerModule {
     /** One player, so one video decoder, for the whole app. */
     @OptIn(UnstableApi::class)
     @Provides @Singleton
-    fun livePlayer(@ApplicationContext context: Context, http: OkHttpClient, candidates: CandidateMasterSource): LivePlayer =
-        LivePlayer(context, http, candidates)
+    fun livePlayer(@ApplicationContext context: Context, http: OkHttpClient, candidates: CandidateMasterSource, proxies: PlaylistProxies): LivePlayer =
+        LivePlayer(context, http, candidates, proxyTypes = proxies.types)
 
     @OptIn(UnstableApi::class)
     @Provides

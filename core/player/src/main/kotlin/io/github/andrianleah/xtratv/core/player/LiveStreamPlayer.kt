@@ -22,6 +22,9 @@ interface LiveStreamPlayer {
 
     fun play(channel: String, masterUrl: String)
 
+    /** Lets the splicer also try the playlist proxies, for a channel with no readable recording; off until asked. */
+    fun useProxies(on: Boolean) {}
+
     /** A past broadcast from [startMs]. No ad splicing: VOD playlists carry no ads. */
     fun playVod(url: String, startMs: Long)
 
