@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.shell
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import io.github.andrianleah.xtratv.core.navigation.AppStartScope
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,5 +41,21 @@ fun Shell(entries: Set<FeatureEntry>, signedIn: Boolean, initialRoute: Any? = nu
             entries.forEach { entry -> with(entry) { register(navController) } }
         }
     }
-    if (initialRoute != null) LaunchedEffect(initialRoute) { navController.navigate(initialRoute) }
+    val startScope = remember(navController, start, topNav) {
+        object : AppStartScope {
+            override suspend fun offer(route: Any) {
+                navController.currentBackStackEntryFlow.first { isTopLevel(it.destination, start, topNav.items) }
+                navController.navigate(route) { launchSingleTop = true }
+            }
+        }
+    }
+    // The initial route first, so an offer made at start sees where the user really is.
+    LaunchedEffect(Unit) {
+        if (initialRoute != null) navController.navigate(initialRoute)
+        entries.forEach { entry -> launch { with(entry) { startScope.onAppStart() } } }
+    }
 }
+
+/** The start screen or a screen of the top navigation: where an offer may show. */
+fun isTopLevel(destination: NavDestination, start: Any, items: List<TopNavItem>): Boolean =
+    destination.hasRoute(start::class) || items.any { destination.hasRoute(it.route::class) }

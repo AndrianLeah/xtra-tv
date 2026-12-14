@@ -18,6 +18,10 @@ data object SearchRoute
 @Serializable
 data object SettingsRoute
 
+/** The "Update available" dialog, over the screen it was offered on. */
+@Serializable
+data object UpdateRoute
+
 /** A category's live streams; [name] looks them up, [displayName] is the title. */
 @Serializable
 data class CategoryRoute(val name: String, val displayName: String)

@@ -17,6 +17,15 @@ interface FeatureEntry {
     val topNavItem: TopNavItem? get() = null
 
     fun NavGraphBuilder.register(navController: NavController)
+
+    /** Runs once when the app starts (the update check); it may [AppStartScope.offer] a screen. Does nothing by default. */
+    suspend fun AppStartScope.onAppStart() {}
+}
+
+/** What a feature may do when the app starts. */
+interface AppStartScope {
+    /** Shows [route] once the user is on the start screen or a top navigation screen: never over a stream. */
+    suspend fun offer(route: Any)
 }
 
 /** The top navigation as the shell built it: screens with a header draw it with the design system's pill. */
