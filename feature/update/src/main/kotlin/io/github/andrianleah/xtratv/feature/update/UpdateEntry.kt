@@ -4,15 +4,19 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.dialog
+import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
+import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.ReleaseDownloader
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
@@ -44,4 +48,8 @@ class UpdateEntry(
 object UpdateFeatureModule {
     @Provides @IntoSet
     fun entry(checker: UpdateChecker, store: SettingsStore, downloader: ReleaseDownloader): FeatureEntry = UpdateEntry(checker, store, downloader)
+
+    @Provides @IntoSet
+    fun about(@ApplicationContext context: Context, checker: UpdateChecker, installed: InstalledVersion): SettingsSection =
+        aboutSection(context, checker, installed)
 }

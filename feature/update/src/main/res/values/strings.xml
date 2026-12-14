@@ -15,4 +15,15 @@
     <string name="update_install_failed_title">Couldn’t install the update</string>
     <string name="update_install_failed_body">Android did not accept it. Try again, or install it from the releases page.</string>
     <string name="update_auto">Check for updates automatically</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_check_now">Check for updates now</string>
+    <string name="about_checking">Checking…</string>
+    <string name="about_up_to_date">Up to date · checked today at %1$s</string>
+    <string name="about_available">Xtra TV %1$s available</string>
+    <string name="about_failed">Couldn’t check</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_licence_value">GNU AGPL-3.0</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_credits_value">Built on Xtra, by crackededed and contributors</string>
 </resources>
