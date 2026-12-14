@@ -17,6 +17,9 @@ import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackQueries
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.RecordingFinder
+import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import io.github.andrianleah.xtratv.core.twitch.RecordingSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VideoQueries
@@ -87,6 +90,8 @@ object TwitchModule {
     @Provides @Singleton
     fun vodSource(gql: GqlClient, http: OkHttpClient): VodSource = VodSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
     @Provides fun vodResolver(source: VodSource): VodResolver = source
+    @Provides fun recordingSource(q: ChannelQueries): RecordingSource = q
+    @Provides fun recordingLookup(source: RecordingSource, vods: VodResolver): RecordingLookup = RecordingFinder(source, vods)
     @Provides fun clipPlayback(gql: GqlClient): ClipPlaybackSource = ClipPlaybackQueries(gql)
     @Provides fun vodComments(gql: GqlClient): VodCommentsSource = VodCommentsQueries(gql)
     @Provides @Singleton fun videoQueries(gql: GqlClient, http: OkHttpClient): VideoQueries = VideoQueries(gql, http)

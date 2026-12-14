@@ -77,3 +77,8 @@ fun interface VideosSource {
 fun interface ClipsSource {
     suspend fun clips(login: String, period: ClipPeriod): List<Clip>
 }
+
+/** The id of a live channel's in-progress recording: its newest archive, only while that is still `RECORDING`. */
+fun interface RecordingSource {
+    suspend fun recording(login: String): String?
+}

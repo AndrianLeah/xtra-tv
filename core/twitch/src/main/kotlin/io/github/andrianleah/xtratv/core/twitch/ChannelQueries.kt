@@ -9,7 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** A channel's page, past broadcasts and clips (plain queries, checked against Twitch on 2026-12-13). */
-class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, ClipsSource {
+class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, ClipsSource, RecordingSource {
     override suspend fun channel(login: String): ChannelPage? {
         val user = gqlJson.decodeFromString<UserResponse<ChannelUser>>(gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) })).data?.user
             ?: return null
@@ -49,6 +49,12 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         }
     }
 
+    override suspend fun recording(login: String): String? {
+        val user = gqlJson.decodeFromString<UserResponse<RecordingUser>>(gql.query(RECORDING_QUERY, buildJsonObject { put("login", login) })).data?.user
+        val newest = user?.videos?.edges?.firstOrNull()?.node ?: return null
+        return newest.id?.takeIf { newest.status == "RECORDING" }
+    }
+
     @Serializable private class UserResponse<T>(val data: UserData<T>? = null)
     @Serializable private class UserData<T>(val user: T? = null)
     @Serializable private class ChannelUser(
@@ -67,12 +73,17 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         val createdAt: String? = null, val thumbnailURL: String? = null, val curator: Curator? = null,
     )
     @Serializable private class Curator(val displayName: String? = null)
+    @Serializable private class RecordingUser(val videos: NodeEdgesJson<RecordingJson>? = null)
+    @Serializable private class RecordingJson(val id: String? = null, val status: String? = null)
 
     companion object {
         const val CHANNEL_QUERY = "query Channel(\$login: String!) { user(login: \$login) { id login displayName description profileImageURL(width: 150) " +
             "primaryColorHex followers { totalCount } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
         const val VIDEOS_QUERY = "query Videos(\$login: String!) { user(login: \$login) { login displayName videos(first: 40, type: ARCHIVE, sort: TIME) { " +
             "edges { node { id title lengthSeconds createdAt viewCount previewThumbnailURL(width: 640, height: 360) } } } } }"
+        /** The newest archive and its status (`RECORDING` while the broadcast goes on), sent with the account's token. */
+        const val RECORDING_QUERY = "query Recording(\$login: String!) { user(login: \$login) { videos(first: 1, type: ARCHIVE, sort: TIME) { " +
+            "edges { node { id status } } } } }"
         /** PERIOD is replaced by the GraphQL enum value. */
         const val CLIPS_QUERY = "query Clips(\$login: String!) { user(login: \$login) { login displayName clips(first: 40, criteria: { period: PERIOD, sort: VIEWS_DESC }) { " +
             "edges { node { slug title durationSeconds viewCount createdAt thumbnailURL curator { displayName } } } } } }"
