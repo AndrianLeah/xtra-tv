@@ -1,0 +1,1 @@
+{"data":{"community":{"id":"233741947","channel":{"id":"233741947","self":{"communityPoints":{"availableClaim":{"id":"claim-7f3a","__typename":"CommunityPointsClaim"},"balance":12450,"activeMultipliers":[],"canRedeemRewardsForFree":false,"__typename":"ChannelSelfCommunityPointsProperties"}}}}},"extensions":{"operationName":"ChannelPointsContext"}}

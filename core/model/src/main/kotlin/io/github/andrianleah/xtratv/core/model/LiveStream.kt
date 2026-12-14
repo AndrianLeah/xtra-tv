@@ -12,4 +12,8 @@ data class LiveStream(
     val startedAt: String?,
     val previewUrl: String?,
     val colorHex: String? = null,
+    /** The broadcast's id (Twitch's stream id), for the minutes reported while watching. */
+    val streamId: String? = null,
+    /** The category's id, for the same. */
+    val categoryId: String? = null,
 )

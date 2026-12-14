@@ -69,6 +69,7 @@ class GqlClientTest {
                 userId = "1", login = "lunaplays", displayName = "lunaplays", avatarUrl = "https://img.test/luna.png",
                 title = "Cozy farm marathon", category = "Stardew Valley", viewers = 4200,
                 startedAt = "2026-12-12T09:00:00Z", previewUrl = "https://img.test/luna-{width}x{height}.jpg", colorHex = null,
+                streamId = "s1", categoryId = "g",
             )),
             streams,
         )
@@ -107,11 +108,20 @@ class GqlClientTest {
                 userId = "233741947", login = "strogo", displayName = "StRoGo", avatarUrl = "https://img.test/strogo.png",
                 title = "Major qualifier, day 2", category = "Counter-Strike", viewers = 68153,
                 startedAt = "2026-12-13T08:00:00Z", previewUrl = "https://img.test/strogo-640x360.jpg", colorHex = "00FF1F",
+                streamId = "318114209653", categoryId = "32399",
             ),
             info,
         )
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body, body.contains("\"login\":\"strogo\""))
+    }
+
+    @Test
+    fun theStreamIdIsRead() = runTest {
+        server.enqueue(ok("stream_info.json"))
+        val stream = gql.streamInfo("strogo")!!
+        assertEquals("318114209653", stream.streamId)
+        assertEquals("32399", stream.categoryId)
     }
 
     @Test

@@ -22,6 +22,10 @@ import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.RecordingSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
+import io.github.andrianleah.xtratv.core.twitch.PointsQueries
+import io.github.andrianleah.xtratv.core.twitch.PointsSource
+import io.github.andrianleah.xtratv.core.twitch.PredictionQueries
+import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.VideoQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
@@ -93,6 +97,8 @@ object TwitchModule {
     @Provides fun recordingLookup(source: RecordingSource, vods: VodResolver): RecordingLookup = RecordingFinder(source, vods)
     @Provides fun clipPlayback(gql: GqlClient): ClipPlaybackSource = ClipPlaybackQueries(gql)
     @Provides fun vodComments(gql: GqlClient): VodCommentsSource = VodCommentsQueries(gql)
+    @Provides fun points(gql: GqlClient): PointsSource = PointsQueries(gql)
+    @Provides fun predictions(gql: GqlClient): PredictionSource = PredictionQueries(gql)
     @Provides @Singleton fun videoQueries(gql: GqlClient, http: OkHttpClient): VideoQueries = VideoQueries(gql, http)
     @Provides fun videoDetails(q: VideoQueries): VideoDetailsSource = q
     @Provides fun storyboards(q: VideoQueries): StoryboardSource = q

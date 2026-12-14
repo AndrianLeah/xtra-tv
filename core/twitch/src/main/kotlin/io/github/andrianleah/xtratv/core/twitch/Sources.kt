@@ -17,6 +17,20 @@ fun interface FollowedLiveSource {
     suspend fun followedLive(): List<LiveStream>
 }
 
+/** Channel points: the bonus waiting to be claimed on a channel, and claiming it. */
+interface PointsSource {
+    /** The id of the bonus waiting on [login]'s channel for the signed-in person, or null when there is none. */
+    suspend fun availableClaim(login: String): String?
+
+    /** Claims it: the points earned, or null when Twitch refused. */
+    suspend fun claim(channelId: String, claimId: String): Int?
+}
+
+/** The prediction running on [login]'s channel now (open or locked), as Twitch's JSON for one event, or null. */
+fun interface PredictionSource {
+    suspend fun current(login: String): String?
+}
+
 /** One channel's stream details; null when it is offline or does not exist. */
 fun interface StreamInfoSource {
     suspend fun streamInfo(login: String): LiveStream?

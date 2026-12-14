@@ -148,6 +148,10 @@ class GqlClient(
         return PlaybackToken(token.value, token.signature)
     }
 
+    /** Sends [operation]'s persisted query: for the query classes that use Twitch's own ([PointsQueries], [PredictionQueries]). */
+    internal suspend fun persistedQuery(operation: String, hash: String, variables: JsonObject, withAuth: Boolean = true): String =
+        send(persisted(operation, hash, variables), withAuth)
+
     private fun plain(query: String, variables: JsonObject): String = buildJsonObject {
         put("query", query)
         put("variables", variables)
@@ -197,6 +201,8 @@ class GqlClient(
             startedAt = stream.createdAt,
             previewUrl = stream.previewImageURL,
             colorHex = primaryColorHex?.takeIf { it.isNotBlank() },
+            streamId = stream.id,
+            categoryId = stream.game?.id,
         )
     }
 
@@ -221,13 +227,14 @@ class GqlClient(
         val stream: FollowedStream? = null,
     )
     @Serializable private class FollowedStream(
+        val id: String? = null,
         val title: String? = null,
         val game: Game? = null,
         val viewersCount: Int? = null,
         val createdAt: String? = null,
         val previewImageURL: String? = null,
     )
-    @Serializable private class Game(val displayName: String? = null)
+    @Serializable private class Game(val id: String? = null, val displayName: String? = null)
     @Serializable private class SearchResponse(val data: SearchData? = null)
     @Serializable private class SearchData(val searchFor: SearchFor? = null)
     @Serializable private class SearchFor(val channels: Edges<SearchUser>? = null, val games: Edges<SearchGame>? = null)
@@ -260,7 +267,7 @@ class GqlClient(
 
     companion object {
         private const val CHANNEL_FIELDS = "id login displayName profileImageURL(width: 70) primaryColorHex " +
-            "stream { title viewersCount createdAt game { displayName } previewImageURL(width: 640, height: 360) }"
+            "stream { id title viewersCount createdAt game { id displayName } previewImageURL(width: 640, height: 360) }"
         // Plain queries, checked against Twitch with the TV client id on 2026-12-13.
         const val FOLLOWED_LIVE_QUERY = "query FollowedLive(\$cursor: Cursor) { currentUser { followedLiveUsers(first: 100, " +
             "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
