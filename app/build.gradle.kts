@@ -4,15 +4,40 @@ plugins {
     id("xtratv.hilt")
 }
 
+// The release tag gives the version (-Pxtratv.version=0.4.0 from tag v0.4.0); local builds are 0.1.0.
+val xtraVersion = providers.gradleProperty("xtratv.version").getOrElse("0.1.0")
+val releaseKey = releaseKey(providers, rootProject.layout.projectDirectory.file("signing.properties"))
+
 android {
     defaultConfig {
         applicationId = "io.github.andrianleah.xtratv"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = versionCodeOf(xtraVersion)
+        versionName = xtraVersion
+    }
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = releaseKey.store
+                storePassword = releaseKey.password
+                keyAlias = releaseKey.alias
+                keyPassword = releaseKey.password
+            }
+        }
     }
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = if (releaseKey != null) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("Xtra TV release signed with the debug key: not for publishing (no XTRATV_KEYSTORE or signing.properties)")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
