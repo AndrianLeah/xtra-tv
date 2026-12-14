@@ -16,5 +16,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "xtra-tv"
 include(":app", ":core:model", ":core:twitch", ":core:adblock", ":core:player")
-include(":core:navigation", ":core:designsystem", ":core:chat", ":core:settings", ":core:update")
+include(":core:navigation", ":core:designsystem", ":core:chat", ":core:settings", ":core:update", ":core:accounts")
 include(":feature:signin", ":feature:following", ":feature:player", ":feature:search", ":feature:settings", ":feature:browse", ":feature:channel", ":feature:update")
