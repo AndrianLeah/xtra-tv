@@ -8,5 +8,7 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(project(":core:chat"))
     implementation(project(":core:settings"))
+    implementation(project(":core:watch"))
+    implementation(project(":core:accounts"))
     implementation(libs.coil.compose)
 }

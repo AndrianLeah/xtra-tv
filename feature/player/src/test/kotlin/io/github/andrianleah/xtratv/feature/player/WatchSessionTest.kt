@@ -1,0 +1,196 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.watch.HermesEvent
+import io.github.andrianleah.xtratv.core.watch.HermesTopic
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.PollChoice
+import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.core.watch.WatchClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WatchSessionTest {
+    private val hermes = FakeHermes()
+    private val reporter = FakeReporter()
+    private val points = FakePoints()
+    private val predictions = FakePredictions()
+    private var playing = true
+
+    private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok") = WatchSession(
+        watchedStream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
+        WatchClock(nextOffset = { 10 }), playing = { playing }, scope = backgroundScope, now = { testScheduler.currentTime },
+    )
+
+    private fun poll(channel: String?, status: PollStatus = PollStatus.Active) = Poll("p1", channel, "Next game?", listOf(PollChoice("c1", "Chess", 2)), status, null)
+    private fun prediction(channel: String?, status: PredictionStatus = PredictionStatus.Active) = Prediction("e1", channel, "Win?", emptyList(), status, null, null)
+
+    @Test
+    fun aMinuteIsReportedEverySixtySecondsOfPlaying() = runTest {
+        session().start(chatShown = false)
+        advanceTimeBy(10_001)
+        assertEquals(listOf(1), reporter.minutes.map { it.minutesLogged })
+        advanceTimeBy(60_000)
+        assertEquals(listOf(1, 2), reporter.minutes.map { it.minutesLogged })
+        val minute = reporter.minutes.last()
+        assertEquals(listOf("s1", "42", "luna", "Chess", "743", "7"), listOf(minute.broadcastId, minute.channelId, minute.login, minute.game, minute.gameId, minute.userId))
+        assertEquals(10, minute.secondsOffset)
+    }
+
+    @Test
+    fun aPausedStreamReportsNoMinutes() = runTest {
+        playing = false
+        session().start(chatShown = false)
+        advanceTimeBy(600_000)
+        assertTrue(reporter.minutes.isEmpty())
+        playing = true
+        advanceTimeBy(11_001)
+        assertEquals(listOf(1), reporter.minutes.map { it.minutesLogged })
+    }
+
+    @Test
+    fun aStoppedScreenReportsNothing() = runTest {
+        val session = session().apply { start(chatShown = true) }
+        advanceTimeBy(10_001)
+        assertEquals(1, hermes.listening)
+        session.stop()
+        advanceTimeBy(600_000)
+        assertEquals(1, reporter.minutes.size)
+        assertEquals(0, hermes.listening)
+        assertTrue(reporter.forgot > 0)
+    }
+
+    @Test
+    fun aClaimIsClaimedOnce() = runTest {
+        session().start(chatShown = false)
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        runCurrent()
+        assertEquals(listOf("42" to "c1"), points.claims)
+    }
+
+    @Test
+    fun aClaimForAnotherChannelIsIgnored() = runTest {
+        session().start(chatShown = false)
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c2", "99", "7"))
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c3", "42", "8"))
+        runCurrent()
+        assertTrue(points.claims.isEmpty())
+    }
+
+    @Test
+    fun theFallbackClaimsWhatTheSocketMissed() = runTest {
+        session().start(chatShown = false)
+        runCurrent()
+        points.available = "c9"
+        advanceTimeBy(60_001)
+        assertEquals(listOf("42" to "c9"), points.claims)
+    }
+
+    @Test
+    fun theChipShowsThePointsForFiveSeconds() = runTest {
+        points.answer = 60
+        val session = session().apply { start(chatShown = false) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        runCurrent()
+        assertEquals(60, session.claimed.value)
+        advanceTimeBy(4_999)
+        assertEquals(60, session.claimed.value)
+        advanceTimeBy(2)
+        assertNull(session.claimed.value)
+    }
+
+    @Test
+    fun cardsBelongToThePlayingChannel() = runTest {
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("99")))
+        hermes.events.tryEmit(HermesEvent.PredictionUpdate(prediction("99")))
+        runCurrent()
+        assertNull(session.poll.value)
+        assertNull(session.prediction.value)
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42")))
+        hermes.events.tryEmit(HermesEvent.PredictionUpdate(prediction("42")))
+        runCurrent()
+        assertEquals("p1", session.poll.value?.id)
+        assertEquals("e1", session.prediction.value?.id)
+    }
+
+    @Test
+    fun hiddenChatShowsNoCards() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        runCurrent()
+        assertEquals(listOf(setOf(HermesTopic.Points)), hermes.requests)
+        session.chatShown(true)
+        runCurrent()
+        assertEquals(setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points), hermes.requests.last())
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42")))
+        runCurrent()
+        assertEquals("p1", session.poll.value?.id)
+
+        session.chatShown(false)
+        runCurrent()
+        assertNull(session.poll.value)
+        assertEquals(setOf(HermesTopic.Points), hermes.requests.last())
+        assertEquals(1, hermes.listening)
+    }
+
+    @Test
+    fun theRunningPredictionIsAskedForOnOpen() = runTest {
+        predictions.json = """{"id":"e7","title":"Win?","status":"ACTIVE","createdAt":"2026-12-14T18:00:00Z","predictionWindowSeconds":120,"outcomes":[]}"""
+        session().apply { start(chatShown = false) }
+        runCurrent()
+        assertEquals("not asked with the chat hidden", 0, predictions.asked)
+
+        val shown = session().apply { start(chatShown = true) }
+        runCurrent()
+        assertEquals("e7", shown.prediction.value?.id)
+        assertEquals("42", shown.prediction.value?.channelId)
+    }
+
+    @Test
+    fun aFinishedCardGoesAfterTenSeconds() = runTest {
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42")))
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42", PollStatus.Completed)))
+        hermes.events.tryEmit(HermesEvent.PredictionUpdate(prediction("42", PredictionStatus.Resolved)))
+        runCurrent()
+        assertEquals(PollStatus.Completed, session.poll.value?.status)
+        assertEquals(PredictionStatus.Resolved, session.prediction.value?.status)
+        advanceTimeBy(9_999)
+        assertEquals("p1", session.poll.value?.id)
+        advanceTimeBy(2)
+        assertNull(session.poll.value)
+        assertNull(session.prediction.value)
+    }
+
+    @Test
+    fun withoutASignInNothingIsReported() = runTest {
+        session(person = null).start(chatShown = false)
+        advanceTimeBy(600_000)
+        assertTrue(hermes.requests.isEmpty())
+        assertTrue(reporter.minutes.isEmpty())
+        assertEquals(0, points.asked)
+
+        session(person = signedInPerson.copy(needsSignIn = true)).start(chatShown = true)
+        advanceTimeBy(600_000)
+        assertEquals(listOf(setOf(HermesTopic.Polls, HermesTopic.Predictions)), hermes.requests)
+        assertEquals(listOf<String?>(null), hermes.tokens)
+        assertTrue(reporter.minutes.isEmpty())
+        assertEquals(0, points.asked)
+    }
+}

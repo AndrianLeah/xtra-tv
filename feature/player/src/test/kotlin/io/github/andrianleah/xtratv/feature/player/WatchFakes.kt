@@ -1,0 +1,92 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import io.github.andrianleah.xtratv.core.accounts.AtStart
+import io.github.andrianleah.xtratv.core.accounts.People
+import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.twitch.PointsSource
+import io.github.andrianleah.xtratv.core.twitch.PredictionSource
+import io.github.andrianleah.xtratv.core.twitch.TokenProvider
+import io.github.andrianleah.xtratv.core.watch.HermesEvent
+import io.github.andrianleah.xtratv.core.watch.HermesEvents
+import io.github.andrianleah.xtratv.core.watch.HermesTopic
+import io.github.andrianleah.xtratv.core.watch.MinuteReporter
+import io.github.andrianleah.xtratv.core.watch.MinuteWatched
+import io.github.andrianleah.xtratv.core.watch.WatchClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+
+internal val signedInPerson = Person("p1", twitchId = "7", login = "me", displayName = "Me", pictureUrl = null)
+
+/** The people on the TV, as far as watching needs them: who watches now. */
+internal class WatchPeople(person: Person?) : People {
+    override val all = MutableStateFlow(listOfNotNull(person))
+    override val current = MutableStateFlow(person)
+    override val atStart = MutableStateFlow<AtStart>(AtStart.Ask)
+    override val lastWatched: String? = null
+    override fun upsert(person: Person): Person? = person
+    override fun select(id: String) = Unit
+    override fun remove(id: String) = Unit
+    override fun setNeedsSignIn(id: String, needs: Boolean) = Unit
+    override fun setAtStart(choice: AtStart) = Unit
+}
+
+internal class WatchTokens(private val token: String? = "tok") : TokenProvider {
+    override suspend fun current(): AuthToken? = token?.let { AuthToken(it, "r", Long.MAX_VALUE) }
+    override suspend fun refreshed(): AuthToken? = current()
+}
+
+/** Hermes as the session sees it: what it asked for, and events the test sends. */
+internal class FakeHermes : HermesEvents {
+    val requests = mutableListOf<Set<HermesTopic>>()
+    val tokens = mutableListOf<String?>()
+    val events = MutableSharedFlow<HermesEvent>(extraBufferCapacity = 16)
+    var listening = 0
+
+    override fun events(channelId: String, userId: String?, token: String?, topics: Set<HermesTopic>): Flow<HermesEvent> = flow {
+        requests += topics
+        tokens += token
+        listening++
+        try {
+            events.collect { emit(it) }
+        } finally {
+            listening--
+        }
+    }
+}
+
+internal class FakeReporter : MinuteReporter {
+    val minutes = mutableListOf<MinuteWatched>()
+    var forgot = 0
+    override suspend fun report(minute: MinuteWatched): Boolean = minutes.add(minute)
+    override fun forget() { forgot++ }
+}
+
+internal class FakePoints(var available: String? = null, var answer: Int? = 50) : PointsSource {
+    val claims = mutableListOf<Pair<String, String>>()
+    var asked = 0
+    override suspend fun availableClaim(login: String): String? = available.also { asked++ }
+    override suspend fun claim(channelId: String, claimId: String): Int? = answer.also {
+        claims += channelId to claimId
+        if (claimId == available) available = null
+    }
+}
+
+internal class FakePredictions(var json: String? = null) : PredictionSource {
+    var asked = 0
+    override suspend fun current(login: String): String? = json.also { asked++ }
+}
+
+internal val watchedStream = LiveStream("42", "luna", "Luna", null, "title", "Chess", 10, null, null, streamId = "s1", categoryId = "743")
+
+/** Sessions that report nothing: nobody signed in, no chat. */
+internal val quietSessions = WatchSessions { stream, playing, scope -> quietSession(stream, playing, scope) }
+
+internal fun quietSession(stream: LiveStream, playing: () -> Boolean, scope: CoroutineScope) = WatchSession(
+    stream, WatchPeople(null), WatchTokens(null), FakeHermes(), FakeReporter(), FakePoints(), FakePredictions(),
+    WatchClock(), playing, scope, now = { 0L },
+)

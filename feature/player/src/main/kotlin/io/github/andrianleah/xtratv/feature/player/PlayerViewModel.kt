@@ -23,11 +23,18 @@ import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -38,6 +45,7 @@ sealed interface PlayerState {
     data object Failed : PlayerState
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
     saved: SavedStateHandle,
@@ -50,6 +58,7 @@ class PlayerViewModel @Inject constructor(
     badges: BadgeSource,
     recordings: RecordingLookup,
     log: AdLog,
+    private val sessions: WatchSessions,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
@@ -104,6 +113,16 @@ class PlayerViewModel @Inject constructor(
     /** The "Ad break skipped · N s behind" chip's seconds; null when it is not shown. */
     val adSkippedBehindS: StateFlow<Int?> get() = timeline.adSkippedBehindS
 
+    /** Twitch's side of watching this stream (Plan 9): minutes, the points bonus, polls and predictions. */
+    private val watch = MutableStateFlow<WatchSession?>(null)
+
+    /** The "+N channel points" chip's points; null when it is not shown. */
+    val claimedPoints: StateFlow<Int?> = watch.flatMapLatest { it?.claimed ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The channel's poll and prediction, only while the chat is shown. */
+    val poll: StateFlow<Poll?> = watch.flatMapLatest { it?.poll ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val prediction: StateFlow<Prediction?> = watch.flatMapLatest { it?.prediction ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     init {
         viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }
     }
@@ -111,6 +130,22 @@ class PlayerViewModel @Inject constructor(
     init {
         open()
         viewModelScope.launch { player.ended.collect { recover() } }
+        viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it) } }
+        // Ended or failed: nothing plays, so nothing is reported.
+        viewModelScope.launch { state.collect { if (it is PlayerState.Offline || it is PlayerState.Failed) stopWatching() } }
+    }
+
+    /** Playing for real: the screen shows this stream, which is neither paused nor loading (live or behind on its recording). */
+    private fun playing(): Boolean = active && _state.value is PlayerState.Playing && (player.mediaPlayer?.isPlaying ?: !player.paused.value)
+
+    private fun startWatching(stream: LiveStream) {
+        stopWatching()
+        watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
+    }
+
+    private fun stopWatching() {
+        watch.value?.stop()
+        watch.value = null
     }
 
     /** Opens the channel: a fresh token and the live edge. */
@@ -136,6 +171,7 @@ class PlayerViewModel @Inject constructor(
             timeline.lookUp()
             val info = details.await()
             _state.value = PlayerState.Playing(info)
+            info?.let(::startWatching)
             // The emote services know channels by id, which the stream details carry.
             info?.userId?.takeIf { it.isNotBlank() }?.let { chat.open(login, it) }
         }
@@ -143,6 +179,7 @@ class PlayerViewModel @Inject constructor(
 
     fun stop() {
         active = false
+        stopWatching()
         job?.cancel()
         backJob?.cancel()
         timeline.stop()

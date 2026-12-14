@@ -21,10 +21,10 @@ import java.util.Base64
  * `WatchCreditTelemetry`): the address is read from the channel's page (or its settings script) and kept for the
  * playback session; a failed report looks for it again once.
  */
-class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login: String) -> String = { "https://www.twitch.tv/$it" }) {
+class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login: String) -> String = { "https://www.twitch.tv/$it" }) : MinuteReporter {
     private var cached: String? = null
 
-    suspend fun report(minute: MinuteWatched): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun report(minute: MinuteWatched): Boolean = withContext(Dispatchers.IO) {
         val known = cached
         val url = known ?: discover(minute.login)?.also { cached = it } ?: return@withContext false
         if (post(url, minute)) return@withContext true
@@ -35,7 +35,7 @@ class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login:
     }
 
     /** Forgets the address: called when a playback session ends. */
-    fun forget() {
+    override fun forget() {
         cached = null
     }
 

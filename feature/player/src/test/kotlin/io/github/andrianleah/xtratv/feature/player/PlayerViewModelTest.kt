@@ -25,6 +25,7 @@ import com.github.andreyasadchy.xtra.player.hls.AdLog
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.advanceTimeBy
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -98,9 +99,10 @@ class PlayerViewModelTest {
         store: SettingsStore = MemorySettingsStore(),
         recordings: RecordingLookup = FakeRecordings(Recording.None),
         forceBreakAfterS: Int? = null,
+        sessions: WatchSessions = quietSessions,
     ) = PlayerViewModel(
         SavedStateHandle(mapOf("login" to "luna", "master" to master, "forceBreakAfterS" to forceBreakAfterS)), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log,
+        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions,
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
@@ -215,9 +217,62 @@ class PlayerViewModelTest {
 
     // Plan 7: ad breaks without interruption, and rewinding the live.
 
-    private fun liveWith(recordings: RecordingLookup, vararg answers: MasterResult = arrayOf(ready)): Pair<PlayerViewModel, FakePlayer> {
+    private fun liveWith(
+        recordings: RecordingLookup,
+        vararg answers: MasterResult = arrayOf(ready),
+        sessions: WatchSessions = quietSessions,
+    ): Pair<PlayerViewModel, FakePlayer> {
         val player = FakePlayer()
-        return viewModel(FakeResolver(*answers), player, recordings = recordings) to player
+        return viewModel(FakeResolver(*answers), player, recordings = recordings, sessions = sessions) to player
+    }
+
+    /** Sessions that remember what the player says about playing, and what was asked of them. */
+    private class Recorded : WatchSessions {
+        var playing: () -> Boolean = { false }
+        val calls = mutableListOf<String>()
+        override fun create(stream: LiveStream, playing: () -> Boolean, scope: kotlinx.coroutines.CoroutineScope): WatchSession {
+            this.playing = playing
+            calls += "create ${stream.login}"
+            return object : WatchSession(
+                stream, WatchPeople(null), WatchTokens(null), FakeHermes(), FakeReporter(), FakePoints(), FakePredictions(),
+                io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L },
+            ) {
+                override fun start(chatShown: Boolean) { calls += "start chat=$chatShown" }
+                override fun chatShown(shown: Boolean) { calls += "chat=$shown" }
+                override fun stop() { calls += "stop" }
+            }
+        }
+    }
+
+    @Test
+    fun theWatchSessionFollowsTheStream() = runTest(dispatcher) {
+        val sessions = Recorded()
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), sessions = sessions)
+        runCurrent()
+        assertEquals(listOf("create luna", "start chat=true"), sessions.calls)
+        assertTrue(sessions.playing())
+        player.paused.value = true
+        assertFalse("paused: no minutes", sessions.playing())
+        player.paused.value = false
+
+        vm.settingsStore.set(io.github.andrianleah.xtratv.feature.player.chat.ChatSettings.shown, false)
+        runCurrent()
+        assertEquals("chat=false", sessions.calls.last())
+
+        vm.stop()
+        assertEquals("stop", sessions.calls.last())
+        assertFalse("a stopped screen plays nothing", sessions.playing())
+    }
+
+    @Test
+    fun behindOnTheRecordingStillCounts() = runTest(dispatcher) {
+        val sessions = Recorded()
+        val (vm, _) = liveWith(FakeRecordings(readable), sessions = sessions)
+        runCurrent()
+        vm.rewind(10_000)
+        runCurrent()
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+        assertTrue(sessions.playing())
     }
 
     @Test

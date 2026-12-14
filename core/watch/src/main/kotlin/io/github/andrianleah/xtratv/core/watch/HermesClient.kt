@@ -31,9 +31,9 @@ class HermesClient(
     private val delay: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     /** Twitch's answers (connections, sign-in, subscriptions), for logcat; never the token. */
     private val log: (String) -> Unit = {},
-) {
+) : HermesEvents {
     /** Cold: collecting opens the socket and keeps it open (reconnecting as Twitch asks); cancelling closes it. */
-    fun events(channelId: String, userId: String?, token: String?, topics: Set<HermesTopic>): Flow<HermesEvent> {
+    override fun events(channelId: String, userId: String?, token: String?, topics: Set<HermesTopic>): Flow<HermesEvent> {
         val public = buildList {
             if (HermesTopic.Polls in topics) add("polls.$channelId")
             if (HermesTopic.Predictions in topics) add("predictions-channel-v1.$channelId")

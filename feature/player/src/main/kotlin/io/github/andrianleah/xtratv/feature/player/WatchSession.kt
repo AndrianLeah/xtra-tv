@@ -1,0 +1,269 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import io.github.andrianleah.xtratv.core.accounts.People
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.twitch.PointsSource
+import io.github.andrianleah.xtratv.core.twitch.PredictionSource
+import io.github.andrianleah.xtratv.core.twitch.TokenProvider
+import io.github.andrianleah.xtratv.core.watch.HermesEvent
+import io.github.andrianleah.xtratv.core.watch.HermesEvents
+import io.github.andrianleah.xtratv.core.watch.HermesTopic
+import io.github.andrianleah.xtratv.core.watch.MinuteReporter
+import io.github.andrianleah.xtratv.core.watch.MinuteWatched
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.PredictionParser
+import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.core.watch.WatchClock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Makes the watch session of the live stream a player screen shows. */
+fun interface WatchSessions {
+    fun create(stream: LiveStream, playing: () -> Boolean, scope: CoroutineScope): WatchSession
+}
+
+/**
+ * What happens on Twitch's side while a person watches [stream] (Plan 9): minutes watched reported while it actually
+ * plays ([playing]), the channel points bonus claimed when Hermes offers it (and checked every minute in case the
+ * socket missed it), and, with the chat shown, the channel's poll and prediction. Signed out (or a person who must sign
+ * in again): only the poll and prediction. Everything runs in [scope] between [start] and [stop].
+ */
+open class WatchSession(
+    private val stream: LiveStream,
+    private val people: People,
+    private val tokens: TokenProvider,
+    private val hermes: HermesEvents,
+    private val reporter: MinuteReporter,
+    private val points: PointsSource,
+    private val predictions: PredictionSource,
+    private val clock: WatchClock,
+    private val playing: () -> Boolean,
+    private val scope: CoroutineScope,
+    private val now: () -> Long,
+    private val log: (String) -> Unit = {},
+) {
+    private val _claimed = MutableStateFlow<Int?>(null)
+
+    /** The points of a bonus just claimed, for the chip; null when it is not shown. */
+    val claimed: StateFlow<Int?> = _claimed.asStateFlow()
+
+    private val _poll = MutableStateFlow<Poll?>(null)
+    val poll: StateFlow<Poll?> = _poll.asStateFlow()
+
+    private val _prediction = MutableStateFlow<Prediction?>(null)
+    val prediction: StateFlow<Prediction?> = _prediction.asStateFlow()
+
+    private var session: Job? = null
+    private var listening: Job? = null
+    private var chipTimer: Job? = null
+    private var pollTimer: Job? = null
+    private var predictionTimer: Job? = null
+    private var chat = false
+    private var ready = false
+    private var userId: String? = null
+    private var token: String? = null
+    private val pending = mutableSetOf<String>()
+    private val recent = LinkedHashSet<String>()
+
+    private val signedIn get() = userId != null && token != null
+
+    open fun start(chatShown: Boolean) {
+        stop()
+        chat = chatShown
+        val job = SupervisorJob(scope.coroutineContext[Job])
+        session = job
+        scope.launch(job) {
+            val person = people.current.value?.takeUnless { it.needsSignIn }
+            val id = person?.twitchId
+            val accessToken = if (id != null) runCatching { tokens.current()?.accessToken }.getOrNull() else null
+            if (id != null && accessToken != null) {
+                userId = id
+                token = accessToken
+            }
+            ready = true
+            listen()
+            if (chat) launch { snapshot() }
+            if (signedIn) {
+                launch { minutes() }
+                launch {
+                    while (true) {
+                        fallback()
+                        delay(CHECK_MS)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The chat was shown or hidden: polls and predictions follow it. */
+    open fun chatShown(shown: Boolean) {
+        if (shown == chat) return
+        chat = shown
+        if (!shown) {
+            pollTimer?.cancel()
+            predictionTimer?.cancel()
+            _poll.value = null
+            _prediction.value = null
+        }
+        val job = session ?: return
+        if (!ready) return
+        listen()
+        if (shown) scope.launch(job) { snapshot() }
+    }
+
+    open fun stop() {
+        session?.cancel()
+        session = null
+        listening = null
+        ready = false
+        userId = null
+        token = null
+        pending.clear()
+        clock.reset()
+        reporter.forget()
+        _claimed.value = null
+        _poll.value = null
+        _prediction.value = null
+    }
+
+    private fun listen() {
+        listening?.cancel()
+        listening = null
+        val job = session ?: return
+        val topics = buildSet {
+            if (chat) addAll(listOf(HermesTopic.Polls, HermesTopic.Predictions))
+            if (signedIn) add(HermesTopic.Points)
+        }
+        if (topics.isEmpty()) return
+        listening = scope.launch(job) { hermes.events(stream.userId, userId, token, topics).collect(::on) }
+    }
+
+    private suspend fun on(event: HermesEvent) {
+        when (event) {
+            is HermesEvent.ClaimAvailable -> {
+                if ((event.channelId ?: stream.userId) != stream.userId) return
+                if (event.userId != null && event.userId != userId) return
+                claim(event.claimId)
+            }
+            is HermesEvent.PollUpdate -> if (chat && (event.poll.channelId ?: stream.userId) == stream.userId) show(event.poll)
+            is HermesEvent.PredictionUpdate ->
+                if (chat && (event.prediction.channelId ?: stream.userId) == stream.userId) show(event.prediction)
+            HermesEvent.Reconnected -> {
+                session?.let { job -> scope.launch(job) { fallback() } }
+                if (chat) session?.let { job -> scope.launch(job) { snapshot() } }
+            }
+            is HermesEvent.PointsEarned -> Unit
+        }
+    }
+
+    /** One tick a second: the clock counts only the seconds [playing] says were played. */
+    private suspend fun minutes() {
+        val broadcast = stream.streamId ?: return
+        val user = userId ?: return
+        clock.start()
+        clock.update(playing(), now())
+        while (true) {
+            delay(TICK_MS)
+            clock.update(playing(), now())
+            val minute = clock.takeMinuteIfDue(now()) ?: continue
+            val sent = try {
+                reporter.report(
+                    MinuteWatched(broadcast, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                false
+            }
+            log("minute $minute on ${stream.login} reported: $sent")
+        }
+    }
+
+    private suspend fun fallback() {
+        if (!signedIn) return
+        val id = try {
+            points.availableClaim(stream.login)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } ?: return
+        claim(id)
+    }
+
+    private suspend fun claim(claimId: String) {
+        if (!signedIn || claimId in pending || claimId in recent) return
+        pending += claimId
+        val earned = try {
+            points.claim(stream.userId, claimId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        pending -= claimId
+        log(if (earned != null) "bonus claimed on ${stream.login}: +$earned" else "bonus refused on ${stream.login}")
+        earned ?: return
+        recent += claimId
+        if (recent.size > MAX_RECENT) recent.remove(recent.first())
+        _claimed.value = earned
+        chipTimer?.cancel()
+        chipTimer = session?.let { job -> scope.launch(job) { delay(CHIP_MS); _claimed.value = null } }
+    }
+
+    private suspend fun snapshot() {
+        val json = try {
+            predictions.current(stream.login)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        } ?: return
+        val found = PredictionParser.fromGql(json) ?: return
+        if (chat) show(found.copy(channelId = stream.userId))
+    }
+
+    private fun show(poll: Poll) {
+        pollTimer?.cancel()
+        when (poll.status) {
+            PollStatus.Active -> _poll.value = poll
+            PollStatus.Completed, PollStatus.Terminated -> {
+                _poll.value = poll
+                pollTimer = later { if (_poll.value?.id == poll.id) _poll.value = null }
+            }
+            PollStatus.Archived -> if (_poll.value?.id == poll.id) _poll.value = null
+        }
+    }
+
+    private fun show(prediction: Prediction) {
+        predictionTimer?.cancel()
+        when (prediction.status) {
+            PredictionStatus.Active, PredictionStatus.Locked -> _prediction.value = prediction
+            PredictionStatus.Resolved -> {
+                _prediction.value = prediction
+                predictionTimer = later { if (_prediction.value?.id == prediction.id) _prediction.value = null }
+            }
+            PredictionStatus.Canceled -> if (_prediction.value?.id == prediction.id) _prediction.value = null
+        }
+    }
+
+    /** [block] once a finished card has stayed long enough. */
+    private fun later(block: () -> Unit): Job? = session?.let { job -> scope.launch(job) { delay(FINISHED_CARD_MS); block() } }
+
+    private companion object {
+        const val TICK_MS = 1_000L
+        const val CHECK_MS = 60_000L
+        const val CHIP_MS = 5_000L
+        const val FINISHED_CARD_MS = 10_000L
+        const val MAX_RECENT = 64
+    }
+}
