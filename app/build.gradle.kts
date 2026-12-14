@@ -59,6 +59,7 @@ dependencies {
     implementation(project(":core:settings"))
     implementation(project(":core:update"))
     implementation(project(":core:accounts"))
+    implementation(project(":core:watch"))
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)

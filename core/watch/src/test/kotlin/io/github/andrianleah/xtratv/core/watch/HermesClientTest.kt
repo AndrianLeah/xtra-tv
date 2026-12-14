@@ -233,6 +233,30 @@ class HermesClientTest {
     }
 
     @Test
+    fun answersAreLoggedWithoutTheToken() {
+        val logs = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val hermes = connect(Hermes(authResult = "error"))
+        val logged = HermesClient(OkHttpClient(), clientId = "tvclient", url = server.url("/v1").toString(), delay = {}, log = { logs += it })
+        scope.launch { logged.events("42", "7", "secret-token", HermesTopic.entries.toSet()).collect {} }
+        hermes.sentWithin(1_000)
+
+        assertTrue(logs.toString(), logs.any { it.contains("authenticate") && it.contains("error") })
+        assertFalse(logs.toString(), logs.any { it.contains("secret-token") })
+    }
+
+    @Test
+    fun aFailedConnectionIsLoggedWithItsCause() {
+        val logs = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val url = server.url("/v1").toString()
+        server.shutdown()
+        val logged = HermesClient(OkHttpClient(), clientId = "tvclient", url = url, delay = {}, log = { logs += it })
+        scope.launch { logged.events("42", null, null, setOf(HermesTopic.Polls)).collect {} }
+        Thread.sleep(1_000)
+
+        assertTrue(logs.toString(), logs.any { it.startsWith("closed") && it.contains("Exception") })
+    }
+
+    @Test
     fun theTokenIsNeverInTheUrl() {
         connect(Hermes())
         collect()

@@ -29,6 +29,8 @@ class HermesClient(
     private val clientId: String,
     private val url: String = "wss://hermes.twitch.tv/v1",
     private val delay: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    /** Twitch's answers (connections, sign-in, subscriptions), for logcat; never the token. */
+    private val log: (String) -> Unit = {},
 ) {
     /** Cold: collecting opens the socket and keeps it open (reconnecting as Twitch asks); cancelling closes it. */
     fun events(channelId: String, userId: String?, token: String?, topics: Set<HermesTopic>): Flow<HermesEvent> {
@@ -61,7 +63,7 @@ class HermesClient(
     private sealed interface Frame {
         data object Opened : Frame
         data class Text(val text: String) : Frame
-        data class Closed(val httpCode: Int?) : Frame
+        data class Closed(val httpCode: Int?, val cause: String? = null) : Frame
     }
 
     private inner class Session(private val channelId: String, private val public: List<String>, private val private: List<String>, private val token: String?) {
@@ -75,17 +77,17 @@ class HermesClient(
                 override fun onOpen(webSocket: WebSocket, response: Response) { incoming.trySend(Frame.Opened) }
                 override fun onMessage(webSocket: WebSocket, text: String) { incoming.trySend(Frame.Text(text)) }
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { incoming.trySend(Frame.Closed(null)) }
-                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { incoming.trySend(Frame.Closed(response?.code)) }
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { incoming.trySend(Frame.Closed(response?.code, t.toString())) }
             })
             val topics = mutableMapOf<String, String>()
             var opened = false
             var timeoutMs = FIRST_TIMEOUT_MS
             try {
                 while (true) {
-                    val frame = withTimeoutOrNull(timeoutMs) { incoming.receive() } ?: return End(opened)
+                    val frame = withTimeoutOrNull(timeoutMs) { incoming.receive() } ?: return End(opened).also { log("silent for $timeoutMs ms") }
                     when (frame) {
-                        Frame.Opened -> opened = true
-                        is Frame.Closed -> return End(opened, frame.httpCode)
+                        Frame.Opened -> opened = true.also { log("connected") }
+                        is Frame.Closed -> return End(opened, frame.httpCode).also { log("closed (${listOfNotNull(frame.httpCode, frame.cause).joinToString().ifEmpty { "by Twitch" }})") }
                         is Frame.Text -> {
                             val message = parseObject(frame.text) ?: continue
                             val id = message.text("id")
@@ -98,8 +100,16 @@ class HermesClient(
                                     if (private.isNotEmpty()) socket.send(authenticate(token!!))
                                     public.forEach { socket.send(subscribe(it, topics)) }
                                 }
-                                "authenticateResponse" -> if (message.obj("authenticateResponse")?.text("result").equals("ok", ignoreCase = true)) {
-                                    private.forEach { if (it !in topics.values) socket.send(subscribe(it, topics)) }
+                                "authenticateResponse" -> {
+                                    val answer = message.obj("authenticateResponse")
+                                    val result = answer?.text("result")
+                                    log("authenticate: $result ${answer?.text("errorCode", "error").orEmpty()}".trim())
+                                    if (result.equals("ok", ignoreCase = true)) private.forEach { if (it !in topics.values) socket.send(subscribe(it, topics)) }
+                                }
+                                "subscribeResponse" -> {
+                                    val answer = message.obj("subscribeResponse")
+                                    val topic = (answer?.obj("subscription")?.text("id") ?: message.text("parentId"))?.let(topics::get)
+                                    log("subscribe ${topic ?: "?"}: ${answer?.text("result")} ${answer?.text("errorCode", "error").orEmpty()}".trim())
                                 }
                                 "authenticated" -> private.forEach { if (it !in topics.values) socket.send(subscribe(it, topics)) }
                                 "notification" -> {
@@ -108,7 +118,7 @@ class HermesClient(
                                     val pubsub = notification.text("pubsub") ?: continue
                                     event(topic, pubsub)?.let { out.send(it) }
                                 }
-                                "reconnect" -> return End(opened)
+                                "reconnect" -> return End(opened).also { log("asked to reconnect") }
                             }
                         }
                     }
