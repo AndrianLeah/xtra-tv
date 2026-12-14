@@ -1,0 +1,33 @@
+package io.github.andrianleah.xtratv.di
+
+import android.content.Context
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.core.update.GitHubReleases
+import io.github.andrianleah.xtratv.core.update.InstalledVersion
+import io.github.andrianleah.xtratv.core.update.ReleaseSource
+import io.github.andrianleah.xtratv.core.update.UpdateChecker
+import io.github.andrianleah.xtratv.core.update.Version
+import okhttp3.OkHttpClient
+import javax.inject.Singleton
+
+/** The updater: GitHub's latest release against the version this APK was built as. */
+@Module
+@InstallIn(SingletonComponent::class)
+object UpdateModule {
+    @Provides
+    fun installed(@ApplicationContext context: Context): InstalledVersion {
+        val name = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        val version = Version.parse(name) ?: Version(0, 0, 0)
+        return InstalledVersion { version }
+    }
+
+    @Provides
+    fun releases(http: OkHttpClient, installed: InstalledVersion): ReleaseSource = GitHubReleases(http, appVersion = installed.get().toString())
+
+    @Provides @Singleton
+    fun checker(source: ReleaseSource, installed: InstalledVersion): UpdateChecker = UpdateChecker(source, installed)
+}
