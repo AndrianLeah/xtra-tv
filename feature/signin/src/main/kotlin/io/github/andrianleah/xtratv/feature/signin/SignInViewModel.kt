@@ -6,7 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.PollResult
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.accounts.AccountAdder
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -40,7 +40,7 @@ fun countdown(nowEpochSec: Long, expiresAtEpochSec: Long): String {
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     private val signIn: DeviceSignIn,
-    private val tokens: TokenStore,
+    private val adder: AccountAdder,
 ) : ViewModel() {
     internal var nowEpochSec: () -> Long = { System.currentTimeMillis() / 1000 }
 
@@ -102,8 +102,8 @@ class SignInViewModel @Inject constructor(
                 PollResult.Expired -> return run { _state.value = SignInState.Expired(code) }
                 PollResult.Denied -> return run { _state.value = SignInState.Failed }
                 is PollResult.Success -> {
-                    tokens.save(result.token)
-                    _state.value = SignInState.Done
+                    // The person this account belongs to is added (or refreshed) and is now the one watching.
+                    _state.value = if (adder.add(result.token) != null) SignInState.Done else SignInState.Failed
                     return
                 }
             }

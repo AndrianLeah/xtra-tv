@@ -69,4 +69,15 @@ class PrefsTokenStoreTest {
         tokens.clear()
         assertEquals(false, tokens.signedIn())
     }
+
+    /** Plan 8: a refusal marks the person "Sign in again" instead of signing the TV out; a network failure does not. */
+    @Test
+    fun aRefusedRefreshIsReported() = runTest {
+        var refused = 0
+        PrefsTokenStore(prefs, { throw IOException("Wi-Fi dropped") }, { now }) { refused++ }.also { it.save(stored) }.refreshed()
+        assertEquals(0, refused)
+
+        PrefsTokenStore(prefs, { throw TwitchHttpException(401, "refused") }, { now }) { refused++ }.refreshed()
+        assertEquals(1, refused)
+    }
 }

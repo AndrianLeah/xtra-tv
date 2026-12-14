@@ -4,7 +4,8 @@ import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.PollResult
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.accounts.AccountAdder
+import io.github.andrianleah.xtratv.core.accounts.Person
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -40,19 +41,16 @@ class SignInViewModelTest {
         }
     }
 
-    private class FakeTokens : TokenStore {
-        var saved: AuthToken? = null
-        override suspend fun current() = saved
-        override suspend fun refreshed() = saved
-        override suspend fun save(token: AuthToken) { saved = token }
-        override suspend fun clear() { saved = null }
-        override fun signedIn() = saved != null
+    /** Adds whoever signs in; [answer] null: the account could not be read. */
+    private class FakeAdder(var answer: Person? = Person("p1", "123", "andrian", "Andrian", null)) : AccountAdder {
+        var added: AuthToken? = null
+        override suspend fun add(token: AuthToken): Person? { added = token; return answer }
     }
 
     private val created = mutableListOf<SignInViewModel>()
 
-    private fun viewModel(signIn: DeviceSignIn, tokens: TokenStore = FakeTokens()): SignInViewModel =
-        SignInViewModel(signIn, tokens).also { created += it }
+    private fun viewModel(signIn: DeviceSignIn, adder: AccountAdder = FakeAdder()): SignInViewModel =
+        SignInViewModel(signIn, adder).also { created += it }
 
     /** Polling goes on while a code is shown; in virtual time it would never let the test end. */
     private fun stopPolling() = created.forEach { it.viewModelScope.cancel() }
@@ -61,20 +59,20 @@ class SignInViewModelTest {
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun pendingThenSuccessSavesTokenAndFinishes() = runTest(dispatcher) {
+    fun aFinishedSignInAddsThePerson() = runTest(dispatcher) {
         val signIn = FakeSignIn(this).apply {
             codes += { code(1) }
             polls += listOf({ PollResult.Pending }, { PollResult.Pending }, { PollResult.Success(token) })
         }
-        val tokens = FakeTokens()
-        val vm = viewModel(signIn, tokens)
+        val adder = FakeAdder()
+        val vm = viewModel(signIn, adder)
 
         runCurrent()
         assertTrue(vm.state.value.toString(), vm.state.value is SignInState.Showing)
         advanceTimeBy(15_001)
 
         assertEquals(SignInState.Done, vm.state.value)
-        assertEquals(token, tokens.saved)
+        assertEquals(token, adder.added)
         assertEquals(listOf(5_000L, 10_000L, 15_000L), signIn.pollTimes)
         stopPolling()
     }
@@ -85,7 +83,7 @@ class SignInViewModelTest {
             codes += { code(1) }
             polls += listOf({ PollResult.SlowDown }, { PollResult.Pending })
         }
-        viewModel(signIn, FakeTokens())
+        viewModel(signIn, FakeAdder())
 
         advanceTimeBy(15_001)
 
@@ -99,7 +97,7 @@ class SignInViewModelTest {
             codes += listOf({ code(1) }, { code(2) })
             polls += { PollResult.Expired }
         }
-        val vm = viewModel(signIn, FakeTokens())
+        val vm = viewModel(signIn, FakeAdder())
 
         advanceTimeBy(5_001)
         assertEquals(SignInState.Expired(code(1)), vm.state.value)
@@ -112,12 +110,12 @@ class SignInViewModelTest {
 
     @Test
     fun deniedOrStartFailureFails() = runTest(dispatcher) {
-        val denied = viewModel(FakeSignIn(this).apply { codes += { code(1) }; polls += { PollResult.Denied } }, FakeTokens())
+        val denied = viewModel(FakeSignIn(this).apply { codes += { code(1) }; polls += { PollResult.Denied } }, FakeAdder())
         advanceTimeBy(5_001)
         assertEquals(SignInState.Failed, denied.state.value)
 
         val signIn = FakeSignIn(this).apply { codes += listOf({ throw IOException("offline") }, { code(3) }) }
-        val failing = viewModel(signIn, FakeTokens())
+        val failing = viewModel(signIn, FakeAdder())
         runCurrent()
         assertEquals(SignInState.Failed, failing.state.value)
 
@@ -134,7 +132,7 @@ class SignInViewModelTest {
             polls += List(3) { { throw IOException("Wi-Fi dropped") } }
             polls += { PollResult.Pending }
         }
-        val vm = viewModel(signIn, FakeTokens())
+        val vm = viewModel(signIn, FakeAdder())
 
         advanceTimeBy(15_001)
         assertEquals(true, (vm.state.value as SignInState.Showing).unreachable)
@@ -164,5 +162,20 @@ class SignInViewModelTest {
         assertEquals("29:41", countdown(0, 1_781))
         assertEquals("0:05", countdown(0, 5))
         assertEquals("0:00", countdown(100, 5))
+    }
+
+    @Test
+    fun anAccountThatCannotBeReadFails() = runTest(dispatcher) {
+        val signIn = FakeSignIn(this).apply {
+            codes += { code(1) }
+            polls += listOf({ PollResult.Success(token) })
+        }
+        val vm = viewModel(signIn, FakeAdder(answer = null))
+
+        runCurrent()
+        advanceTimeBy(5_001)
+
+        assertEquals(SignInState.Failed, vm.state.value)
+        stopPolling()
     }
 }

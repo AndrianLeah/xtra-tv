@@ -7,7 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import io.github.andrianleah.xtratv.auth.PrefsTokenStore
+import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
@@ -55,12 +55,9 @@ object TwitchModule {
     @Provides @Singleton
     fun http(): OkHttpClient = OkHttpClient()
 
-    @Provides @Singleton
-    fun tokenStore(@ApplicationContext context: Context, auth: DeviceCodeAuth): PrefsTokenStore =
-        PrefsTokenStore(context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE), auth::refresh)
-
-    @Provides fun tokens(store: PrefsTokenStore): TokenStore = store
-    @Provides fun tokenProvider(store: PrefsTokenStore): TokenProvider = store
+    /** Whoever is watching now (Plan 8: one sign-in per person, `PeopleModule`). */
+    @Provides fun tokens(store: CurrentTokens): TokenStore = store
+    @Provides fun tokenProvider(store: CurrentTokens): TokenProvider = store
 
     @Provides @Singleton
     fun deviceCodeAuth(http: OkHttpClient): DeviceCodeAuth = DeviceCodeAuth(http)

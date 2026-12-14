@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":core:chat"))
     implementation(project(":core:settings"))
     implementation(project(":core:update"))
+    implementation(project(":core:accounts"))
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)
