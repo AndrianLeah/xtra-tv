@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Updates install through the system installer; the user allows "Install unknown apps" for Xtra TV once. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <receiver
+            android:name="io.github.andrianleah.xtratv.core.update.UpdateInstallReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

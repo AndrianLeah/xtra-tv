@@ -6,12 +6,15 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.core.update.ApkDownloader
 import io.github.andrianleah.xtratv.core.update.GitHubReleases
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
+import io.github.andrianleah.xtratv.core.update.UpdateInstaller
 import io.github.andrianleah.xtratv.core.update.Version
 import okhttp3.OkHttpClient
+import java.io.File
 import javax.inject.Singleton
 
 /** The updater: GitHub's latest release against the version this APK was built as. */
@@ -30,4 +33,11 @@ object UpdateModule {
 
     @Provides @Singleton
     fun checker(source: ReleaseSource, installed: InstalledVersion): UpdateChecker = UpdateChecker(source, installed)
+
+    /** In the cache: the system may reclaim it, and every start deletes what an earlier run left. */
+    @Provides
+    fun downloader(http: OkHttpClient, @ApplicationContext context: Context): ApkDownloader = ApkDownloader(http, File(context.cacheDir, "update"))
+
+    @Provides
+    fun installer(@ApplicationContext context: Context): UpdateInstaller = UpdateInstaller(context)
 }
