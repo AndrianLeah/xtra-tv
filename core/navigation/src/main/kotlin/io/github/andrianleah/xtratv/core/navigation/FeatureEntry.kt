@@ -29,6 +29,15 @@ interface AppStartScope {
 }
 
 /** The top navigation as the shell built it: screens with a header draw it with the design system's pill. */
-data class TopNav(val items: List<TopNavItem>, val navigate: (route: Any) -> Unit)
+data class TopNav(
+    val items: List<TopNavItem>,
+    /** The person watching (Plan 8), shown after the items; [onPerson] opens "Who's watching?". */
+    val person: TopNavPerson? = null,
+    val onPerson: () -> Unit = {},
+    val navigate: (route: Any) -> Unit,
+)
+
+/** The person watching, as the top bar shows them: their picture, and their name when focused. */
+data class TopNavPerson(val name: String, val pictureUrl: String?)
 
 val LocalTopNav = staticCompositionLocalOf { TopNav(emptyList()) {} }

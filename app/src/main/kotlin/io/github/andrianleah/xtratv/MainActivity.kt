@@ -2,23 +2,47 @@ package io.github.andrianleah.xtratv
 
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.andrianleah.xtratv.core.accounts.IdentityRefresh
+import io.github.andrianleah.xtratv.core.accounts.People
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.shell.AwayClock
 import io.github.andrianleah.xtratv.shell.Shell
+import io.github.andrianleah.xtratv.shell.startRoute
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     @Inject lateinit var entries: Set<@JvmSuppressWildcards FeatureEntry>
-    @Inject lateinit var tokens: TokenStore
+    @Inject lateinit var people: People
+    @Inject lateinit var identities: IdentityRefresh
+
+    /** Back after half an hour away runs the start rule again (Plan 8). */
+    private val away = AwayClock { SystemClock.elapsedRealtime() }
+    private val startAgain = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Shell(entries, signedIn = tokens.signedIn(), initialRoute = debugRoute()) }
+        setContent { Shell(entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, startAgain = startAgain) }
+        // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.
+        lifecycleScope.launch { identities.refresh() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (away.started()) startAgain.tryEmit(Unit)
+    }
+
+    override fun onStop() {
+        away.stopped()
+        super.onStop()
     }
 
     /**

@@ -102,7 +102,10 @@ internal fun SearchContent(
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(stringResource(R.string.search_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
         if (topNav.items.isNotEmpty()) {
-            TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px))
+            TopNavigation(
+                topNav.items, SearchRoute, { topNav.navigate(it.route) }, Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px),
+                person = topNav.person, onPerson = topNav.onPerson,
+            )
         }
         SearchField(
             text, onText,

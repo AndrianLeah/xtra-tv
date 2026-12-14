@@ -72,6 +72,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
             TopNavigation(
                 items = topNav.items, selected = FollowingRoute, onSelect = { topNav.navigate(it.route) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px),
+                person = topNav.person, onPerson = topNav.onPerson,
             )
         }
         when (state) {

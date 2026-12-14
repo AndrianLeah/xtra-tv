@@ -65,6 +65,7 @@ internal fun BrowseContent(
             TopNavigation(
                 items = topNav.items, selected = BrowseRoute, onSelect = { topNav.navigate(it.route) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px),
+                person = topNav.person, onPerson = topNav.onPerson,
             )
         }
         Tabs(

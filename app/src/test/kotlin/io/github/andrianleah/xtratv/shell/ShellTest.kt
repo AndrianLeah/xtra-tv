@@ -1,16 +1,40 @@
 package io.github.andrianleah.xtratv.shell
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
+import io.github.andrianleah.xtratv.core.navigation.WhoRoute
+import io.github.andrianleah.xtratv.core.navigation.startOver
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ShellTest {
+    @get:Rule val compose = createComposeRule()
+
     private fun entry(item: TopNavItem?) = object : FeatureEntry {
         override val topNavItem: TopNavItem? = item
         override fun NavGraphBuilder.register(navController: NavController) = Unit
@@ -26,9 +50,63 @@ class ShellTest {
         assertEquals(listOf(11, 22), items.map { it.label })
     }
 
+    /** Plan 8: nobody → Sign in; otherwise "Who's watching?", whose start rule may go straight in. */
     @Test
-    fun startRouteDependsOnSignIn() {
-        assertEquals(FollowingRoute, startRoute(signedIn = true))
-        assertEquals(SignInRoute(), startRoute(signedIn = false))
+    fun startRouteFollowsThePeople() {
+        assertEquals(SignInRoute(), startRoute(emptyList()))
+        assertEquals(WhoRoute(auto = true), startRoute(listOf(Person("a", "1", "a", "A", null))))
+    }
+
+    private object Following : FeatureEntry {
+        override val topNavItem = TopNavItem(FollowingRoute, label = 1, icon = 0, order = 0)
+        override fun NavGraphBuilder.register(navController: NavController) {
+            composable<FollowingRoute> {
+                val topNav = LocalTopNav.current
+                Column {
+                    Button(onClick = { topNav.navigate(BrowseRoute) }) { Text("following: to browse") }
+                    Button(onClick = { navController.navigate(WhoRoute()) }) { Text("following: who") }
+                }
+            }
+        }
+    }
+
+    private object Browse : FeatureEntry {
+        override val topNavItem = TopNavItem(BrowseRoute, label = 2, icon = 0, order = 1)
+        override fun NavGraphBuilder.register(navController: NavController) {
+            composable<BrowseRoute> {
+                val topNav = LocalTopNav.current
+                var presses by rememberSaveable { mutableIntStateOf(0) }
+                Column {
+                    Button(onClick = { presses++ }) { Text("browse $presses") }
+                    Button(onClick = { topNav.navigate(FollowingRoute) }) { Text("browse: to following") }
+                }
+            }
+        }
+    }
+
+    private object Who : FeatureEntry {
+        override fun NavGraphBuilder.register(navController: NavController) {
+            composable<WhoRoute> {
+                val topLevel = LocalTopNav.current.items.map { it.route }
+                Button(onClick = { navController.startOver(FollowingRoute, topLevel) }) { Text("choose") }
+            }
+        }
+    }
+
+    /** Review Focus 5: a tab saved for the previous person (here Browse, pressed once) is not restored for the next. */
+    @Test
+    fun theStartScreenAfterASwitchHasNothingBehind() {
+        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute) }
+        compose.onNodeWithText("following: to browse").performClick()
+        compose.onNodeWithText("browse 0").performClick()
+        compose.onNodeWithText("browse 1").assertExists()
+        // Back on Following, Browse's state is saved for its tab.
+        compose.onNodeWithText("browse: to following").performClick()
+        compose.onNodeWithText("following: who").performClick()
+        compose.onNodeWithText("choose").performClick()
+
+        compose.onNodeWithText("following: to browse").performClick()
+
+        compose.onNodeWithText("browse 0").assertExists()
     }
 }
