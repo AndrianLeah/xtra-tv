@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,12 +64,13 @@ internal fun LiveBar(
 ) {
     // Mockups: the time slot, the gap after the bar and the end slot, in the black bars beside the chat or over the video.
     val timeSlot = if (beside) 94 else 120
-    val gap = if (beside) 10 else 20
+    val behind = position is LivePosition.Behind
+    // Behind, the focused thumb at the bar's end needs room before "−0:18" (mockup 2: 20 px).
+    val gap = if (beside && !behind) 10 else 20
     val endSlot = if (beside) 94 else 100
     val timeSize = if (beside) 22 else 24
     val backFocus = remember { FocusRequester() }
     var target by remember { mutableStateOf<Long?>(null) }
-    val behind = position is LivePosition.Behind
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val time = if (behind) (target ?: positionMs) else uptimeMs
         Box(Modifier.width(timeSlot.px)) {
@@ -111,7 +113,8 @@ internal fun LiveBar(
                 unfocusedColor = XtraColors.ButtonOnSurface, size = PillButtonSize.Compact,
             )
         } else {
-            Box(Modifier.width(endSlot.px)) {
+            // At least the mockup's slot; wider for a longer mark ("IN DIRETTA"), the bar giving way.
+            Box(Modifier.widthIn(min = endSlot.px)) {
                 Text(stringResource(R.string.live_mark), style = XtraType.bold(timeSize), color = XtraColors.Live, maxLines = 1)
             }
         }

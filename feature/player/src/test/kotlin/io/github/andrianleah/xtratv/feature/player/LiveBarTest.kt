@@ -143,4 +143,16 @@ class LiveBarTest {
         compose.onNodeWithText("Torna in diretta").assertExists()
         compose.onNodeWithText("Pausa pubblicitaria saltata · 18 s indietro").assertExists()
     }
+
+    /** Mockup 2: 20 px between the bar's end and "−0:18"; at 10 the focused thumb touched the label (emulator, 2026-12-14). */
+    @Test
+    fun behindTheLabelClearsTheThumb() {
+        compose.setContent {
+            XtraTvTheme { Bar(LivePosition.Behind(BehindReason.AdBreak), behindMs = 18_000, positionMs = 11_542_000, durationMs = 11_560_000) }
+        }
+        val bar = compose.onNodeWithTag("seek-bar").fetchSemanticsNode().boundsInRoot
+        val label = compose.onNodeWithText("\u22120:18").fetchSemanticsNode().boundsInRoot
+        val gapDp = with(compose.density) { (label.left - bar.right).toDp() }
+        assertEquals(20.px.value, gapDp.value, 0.5f)
+    }
 }
