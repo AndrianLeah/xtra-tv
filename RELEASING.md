@@ -1,0 +1,36 @@
+# Releasing Xtra TV
+
+A release is a version tag. GitHub Actions tests it, builds the APK signed with the release key and publishes it as a
+GitHub release; Xtra TV finds it on its next start (or Settings → About → Check for updates now) and installs it.
+
+## Cut a release
+
+1. `main` is green on CI.
+2. Write the notes as short lines starting with `- ` (the update dialog shows up to six), for example in `notes.txt`:
+
+   ```
+   - Chat beside the video is now the default
+   - 7TV zero-width emotes
+   ```
+
+3. Tag and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
+4. The **Release** workflow publishes `xtra-tv-0.2.0.apk` under Releases. Check the page and its notes.
+
+Versions are plain `vX.Y.Z` with minor and patch below 100. The version code is `X*10000 + Y*100 + Z`, so every
+release must be newer than the last; pre-release tags (`v0.2.0-rc1`) are refused by the build and never offered.
+
+## The release key
+
+Every release is signed with the same key, or Android refuses to install it over the previous version. The key is a
+PKCS12 file, alias `xtratv`, whose key shares the store password. It lives outside this repository, with a second copy
+kept apart from it; GitHub holds it in two Actions secrets:
+
+- `RELEASE_KEYSTORE_BASE64`: the file, in Base64;
+- `RELEASE_STORE_PASSWORD`: its password.
+
+Losing the key means no more in-app updates: every later release would need an uninstall first (and a new sign-in).
+Never commit it: `*.jks`, `*.keystore` and `signing.properties` are ignored.
+
+A release build on a PC uses the key from the environment (`XTRATV_KEYSTORE`, `XTRATV_STORE_PASSWORD`) or from a
+`signing.properties` with those two keys at the repository's root; without either it is signed with the debug key and
+the build says it is not for publishing.
