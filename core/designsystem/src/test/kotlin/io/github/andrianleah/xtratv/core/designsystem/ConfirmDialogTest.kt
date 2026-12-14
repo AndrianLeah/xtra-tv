@@ -1,5 +1,11 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -46,5 +52,30 @@ class ConfirmDialogTest {
         show()
         compose.onNodeWithText("Sign out").performClick()
         assertEquals(listOf("yes"), answers)
+    }
+
+    /** Final review: the D-pad cannot leave the question for the screen behind it (a row there, out of sight). */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theFocusStaysInTheDialog() {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                Column {
+                    PillButton("Behind", {})
+                    ConfirmDialog("Sign out Andrian?", "Body", "Sign out", onConfirm = {}, onCancel = {})
+                }
+            }
+        }
+        compose.onNodeWithText("Cancel").assertIsFocused()
+
+        compose.onNodeWithText("Cancel").performKeyInput {
+            pressKey(Key.DirectionUp)
+            pressKey(Key.DirectionLeft)
+        }
+
+        compose.onNodeWithText("Behind").assertIsNotFocused()
+        compose.onNodeWithText("Cancel").assertIsFocused()
     }
 }
