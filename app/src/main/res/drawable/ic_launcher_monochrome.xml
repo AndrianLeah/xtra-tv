@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark in one colour, the play cut out, for themed launcher icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.97" android:strokeLineCap="round" android:pathData="M42.63,35.76L51.63,43.11M62.76,33.16L54.71,43.11" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M41.45,43.11H66.32A9.95,9.95 0,0 1,76.26,53.05V60.87A9.95,9.95 0,0 1,66.32,70.82H41.45A9.95,9.95 0,0 1,31.5,60.87V53.05A9.95,9.95 0,0 1,41.45,43.11ZM50.68,52.82Q50.68,51.16 52.15,51.94L60.59,56.42Q62.05,57.2 60.59,57.98L52.15,62.46Q50.68,63.24 50.68,61.58Z" />
+</vector>

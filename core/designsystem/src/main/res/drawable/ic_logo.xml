@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The Xtra TV mark in one colour (tinted where used), the play cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-  <group>
-    <clip-path android:pathData="M0,0 L24,0 L24,24 L0,24 Z" />
-    <path
-        android:pathData="M2,7 C2,4.239 4.239,2 7,2 L17,2 C19.761,2 22,4.239 22,7 L22,13 C22,15.761 19.761,18 17,18 L11,18 L7,22 L7,18 C4.239,18 2,15.761 2,13 L2,7 Z M10,6.5 L10,13.5 L16,10 L10,6.5 Z"
-        android:fillColor="#FFFFFF" />
-  </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2.44" android:strokeLineCap="round" android:pathData="M6.47,4.03L10.89,7.63M16.37,2.75L12.41,7.63" />
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M5.89,7.63H18.11A4.89,4.89 0,0 1,23,12.52V16.37A4.89,4.89 0,0 1,18.11,21.25H5.89A4.89,4.89 0,0 1,1,16.37V12.52A4.89,4.89 0,0 1,5.89,7.63ZM10.43,12.41Q10.43,11.59 11.15,11.97L15.3,14.18Q16.02,14.56 15.3,14.94L11.15,17.15Q10.43,17.53 10.43,16.71Z" />
 </vector>

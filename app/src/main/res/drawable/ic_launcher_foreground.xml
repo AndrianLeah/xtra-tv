@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The Xtra TV mark: a television with its antennas and a play (Andrian, 2026-12-14). Background: launcher_background. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
-        <path android:fillColor="#1A0D2E" android:fillType="evenOdd" android:pathData="M7,2H17A5,5 0,0 1,22 7V13A5,5 0,0 1,17 18H11L7,22V18A5,5 0,0 1,2 13V7A5,5 0,0 1,7 2ZM10,6.5L16,10L10,13.5Z" />
-    </group>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4.97" android:strokeLineCap="round" android:pathData="M42.63,35.76L51.63,43.11M62.76,33.16L54.71,43.11" />
+    <path android:fillColor="#FFFFFF" android:pathData="M41.45,43.11H66.32A9.95,9.95 0,0 1,76.26,53.05V60.87A9.95,9.95 0,0 1,66.32,70.82H41.45A9.95,9.95 0,0 1,31.5,60.87V53.05A9.95,9.95 0,0 1,41.45,43.11Z" />
+    <path android:fillColor="#6536C5" android:pathData="M50.68,52.82Q50.68,51.16 52.15,51.94L60.59,56.42Q62.05,57.2 60.59,57.98L52.15,62.46Q50.68,63.24 50.68,61.58Z" />
 </vector>
