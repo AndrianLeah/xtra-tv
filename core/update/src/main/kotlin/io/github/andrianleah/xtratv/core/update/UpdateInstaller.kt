@@ -6,6 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.io.File
 
 sealed interface InstallResult {
@@ -18,11 +21,15 @@ sealed interface InstallResult {
  * Hands a downloaded APK to Android's `PackageInstaller`. The system then asks the user to confirm (its own installer
  * screen, opened by [UpdateInstallReceiver]) and checks that the APK is signed with the same key as the app.
  */
-class UpdateInstaller(private val context: Context) {
-    fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+class UpdateInstaller(private val context: Context) : ApkInstaller {
+    override val outcomes: Flow<Int> get() = UpdateInstallReceiver.outcomes
 
-    /** Copies [apk] into an install session and commits it; the file is deleted either way. */
-    fun install(apk: File): InstallResult {
+    override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    /** Copies [apk] into an install session and commits it, off the main thread; the file is deleted either way. */
+    override suspend fun install(apk: File): InstallResult = withContext(Dispatchers.IO) { installNow(apk) }
+
+    private fun installNow(apk: File): InstallResult {
         if (!canInstall()) return InstallResult.NeedsPermission
         val installer = context.packageManager.packageInstaller
         var sessionId = -1
@@ -54,7 +61,7 @@ class UpdateInstaller(private val context: Context) {
     }
 
     /** The system screen where "Install unknown apps" is allowed for this app; null where the device has none. */
-    fun permissionSettings(): Intent? =
+    override fun permissionSettings(): Intent? =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
             .takeIf { it.resolveActivity(context.packageManager) != null }
 }

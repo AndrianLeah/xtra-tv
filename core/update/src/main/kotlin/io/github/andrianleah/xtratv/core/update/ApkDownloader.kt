@@ -22,8 +22,8 @@ sealed interface Download {
  * Downloads a release's APK into [dir] (the app's cache), reporting progress every 256 KB. It is [Download.Done] only
  * when the whole file arrived; anything else deletes what was written.
  */
-class ApkDownloader(private val http: OkHttpClient, private val dir: File) {
-    fun download(release: Release): Flow<Download> = flow {
+class ApkDownloader(private val http: OkHttpClient, private val dir: File) : ReleaseDownloader {
+    override fun download(release: Release): Flow<Download> = flow {
         dir.mkdirs()
         val file = File(dir, "xtra-tv-${release.version}.apk")
         val total = release.apkSize
@@ -65,7 +65,7 @@ class ApkDownloader(private val http: OkHttpClient, private val dir: File) {
     }.flowOn(Dispatchers.IO)
 
     /** Deletes APKs left by an earlier run (an install that never started, or the app closed mid-download). */
-    fun clean() {
+    override fun clean() {
         dir.listFiles()?.filter { it.name.endsWith(".apk") }?.forEach { it.delete() }
     }
 

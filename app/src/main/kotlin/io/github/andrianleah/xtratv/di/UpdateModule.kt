@@ -7,6 +7,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.update.ApkDownloader
+import io.github.andrianleah.xtratv.core.update.ApkInstaller
+import io.github.andrianleah.xtratv.core.update.ReleaseDownloader
 import io.github.andrianleah.xtratv.core.update.GitHubReleases
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
@@ -36,8 +38,8 @@ object UpdateModule {
 
     /** In the cache: the system may reclaim it, and every start deletes what an earlier run left. */
     @Provides
-    fun downloader(http: OkHttpClient, @ApplicationContext context: Context): ApkDownloader = ApkDownloader(http, File(context.cacheDir, "update"))
+    fun downloader(http: OkHttpClient, @ApplicationContext context: Context): ReleaseDownloader = ApkDownloader(http, File(context.cacheDir, "update"))
 
     @Provides
-    fun installer(@ApplicationContext context: Context): UpdateInstaller = UpdateInstaller(context)
+    fun installer(@ApplicationContext context: Context): ApkInstaller = UpdateInstaller(context)
 }

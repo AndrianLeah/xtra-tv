@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -22,7 +23,7 @@ class UpdateInstallerTest {
     @Test
     fun withoutPermissionNothingIsInstalled() {
         shadowOf(context.packageManager).setCanRequestPackageInstalls(false)
-        assertEquals(InstallResult.NeedsPermission, UpdateInstaller(context).install(apk()))
+        assertEquals(InstallResult.NeedsPermission, runBlocking { UpdateInstaller(context).install(apk()) })
         assertEquals(0, context.packageManager.packageInstaller.allSessions.size)
     }
 
@@ -31,7 +32,7 @@ class UpdateInstallerTest {
         shadowOf(context.packageManager).setCanRequestPackageInstalls(true)
         val file = apk()
 
-        assertEquals(InstallResult.Started, UpdateInstaller(context).install(file))
+        assertEquals(InstallResult.Started, runBlocking { UpdateInstaller(context).install(file) })
 
         val sessions = context.packageManager.packageInstaller.allSessions
         assertEquals(1, sessions.size)

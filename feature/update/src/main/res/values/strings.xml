@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Update available</string>
+    <string name="update_versions">Xtra TV %1$s · you have %2$s</string>
+    <string name="update_update">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading · %1$s of %2$s MB</string>
+    <string name="update_failed_title">Couldn’t download the update</string>
+    <string name="update_failed_body">Stopped at %1$s of %2$s MB. Check the Shield’s network connection.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_permission_title">Allow Xtra TV to install updates</string>
+    <string name="update_permission_body">On the Shield: Settings → Device Preferences → Security &amp; restrictions → Unknown sources → Xtra TV.</string>
+    <string name="update_open_settings">Open settings</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_install_failed_title">Couldn’t install the update</string>
+    <string name="update_install_failed_body">Android did not accept it. Try again, or install it from the releases page.</string>
+    <string name="update_auto">Check for updates automatically</string>
+</resources>
