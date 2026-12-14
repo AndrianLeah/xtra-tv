@@ -31,6 +31,7 @@ import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
+import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
@@ -79,6 +80,7 @@ object TwitchModule {
     @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
     @Provides fun search(gql: GqlClient): SearchSource = gql
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
+    @Provides fun identity(gql: GqlClient): IdentitySource = gql
     @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
     @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)
     @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)

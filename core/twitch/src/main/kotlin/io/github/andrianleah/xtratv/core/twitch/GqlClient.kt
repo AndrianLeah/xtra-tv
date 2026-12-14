@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.Category
@@ -27,7 +28,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource, CurrentUserSource {
+) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource, CurrentUserSource, IdentitySource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
@@ -68,6 +69,17 @@ class GqlClient(
     override suspend fun categoryStreams(name: String): List<LiveStream> {
         val text = send(plain(CATEGORY_QUERY, buildJsonObject { put("name", name) }), withAuth = true)
         return json.decodeFromString<CategoryResponse>(text).data?.game?.streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }
+    }
+
+    /** Sent with [token] itself, not the app's current one: no refresh and no second try. */
+    override suspend fun identity(token: AuthToken): TwitchIdentity? {
+        val (code, text) = post(plain(IDENTITY_QUERY, buildJsonObject { }), token, deviceId)
+        if (code == 401) return null
+        if (code !in 200..299) throw TwitchHttpException(code, text)
+        val me = json.decodeFromString<IdentityResponse>(text).data?.currentUser ?: return null
+        val id = me.id ?: return null
+        val login = me.login ?: return null
+        return TwitchIdentity(id, login, me.displayName ?: login, me.profileImageURL)
     }
 
     override suspend fun currentUser(): String? = try {
@@ -190,6 +202,9 @@ class GqlClient(
 
     @Serializable private class MeResponse(val data: MeData? = null)
     @Serializable private class MeData(val currentUser: Me? = null)
+    @Serializable private class IdentityResponse(val data: IdentityData? = null)
+    @Serializable private class IdentityData(val currentUser: IdentityUser? = null)
+    @Serializable private class IdentityUser(val id: String? = null, val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null)
     @Serializable private class Me(val displayName: String? = null)
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: CurrentUser? = null)
@@ -258,6 +273,7 @@ class GqlClient(
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
         const val CURRENT_USER_QUERY = "query { currentUser { displayName } }"
+        const val IDENTITY_QUERY = "query { currentUser { id login displayName profileImageURL(width: 150) } }"
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
         private val JSON = "application/json".toMediaType()

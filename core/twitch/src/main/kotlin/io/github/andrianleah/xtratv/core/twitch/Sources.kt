@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
+import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Clip
@@ -46,6 +48,11 @@ fun interface CategoryStreamsSource {
 /** Global chat badges and the channel's own; the channel's win on the same set and version. */
 fun interface BadgeSource {
     suspend fun badges(channelLogin: String): List<Badge>
+}
+
+/** Who the account behind [token] is, asked with that token itself; null when Twitch refuses it. */
+fun interface IdentitySource {
+    suspend fun identity(token: AuthToken): TwitchIdentity?
 }
 
 /** The signed-in account's display name, or null when the token is refused (signed out elsewhere, expired). */
