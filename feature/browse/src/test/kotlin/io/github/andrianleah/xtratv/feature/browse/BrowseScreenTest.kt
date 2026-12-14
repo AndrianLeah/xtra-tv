@@ -30,12 +30,30 @@ class BrowseScreenTest {
     private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
     private fun category(name: String) = Category(name, name, null, 1_000)
 
-    private fun show(state: BrowseState, onTab: (BrowseTab) -> Unit = {}, onRetry: () -> Unit = {}) = compose.setContent {
+    private fun show(
+        state: BrowseState,
+        onTab: (BrowseTab) -> Unit = {},
+        onRetry: () -> Unit = {},
+        onStream: (LiveStream, List<LiveStream>) -> Unit = { _, _ -> },
+    ) = compose.setContent {
         TvMode {
             XtraTvTheme {
-                BrowseContent(state, lastStream = null, lastCategory = null, onTab = onTab, onStream = {}, onCategory = {}, onRetry = onRetry)
+                BrowseContent(state, lastStream = null, lastCategory = null, onTab = onTab, onStream = onStream, onCategory = {}, onRetry = onRetry)
             }
         }
+    }
+
+    @Test
+    fun openingALiveStreamGivesTheList() {
+        var opened: Pair<String, List<String>>? = null
+        show(
+            BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream("a"), stream("b"))), TabState.Loading),
+            onStream = { stream, list -> opened = stream.login to list.map { it.login } },
+        )
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-a").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals("a" to listOf("a", "b"), opened)
     }
 
     @Test

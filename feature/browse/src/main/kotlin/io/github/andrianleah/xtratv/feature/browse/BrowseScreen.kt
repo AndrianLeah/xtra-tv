@@ -33,15 +33,21 @@ import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
+/** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
 @Composable
-fun BrowseScreen(onStream: (login: String) -> Unit, onCategory: (Category) -> Unit, viewModel: BrowseViewModel = hiltViewModel()) {
+fun BrowseScreen(
+    onStream: (LiveStream, List<LiveStream>) -> Unit,
+    onCategory: (Category) -> Unit,
+    lastWatched: String? = null,
+    viewModel: BrowseViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     BrowseContent(
         state = state,
-        lastStream = viewModel.lastStream,
+        lastStream = lastWatched ?: viewModel.lastStream,
         lastCategory = viewModel.lastCategory,
         onTab = viewModel::select,
-        onStream = { viewModel.openedStream(it.login); onStream(it.login) },
+        onStream = { stream, list -> viewModel.openedStream(stream.login); onStream(stream, list) },
         onCategory = { viewModel.openedCategory(it.name); onCategory(it) },
         onRetry = viewModel::retry,
     )
@@ -54,7 +60,7 @@ internal fun BrowseContent(
     lastStream: String?,
     lastCategory: String?,
     onTab: (BrowseTab) -> Unit,
-    onStream: (LiveStream) -> Unit,
+    onStream: (LiveStream, List<LiveStream>) -> Unit,
     onCategory: (Category) -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -75,7 +81,7 @@ internal fun BrowseContent(
             modifier = Modifier.absoluteOffset(116.px, 180.px),
         )
         when (state.tab) {
-            BrowseTab.Live -> TabContent(state.live, onRetry) { StreamGrid(it, lastStream, top = GRID_TOP - 40.px, onOpen = onStream) }
+            BrowseTab.Live -> TabContent(state.live, onRetry) { StreamGrid(it, lastStream, top = GRID_TOP - 40.px) { stream -> onStream(stream, it) } }
             BrowseTab.Categories -> TabContent(state.categories, onRetry) { CategoryGrid(it, lastCategory, onCategory, top = GRID_TOP) }
         }
     }

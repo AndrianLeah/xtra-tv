@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.browse
 
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -11,18 +13,22 @@ import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.CategoryRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
+import io.github.andrianleah.xtratv.core.navigation.LAST_WATCHED
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
+import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 object BrowseEntry : FeatureEntry {
     override val topNavItem = TopNavItem(BrowseRoute, R.string.browse_title, DesignR.drawable.ic_browse, order = 1)
 
     override fun NavGraphBuilder.register(navController: NavController) {
-        composable<BrowseRoute> {
+        composable<BrowseRoute> { entry ->
+            val lastWatched by entry.savedStateHandle.getStateFlow<String?>(LAST_WATCHED, null).collectAsStateWithLifecycle()
             BrowseScreen(
-                onStream = { navController.navigate(PlayerRoute(it)) },
+                onStream = { stream, list -> navController.navigate(PlayerRoute(stream.login, zap = ZapList.of(list, stream.login).encode())) },
                 onCategory = { navController.navigate(CategoryRoute(it.name, it.displayName)) },
+                lastWatched = lastWatched,
             )
         }
     }

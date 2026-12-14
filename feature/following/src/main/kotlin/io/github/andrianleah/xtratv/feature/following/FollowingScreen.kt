@@ -36,8 +36,17 @@ import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
+/**
+ * [onOpen]: a stream and the list it was opened from. [lastWatched]: the stream the player showed last (it may have
+ * zapped away from the one opened); its card has the focus on return.
+ */
 @Composable
-fun FollowingScreen(onOpen: (login: String) -> Unit, onSignedOut: () -> Unit, viewModel: FollowingViewModel = hiltViewModel()) {
+fun FollowingScreen(
+    onOpen: (LiveStream, List<LiveStream>) -> Unit,
+    onSignedOut: () -> Unit,
+    lastWatched: String? = null,
+    viewModel: FollowingViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Refresh only while the screen is visible; coming back from a stream reloads at once.
     LifecycleStartEffect(viewModel) {
@@ -47,10 +56,10 @@ fun FollowingScreen(onOpen: (login: String) -> Unit, onSignedOut: () -> Unit, vi
     LaunchedEffect(state) { if (state == FollowingState.SignedOut) onSignedOut() }
     FollowingContent(
         state = state,
-        lastOpened = viewModel.lastOpened,
-        onOpen = { stream ->
+        lastOpened = lastWatched ?: viewModel.lastOpened,
+        onOpen = { stream, list ->
             viewModel.opened(stream.login)
-            onOpen(stream.login)
+            onOpen(stream, list)
         },
         onRetry = viewModel::retry,
     )
@@ -58,7 +67,7 @@ fun FollowingScreen(onOpen: (login: String) -> Unit, onSignedOut: () -> Unit, vi
 
 /** Mockups "Following", "Following · loading", "Following · nobody live" and "Following · can't reach Twitch". */
 @Composable
-internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen: (LiveStream) -> Unit, onRetry: () -> Unit) {
+internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen: (LiveStream, List<LiveStream>) -> Unit, onRetry: () -> Unit) {
     val topNav = LocalTopNav.current
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         Text(stringResource(R.string.following_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
@@ -77,7 +86,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
         }
         when (state) {
             FollowingState.Loading -> StreamGridSkeleton()
-            is FollowingState.Live -> StreamGrid(state.streams, lastOpened, onOpen = onOpen)
+            is FollowingState.Live -> StreamGrid(state.streams, lastOpened) { onOpen(it, state.streams) }
             FollowingState.NobodyLive -> {
                 val focus = remember { FocusRequester() }
                 StateMessage(

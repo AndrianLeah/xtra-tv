@@ -1,6 +1,11 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -24,12 +29,32 @@ class CategoryScreenTest {
         compose.setContent {
             TvMode {
                 XtraTvTheme {
-                    CategoryContent("Minecraft", CategoryState.Live(listOf(stream("a"), stream("b"), stream("c"))), lastOpened = "c", onOpen = {}, onRetry = {})
+                    CategoryContent("Minecraft", CategoryState.Live(listOf(stream("a"), stream("b"), stream("c"))), lastOpened = "c", onOpen = { _, _ -> }, onRetry = {})
                 }
             }
         }
         compose.waitForIdle()
 
         compose.onNodeWithTag("card-c").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun openingGivesTheCategoryList() {
+        var opened: Pair<String, List<String>>? = null
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    CategoryContent(
+                        "Minecraft", CategoryState.Live(listOf(stream("a"), stream("b"), stream("c"))), lastOpened = "c",
+                        onOpen = { stream, list -> opened = stream.login to list.map { it.login } }, onRetry = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-c").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals("c" to listOf("a", "b", "c"), opened)
     }
 }

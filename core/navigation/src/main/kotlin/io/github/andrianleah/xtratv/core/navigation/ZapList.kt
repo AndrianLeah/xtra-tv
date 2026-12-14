@@ -1,0 +1,41 @@
+package io.github.andrianleah.xtratv.core.navigation
+
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** One stream of a [ZapList]: what an arrow shows. */
+@Serializable
+data class ZapEntry(val login: String, val displayName: String, val avatarUrl: String?)
+
+/**
+ * The list a stream was opened from (Following, Browse → Live, a category), as it was then: the player's arrows lead
+ * to the stream before and after [current]. Carried in [PlayerRoute.zap] as text.
+ */
+@Serializable
+data class ZapList(val entries: List<ZapEntry>, val current: String) {
+    private val index: Int get() = entries.indexOfFirst { it.login == current }
+
+    fun previous(): ZapEntry? = index.takeIf { it > 0 }?.let { entries[it - 1] }
+
+    fun next(): ZapEntry? = index.takeIf { it >= 0 }?.let { entries.getOrNull(it + 1) }
+
+    fun movedTo(login: String): ZapList = copy(current = login)
+
+    fun encode(): String = json.encodeToString(serializer(), this)
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun decode(text: String?): ZapList? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
+
+        fun of(streams: List<LiveStream>, opened: String): ZapList =
+            ZapList(streams.map { ZapEntry(it.login, it.displayName, it.avatarUrl) }, opened)
+    }
+}
+
+/**
+ * The key, on the list's back stack entry, of the stream the player shows: the list focuses its card on return, also
+ * after zapping to another one.
+ */
+const val LAST_WATCHED = "lastWatched"

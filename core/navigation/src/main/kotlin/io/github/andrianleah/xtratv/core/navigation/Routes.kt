@@ -50,8 +50,9 @@ data class VodRoute(val videoId: String, val login: String)
 data class ClipRoute(val slug: String, val login: String)
 
 /**
- * Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS] acts
- * as an ad break with no clean copy that many seconds after the stream starts.
+ * [login]'s live stream. [zap]: the list it was opened from ([ZapList.encode]), for the arrows; none from a channel
+ * page. Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS]
+ * acts as an ad break with no clean copy that many seconds after the stream starts.
  */
 @Serializable
-data class PlayerRoute(val login: String, val master: String? = null, val forceBreakAfterS: Int? = null)
+data class PlayerRoute(val login: String, val master: String? = null, val forceBreakAfterS: Int? = null, val zap: String? = null)
