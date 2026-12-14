@@ -28,6 +28,15 @@ interface LiveStreamPlayer {
     /** A past broadcast from [startMs]. No ad splicing: VOD playlists carry no ads. */
     fun playVod(url: String, startMs: Long)
 
+    /**
+     * The in-progress recording of the live stream being watched (Plan 7): no splicer, since recordings carry no ads;
+     * near its live edge, or [behindLiveMs] further back.
+     */
+    fun playRecording(url: String, behindLiveMs: Long)
+
+    /** How far a playing recording is behind its live edge; 0 unless a recording plays. */
+    fun behindLiveMs(): Long
+
     /** A clip's video file. */
     fun playClip(url: String)
 

@@ -197,4 +197,36 @@ class LivePlayerTest {
             player.release()
         }
     }
+
+    @Test
+    fun recordingStartsBehindTheEdge() {
+        assertEquals(570_000L, recordingStartMs(durationMs = 600_000, behindLiveMs = 30_000))
+        assertEquals(0L, recordingStartMs(durationMs = 600_000, behindLiveMs = 900_000))
+    }
+
+    @Test
+    fun behindIsWhatIsLeftOfTheRecording() {
+        assertEquals(18_000L, behindMs(durationMs = 600_000, positionMs = 582_000))
+        assertEquals(0L, behindMs(durationMs = 600_000, positionMs = 600_500))
+    }
+
+    /** Plan 7: during an ad break the live stream's recording plays, and it has no ads: no splicer, no live-edge jump. */
+    @Test
+    fun aRecordingPlaysWithoutTheSplicer() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
+            player.playRecording("https://usher.test/vod/2958400574.m3u8", behindLiveMs = 0)
+
+            assertNull(player.lastParserFactory)
+            assertFalse(player.playingLiveStream)
+            val item = player.player.currentMediaItem
+            assertEquals("https://usher.test/vod/2958400574.m3u8", item?.localConfiguration?.uri.toString())
+            assertEquals(15_000L, item?.liveConfiguration?.targetOffsetMs)
+            assertEquals(AdState.Clean, player.adState.value)
+            assertEquals("nothing known yet is not behind", 0L, player.behindLiveMs())
+        } finally {
+            player.release()
+        }
+    }
 }

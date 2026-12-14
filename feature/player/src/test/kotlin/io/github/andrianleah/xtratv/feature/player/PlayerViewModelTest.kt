@@ -51,6 +51,8 @@ class PlayerViewModelTest {
         override val paused = MutableStateFlow(false)
         override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
         override fun playClip(url: String) { calls += "clip:$url" }
+        override fun playRecording(url: String, behindLiveMs: Long) = Unit
+        override fun behindLiveMs() = 0L
         override fun positionMs() = 0L
         override fun durationMs() = 0L
         override fun seekBy(deltaMs: Long) = Unit

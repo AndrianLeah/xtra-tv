@@ -39,6 +39,8 @@ class ClipViewModelTest {
         override fun play(channel: String, masterUrl: String) { calls += "live:$channel" }
         override fun playVod(url: String, startMs: Long) { calls += "vod:$url" }
         override fun playClip(url: String) { calls += "clip:$url"; position = 0 }
+        override fun playRecording(url: String, behindLiveMs: Long) = Unit
+        override fun behindLiveMs() = 0L
         override fun stop() { calls += "stop" }
         override fun selectQuality(quality: Quality?) = Unit
         override fun positionMs() = position

@@ -51,6 +51,8 @@ class VodScreenTest {
         override fun play(channel: String, masterUrl: String) = Unit
         override fun playVod(url: String, startMs: Long) { position = startMs }
         override fun playClip(url: String) = Unit
+        override fun playRecording(url: String, behindLiveMs: Long) = Unit
+        override fun behindLiveMs() = 0L
         override fun stop() = Unit
         override fun selectQuality(quality: Quality?) = Unit
         override fun positionMs() = position

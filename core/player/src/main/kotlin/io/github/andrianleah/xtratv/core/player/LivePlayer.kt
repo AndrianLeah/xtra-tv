@@ -45,6 +45,15 @@ internal fun seekTarget(positionMs: Long, deltaMs: Long, durationMs: Long): Long
 
 private const val LIVE_EDGE_SLACK_MS = 10_000L
 
+/** A recording is played this far from its end: its segments are 10 s long, and its end is about 3 s behind real time. */
+private const val RECORDING_TARGET_OFFSET_MS = 15_000L
+
+/** Where a recording [durationMs] long starts to be [behindLiveMs] behind its end; never before its start. */
+internal fun recordingStartMs(durationMs: Long, behindLiveMs: Long): Long = (durationMs - behindLiveMs).coerceIn(0, durationMs)
+
+/** How far [positionMs] is from the end of a recording [durationMs] long. */
+internal fun behindMs(durationMs: Long, positionMs: Long): Long = (durationMs - positionMs).coerceAtLeast(0)
+
 /**
  * Whether playing again goes to the live edge: only for a live stream more than 10 s behind it. A past broadcast still
  * being recorded is live to the player as well, and must stay where it is.
@@ -90,6 +99,12 @@ class LivePlayer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var splicer: ControlledVaftPlaylist? = null
 
+    /** A live stream's recording is playing ([playRecording]). */
+    private var playingRecording = false
+
+    /** How far back from its end the recording starts, applied once its first timeline is known; 0 when done. */
+    private var pendingBehindMs = 0L
+
     /** Read by the splicer on its own threads. */
     @Volatile private var proxiesOn = false
 
@@ -111,6 +126,13 @@ class LivePlayer(
                     .map { Quality(it.height, if (it.frameRate > 0f) it.frameRate else 30f) }
                     .distinct()
                     .sortedWith(compareByDescending<Quality> { it.height }.thenByDescending { it.frameRate })
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (pendingBehindMs > 0 && durationMs() > 0) {
+                    player.seekTo(recordingStartMs(durationMs(), pendingBehindMs))
+                    pendingBehindMs = 0
+                }
             }
 
             override fun onPlaybackStateChanged(state: Int) {
@@ -139,6 +161,8 @@ class LivePlayer(
 
     override fun play(channel: String, masterUrl: String) {
         playingLiveStream = true
+        playingRecording = false
+        pendingBehindMs = 0
         splicer?.close()
         _adState.value = AdState.Clean
         val network = OkHttpDataSource.Factory(http)
@@ -170,13 +194,32 @@ class LivePlayer(
             .createMediaSource(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
         // ExoPlayer takes a start of exactly 0 as "the default position": the live edge of a broadcast still being
         // recorded. 1 ms is the start, and is honoured.
+        playingRecording = false
+        pendingBehindMs = 0
         player.setMediaSource(source, maxOf(startMs, 1))
         player.prepare()
         player.playWhenReady = true
     }
 
+    override fun playRecording(url: String, behindLiveMs: Long) {
+        dropSplicer()
+        playingRecording = true
+        pendingBehindMs = behindLiveMs.coerceAtLeast(0)
+        val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8)
+            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(RECORDING_TARGET_OFFSET_MS).build())
+            .build()
+        // The default position is the live edge, less the target offset; further back once the length is known.
+        player.setMediaSource(HlsMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(item))
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    override fun behindLiveMs(): Long = if (playingRecording && durationMs() > 0) behindMs(durationMs(), positionMs()) else 0L
+
     override fun playClip(url: String) {
         dropSplicer()
+        playingRecording = false
+        pendingBehindMs = 0
         player.setMediaSource(ProgressiveMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(MediaItem.fromUri(url)))
         player.prepare()
         player.playWhenReady = true
