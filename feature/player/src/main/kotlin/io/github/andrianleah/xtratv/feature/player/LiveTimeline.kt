@@ -37,6 +37,8 @@ internal class LiveTimeline(
     private val playing: () -> Boolean,
     private val scope: CoroutineScope,
     private val log: AdLog,
+    /** Debug builds: this long after the stream starts, act as if no clean copy were found (`--ei forceBreak`). */
+    private val forcedBreakAfterMs: Long? = null,
 ) {
     private val _position = MutableStateFlow<LivePosition>(LivePosition.Live)
     val position: StateFlow<LivePosition> = _position.asStateFlow()
@@ -54,6 +56,9 @@ internal class LiveTimeline(
     private var lookup: Deferred<Recording>? = null
     private var chip: Job? = null
 
+    private val forced = MutableStateFlow(false)
+    private var forceTimer: Job? = null
+
     /** Counts a pause while live with a readable recording; [pausedMs] is how long it has lasted. */
     private var pauseClock: Job? = null
     private var pausedMs = 0L
@@ -61,7 +66,7 @@ internal class LiveTimeline(
     init {
         // A wait for a clean copy that lasts 2 s moves the picture to the recording.
         scope.launch {
-            combine(player.adState, _position) { ad, at -> ad is AdState.Waiting && at == LivePosition.Live }
+            combine(player.adState, _position, forced) { ad, at, force -> (ad is AdState.Waiting || force) && at == LivePosition.Live }
                 .distinctUntilChanged()
                 .collectLatest { waiting ->
                     if (!waiting) return@collectLatest
@@ -85,6 +90,8 @@ internal class LiveTimeline(
     /** A new live playback: live, no recording known, proxies off until this channel's lookup answers. */
     fun reset() {
         stop()
+        forceTimer?.cancel()
+        forced.value = false
         lookup?.cancel()
         lookup = null
         recording = null
@@ -98,6 +105,13 @@ internal class LiveTimeline(
     /** Looks the recording up in the background; the stream does not wait for it. */
     fun lookUp() {
         lookup = scope.async { recordings.find(login).also(::learn) }
+        forcedBreakAfterMs?.let { after ->
+            forceTimer = scope.launch {
+                delay(after)
+                log.event("forced_break", mapOf("channel" to login))
+                forced.value = true
+            }
+        }
     }
 
     /** The live stream plays again ([why]: the viewer's Back to live, or a recovery): proxies as the last lookup said. */
@@ -127,7 +141,8 @@ internal class LiveTimeline(
         val found = (recording as? Recording.Readable) ?: lookAgain()
         // Nothing readable: the splicer (proxies included) keeps looking, under today's "Skipping an ad" wait.
         if (found !is Recording.Readable) return
-        if (_position.value != LivePosition.Live || player.adState.value !is AdState.Waiting) return
+        if (_position.value != LivePosition.Live || (player.adState.value !is AdState.Waiting && !forced.value)) return
+        forced.value = false
         switchTo(found, 0, BehindReason.AdBreak)
         showChip()
     }

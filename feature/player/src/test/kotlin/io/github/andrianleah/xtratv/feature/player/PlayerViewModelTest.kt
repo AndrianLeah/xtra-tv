@@ -96,8 +96,9 @@ class PlayerViewModelTest {
         master: String? = null,
         store: SettingsStore = MemorySettingsStore(),
         recordings: RecordingLookup = FakeRecordings(Recording.None),
+        forceBreakAfterS: Int? = null,
     ) = PlayerViewModel(
-        SavedStateHandle(mapOf("login" to "luna", "master" to master)), resolver, StreamInfoSource { info }, player,
+        SavedStateHandle(mapOf("login" to "luna", "master" to master, "forceBreakAfterS" to forceBreakAfterS)), resolver, StreamInfoSource { info }, player,
         store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log,
     )
 
@@ -479,5 +480,30 @@ class PlayerViewModelTest {
         runCurrent()
 
         assertEquals(listOf("proxies:false", "quality:null", "play"), player.calls)
+    }
+
+    /** Debug builds can force a break (Task 7): from 20 s it is as if no clean copy were found, so at 22 s the recording plays. */
+    @Test
+    fun aForcedBreakMovesToTheRecording() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready), player, recordings = FakeRecordings(readable), forceBreakAfterS = 20)
+        runCurrent()
+
+        advanceTimeBy(21_999); runCurrent()
+        assertEquals(LivePosition.Live, vm.position.value)
+        advanceTimeBy(1); runCurrent()
+
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+    }
+
+    @Test
+    fun withoutAForcedBreakNothingChanges() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable))
+        runCurrent()
+        advanceTimeBy(60_000); runCurrent()
+
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(emptyList<String>(), player.recordings)
     }
 }

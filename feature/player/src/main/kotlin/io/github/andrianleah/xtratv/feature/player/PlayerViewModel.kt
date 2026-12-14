@@ -83,6 +83,7 @@ class PlayerViewModel @Inject constructor(
     private val timeline = LiveTimeline(
         login, player, recordings, quality = { _selected.value }, playing = { _state.value is PlayerState.Playing },
         scope = viewModelScope, log = log,
+        forcedBreakAfterMs = saved.get<Int>("forceBreakAfterS")?.let { it * 1_000L },
     )
 
     /** Live, or behind on the broadcast's recording (after an ad break, a rewind or a long pause). */

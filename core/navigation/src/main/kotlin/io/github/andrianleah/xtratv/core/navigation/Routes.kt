@@ -38,6 +38,9 @@ data class VodRoute(val videoId: String, val login: String)
 @Serializable
 data class ClipRoute(val slug: String, val login: String)
 
-/** [master] plays that playlist instead of resolving one: debug builds only, for ad tests. */
+/**
+ * Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS] acts
+ * as an ad break with no clean copy that many seconds after the stream starts.
+ */
 @Serializable
-data class PlayerRoute(val login: String, val master: String? = null)
+data class PlayerRoute(val login: String, val master: String? = null, val forceBreakAfterS: Int? = null)
