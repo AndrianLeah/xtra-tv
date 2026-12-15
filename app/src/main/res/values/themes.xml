@@ -5,4 +5,9 @@
         <item name="android:windowBackground">@android:color/black</item>
         <item name="android:colorBackground">@android:color/black</item>
     </style>
+
+    <!-- While the app starts: its mark on black, shown by Android at once. MainActivity makes it black again once a screen is drawn. -->
+    <style name="Theme.XtraTv.Opening">
+        <item name="android:windowBackground">@drawable/opening_window</item>
+    </style>
 </resources>

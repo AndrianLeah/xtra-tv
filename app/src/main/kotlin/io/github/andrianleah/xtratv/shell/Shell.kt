@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -40,6 +41,7 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
  * [person] is who is watching, for the top bar; each [startAgain] (back after half an hour away) runs the start rule
  * again with nothing left behind. The screens are in [language], "Who's watching?" in [deviceLanguage]: it is for everyone.
+ * [onOpened]: the first screen has been drawn, so what Android showed while the app started can go.
  */
 @Composable
 fun Shell(
@@ -50,6 +52,7 @@ fun Shell(
     startAgain: Flow<Unit> = emptyFlow(),
     language: StateFlow<Locale> = MutableStateFlow(Locale.getDefault()),
     deviceLanguage: StateFlow<Locale> = language,
+    onOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val items = remember(entries) { topNavigation(entries) }
@@ -77,6 +80,13 @@ fun Shell(
                 entries.forEach { entry -> with(entry) { register(navController) } }
             }
         }
+    }
+    val hasScreen = shown != null
+    LaunchedEffect(hasScreen) {
+        if (!hasScreen) return@LaunchedEffect
+        // The frame that composes the screen, and the one after it is on the TV.
+        repeat(2) { withFrameNanos { } }
+        onOpened()
     }
     val startScope = remember(navController, items) {
         object : AppStartScope {

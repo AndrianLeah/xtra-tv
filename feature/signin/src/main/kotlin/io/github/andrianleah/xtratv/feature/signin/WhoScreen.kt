@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.designsystem.OpeningMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
@@ -60,7 +61,7 @@ fun WhoScreen(onEnter: () -> Unit, onSignIn: (SignInRoute) -> Unit, viewModel: W
             null -> Unit
         }
     }
-    if (next != null) return Box(Modifier.fillMaxSize().background(XtraColors.Background))
+    if (next != null) return OpeningMark()
     val people by viewModel.all.collectAsStateWithLifecycle()
     WhoContent(
         people,

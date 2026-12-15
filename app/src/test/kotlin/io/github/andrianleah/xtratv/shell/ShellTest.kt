@@ -139,4 +139,23 @@ class ShellTest {
         compose.waitForIdle()
         compose.onNodeWithText("following Spento").assertExists()
     }
+
+    /**
+     * The app's first frame has no screen yet (seen on the emulator as half a second of black after the opening mark):
+     * the window keeps the mark behind it until one is drawn, and only then gives it up.
+     */
+    @Test
+    fun theOpeningWindowStaysUntilAScreenIsDrawn() {
+        compose.mainClock.autoAdvance = false
+        var opened = 0
+        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute, onOpened = { opened++ }) }
+        assertEquals("not with the first frame", 0, opened)
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("following: who").assertExists()
+        assertEquals(1, opened)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("following: who").performClick()
+        compose.waitForIdle()
+        assertEquals("once", 1, opened)
+    }
 }

@@ -38,6 +38,8 @@ class MainActivity : ComponentActivity() {
             Shell(
                 entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, startAgain = startAgain,
                 language = language.locale, deviceLanguage = language.device,
+                // Until here the window has the opening mark; left there, it would show through every fade between screens.
+                onOpened = { window.setBackgroundDrawableResource(android.R.color.black) },
             )
         }
         // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.

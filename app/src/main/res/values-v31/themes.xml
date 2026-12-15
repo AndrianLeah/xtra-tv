@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later show the app's icon themselves; black behind it, as everywhere. -->
+    <style name="Theme.XtraTv.Opening">
+        <item name="android:windowBackground">@drawable/opening_window</item>
+        <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    </style>
+</resources>
