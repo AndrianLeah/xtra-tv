@@ -8,7 +8,7 @@ It removes Twitch's ads and uses Twitch's private API, so it is not on the Play 
 
 1. On the Shield (or any Android TV), allow installing apps from unknown sources for the app you will install with
    (a file manager, or ADB from a computer).
-2. Download `xtra-tv-<version>.apk` from [Releases](https://github.com/AndrianLeah/xtra-tv/releases) and install it.
+2. Download [`xtra-tv.apk`](https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk), the latest release, and install it.
 3. Open Xtra TV and sign in with the code shown on screen, on your phone.
 
 ## Updates

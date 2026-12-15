@@ -14,7 +14,10 @@ GitHub release; Xtra TV finds it on its next start (or Settings → About → Ch
    ```
 
 3. Tag and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
-4. The **Release** workflow publishes `xtra-tv-0.2.0.apk` under Releases. Check the page and its notes.
+4. The **Release** workflow publishes `xtra-tv.apk` under Releases. Check the page and its notes.
+
+Every release names its APK `xtra-tv.apk`, so https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk
+is always the newest one; the app's updater takes a release's first `.apk`, whatever its name.
 
 Versions are plain `vX.Y.Z` with minor and patch below 100. The version code is `X*10000 + Y*100 + Z`, so every
 release must be newer than the last; pre-release tags (`v0.2.0-rc1`) are refused by the build and never offered.
