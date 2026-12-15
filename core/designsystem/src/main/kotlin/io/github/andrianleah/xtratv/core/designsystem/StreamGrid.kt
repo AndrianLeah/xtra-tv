@@ -33,7 +33,7 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
- * Live streams as the 4-column grid of the mockups (Following, a category's streams): 398×327 px cards 32 px apart,
+ * Live streams as the 4-column grid of the mockups (Following, a category's streams): 398×344 px cards 32 px apart,
  * the third row peeking; [top] is where the grid starts below the header. Focus goes once to [focusLogin]'s card (else the first) when the grid appears; refreshes
  * never move it.
  */
@@ -56,7 +56,7 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = 200.px,
         state = grid,
         contentPadding = PaddingValues(start = 116.px, end = 116.px, top = 40.px, bottom = 80.px),
         horizontalArrangement = Arrangement.spacedBy(32.px),
-        verticalArrangement = Arrangement.spacedBy(35.px),
+        verticalArrangement = Arrangement.spacedBy(26.px),
         modifier = Modifier.fillMaxSize().padding(top = top),
     ) {
         items(streams, key = { it.login }) { stream ->

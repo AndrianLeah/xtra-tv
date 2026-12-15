@@ -11,12 +11,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -49,5 +52,18 @@ class StreamCardTest {
             focus.requestFocus()
         }
         compose.onNodeWithTag("card").assertIsFocused()
+    }
+
+    /** On the TV the category was cut at the card's bottom (2026-12-15); real text sizes need the native graphics. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+    fun theCategoryIsWholeInsideTheCard() {
+        compose.setContent { XtraTvTheme { StreamCard(stream, viewers = "4.2K", uptime = "1:12:03", onClick = {}, modifier = Modifier.testTag("card")) } }
+        val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
+        val category = compose.onNodeWithText("Stardew Valley", useUnmergedTree = true)
+        val height = category.fetchSemanticsNode().layoutInfo.height
+        assertTrue("its line has the height it wants: $height", height >= 28)
+        assertTrue(category.getUnclippedBoundsInRoot().bottom <= card.bottom)
     }
 }

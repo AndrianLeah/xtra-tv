@@ -74,8 +74,5 @@ object XtraType {
     fun display(px: Int) = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = px.pxSp, lineHeightStyle = Tight)
     fun body(px: Int) = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.Medium, fontSize = px.pxSp)
     fun label(px: Int) = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.SemiBold, fontSize = px.pxSp)
-    /** [style] with lines exactly [px] high, whatever the script: for cards, where a taller line would push the last one out. */
-    fun lines(style: TextStyle, px: Int) = style.copy(lineHeight = px.pxSp, lineHeightStyle = Tight)
-
     fun bold(px: Int) = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.Bold, fontSize = px.pxSp)
 }

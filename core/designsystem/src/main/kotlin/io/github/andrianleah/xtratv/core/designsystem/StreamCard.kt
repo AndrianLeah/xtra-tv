@@ -43,7 +43,7 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
     val progress by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
     Column(
         modifier
-            .size(398.px, 327.px)
+            .size(398.px, HEIGHT.px)
             .focusGlow(progress, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(16.px),
@@ -58,14 +58,16 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
         Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
             Avatar(stream.displayName, stream.avatarUrl, size = 56, brand = brand, key = stream.login, shaped = progress)
             Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
-                // Fixed lines: a Japanese title's taller letters pushed the category off the card.
-                Text(stream.displayName, style = XtraType.lines(XtraType.label(24), 30), color = if (focused) tones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stream.title, style = XtraType.lines(XtraType.body(22), 26), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                stream.category?.let { Text(it, style = XtraType.lines(XtraType.body(22), 26), color = XtraColors.Tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Text(stream.displayName, style = XtraType.label(24), color = if (focused) tones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stream.title, style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                stream.category?.let { Text(it, style = XtraType.body(22), color = XtraColors.Tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
 }
+
+/** The mockup's 327 and 17 more: the lines of a Japanese or Chinese name and title are taller, and cut the category. */
+internal const val HEIGHT = 344
 
 /**
  * A streamer's picture, [size] px wide, the initial in their colour until it loads. Round, it turns into the shape of
