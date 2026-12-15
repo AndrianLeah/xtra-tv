@@ -121,6 +121,10 @@ and predictions only to the broadcaster, never to a viewer.
 - Hermes sends only changes: when a stream opens with the chat shown, or the chat is shown again, the app asks Twitch once
   for the poll and the prediction already running, as the original Xtra does (`loadCurrentPredictionSnapshot`,
   `ChannelPointsPredictionContext`) *(Claude's call: otherwise a locked prediction would show only when it is resolved)*.
+- A card can be collapsed or closed (Andrian, 2026-12-15: "devo anche essere in grado di collassare o chiudere il poll").
+  With the controls shown it has two buttons, collapse and close; collapsed it is one line (the leading option, its share,
+  the time left) that opens again with the same button; closed, that poll or prediction does not come back, not even for
+  its result, while the next one shows as usual. The same for predictions *(Claude's call)*.
 
 ### Even volume
 

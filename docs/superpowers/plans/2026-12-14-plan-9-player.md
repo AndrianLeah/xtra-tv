@@ -203,8 +203,9 @@
 **Interfaces:**
 - Consumes: `claimed`, `poll`, `prediction` (Task 6).
 - Produces: `@Composable internal fun PollCard(poll: Poll, nowMs: Long, modifier: Modifier)`, `PredictionCard(prediction: Prediction, nowMs: Long, modifier: Modifier)`, `PointsChip(points: Int?, modifier: Modifier)`.
+- Collapse and close (Andrian, 2026-12-15; mockups 8–10): both cards take `collapsed: Boolean`, `buttons: Boolean` (the controls are shown), `onCollapse: () -> Unit`, `onClose: () -> Unit`; `WatchSession.closePoll()` / `closePrediction()` hide that id for the session; collapsed is per card id, so the next poll opens whole.
 
-- [ ] **Step 1: Write the failing tests:** `anActivePollShowsItsChoicesAndTimeLeft`; `aLockedPredictionSaysSo`; `aResolvedPredictionMarksTheWinner`; `theChipSaysThePoints` ("+50 channel points"); `noCardsWithTheChatHidden` (screen level); `italianCopy`.
+- [ ] **Step 1: Write the failing tests:** `anActivePollShowsItsChoicesAndTimeLeft`; `aLockedPredictionSaysSo`; `aResolvedPredictionMarksTheWinner`; `theChipSaysThePoints` ("+50 channel points"); `noCardsWithTheChatHidden` (screen level); `italianCopy`; `collapsedIsOneLine`; `theButtonsShowOnlyWithTheControls`; `okOnCollapseAndClose`; in `WatchSessionTest`, `aClosedPollStaysClosedButTheNextOneShows`, `aClosedPredictionStaysClosed`.
 - [ ] **Step 2: Run them.** — Expected: FAIL.
 - [ ] **Step 3: Implement** them as in mockups 4–7.
 - [ ] **Step 4: Run them**, then the full suite. Expected: PASS.
