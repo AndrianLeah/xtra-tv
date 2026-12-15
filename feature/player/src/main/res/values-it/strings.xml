@@ -15,7 +15,8 @@
     <string name="player_offline_body">La diretta è terminata.</string>
     <string name="player_failed_title">Impossibile aprire questa diretta</string>
     <string name="player_failed_body">Controlla la connessione di rete della Shield, poi riprova dai Seguiti.</string>
-    <string name="player_back_to_following">Torna ai Seguiti</string>
+    <string name="zap_previous">Diretta precedente: %1$s</string>
+    <string name="zap_next">Diretta successiva: %1$s</string>
     <string name="player_chat">Chat</string>
     <string name="player_chat_beside">Accanto al video</string>
     <string name="player_chat_over_see_through">Sopra, trasparente</string>

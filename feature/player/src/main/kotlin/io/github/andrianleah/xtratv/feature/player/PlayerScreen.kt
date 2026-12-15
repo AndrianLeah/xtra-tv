@@ -127,6 +127,8 @@ fun PlayerScreen(
         }
     }
 
+    val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
+
     val root = remember { FocusRequester() }
     Box(
         Modifier
@@ -174,10 +176,11 @@ fun PlayerScreen(
                         },
                         onBackToLive = { viewModel.backToLive() },
                     ),
+                    zap = zap,
                 )
             }
-            is PlayerState.Offline -> Ended(stringResource(R.string.player_offline_title, current.login), stringResource(R.string.player_offline_body), onLeave)
-            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave)
+            is PlayerState.Offline -> Ended(stringResource(R.string.player_offline_title, current.login), stringResource(R.string.player_offline_body), onLeave, zap)
+            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
         if (ad == AdState.Waiting && playing && !beside) SkippingAd()
         // The chip sits at the video's top right: past the chat column when it is on the right.

@@ -15,7 +15,8 @@
     <string name="player_offline_body">The stream has ended.</string>
     <string name="player_failed_title">Can\'t open this stream</string>
     <string name="player_failed_body">Check the Shield\'s network connection, then try again from Following.</string>
-    <string name="player_back_to_following">Back to Following</string>
+    <string name="zap_previous">Previous stream: %1$s</string>
+    <string name="zap_next">Next stream: %1$s</string>
     <string name="player_chat">Chat</string>
     <string name="player_chat_beside">Beside the video</string>
     <string name="player_chat_over_see_through">On top, see-through</string>

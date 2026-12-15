@@ -37,8 +37,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -54,51 +52,9 @@ class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val info = LiveStream("1", "luna", "Luna", null, "title", "cat", 10, null, null)
 
-    private class FakePlayer : LiveStreamPlayer {
-        val played = mutableListOf<Pair<String, String>>()
-        val calls = mutableListOf<String>()
-        var behind = 0L
-        override val adState = MutableStateFlow<AdState>(AdState.Clean)
-        override val qualities = MutableStateFlow<List<Quality>>(emptyList())
-        override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        override val mediaPlayer = null
-        override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
-        override fun useProxies(on: Boolean) { calls += "proxies:$on" }
-        var stops = 0
-        override fun stop() { stops++ }
-        override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
-        override val paused = MutableStateFlow(false)
-        override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
-        override fun playClip(url: String) { calls += "clip:$url" }
-        override fun playRecording(url: String, behindLiveMs: Long) { calls += "rec:$url@$behindLiveMs" }
-        override fun behindLiveMs() = behind
-        override fun positionMs() = 0L
-        override fun durationMs() = 0L
-        override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs" }
-        override fun togglePause() = Unit
-
-        val recordings get() = calls.filter { it.startsWith("rec:") }
-    }
-
-    /** The recording lookup's answers, in turn; the last one repeats. */
-    private class FakeRecordings(vararg answers: Recording) : RecordingLookup {
-        private val queue = ArrayDeque(answers.toList())
-        var calls = 0
-        override suspend fun find(login: String): Recording {
-            calls++
-            return if (queue.size > 1) queue.removeFirst() else queue.first()
-        }
-    }
-
     private val readable = Recording.Readable("2958400574", "rec")
     private val events = mutableListOf<String>()
     private val log = AdLog { name, fields -> events += if ("reason" in fields) "$name:${fields["reason"]}" else name }
-
-    private class FakeResolver(vararg answers: MasterResult) : MasterResolver {
-        val queue = ArrayDeque(answers.toList())
-        var calls = 0
-        override suspend fun resolve(login: String, playerType: String): MasterResult { calls++; return queue.removeFirst() }
-    }
 
     private fun viewModel(
         resolver: MasterResolver,
@@ -326,6 +282,15 @@ class PlayerViewModelTest {
         assertEquals("stopped when the arrow is pressed", 1, player.stops)
         vm.stop()
         assertEquals("and not again when its screen goes", 1, player.stops)
+    }
+
+    @Test
+    fun aSecondPressWhileLeavingDoesNothing() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), zap = list("luna"))
+        runCurrent()
+        assertEquals("zoe", vm.zap(ZapDirection.Next)?.login)
+        assertNull(vm.zap(ZapDirection.Next))
+        assertNull(vm.zap(ZapDirection.Previous))
     }
 
     @Test

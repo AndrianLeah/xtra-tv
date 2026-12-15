@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -74,18 +75,21 @@ internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
     OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraColors.AdFreeDot)
 }
 
-/** The stream is offline, or could not be opened (mockup "Player · stream ended"). */
+/** The stream is offline, or could not be opened (mockup "Player — stream ended, arrows"): back to the list, or on to another of it. */
 @Composable
-internal fun Ended(title: String, body: String, onLeave: () -> Unit) {
+internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArrowsState = ZapArrowsState()) {
     val focus = remember { FocusRequester() }
-    Column(
-        Modifier.fillMaxSize().background(Color.Black),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(22.px, Alignment.CenterVertically),
-    ) {
-        Text(title, style = XtraType.display(48), color = XtraColors.Text)
-        Text(body, style = XtraType.body(26), color = XtraColors.Secondary)
-        PillButton(stringResource(R.string.player_back_to_following), onLeave, Modifier.focusRequester(focus))
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(22.px, Alignment.CenterVertically),
+        ) {
+            Text(title, style = XtraType.display(48), color = XtraColors.Text)
+            Text(body, style = XtraType.body(26), color = XtraColors.Secondary)
+            PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus))
+        }
+        ZapArrows(zap, left = 116, right = 1920 - 116)
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

@@ -68,6 +68,7 @@ internal fun Controls(
     chatWidth: Int,
     onOpen: (Panel) -> Unit,
     live: LiveBarState = LiveBarState(),
+    zap: ZapArrowsState = ZapArrowsState(),
 ) {
     // With the chat on the left, everything placed from the left edge moves past the column.
     val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
@@ -119,6 +120,8 @@ internal fun Controls(
         val barFocus = remember { FocusRequester() }
         val barLeft = start + if (beside) 56 else 116
         val barRight = (if (beside) start + 1920 - chatWidth else right) - if (beside) 56 else 116
+        // The arrows stand at the same margins as the bar.
+        ZapArrows(zap, left = barLeft, right = barRight)
         LiveBar(
             position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },

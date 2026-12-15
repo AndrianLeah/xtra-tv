@@ -1,0 +1,121 @@
+package io.github.andrianleah.xtratv.feature.player
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Mockups "Player — arrows with the controls" and "Player — stream ended, arrows". */
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class ZapArrowsTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val zaps = mutableListOf<ZapDirection>()
+    private val anna = ZapEntry("anna", "Anna", null)
+    private val zoe = ZapEntry("zoe", "Zoe", null)
+
+    @Composable
+    private fun Keys(content: @Composable () -> Unit) {
+        val inputMode = LocalInputModeManager.current
+        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        XtraTvTheme { content() }
+    }
+
+    private fun controls(previous: ZapEntry?, next: ZapEntry?, layout: ControlsLayout = ControlsLayout.Beside) = compose.setContent {
+        Keys {
+            Controls(
+                watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {},
+                zap = ZapArrowsState(previous, next) { zaps += it },
+            )
+        }
+    }
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun bothArrowsShowTheirStreams() {
+        controls(anna, zoe)
+        compose.onNodeWithText("Anna", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Zoe", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Previous stream: Anna").assertExists()
+        compose.onNodeWithContentDescription("Next stream: Zoe").assertExists()
+    }
+
+    @Test
+    fun onlyTheArrowsThatLeadSomewhere() {
+        controls(anna, null)
+        compose.onNodeWithContentDescription("Previous stream: Anna").assertExists()
+        compose.onNodeWithContentDescription("Next stream", substring = true).assertDoesNotExist()
+    }
+
+    /** The controls open on the Chat button; Up leads to the arrows, Left and Right between them, Down back. */
+    @Test
+    fun okOnAnArrowZaps() {
+        controls(anna, zoe)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
+        press(Key.DirectionCenter)
+        press(Key.DirectionLeft)
+        compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(ZapDirection.Next, ZapDirection.Previous), zaps)
+        press(Key.DirectionDown)
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+    }
+
+    @Test
+    fun aLonePreviousArrowIsReachedToo() {
+        controls(anna, null, ControlsLayout.Full)
+        compose.waitForIdle()
+        press(Key.DirectionUp)
+        compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
+    }
+
+    @Test
+    fun theEndedScreenHasArrows() {
+        var left = 0
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", { left++ }, ZapArrowsState(anna, zoe) { zaps += it }) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Back").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(ZapDirection.Next), zaps)
+        assertEquals(0, left)
+    }
+
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun italianCopy() {
+        controls(anna, zoe)
+        compose.onNodeWithContentDescription("Diretta precedente: Anna").assertExists()
+        compose.onNodeWithContentDescription("Diretta successiva: Zoe").assertExists()
+    }
+}
