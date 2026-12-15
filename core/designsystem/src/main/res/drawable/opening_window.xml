@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The window Android shows as soon as the app is opened, before any of its code runs; then the app's `Opening` moves
-    the same two layers away. The light passes through a screen cut in four and its shadows draw the X of Xtra.
+    The window Android shows as soon as the app is opened, before any of its code runs: the banner's two beams, full
+    screen, as light. Then the app's `Opening` draws the same picture and moves its lights away. See design/opening.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
-    <item android:id="@+id/opening_beams">
-        <bitmap android:filter="true" android:gravity="fill" android:src="@drawable/opening_beams" />
+    <item android:id="@+id/opening_light">
+        <bitmap android:filter="true" android:gravity="fill" android:src="@drawable/opening_still" />
     </item>
     <item
         android:id="@+id/opening_name"
-        android:width="250dp"
-        android:height="48dp"
-        android:bottom="60dp"
+        android:width="302dp"
+        android:height="58dp"
         android:drawable="@drawable/opening_name"
-        android:gravity="start|bottom"
-        android:start="58dp" />
+        android:gravity="start|top"
+        android:start="500dp"
+        android:top="263dp" />
 </layer-list>

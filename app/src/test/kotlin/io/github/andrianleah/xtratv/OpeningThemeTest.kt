@@ -34,8 +34,7 @@ class OpeningThemeTest {
         val theme = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0).themeResource
         assertEquals(R.style.Theme_XtraTv_Opening, theme)
         val window = background(theme) as LayerDrawable
-        // The same two layers the app then moves: one picture, so going from Android's to the app's is not seen.
-        assertTrue(window.findDrawableByLayerId(DesignR.id.opening_beams) is BitmapDrawable)
+        assertTrue(window.findDrawableByLayerId(DesignR.id.opening_light) is BitmapDrawable)
         assertTrue(window.findDrawableByLayerId(DesignR.id.opening_name) is VectorDrawable)
     }
 }
