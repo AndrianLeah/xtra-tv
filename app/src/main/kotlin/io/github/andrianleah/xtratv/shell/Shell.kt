@@ -80,6 +80,7 @@ fun Shell(
     val chosen by language.collectAsStateWithLifecycle()
     val device by deviceLanguage.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(false) }
+    val openingGone = remember { MutableStateFlow(false) }
     Box {
         WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
             CompositionLocalProvider(LocalTopNav provides topNav) {
@@ -88,7 +89,7 @@ fun Shell(
                 }
             }
         }
-        Opening(leaving = opened)
+        Opening(leaving = opened, onGone = { openingGone.value = true })
     }
     // The app's first frame has no screen, and the start rule may go straight through "Who's watching?": the opening
     // leaves once a screen has stayed for a few frames.
@@ -101,6 +102,7 @@ fun Shell(
     val startScope = remember(navController, items) {
         object : AppStartScope {
             override suspend fun offer(route: Any) {
+                openingGone.first { it }
                 navController.currentBackStackEntryFlow.first { isTopLevel(it.destination, items) }
                 navController.navigate(route) { launchSingleTop = true }
             }

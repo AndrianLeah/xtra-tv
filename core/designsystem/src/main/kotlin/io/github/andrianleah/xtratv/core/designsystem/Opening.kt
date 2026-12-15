@@ -44,10 +44,10 @@ private const val FLAT_SWING = -44f
 /**
  * The opening over the app: the same picture, in the same place, as the window Android shows while the app starts
  * (`opening_window`), so going from one to the other is not seen. Once [leaving], the two beams swing aside like
- * searchlights and go out over the screen below, which has the focus all along. Nothing is left of it after.
+ * searchlights and go out over the screen below, which has the focus all along. Nothing is left of it after ([onGone]).
  */
 @Composable
-fun Opening(leaving: Boolean, modifier: Modifier = Modifier) {
+fun Opening(leaving: Boolean, modifier: Modifier = Modifier, onGone: () -> Unit = {}) {
     var gone by remember { mutableStateOf(false) }
     if (gone) return
     val context = LocalContext.current
@@ -61,6 +61,7 @@ fun Opening(leaving: Boolean, modifier: Modifier = Modifier) {
         if (!leaving) return@LaunchedEffect
         progress.animateTo(1f, tween(LEAVE_MS, easing = LinearEasing))
         gone = true
+        onGone()
     }
     Canvas(modifier.fillMaxSize().testTag("opening")) {
         val done = progress.value

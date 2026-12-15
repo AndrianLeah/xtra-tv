@@ -17,6 +17,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
@@ -187,5 +188,27 @@ class ShellTest {
         repeat(4) { compose.mainClock.advanceTimeByFrame() }
         compose.onNodeWithText("choose").assertExists()
         compose.onNodeWithTag("opening").assertExists()
+    }
+
+    private object OffersBrowse : FeatureEntry {
+        override fun NavGraphBuilder.register(navController: NavController) = Unit
+        override suspend fun AppStartScope.onAppStart() = offer(BrowseRoute)
+    }
+
+    /** An update's notice came over the opening's beams as soon as there was a screen (emulator, 2026-12-15). */
+    @Test
+    fun anOfferAtTheStartWaitsForTheOpeningToLeave() {
+        compose.mainClock.autoAdvance = false
+        var opened = 0
+        compose.setContent { Shell(setOf(Following, Browse, OffersBrowse), start = FollowingRoute, onOpened = { opened++ }) }
+        var frames = 0
+        while (opened == 0 && frames++ < 60) compose.mainClock.advanceTimeByFrame()
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("opening").assertExists()
+        compose.onNodeWithText("browse 0").assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("opening").assertDoesNotExist()
+        compose.onNodeWithText("browse 0").assertExists()
     }
 }
