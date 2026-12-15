@@ -4,3 +4,5 @@
 *.png binary
 *.webp binary
 *.jar binary
+*.sc filter=lfs diff=lfs merge=lfs -text
+design/stream-pictures/*.webp filter=lfs diff=lfs merge=lfs -text
