@@ -15,6 +15,8 @@ already has (material3 1.5.0) draws them all, so nothing is added.
    their login or id. In a grid the picture is round and turns into its shape with focus; alone on a screen (the player, the
    channel page, "Who's watching?") it always has it.
 2. **A wave says that something goes on**: a video that plays, a download. Paused, seeking or waiting, it is a straight line.
+   A little lower and longer than Material's, and in the player it stands still: moving, it took the eye from the video and the Shield from 39 % to 91 %
+   of a core (measured and asked for by Andrian on the TV, 2026-12-15). Only a download's wave flows.
 3. **The main action is larger**: Pause, Watch live.
 4. **Things that go together are a group**: round outside, tight inside, small gaps. The one with focus turns into a pill; in a
    group of buttons it also widens and the others give it room.
@@ -43,7 +45,7 @@ icons of the settings' sections are the one place with several colours at once (
 
 ## Costs to check on the Shield
 
-- The wave moves over the video while the controls show. If it costs more than 5 % of CPU there, it stays still.
+- The wave, standing still, must not add more than 5 % of CPU while the controls show.
 - Popular channels on an empty Following are one request more, only when nobody is live.
 
 ## Not in this work

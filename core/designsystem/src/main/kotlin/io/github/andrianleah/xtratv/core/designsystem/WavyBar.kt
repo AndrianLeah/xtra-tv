@@ -21,11 +21,12 @@ import androidx.compose.ui.platform.LocalDensity
 
 /**
  * A bar whose done part is a wave while what it measures goes on ([moving]) and a straight line when it does not
- * (docs, "Material 3 Expressive", rule 2); what is left is always straight. [thumb]: an
+ * (docs, "Material 3 Expressive", rule 2); what is left is always straight. The wave itself stands still unless it is
+ * [flowing]: over a video it would take the eye from it, and half a core of the Shield. [thumb]: an
  * upright bar between the two, larger with focus.
  */
 @Composable
-fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifier, thumb: Boolean = false, focused: Boolean = false) {
+fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifier, thumb: Boolean = false, focused: Boolean = false, flowing: Boolean = false) {
     val stroke = with(LocalDensity.current) { Stroke((if (focused) 10.px else 8.px).toPx(), cap = StrokeCap.Round) }
     Box(
         modifier.drawWithContent {
@@ -49,9 +50,12 @@ fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifie
             trackStroke = stroke,
             gapSize = if (thumb) 22.px else 14.px,
             stopSize = 0.px,
-            amplitude = { if (moving) 1f else 0f },
-            wavelength = 64.px,
-            waveSpeed = 32.px,
+            amplitude = { if (moving) AMPLITUDE else 0f },
+            wavelength = 80.px,
+            waveSpeed = if (flowing) 32.px else 0.px,
         )
     }
 }
+
+/** Lower and longer than Material's own, which was too busy under a video; a third of it was too flat (Andrian, 2026-12-15). */
+private const val AMPLITUDE = 0.6f

@@ -163,7 +163,7 @@ private fun Note(text: String, color: Color) {
 @Composable
 private fun Progress(bytes: Long, total: Long, moving: Boolean, modifier: Modifier = Modifier) {
     val fraction = fraction(bytes, total)
-    WavyBar({ fraction }, moving, modifier.padding(top = 32.px).fillMaxWidth().height(32.px))
+    WavyBar({ fraction }, moving, modifier.padding(top = 32.px).fillMaxWidth().height(32.px), flowing = moving)
 }
 
 private fun fraction(bytes: Long, total: Long): Float = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f

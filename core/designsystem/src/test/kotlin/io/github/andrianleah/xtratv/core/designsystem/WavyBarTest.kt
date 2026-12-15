@@ -43,12 +43,21 @@ class WavyBarTest {
     @Test
     fun playingIsAWave() {
         val high = draw(moving = true).high(60, 480)
-        assertTrue("$high px high", high > 18)
+        assertTrue("$high px high: a wave, but a low one", high in 16..22)
     }
 
     @Test
-    fun pausedIsALine() = assertTrue(draw(moving = false).high(60, 480) in 4..12)
+    fun pausedIsALine() = assertTrue(draw(moving = false).high(60, 480) in 4..10)
 
     @Test
     fun whatIsLeftIsNotInTheAccent() = assertEquals(0, draw(moving = true).high(580, 1010))
+
+    /** In the player the wave stands still: moving, it took the Shield from 39 % to 91 % of a core (2026-12-15), and the eye from the video. */
+    @Test
+    fun theWaveStandsStill() {
+        val before = draw(moving = true)
+        compose.mainClock.advanceTimeBy(700)
+        val after = compose.onRoot().captureToImage().asAndroidBitmap()
+        assertTrue("the same picture", before.sameAs(after))
+    }
 }
