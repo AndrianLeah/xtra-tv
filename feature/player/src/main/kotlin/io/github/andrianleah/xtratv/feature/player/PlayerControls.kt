@@ -132,7 +132,7 @@ internal fun Controls(
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },
             canRewind = live.canRewind, onRewind = live.onRewind, onSeek = live.onSeek, onBackToLive = live.onBackToLive,
             barFocus = barFocus, beside = beside,
-            modifier = Modifier.absoluteOffset(barLeft.px, (if (beside) 932 else 865).px).width((barRight - barLeft).px),
+            modifier = Modifier.absoluteOffset(barLeft.px, (if (beside) 932 else 865).px).size((barRight - barLeft).px, 48.px),
         )
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val pill: @Composable (Modifier) -> Unit = { modifier ->

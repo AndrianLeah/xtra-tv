@@ -43,4 +43,23 @@ class PlayerControlsTest {
         val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
         assertTrue(compose.onNodeWithText("title").getUnclippedBoundsInRoot().left > badge.right)
     }
+
+    /** Mockup "Player — live bar: Live": centred at y 956, below the video (which ends at 945), as when behind. */
+    @Test
+    fun theLiveBarIsBelowTheVideo() {
+        show()
+        val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
+        assertEquals(478f, (bar.top.value + bar.bottom.value) / 2, 1f)
+    }
+
+    /** The focused thumb reaches past the bar's end: "IN DIRETTA" leaves it room, and "LIVE" ends at the margin. */
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun aLongLiveMarkLeavesTheThumbRoom() {
+        show()
+        val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
+        val mark = compose.onNodeWithTag("live-mark").getUnclippedBoundsInRoot()
+        assertTrue("${mark.left} after ${bar.right}", mark.left.value >= bar.right.value + 8)
+        assertEquals((1920 - 480 - 56) / 2f, mark.right.value, 1f)
+    }
 }

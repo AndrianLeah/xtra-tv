@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="following_title">フォロー中</string>
-    <string name="following_none_title">フォロー中のチャンネルはどれも配信していません</string>
+    <string name="following_none_title">フォロー中の配信はありません</string>
     <string name="following_none_body">チャンネルやカテゴリーを検索して、今見られるものを探しましょう。</string>
     <string name="following_unreachable_title">Twitchに接続できません</string>
     <string name="following_unreachable_body">テレビのネットワーク接続を確認してください。%1$d秒後に再試行します。</string>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
@@ -114,8 +116,8 @@ internal fun LiveBar(
             )
         } else {
             // At least the mockup's slot; wider for a longer mark ("IN DIRETTA"), the bar giving way.
-            Box(Modifier.widthIn(min = endSlot.px)) {
-                Text(stringResource(R.string.live_mark), style = XtraType.bold(timeSize), color = XtraColors.Live, maxLines = 1)
+            Box(Modifier.widthIn(min = endSlot.px).padding(start = 10.px), contentAlignment = Alignment.CenterEnd) {
+                Text(stringResource(R.string.live_mark), style = XtraType.bold(timeSize), color = XtraColors.Live, maxLines = 1, modifier = Modifier.testTag("live-mark"))
             }
         }
     }
