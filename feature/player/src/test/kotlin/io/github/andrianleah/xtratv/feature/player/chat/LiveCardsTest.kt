@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -7,14 +8,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
@@ -23,11 +28,13 @@ import io.github.andrianleah.xtratv.core.watch.PredictionOutcome
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.feature.player.PointsClaimed
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Mockups "Player — bonus claimed chip", "… poll in the chat", "… prediction in the chat" and the collapsed ones. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
@@ -72,6 +79,29 @@ class LiveCardsTest {
         showPoll()
         listOf("Poll ·", "0:42 left", "Which greenhouse next?", "Glass dome", "62%", "Wooden barn", "27%", "Underground", "11%", "1,284 votes").forEach(::seen)
     }
+
+    /** In the normal chat: the leader's share is light and the rest of its row dark, so [text] is dark on the one, light on the other. */
+    private fun readableOnBothSides(votes: Long, text: String) {
+        val close = poll.copy(choices = listOf(PollChoice("a", "Finish the boss tonight", votes), PollChoice("b", "Explore", 100 - votes)))
+        show { androidx.compose.foundation.layout.Box(Modifier.width(416.px)) { PollCard(close, nowMs = 0, Modifier, false, false, {}, {}) } }
+        val at = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        val picture = compose.onRoot().captureToImage().asAndroidBitmap()
+        val edge = 24 + 368 * votes.toInt() / 100
+        assertTrue("$text ($at) crosses the edge at $edge", at.left < edge - 8 && at.right > edge + 8)
+        fun count(from: Int, to: Int, what: (Int) -> Boolean) =
+            (from until to).sumOf { x -> (at.top.toInt() until at.bottom.toInt()).count { y -> what(android.graphics.Color.green(picture.getPixel(x, y))) } }
+        assertTrue("dark on the share", count(at.left.toInt(), edge - 2) { it < 24 } > 10)
+        assertEquals("dark on the dark rest", 0, count(edge + 2, at.right.toInt()) { it < 24 })
+        assertTrue("light on the dark rest", count(edge + 2, at.right.toInt()) { it > 180 } > 10)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLeadersNameReadsPastItsShare() = readableOnBothSides(votes = 55, text = "Finish the boss tonight")
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theLeadersPercentageReadsAcrossTheEdge() = readableOnBothSides(votes = 90, text = "90%")
 
     @Test
     fun aPollNobodyVotedInYetIsAllZeros() {

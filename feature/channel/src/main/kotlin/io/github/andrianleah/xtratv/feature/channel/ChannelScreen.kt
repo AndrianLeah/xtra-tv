@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -127,17 +128,23 @@ private fun BoxScope.Page(
     LaunchedEffect(Unit) { if (!listTakesFocus) runCatching { watchFocus.requestFocus() } }
 
     Avatar(page.displayName, page.avatarUrl, size = 176, brand = brandColor(page.colorHex), modifier = Modifier.absoluteOffset(114.px, 62.px), key = state.login)
-    Row(Modifier.absoluteOffset(324.px, 78.px), horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
-        Text(page.displayName, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1)
-        page.live?.let { live ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
-                LiveBadge()
-                val viewers = formatViewers(live.viewers, locale)
-                Text(
-                    live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
-                    style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1,
-                )
+    // One row with the button, which takes its width first: a long name or category is cut instead of going under it.
+    Row(Modifier.fillMaxWidth().padding(start = 324.px, end = 116.px), horizontalArrangement = Arrangement.spacedBy(40.px)) {
+        Row(Modifier.weight(1f).padding(top = 78.px), horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
+            Text(page.displayName, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            page.live?.let { live ->
+                Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
+                    LiveBadge()
+                    val viewers = formatViewers(live.viewers, locale)
+                    Text(
+                        live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
+                        style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        }
+        if (page.live != null) {
+            PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.padding(top = 88.px).focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
         }
     }
     val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
@@ -148,9 +155,6 @@ private fun BoxScope.Page(
     )
     page.description?.let {
         Text(it, style = XtraType.body(24), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.absoluteOffset(324.px, 202.px).width(1120.px))
-    }
-    if (page.live != null) {
-        PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.align(Alignment.TopEnd).padding(top = 88.px, end = 116.px).focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
     }
     Tabs(
         labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips)),

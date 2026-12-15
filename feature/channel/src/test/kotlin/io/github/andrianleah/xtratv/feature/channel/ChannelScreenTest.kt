@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.channel
 
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,11 +10,13 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -38,6 +41,19 @@ class ChannelScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Watch live").assertIsFocused()
         compose.onNodeWithText("Stardew Valley · 4.2K viewers").assertExists()
+    }
+
+    /** A long name leaves less room for what is live, which ends before the button instead of under it. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun theLiveDetailsEndBeforeTheButton() {
+        val live = stream.copy(displayName = "Warframe International", category = "Just Chatting")
+        show(ChannelState("luna", HeaderState.Ready(page(live).copy(displayName = "Warframe International")), videos = ListState.Empty))
+        compose.waitForIdle()
+        val details = compose.onNodeWithText("Just Chatting · ", substring = true).getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
+        assertTrue("details end at ${details.right}, the button starts at ${button.left}", details.right < button.left)
     }
 
     @Test

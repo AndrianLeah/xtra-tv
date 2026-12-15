@@ -70,7 +70,6 @@ class LivePlayer(
     private val log: AdLog = AdLog.Logcat,
     /** The playlist proxies' player types, tried by the splicer only while [useProxies] is on. */
     private val proxyTypes: List<String> = emptyList(),
-    /** Even volume on everything this player plays. */
 ) : LiveStreamPlayer {
     /**
      * Auto climbs as high as the network allows, the source included: a 1440p that only comes in HEVC above an H.264

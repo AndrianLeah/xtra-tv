@@ -34,6 +34,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -104,7 +105,8 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
         }
         Column(
             Modifier.absoluteOffset(116.px, 226.px).width(460.px).onPreviewKeyEvent {
-                it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight && runCatching { panelFirst.requestFocus() }.isSuccess
+                // Scrolled away, the first row cannot take the focus: Right then goes to the nearest one, as it would by itself.
+                it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight && panelFirst.requestFocus(FocusDirection.Enter)
             },
             verticalArrangement = Arrangement.spacedBy(16.px),
         ) {

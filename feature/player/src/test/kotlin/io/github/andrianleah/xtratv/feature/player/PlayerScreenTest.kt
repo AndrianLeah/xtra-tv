@@ -54,10 +54,16 @@ class PlayerScreenTest {
     private val zaps = mutableListOf<PlayerRoute>()
     private val list = ZapList(listOf("anna", "luna", "zoe").map { ZapEntry(it, it, null) }, "luna")
 
-    private fun show(store: MemorySettingsStore = MemorySettingsStore(), sessions: WatchSessions = quietSessions) {
+    private val player = FakePlayer()
+
+    private fun show(
+        store: MemorySettingsStore = MemorySettingsStore(),
+        sessions: WatchSessions = quietSessions,
+        answers: FakeResolver = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
+    ) {
         val viewModel = PlayerViewModel(
-            SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
-            StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
+            SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
+            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions,
         )
         compose.setContent {
@@ -92,6 +98,28 @@ class PlayerScreenTest {
         press(Key.DirectionUp)
         press(Key.DirectionCenter)
         assertEquals(listOf("zoe"), zaps.map { it.login })
+    }
+
+    /** The next stream is highlighted: the first OK opens it. */
+    @Test
+    fun okOnAnEndedStreamOpensTheNextAtOnce() {
+        show(answers = FakeResolver(MasterResult.Offline))
+        compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf("zoe"), zaps.map { it.login })
+    }
+
+    /** It ends while the controls show: when their time is up, the choice must still be highlighted. */
+    @Test
+    fun theEndedScreenKeepsTheFocus() {
+        show(answers = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8"), MasterResult.Offline))
+        press(Key.DirectionCenter)
+        compose.runOnIdle { player.ended.tryEmit(Unit) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
+        compose.mainClock.advanceTimeBy(7_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
     }
 
     private val hermes = FakeHermes()

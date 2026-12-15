@@ -91,6 +91,8 @@ fun PlayerScreen(
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
+    // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
+    val ended = state is PlayerState.Offline || state == PlayerState.Failed
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
     var ui by remember { mutableStateOf(PlayerUi()) }
@@ -157,7 +159,7 @@ fun PlayerScreen(
                     if (event.type == KeyEventType.KeyUp) send(UiEvent.Back)
                     return@onPreviewKeyEvent true
                 }
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (ended || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val hidden = !ui.controlsVisible
                 when {
                     hidden && event.key in Ok -> true.also { send(UiEvent.Ok) }
@@ -237,10 +239,9 @@ fun PlayerScreen(
             Panel.None -> Unit
         }
     }
-    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible) runCatching { root.requestFocus() } }
+    LaunchedEffect(ui.controlsVisible, ui.panel, ended) { if (!ui.controlsVisible && !ended) runCatching { root.requestFocus() } }
     // What had the focus went away (a card closed, or gone by itself): the controls take it, or the remote would be lost.
     LaunchedEffect(noControlFocused) { if (noControlFocused && ui.controlsVisible && ui.panel == Panel.None) runCatching { pill.requestFocus() } }
-    LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
 }
 
 @OptIn(UnstableApi::class)

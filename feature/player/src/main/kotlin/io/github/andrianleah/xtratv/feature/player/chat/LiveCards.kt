@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,13 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
@@ -109,11 +113,12 @@ internal fun PollCard(
         Options {
             poll.choices.forEachIndexed { index, choice ->
                 val leads = choice.id == leader?.id && total > 0
-                Share(share(choice.votes, total), if (leads) AccentTones.shape else PollShare, height = if (poll.choices.size > 3) 58 else 68, index == 0, index == poll.choices.lastIndex) {
-                    // Dark on the leader's light share, as long as the share is under the name.
-                    val onShare = leads && share(choice.votes, total) >= 0.5f
-                    Text(choice.title, Modifier.weight(1f), style = XtraType.label(24), color = if (onShare) AccentTones.onShape else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(percent(choice.votes, total), style = XtraType.display(28), color = if (leads && share(choice.votes, total) > 0.85f) AccentTones.onShape else XtraColors.Text, maxLines = 1)
+                Share(
+                    share(choice.votes, total), if (leads) AccentTones.shape else PollShare, height = if (poll.choices.size > 3) 58 else 68,
+                    index == 0, index == poll.choices.lastIndex, onShare = if (leads) AccentTones.onShape else null,
+                ) { color ->
+                    Text(choice.title, Modifier.weight(1f), style = XtraType.label(24), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(percent(choice.votes, total), style = XtraType.display(28), color = color, maxLines = 1)
                 }
             }
         }
@@ -257,17 +262,39 @@ private fun CardButton(icon: Int, description: String, iconModifier: Modifier, o
 @Composable
 private fun Options(content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.px)) { content() }
 
-/** One option of the group: its share filled behind what [content] says. */
+/**
+ * One option of the group: its share filled behind what [content] says, in the colour it is given. On a light share,
+ * [onShare] is the colour over it: what lies across the share's end changes colour there, so all of it reads.
+ */
 @Composable
-private fun Share(share: Float, color: Color, height: Int, first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun Share(
+    share: Float,
+    color: Color,
+    height: Int,
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    onShare: Color? = null,
+    content: @Composable RowScope.(Color) -> Unit,
+) {
     Box(modifier.fillMaxWidth().height(height.px).clip(RoundedCornerShape(topStart = ends(first), topEnd = ends(first), bottomStart = ends(last), bottomEnd = ends(last))).background(XtraColors.ButtonOnSurface)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
-        Row(
-            Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.px),
-            horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically, content = content,
-        )
+        ShareRow(Modifier) { content(XtraColors.Text) }
+        if (onShare != null) {
+            // The same words once more, only where the share is; said once to a screen reader.
+            ShareRow(
+                Modifier.clearAndSetSemantics { }.drawWithContent { clipRect(right = size.width * share) { this@drawWithContent.drawContent() } }
+                    .background(color),
+            ) { content(onShare) }
+        }
     }
 }
+
+@Composable
+private fun ShareRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.px),
+    horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically, content = content,
+)
 
 private fun ends(end: Boolean) = if (end) 26.px else 8.px
 
