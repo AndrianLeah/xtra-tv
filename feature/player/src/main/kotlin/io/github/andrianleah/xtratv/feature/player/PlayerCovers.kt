@@ -75,6 +75,13 @@ internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
     OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraColors.AdFreeDot)
 }
 
+/** "+50 channel points" (mockup "Player — bonus claimed chip"), while a bonus just claimed is known. */
+@Composable
+internal fun PointsChip(points: Int?, modifier: Modifier) {
+    if (points == null) return
+    OverlayChip(stringResource(R.string.points_claimed, points), modifier, dotColor = focusTones(XtraColors.TwitchPurple).shape)
+}
+
 /** The stream is offline, or could not be opened (mockup "Player — stream ended, arrows"): back to the list, or on to another of it. */
 @Composable
 internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArrowsState = ZapArrowsState()) {

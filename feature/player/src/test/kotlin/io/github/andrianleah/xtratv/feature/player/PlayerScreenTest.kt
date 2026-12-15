@@ -12,6 +12,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithText
+import io.github.andrianleah.xtratv.core.watch.HermesEvent
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.PollChoice
+import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.WatchClock
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import kotlinx.coroutines.runBlocking
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
@@ -81,5 +90,79 @@ class PlayerScreenTest {
         press(Key.DirectionUp)
         press(Key.DirectionCenter)
         assertEquals(listOf("zoe"), zaps.map { it.login })
+    }
+
+    private val hermes = FakeHermes()
+    private val points = FakePoints()
+
+    /** Signed in, listening to [hermes]. */
+    private val watching = WatchSessions { stream, playing, scope ->
+        WatchSession(
+            stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), points, FakePredictions(),
+            WatchClock(), playing, scope, now = { 0L },
+        )
+    }
+
+    private fun poll(id: String, status: PollStatus = PollStatus.Active) =
+        HermesEvent.PollUpdate(Poll(id, "42", "Question $id", listOf(PollChoice("a", "Chess", 3)), status, null))
+
+    private fun says(event: HermesEvent) {
+        compose.runOnIdle { hermes.events.tryEmit(event) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun noCardsWithTheChatHidden() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store, watching)
+        says(poll("p1"))
+        compose.onNodeWithText("Question p1").assertDoesNotExist()
+        runBlocking { store.set(ChatSettings.shown, true) }
+        compose.waitForIdle()
+        says(poll("p1"))
+        compose.onNodeWithText("Question p1").assertExists()
+    }
+
+    @Test
+    fun theBonusChipShows() {
+        show(sessions = watching)
+        says(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        compose.onNodeWithText("+50 channel points").assertExists()
+    }
+
+    /** From the arrows Right reaches the card; collapsing keeps the focus on the button; closing gives it back to the controls. */
+    @Test
+    fun theRemoteCollapsesAndClosesTheCard() {
+        show(sessions = watching)
+        says(poll("p1"))
+        compose.onNodeWithContentDescription("Poll: collapse").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Question p1").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Poll: expand").assertIsFocused()
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Chess 100%").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+
+        says(poll("p1", PollStatus.Completed))
+        compose.onNodeWithText("Question p1").assertDoesNotExist()
+        says(poll("p2"))
+        compose.onNodeWithText("Question p2").assertExists()
+    }
+
+    @Test
+    fun aCardThatGoesWhileFocusedGivesTheFocusBack() {
+        show(sessions = watching)
+        says(poll("p1"))
+        press(Key.DirectionCenter)
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        says(poll("p1", PollStatus.Archived))
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
     }
 }

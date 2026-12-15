@@ -1,5 +1,11 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.watch.HermesEvent
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.PollChoice
+import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
@@ -234,6 +240,50 @@ class PlayerViewModelTest {
         vm.stop()
         assertEquals("stop", sessions.calls.last())
         assertFalse("a stopped screen plays nothing", sessions.playing())
+    }
+
+    private fun listeningTo(hermes: FakeHermes) = WatchSessions { stream, playing, scope ->
+        WatchSession(
+            stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
+            io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L },
+        )
+    }
+
+    @Test
+    fun aClosedPollStaysClosedButTheNextOneShows() = runTest(dispatcher) {
+        val hermes = FakeHermes()
+        val (vm, _) = liveWith(FakeRecordings(Recording.None), sessions = listeningTo(hermes))
+        fun poll(id: String, status: PollStatus = PollStatus.Active) {
+            hermes.events.tryEmit(HermesEvent.PollUpdate(Poll(id, "1", "Q", listOf(PollChoice("a", "A", 1)), status, null)))
+            runCurrent()
+        }
+        runCurrent()
+        poll("p1")
+        assertEquals("p1", vm.poll.value?.id)
+        vm.closePoll()
+        runCurrent()
+        assertNull(vm.poll.value)
+        poll("p1", PollStatus.Completed)
+        assertNull("not even for its result", vm.poll.value)
+        poll("p2")
+        assertEquals("p2", vm.poll.value?.id)
+        vm.stop()
+    }
+
+    @Test
+    fun aClosedPredictionStaysClosed() = runTest(dispatcher) {
+        val hermes = FakeHermes()
+        val (vm, _) = liveWith(FakeRecordings(Recording.None), sessions = listeningTo(hermes))
+        fun prediction(id: String, status: PredictionStatus = PredictionStatus.Active) {
+            hermes.events.tryEmit(HermesEvent.PredictionUpdate(Prediction(id, "1", "Q", emptyList(), status, null, null)))
+            runCurrent()
+        }
+        runCurrent()
+        prediction("e1")
+        vm.closePrediction()
+        prediction("e1", PredictionStatus.Locked)
+        assertNull(vm.prediction.value)
+        vm.stop()
     }
 
     private fun entry(login: String) = ZapEntry(login, login.uppercase(), null)

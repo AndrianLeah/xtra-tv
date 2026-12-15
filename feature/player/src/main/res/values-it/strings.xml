@@ -94,4 +94,32 @@
     <string name="live_back_to_live">Torna in diretta</string>
     <string name="live_mark">IN DIRETTA</string>
     <string name="live_ad_break_skipped">Pausa pubblicitaria saltata · %1$d s indietro</string>
+    <string name="points_claimed">+%1$d punti canale</string>
+    <string name="poll">Sondaggio</string>
+    <string name="poll_ended">Concluso</string>
+    <string name="poll_time_left">mancano %1$s</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%1$s voto</item>
+        <item quantity="other">%1$s voti</item>
+    </plurals>
+    <string name="prediction">Pronostico</string>
+    <string name="prediction_closes_in">chiude tra %1$s</string>
+    <string name="prediction_locked">Chiuso</string>
+    <string name="prediction_wins">Vince %1$s</string>
+    <string name="prediction_winner">Vincitore</string>
+    <plurals name="prediction_points">
+        <item quantity="one">%1$s punto</item>
+        <item quantity="other">%1$s punti</item>
+    </plurals>
+    <plurals name="prediction_people">
+        <item quantity="one">%1$s persona</item>
+        <item quantity="other">%1$s persone</item>
+    </plurals>
+    <plurals name="prediction_more">
+        <item quantity="one">%1$d in più</item>
+        <item quantity="other">%1$d in più</item>
+    </plurals>
+    <string name="card_collapse">%1$s: riduci</string>
+    <string name="card_expand">%1$s: espandi</string>
+    <string name="card_close">%1$s: chiudi</string>
 </resources>

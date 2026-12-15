@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -47,6 +50,8 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
+import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.delay
@@ -77,6 +82,9 @@ fun PlayerScreen(
     val livePosition by viewModel.position.collectAsStateWithLifecycle()
     val canRewind by viewModel.canRewind.collectAsStateWithLifecycle()
     val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
+    val claimedPoints by viewModel.claimedPoints.collectAsStateWithLifecycle()
+    val poll by viewModel.poll.collectAsStateWithLifecycle()
+    val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
@@ -130,6 +138,10 @@ fun PlayerScreen(
     val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
 
     val root = remember { FocusRequester() }
+    val pill = remember { FocusRequester() }
+    val collapsedCards = remember { CollapsedCards() }
+    // No control has the focus: the screen itself does, or nothing.
+    var noControlFocused by remember { mutableStateOf(true) }
     Box(
         Modifier
             .fillMaxSize()
@@ -148,6 +160,7 @@ fun PlayerScreen(
                     else -> false.also { if (event.key in DPad || event.key in Ok) ui = ui.copy(idleMs = 0) }
                 }
             }
+            .onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus }
             .focusRequester(root)
             .focusable(),
     ) {
@@ -155,7 +168,15 @@ fun PlayerScreen(
             Video(viewModel)
             if (ad == AdState.Waiting && playing && beside) SkippingAd()
         }
-        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd))
+        if (chatShown && playing) {
+            val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd)
+            ChatPanel(chatLines, chatStyle, column)
+            LiveCards(
+                poll, prediction, collapsedCards, buttons = ui.controlsVisible && ui.panel == Panel.None,
+                onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
+                modifier = column.width(chatStyle.width.px.px).padding(horizontal = 32.px, vertical = 32.px),
+            )
+        }
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (ui.controlsVisible) {
@@ -177,6 +198,7 @@ fun PlayerScreen(
                         onBackToLive = { viewModel.backToLive() },
                     ),
                     zap = zap,
+                    first = pill,
                 )
             }
             is PlayerState.Offline -> Ended(stringResource(R.string.player_offline_title, current.login), stringResource(R.string.player_offline_body), onLeave, zap)
@@ -185,8 +207,14 @@ fun PlayerScreen(
         if (ad == AdState.Waiting && playing && !beside) SkippingAd()
         // The chip sits at the video's top right: past the chat column when it is on the right.
         val chipEnd = (if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0) + if (beside) 60 else 116
-        AdFreeChip(ad, ui.controlsVisible, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px))
-        AdBreakChip(adSkippedBehindS, Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px))
+        Column(
+            Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px),
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.px),
+        ) {
+            AdFreeChip(ad, ui.controlsVisible, Modifier)
+            AdBreakChip(adSkippedBehindS, Modifier)
+            PointsChip(claimedPoints, Modifier)
+        }
         if (state is PlayerState.Playing) when (ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
                 viewModel.selectQuality(it)
@@ -198,6 +226,8 @@ fun PlayerScreen(
         }
     }
     LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible) runCatching { root.requestFocus() } }
+    // What had the focus went away (a card closed, or gone by itself): the controls take it, or the remote would be lost.
+    LaunchedEffect(noControlFocused) { if (noControlFocused && ui.controlsVisible && ui.panel == Panel.None) runCatching { pill.requestFocus() } }
     LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
 }
 

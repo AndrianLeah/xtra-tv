@@ -94,4 +94,32 @@
     <string name="live_back_to_live">Back to live</string>
     <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Ad break skipped · %1$d s behind</string>
+    <string name="points_claimed">+%1$d channel points</string>
+    <string name="poll">Poll</string>
+    <string name="poll_ended">Ended</string>
+    <string name="poll_time_left">%1$s left</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%1$s vote</item>
+        <item quantity="other">%1$s votes</item>
+    </plurals>
+    <string name="prediction">Prediction</string>
+    <string name="prediction_closes_in">closes in %1$s</string>
+    <string name="prediction_locked">Locked</string>
+    <string name="prediction_wins">%1$s wins</string>
+    <string name="prediction_winner">Winner</string>
+    <plurals name="prediction_points">
+        <item quantity="one">%1$s point</item>
+        <item quantity="other">%1$s points</item>
+    </plurals>
+    <plurals name="prediction_people">
+        <item quantity="one">%1$s person</item>
+        <item quantity="other">%1$s people</item>
+    </plurals>
+    <plurals name="prediction_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="card_collapse">%1$s: collapse</string>
+    <string name="card_expand">%1$s: expand</string>
+    <string name="card_close">%1$s: close</string>
 </resources>

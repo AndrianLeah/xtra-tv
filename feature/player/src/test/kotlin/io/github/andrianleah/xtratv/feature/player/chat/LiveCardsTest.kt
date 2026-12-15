@@ -1,0 +1,174 @@
+package io.github.andrianleah.xtratv.feature.player.chat
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.watch.Poll
+import io.github.andrianleah.xtratv.core.watch.PollChoice
+import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.PredictionOutcome
+import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.feature.player.PointsChip
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Mockups "Player — bonus claimed chip", "… poll in the chat", "… prediction in the chat" and the collapsed ones. */
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class LiveCardsTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val calls = mutableListOf<String>()
+    private val poll = Poll(
+        "p1", "42", "Which greenhouse next?", listOf(PollChoice("a", "Glass dome", 796), PollChoice("b", "Wooden barn", 347), PollChoice("c", "Underground", 141)),
+        PollStatus.Active, endsAtMs = 42_000,
+    )
+    private val prediction = Prediction(
+        "e1", "42", "Will Luna finish today?",
+        listOf(PredictionOutcome("y", "Yes", 412_000, 318, "BLUE"), PredictionOutcome("n", "No", 168_000, 1, "PINK")),
+        PredictionStatus.Active, locksAtMs = 72_000, winningOutcomeId = null,
+    )
+
+    private fun show(content: @Composable () -> Unit) {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { content() }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun showPoll(poll: Poll = this.poll, collapsed: Boolean = false, buttons: Boolean = false) = show {
+        PollCard(poll, nowMs = 0, Modifier, collapsed, buttons, onCollapse = { calls += "collapse" }, onClose = { calls += "close" })
+    }
+
+    private fun showPrediction(prediction: Prediction = this.prediction, collapsed: Boolean = false) = show {
+        PredictionCard(prediction, nowMs = 0, Modifier, collapsed, buttons = false, onCollapse = {}, onClose = {})
+    }
+
+    private fun seen(text: String) = compose.onNodeWithText(text).assertExists()
+    private fun notSeen(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
+
+    @Test
+    fun anActivePollShowsItsChoicesAndTimeLeft() {
+        showPoll()
+        listOf("Poll ·", "0:42 left", "Which greenhouse next?", "Glass dome", "62%", "Wooden barn", "27%", "Underground", "11%", "1,284 votes").forEach(::seen)
+    }
+
+    @Test
+    fun aPollNobodyVotedInYetIsAllZeros() {
+        showPoll(poll.copy(choices = listOf(PollChoice("a", "Glass dome", 0)), endsAtMs = null))
+        seen("0%")
+        seen("0 votes")
+        seen("Poll")
+    }
+
+    @Test
+    fun anOpenPredictionSaysWhenItCloses() {
+        showPrediction()
+        listOf("Prediction ·", "closes in 1:12", "Yes", "71%", "412K points · 318 people", "No", "29%", "168K points · 1 person").forEach(::seen)
+    }
+
+    @Test
+    fun aLockedPredictionSaysSo() {
+        showPrediction(prediction.copy(status = PredictionStatus.Locked))
+        seen("Locked")
+    }
+
+    @Test
+    fun aResolvedPredictionMarksTheWinner() {
+        showPrediction(prediction.copy(status = PredictionStatus.Resolved, winningOutcomeId = "n"))
+        seen("No wins")
+        compose.onNodeWithContentDescription("Winner").assertExists()
+    }
+
+    /** A prediction can have ten outcomes: the card keeps to four, the winner among them. */
+    @Test
+    fun manyOutcomesKeepToFourAndTheWinner() {
+        val outcomes = (1..10).map { PredictionOutcome("$it", "Outcome $it", 1_000L * it, it, "BLUE") }
+        showPrediction(prediction.copy(outcomes = outcomes, status = PredictionStatus.Resolved, winningOutcomeId = "1"))
+        seen("Outcome 1")
+        seen("Outcome 10")
+        seen("Outcome 8")
+        notSeen("Outcome 7")
+        seen("6 more")
+    }
+
+    @Test
+    fun collapsedIsOneLine() {
+        showPoll(collapsed = true)
+        listOf("Poll ·", "Glass dome 62%", "0:42").forEach(::seen)
+        notSeen("Which greenhouse next?")
+        notSeen("Wooden barn")
+    }
+
+    @Test
+    fun aCollapsedPredictionShowsItsWinner() {
+        showPrediction(prediction.copy(status = PredictionStatus.Resolved, winningOutcomeId = "n"), collapsed = true)
+        seen("No wins")
+        notSeen("Will Luna finish today?")
+    }
+
+    @Test
+    fun theButtonsShowOnlyWithTheControls() {
+        showPoll(buttons = false)
+        compose.onNodeWithContentDescription("Poll: collapse").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Poll: close").assertDoesNotExist()
+    }
+
+    @Test
+    fun okOnCollapseAndClose() {
+        showPoll(buttons = true)
+        compose.onNodeWithContentDescription("Poll: collapse").requestFocus()
+        compose.onNodeWithContentDescription("Poll: collapse").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithContentDescription("Poll: close").requestFocus()
+        compose.onNodeWithContentDescription("Poll: close").performKeyInput { pressKey(Key.DirectionCenter) }
+        assertEquals(listOf("collapse", "close"), calls)
+    }
+
+    @Test
+    fun collapsedTheButtonExpands() {
+        showPoll(collapsed = true, buttons = true)
+        compose.onNodeWithContentDescription("Poll: expand").assertExists()
+        notSeen("0:42")
+    }
+
+    @Test
+    fun theChipSaysThePoints() {
+        show { PointsChip(50, Modifier) }
+        seen("+50 channel points")
+    }
+
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun italianCopy() {
+        show {
+            androidx.compose.foundation.layout.Column {
+                PointsChip(50, Modifier)
+                PollCard(poll, nowMs = 0, Modifier, collapsed = false, buttons = true, onCollapse = {}, onClose = {})
+                PredictionCard(prediction, nowMs = 0, Modifier, collapsed = false, buttons = false, onCollapse = {}, onClose = {})
+            }
+        }
+        listOf("+50 punti canale", "Sondaggio ·", "mancano 0:42", "1.284 voti", "Pronostico ·", "chiude tra 1:12", "412K punti · 318 persone", "168K punti · 1 persona").forEach(::seen)
+        compose.onNodeWithContentDescription("Sondaggio: riduci").assertExists()
+        compose.onNodeWithContentDescription("Sondaggio: chiudi").assertExists()
+    }
+}

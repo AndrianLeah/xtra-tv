@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -137,9 +138,18 @@ class PlayerViewModel @Inject constructor(
     /** The "+N channel points" chip's points; null when it is not shown. */
     val claimedPoints: StateFlow<Int?> = watch.flatMapLatest { it?.claimed ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** The polls and predictions closed by hand: they do not come back on this screen, not even for their result. */
+    private val closedCards = MutableStateFlow(emptySet<String>())
+
     /** The channel's poll and prediction, only while the chat is shown. */
-    val poll: StateFlow<Poll?> = watch.flatMapLatest { it?.poll ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val prediction: StateFlow<Prediction?> = watch.flatMapLatest { it?.prediction ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val poll: StateFlow<Poll?> = watch.flatMapLatest { it?.poll ?: flowOf(null) }
+        .combine(closedCards) { poll, closed -> poll?.takeUnless { it.id in closed } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val prediction: StateFlow<Prediction?> = watch.flatMapLatest { it?.prediction ?: flowOf(null) }
+        .combine(closedCards) { prediction, closed -> prediction?.takeUnless { it.id in closed } }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun closePoll() = poll.value?.let { closedCards.value += it.id } ?: Unit
+
+    fun closePrediction() = prediction.value?.let { closedCards.value += it.id } ?: Unit
 
     init {
         viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }

@@ -69,6 +69,8 @@ internal fun Controls(
     onOpen: (Panel) -> Unit,
     live: LiveBarState = LiveBarState(),
     zap: ZapArrowsState = ZapArrowsState(),
+    /** The pill's first action, where the focus starts. */
+    first: FocusRequester = remember { FocusRequester() },
 ) {
     // With the chat on the left, everything placed from the left edge moves past the column.
     val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
@@ -130,7 +132,6 @@ internal fun Controls(
             modifier = Modifier.absoluteOffset(barLeft.px, (if (beside) 932 else 865).px).width((barRight - barLeft).px),
         )
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
-        val first = remember { FocusRequester() }
         val pill: @Composable (Modifier) -> Unit = { modifier ->
             Row(modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px), horizontalArrangement = Arrangement.spacedBy(6.px)) {
                 PillAction(DesignR.drawable.ic_chat, stringResource(R.string.player_chat), stringResource(R.string.player_chat), Modifier.focusRequester(first)) { onOpen(Panel.Chat) }
