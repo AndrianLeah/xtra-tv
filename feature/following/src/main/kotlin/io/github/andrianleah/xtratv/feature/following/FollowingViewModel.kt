@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -19,7 +20,8 @@ import javax.inject.Inject
 sealed interface FollowingState {
     data object Loading : FollowingState
     data class Live(val streams: List<LiveStream>) : FollowingState
-    data object NobodyLive : FollowingState
+    /** [popular]: who is watched most right now, to watch instead; empty when Twitch did not say. */
+    data class NobodyLive(val popular: List<LiveStream>) : FollowingState
     data class Unreachable(val retryInSec: Int) : FollowingState
     data object SignedOut : FollowingState
 }
@@ -27,12 +29,16 @@ sealed interface FollowingState {
 @HiltViewModel
 class FollowingViewModel @Inject constructor(
     private val source: FollowedLiveSource,
+    private val popularLive: PopularLiveSource,
     private val tokens: TokenStore,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow<FollowingState>(FollowingState.Loading)
     val state: StateFlow<FollowingState> = _state.asStateFlow()
     private var job: Job? = null
+
+    /** Asked once each time the screen finds nobody live: a list that changed every minute would move under the focus. */
+    private var popular: List<LiveStream> = emptyList()
 
     /** The channel opened last, so focus goes back to its card when the stream is closed. */
     val lastOpened: String? get() = saved[LAST_OPENED]
@@ -57,6 +63,7 @@ class FollowingViewModel @Inject constructor(
     fun stop() {
         job?.cancel()
         job = null
+        popular = emptyList()
     }
 
     fun retry() {
@@ -69,12 +76,25 @@ class FollowingViewModel @Inject constructor(
     }
 
     private suspend fun load(): FollowingState = try {
-        source.followedLive().let { if (it.isEmpty()) FollowingState.NobodyLive else FollowingState.Live(it) }
+        source.followedLive().let { if (it.isEmpty()) FollowingState.NobodyLive(popular()) else FollowingState.Live(it) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         // A refused refresh empties the token store; Twitch then answers without a user, whatever the code.
         if (!tokens.signedIn()) FollowingState.SignedOut else FollowingState.Unreachable(RETRY_SEC)
+    }
+
+    private suspend fun popular(): List<LiveStream> {
+        if (popular.isEmpty()) {
+            popular = try {
+                popularLive.popularLive()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyList()
+            }
+        }
+        return popular
     }
 
     private companion object {

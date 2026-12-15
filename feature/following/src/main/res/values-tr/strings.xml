@@ -11,4 +11,10 @@
         <item quantity="one">%1$d kanal canlı</item>
         <item quantity="other">%1$d kanal canlı</item>
     </plurals>
+    <string name="following_none_popular">Bu arada, şu an yayında olanlar burada.</string>
+    <string name="following_popular">Şu an popüler</string>
+    <plurals name="following_live_label">
+        <item quantity="one">kanal canlı</item>
+        <item quantity="other">kanal canlı</item>
+    </plurals>
 </resources>

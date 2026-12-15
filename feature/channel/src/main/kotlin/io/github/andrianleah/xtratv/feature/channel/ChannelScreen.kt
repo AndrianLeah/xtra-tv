@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.Tabs
@@ -93,7 +94,7 @@ internal fun ChannelContent(
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
         when (val header = state.header) {
             HeaderState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
-            HeaderState.Unknown -> StateMessage(DesignR.drawable.ic_search, stringResource(R.string.channel_unknown, state.login), "", Modifier.absoluteOffset(460.px, 330.px))
+            HeaderState.Unknown -> StateMessage(DesignR.drawable.ic_search, stringResource(R.string.channel_unknown, state.login), "", top = 250)
             HeaderState.Unreachable -> Unreachable(onRetry)
             is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry)
         }
@@ -125,8 +126,8 @@ private fun BoxScope.Page(
     var listTakesFocus by remember(lastOpened) { mutableStateOf(page.live == null || lastOpened != null) }
     LaunchedEffect(Unit) { if (!listTakesFocus) runCatching { watchFocus.requestFocus() } }
 
-    Avatar(page.displayName, page.avatarUrl, size = 120, corner = 40f, brand = brandColor(page.colorHex), modifier = Modifier.absoluteOffset(116.px, 84.px))
-    Row(Modifier.absoluteOffset(268.px, 80.px), horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
+    Avatar(page.displayName, page.avatarUrl, size = 176, brand = brandColor(page.colorHex), modifier = Modifier.absoluteOffset(114.px, 62.px), key = state.login)
+    Row(Modifier.absoluteOffset(324.px, 78.px), horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
         Text(page.displayName, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1)
         page.live?.let { live ->
             Row(horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
@@ -143,19 +144,19 @@ private fun BoxScope.Page(
     val lastLive = if (page.live == null) (state.videos as? ListState.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
     Text(
         if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
-        style = XtraType.body(26), color = XtraColors.Meta, modifier = Modifier.absoluteOffset(268.px, 166.px),
+        style = XtraType.body(26), color = XtraColors.Meta, modifier = Modifier.absoluteOffset(324.px, 164.px),
     )
     page.description?.let {
-        Text(it, style = XtraType.body(24), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.absoluteOffset(268.px, 204.px).width(1280.px))
+        Text(it, style = XtraType.body(24), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.absoluteOffset(324.px, 202.px).width(1120.px))
     }
     if (page.live != null) {
-        PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.align(Alignment.TopEnd).padding(top = 106.px, end = 116.px).focusRequester(watchFocus))
+        PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.align(Alignment.TopEnd).padding(top = 88.px, end = 116.px).focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
     }
     Tabs(
         labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips)),
         selected = state.tab.ordinal,
         onSelect = { listTakesFocus = true; onTab(ChannelTab.entries[it]) },
-        modifier = Modifier.absoluteOffset(116.px, 256.px),
+        modifier = Modifier.absoluteOffset(116.px, 262.px),
         selectedFocus = tabsFocus,
     )
     if (state.tab == ChannelTab.Clips) {
@@ -163,7 +164,7 @@ private fun BoxScope.Page(
             labels = listOf(stringResource(R.string.channel_last_week), stringResource(R.string.channel_last_month), stringResource(R.string.channel_all_time)),
             selected = state.period.ordinal,
             onSelect = { listTakesFocus = false; onPeriod(ClipPeriod.entries[it]) },
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 256.px, end = 116.px),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 262.px, end = 116.px),
         )
     }
 
@@ -216,7 +217,7 @@ private fun <T> TabList(
         ListState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
         is ListState.Ready -> ready(state.items)
         ListState.Empty -> {
-            StateMessage(emptyIcon, stringResource(emptyText), "", Modifier.absoluteOffset(460.px, 470.px))
+            StateMessage(emptyIcon, stringResource(emptyText), "", top = 390)
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
             LaunchedEffect(Unit) { if (takeFocus) runCatching { tabsFocus.requestFocus() } }
         }
@@ -231,9 +232,9 @@ private fun Unreachable(onRetry: () -> Unit, y: Int = 330) {
         DesignR.drawable.ic_info,
         stringResource(R.string.channel_unreachable_title),
         stringResource(R.string.channel_unreachable_body),
-        Modifier.absoluteOffset(460.px, y.px),
+        top = y - 80,
     ) {
-        PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus))
+        PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large)
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

@@ -125,4 +125,9 @@
     <string name="card_collapse">%1$s: zwiń</string>
     <string name="card_expand">%1$s: rozwiń</string>
     <string name="card_close">%1$s: zamknij</string>
+    <string name="player_offline_next">Transmisja się zakończyła. Oglądaj dalej:</string>
+    <string name="points_label">Punkty kanału</string>
+    <string name="chat_group_layout">Układ</string>
+    <string name="chat_group_messages">Wiadomości</string>
+    <string name="chat_group_emotes">Emotki</string>
 </resources>

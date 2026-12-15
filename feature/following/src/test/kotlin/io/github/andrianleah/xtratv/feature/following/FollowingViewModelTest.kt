@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +46,8 @@ class FollowingViewModelTest {
         override fun signedIn() = signedIn
     }
 
-    private fun viewModel(source: FollowedLiveSource, tokens: TokenStore = FakeTokens(), state: SavedStateHandle = SavedStateHandle()): FollowingViewModel =
-        FollowingViewModel(source, tokens, state).also { created += it }
+    private fun viewModel(source: FollowedLiveSource, tokens: TokenStore = FakeTokens(), state: SavedStateHandle = SavedStateHandle(), popular: PopularLiveSource = PopularLiveSource { emptyList() }): FollowingViewModel =
+        FollowingViewModel(source, popular, tokens, state).also { created += it }
 
     /** The view model refreshes every minute; in virtual time that would never let the test end. */
     private fun stop() = created.forEach { it.viewModelScope.cancel() }
@@ -69,7 +70,34 @@ class FollowingViewModelTest {
     fun nobodyLiveWhenEmpty() = runTest(dispatcher) {
         val vm = viewModel(FakeSource())
         runCurrent()
-        assertEquals(FollowingState.NobodyLive, vm.state.value)
+        assertEquals(FollowingState.NobodyLive(emptyList()), vm.state.value)
+        stop()
+    }
+
+    /** The page is not left empty: who is popular now, asked once while nobody is live. */
+    @Test
+    fun nobodyLiveBringsWhoIsPopular() = runTest(dispatcher) {
+        var asked = 0
+        val vm = viewModel(FakeSource(), popular = { asked++; listOf(stream("big")) })
+        runCurrent()
+        assertEquals(FollowingState.NobodyLive(listOf(stream("big"))), vm.state.value)
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertEquals(FollowingState.NobodyLive(listOf(stream("big"))), vm.state.value)
+        assertEquals(1, asked)
+        stop()
+    }
+
+    @Test
+    fun whoIsPopularIsNotAskedWhenSomeoneIsLiveNorNeeded() = runTest(dispatcher) {
+        var asked = 0
+        val live = viewModel(FakeSource().apply { answers += { listOf(stream("luna")) } }, popular = { asked++; emptyList() })
+        runCurrent()
+        assertEquals(0, asked)
+        assertEquals(FollowingState.Live(listOf(stream("luna"))), live.state.value)
+        val without = viewModel(FakeSource(), popular = { throw IOException("down") })
+        runCurrent()
+        assertEquals("nobody live is still the answer", FollowingState.NobodyLive(emptyList()), without.state.value)
         stop()
     }
 

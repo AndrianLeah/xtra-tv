@@ -117,4 +117,9 @@
     <string name="card_collapse">%1$s: einklappen</string>
     <string name="card_expand">%1$s: ausklappen</string>
     <string name="card_close">%1$s: schließen</string>
+    <string name="player_offline_next">Der Stream ist beendet. Weiter mit:</string>
+    <string name="points_label">Kanalpunkte</string>
+    <string name="chat_group_layout">Anordnung</string>
+    <string name="chat_group_messages">Nachrichten</string>
+    <string name="chat_group_emotes">Emotes</string>
 </resources>

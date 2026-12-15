@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -95,16 +96,16 @@ private fun <T> TabContent(state: TabState<T>, onRetry: () -> Unit, ready: @Comp
     when (state) {
         TabState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
         is TabState.Ready -> ready(state.items)
-        TabState.Empty -> StateMessage(DesignR.drawable.ic_browse, stringResource(R.string.browse_empty), "", Modifier.absoluteOffset(460.px, 360.px))
+        TabState.Empty -> StateMessage(DesignR.drawable.ic_browse, stringResource(R.string.browse_empty), "", top = 280)
         TabState.Unreachable -> {
             val focus = remember { FocusRequester() }
             StateMessage(
                 DesignR.drawable.ic_info,
                 stringResource(R.string.browse_unreachable_title),
                 stringResource(R.string.browse_unreachable_body),
-                Modifier.absoluteOffset(460.px, 360.px),
+                top = 280,
             ) {
-                PillButton(stringResource(R.string.browse_retry), onRetry, Modifier.focusRequester(focus))
+                PillButton(stringResource(R.string.browse_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large)
             }
             LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         }

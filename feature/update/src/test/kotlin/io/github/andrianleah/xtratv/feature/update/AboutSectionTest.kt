@@ -47,6 +47,7 @@ class AboutSectionTest {
             listOf(R.string.about_version, R.string.about_check_now, R.string.update_auto, R.string.about_licence, R.string.about_credits),
             items.map {
                 when (it) {
+                    is SettingItem.Heading -> error("no heading here")
                     is SettingItem.Action -> it.title
                     is SettingItem.Switch -> it.setting.title
                     is SettingItem.Choice -> it.setting.title

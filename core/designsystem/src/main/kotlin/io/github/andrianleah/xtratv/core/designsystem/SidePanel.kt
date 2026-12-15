@@ -27,14 +27,14 @@ fun SidePanel(title: String, modifier: Modifier = Modifier, content: @Composable
             .fillMaxHeight()
             .background(XtraColors.Toolbar)
             .border(width = 1.px, color = XtraColors.Divider)
-            .padding(horizontal = 40.px, vertical = 64.px)
+            .padding(horizontal = 28.px, vertical = 56.px)
             .focusProperties {
                 onExit = { if (requestedFocusDirection in ARROWS) cancelFocusChange() }
             }
             .focusGroup(),
-        verticalArrangement = Arrangement.spacedBy(12.px),
+        verticalArrangement = Arrangement.spacedBy(6.px),
     ) {
-        Text(title, style = XtraType.display(44), color = XtraColors.Text)
+        Text(title, style = XtraType.display(44), color = XtraColors.Text, modifier = Modifier.padding(bottom = 20.px))
         content()
     }
 }

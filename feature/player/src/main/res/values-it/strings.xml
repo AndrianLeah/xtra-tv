@@ -117,4 +117,9 @@
     <string name="card_collapse">%1$s: riduci</string>
     <string name="card_expand">%1$s: espandi</string>
     <string name="card_close">%1$s: chiudi</string>
+    <string name="player_offline_next">La diretta è terminata. Continua a guardare:</string>
+    <string name="points_label">Punti canale</string>
+    <string name="chat_group_layout">Disposizione</string>
+    <string name="chat_group_messages">Messaggi</string>
+    <string name="chat_group_emotes">Emote</string>
 </resources>

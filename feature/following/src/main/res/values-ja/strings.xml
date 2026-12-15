@@ -10,4 +10,9 @@
     <plurals name="following_live_count">
         <item quantity="other">%1$dチャンネルが配信中</item>
     </plurals>
+    <string name="following_none_popular">今配信中の人気チャンネルはこちら。</string>
+    <string name="following_popular">今人気の配信</string>
+    <plurals name="following_live_label">
+        <item quantity="other">チャンネルが配信中</item>
+    </plurals>
 </resources>

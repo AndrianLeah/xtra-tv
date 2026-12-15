@@ -125,4 +125,9 @@
     <string name="card_collapse">%1$s: згорнути</string>
     <string name="card_expand">%1$s: розгорнути</string>
     <string name="card_close">%1$s: закрити</string>
+    <string name="player_offline_next">Трансляція закінчилася. Дивитися далі:</string>
+    <string name="points_label">Бали каналу</string>
+    <string name="chat_group_layout">Розташування чату</string>
+    <string name="chat_group_messages">Повідомлення</string>
+    <string name="chat_group_emotes">Емодзі</string>
 </resources>

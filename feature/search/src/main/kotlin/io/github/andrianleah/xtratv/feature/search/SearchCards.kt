@@ -1,17 +1,16 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,15 +18,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import coil3.compose.AsyncImage
+import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
@@ -36,11 +33,12 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 
-/** Mockup component "Channel result": 210 px wide, avatar 120 circle, name, live status; focus tints it in the streamer's colour. */
+/** Mockup component "Channel result": 210 px wide, picture 120, name, live status; focus tints it in the streamer's colour and gives the picture their shape. */
 @Composable
 internal fun ChannelResultCard(channel: ChannelResult, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val shaped by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
     val tones = remember(channel.colorHex) { focusTones(brandColor(channel.colorHex)) }
     val locale = LocalConfiguration.current.locales[0]
     Column(
@@ -51,12 +49,7 @@ internal fun ChannelResultCard(channel: ChannelResult, onClick: () -> Unit, modi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.px),
     ) {
-        Box(Modifier.size(120.px).clip(CircleShape).background(XtraColors.Surface), contentAlignment = Alignment.Center) {
-            Text(channel.displayName.take(1).uppercase(), style = XtraType.display(50), color = XtraColors.Meta)
-            if (channel.avatarUrl != null) {
-                AsyncImage(channel.avatarUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-        }
+        Avatar(channel.displayName, channel.avatarUrl, size = 120, brand = brandColor(channel.colorHex), key = channel.login, shaped = shaped)
         Text(
             channel.displayName, style = XtraType.label(22), color = if (focused) tones.text else XtraColors.Text,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,

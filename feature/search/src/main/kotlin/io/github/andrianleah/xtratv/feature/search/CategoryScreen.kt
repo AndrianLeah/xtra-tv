@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -53,14 +54,14 @@ internal fun CategoryContent(title: String, state: CategoryState, lastOpened: St
             is CategoryState.Live -> StreamGrid(current.streams, lastOpened) { onOpen(it, current.streams) }
             CategoryState.NobodyLive -> StateMessage(
                 DesignR.drawable.ic_search, stringResource(R.string.category_none_title, title), "",
-                Modifier.absoluteOffset(460.px, 330.px),
+                top = 250,
             )
             CategoryState.Unreachable -> {
                 val focus = remember { FocusRequester() }
                 StateMessage(
                     DesignR.drawable.ic_info, stringResource(R.string.search_unreachable_title), stringResource(R.string.search_unreachable_body),
-                    Modifier.absoluteOffset(460.px, 330.px),
-                ) { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus)) }
+                    top = 250,
+                ) { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) }
                 LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
             }
         }

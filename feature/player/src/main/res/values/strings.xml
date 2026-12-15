@@ -13,6 +13,7 @@
     <string name="player_ad_free_plain">Ad skipped · ad-free copy</string>
     <string name="player_offline_title">%1$s is offline</string>
     <string name="player_offline_body">The stream has ended.</string>
+    <string name="player_offline_next">The stream has ended. Keep watching:</string>
     <string name="player_failed_title">Can\'t open this stream</string>
     <string name="player_failed_body">Check the TV\'s network connection, then try again from Following.</string>
     <string name="zap_previous">Previous stream: %1$s</string>
@@ -95,6 +96,7 @@
     <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Ad break skipped · %1$d s behind</string>
     <string name="points_claimed">+%1$d channel points</string>
+    <string name="points_label">Channel points</string>
     <string name="poll">Poll</string>
     <string name="poll_ended">Ended</string>
     <string name="poll_time_left">%1$s left</string>
@@ -122,4 +124,9 @@
     <string name="card_collapse">%1$s: collapse</string>
     <string name="card_expand">%1$s: expand</string>
     <string name="card_close">%1$s: close</string>
+
+    <!-- The names of the chat options' groups. -->
+    <string name="chat_group_layout">Layout</string>
+    <string name="chat_group_messages">Messages</string>
+    <string name="chat_group_emotes">Emotes</string>
 </resources>

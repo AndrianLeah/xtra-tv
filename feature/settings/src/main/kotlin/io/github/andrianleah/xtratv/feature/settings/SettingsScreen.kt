@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -44,14 +46,18 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.ownShape
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
+import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -97,29 +103,26 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
             )
         }
         Column(
-            Modifier.absoluteOffset(116.px, 240.px).width(420.px).onPreviewKeyEvent {
+            Modifier.absoluteOffset(116.px, 226.px).width(460.px).onPreviewKeyEvent {
                 it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight && runCatching { panelFirst.requestFocus() }.isSuccess
             },
-            verticalArrangement = Arrangement.spacedBy(8.px),
+            verticalArrangement = Arrangement.spacedBy(16.px),
         ) {
             sorted.forEachIndexed { index, section ->
-                SectionRow(section, open == index, Modifier.focusRequester(sectionFocus[index]).onFocusChanged { if (it.isFocused) open = index })
+                SectionRow(section, index, open == index, Modifier.focusRequester(sectionFocus[index]).onFocusChanged { if (it.isFocused) open = index })
             }
         }
         sorted.getOrNull(open)?.let { section ->
-            Column(
-                Modifier
-                    .absoluteOffset(600.px, 240.px)
-                    .size(1204.px, 800.px)
-                    .background(XtraColors.Surface, RoundedCornerShape(40.px))
-                    .padding(horizontal = 48.px, vertical = 40.px)
-                    .onPreviewKeyEvent {
+            // A section with no headings of its own is one group under its name.
+            val items = remember(section) { if (section.items.firstOrNull() is SettingItem.Heading) section.items else listOf(SettingItem.Heading(section.title)) + section.items }
+            key(section.id) {
+                SettingsList(
+                    items, store, asks, compact = false,
+                    Modifier.absoluteOffset(644.px, 200.px).size(1160.px, 880.px).onPreviewKeyEvent {
                         it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft && runCatching { sectionFocus[open].requestFocus() }.isSuccess
                     },
-                verticalArrangement = Arrangement.spacedBy(4.px),
-            ) {
-                Text(stringResource(section.title), style = XtraType.display(44), color = XtraColors.Text, modifier = Modifier.padding(bottom = 4.px))
-                key(section.id) { SettingsList(section.items, store, asks, compact = false, Modifier.weight(1f), firstFocus = panelFirst) }
+                    firstFocus = panelFirst, contentPadding = PaddingValues(top = 26.px, bottom = 80.px),
+                )
             }
         }
     }
@@ -144,35 +147,41 @@ private class Question(val title: String, val message: String, val action: Strin
     val answer = CompletableDeferred<Boolean>()
 }
 
-/** Mockup "Sections": 420×76, radius 38, icon 30, label SemiBold 26; the open section on `#1E1E22`, focus light. */
+/** Mockup "Sections": 460×92, the icon in a shape and a colour of its own; the open section on grey, focus light. */
 @Composable
-private fun SectionRow(section: SettingsSection, open: Boolean, modifier: Modifier) {
+private fun SectionRow(section: SettingsSection, index: Int, open: Boolean, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val content = when {
         focused -> XtraColors.OnLight
         open -> XtraColors.Text
-        else -> XtraColors.Meta
+        else -> XtraColors.ChipText
     }
     Row(
         modifier
             .testTag("section-${section.id}")
             .fillMaxWidth()
-            .height(76.px)
+            .height(92.px)
             .background(
                 when {
                     focused -> XtraColors.Text
-                    open -> XtraColors.IconCircle
+                    open -> XtraColors.GroupButton
                     else -> Color.Transparent
                 },
-                RoundedCornerShape(38.px),
+                CircleShape,
             )
             .clickable(interactionSource = interaction, indication = null) { }
-            .padding(horizontal = 28.px),
+            .padding(start = 14.px, end = 28.px),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(18.px),
+        horizontalArrangement = Arrangement.spacedBy(24.px),
     ) {
-        Icon(painterResource(section.icon), contentDescription = null, tint = content, modifier = Modifier.size(30.px))
-        Text(stringResource(section.title), style = XtraType.label(26), color = content)
+        val colour = if (index == 0) AccentTones.shape else XtraColors.Several[index % XtraColors.Several.size]
+        Box(Modifier.size(64.px).clip(ownShape(SectionShapes[index % SectionShapes.size])).background(colour), contentAlignment = Alignment.Center) {
+            Icon(painterResource(section.icon), contentDescription = null, tint = XtraColors.OnLight, modifier = Modifier.size(32.px))
+        }
+        Text(stringResource(section.title), style = XtraType.label(28), color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** Which of the shapes each section has, in order: none like its neighbour. */
+private val SectionShapes = listOf(3, 1, 2, 0)

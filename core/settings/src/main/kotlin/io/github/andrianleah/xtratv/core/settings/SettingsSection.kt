@@ -18,6 +18,9 @@ data class SettingsSection(
 
 /** A row of a section. */
 sealed interface SettingItem {
+    /** The name of the rows that follow, up to the next one: they are drawn as a group. */
+    data class Heading(@StringRes val title: Int) : SettingItem
+
     data class Switch(val setting: SwitchSetting) : SettingItem
 
     data class Choice(val setting: ChoiceSetting<*>) : SettingItem

@@ -11,4 +11,10 @@
         <item quantity="one">%1$d kanaal live</item>
         <item quantity="other">%1$d kanalen live</item>
     </plurals>
+    <string name="following_none_popular">Intussen zijn dit de kanalen die nu live zijn.</string>
+    <string name="following_popular">Nu populair</string>
+    <plurals name="following_live_label">
+        <item quantity="one">kanaal live</item>
+        <item quantity="other">kanalen live</item>
+    </plurals>
 </resources>

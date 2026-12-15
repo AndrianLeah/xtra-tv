@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
+import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.ageText
@@ -34,12 +35,12 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PillAction
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 
 /** "Past broadcast · 2 days ago · 18K views". */
 @Composable
@@ -63,7 +64,7 @@ private fun PastBroadcastBadge(modifier: Modifier) {
 
 /**
  * The VOD's controls (mockups "VOD — chat replay beside, controls shown" and "VOD — chat hidden: …"): the channel
- * and the video, the seek row, and the pill ⏯ · Chat · quality · Info. [beside] lays them in the black bars around
+ * and the video, the seek row, and the group ⏯ · Chat · quality · Info. [beside] lays them in the black bars around
  * the video, as live streams do.
  */
 @Composable
@@ -110,42 +111,39 @@ internal fun VodControls(
                     Text(video.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Avatar(name, details?.avatarUrl, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((left + 56).px, 994.px))
-            Column(Modifier.absoluteOffset((left + 144).px, 986.px).width(700.px)) {
+            Avatar(name, details?.avatarUrl, size = 84, brand = brand, key = video?.channelLogin ?: login, modifier = Modifier.absoluteOffset((left + 48).px, 988.px))
+            Column(Modifier.absoluteOffset((left + 152).px, 986.px).width(700.px)) {
                 Text(name, style = XtraType.display(34), color = XtraColors.Text, maxLines = 1)
                 Text(meta, style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
             }
         } else {
             BottomScrim()
             PastBroadcastBadge(Modifier.absoluteOffset((left + 116).px, 72.px))
-            OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta)
+            OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
-        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus)
+        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = !paused)
 
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
-        val pill: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px), horizontalArrangement = Arrangement.spacedBy(6.px)) {
-                PlayPauseAction(paused, onPlayPause)
-                PillAction(DesignR.drawable.ic_chat, stringResource(R.string.player_chat), stringResource(R.string.player_chat)) { onOpen(Panel.Chat) }
-                PillAction(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) }
-                PillAction(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }
-            }
-        }
+        val chat = stringResource(R.string.player_chat)
+        val buttons = listOf(
+            playPause(paused, large = !beside, onPlayPause),
+            GroupButton(DesignR.drawable.ic_chat, chat, chat) { onOpen(Panel.Chat) },
+            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
+            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
+        )
         if (beside) {
-            val pillEnd = (if (chatSide == ChatSide.Right) chatWidth else 0) + 51
-            pill(Modifier.align(Alignment.TopEnd).padding(top = 984.px, end = pillEnd.px))
+            val end = (if (chatSide == ChatSide.Right) chatWidth else 0) + 56
+            ButtonGroup(buttons, Modifier.align(Alignment.TopEnd).padding(top = 988.px, end = end.px))
         } else {
-            Box(Modifier.absoluteOffset(left.px, 968.px).width((right - left).px), contentAlignment = Alignment.TopCenter) { pill(Modifier) }
+            Box(Modifier.absoluteOffset(left.px, 938.px).width((right - left).px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
         }
         LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
     }
 }
 
-/** ⏯ in the pill: Play while paused, Pause while playing. */
+/** ⏯: Play while paused, Pause while playing; [large] over the video, where there is room. */
 @Composable
-internal fun PlayPauseAction(paused: Boolean, onPlayPause: () -> Unit) {
-    PillAction(
-        if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-        stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
-    )
-}
+internal fun playPause(paused: Boolean, large: Boolean, onPlayPause: () -> Unit) = GroupButton(
+    if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), large = large, onClick = onPlayPause,
+)

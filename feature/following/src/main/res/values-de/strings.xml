@@ -11,4 +11,10 @@
         <item quantity="one">%1$d Kanal live</item>
         <item quantity="other">%1$d Kanäle live</item>
     </plurals>
+    <string name="following_none_popular">Hier siehst du, wer gerade live ist.</string>
+    <string name="following_popular">Gerade beliebt</string>
+    <plurals name="following_live_label">
+        <item quantity="one">Kanal live</item>
+        <item quantity="other">Kanäle live</item>
+    </plurals>
 </resources>

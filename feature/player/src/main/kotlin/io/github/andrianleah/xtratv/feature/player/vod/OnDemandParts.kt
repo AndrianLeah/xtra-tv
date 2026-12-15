@@ -46,8 +46,8 @@ internal fun BoxScope.BottomScrim() {
 
 /** Avatar, channel, title and [meta] over the video, between [left] and [right] (mockup: avatar 96 at x 116, y 690). */
 @Composable
-internal fun OverInfo(left: Int, right: Int, name: String, avatarUrl: String?, brand: Color, title: String?, meta: String) {
-    Avatar(name, avatarUrl, size = 96, corner = 32f, brand = brand, modifier = Modifier.absoluteOffset((left + 116).px, 690.px))
+internal fun OverInfo(left: Int, right: Int, name: String, avatarUrl: String?, brand: Color, title: String?, meta: String, key: String) {
+    Avatar(name, avatarUrl, size = 108, brand = brand, key = key, modifier = Modifier.absoluteOffset((left + 110).px, 684.px))
     Column(Modifier.absoluteOffset((left + 236).px, 680.px).width((right - left - 472).px)) {
         Text(name, style = XtraType.display(48), color = XtraColors.Text, maxLines = 1)
         if (!title.isNullOrEmpty()) {
@@ -75,6 +75,7 @@ internal fun SeekRow(
     onPlayPause: () -> Unit,
     storyboard: Storyboard?,
     barFocus: FocusRequester,
+    playing: Boolean,
 ) {
     val barX = left + if (beside) 150 else 236
     val barY = if (beside) 940 else 873
@@ -87,7 +88,7 @@ internal fun SeekRow(
     SeekBar(
         positionMs = positionMs, durationMs = durationMs, target = target, width = barWidth,
         onTarget = onTarget, onSeek = onSeek, onPlayPause = onPlayPause,
-        modifier = Modifier.absoluteOffset(barX.px, barY.px).focusRequester(barFocus),
+        modifier = Modifier.absoluteOffset(barX.px, barY.px).focusRequester(barFocus), moving = playing,
     )
     if (durationMs > 0) {
         Text(

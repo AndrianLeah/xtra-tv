@@ -1,0 +1,54 @@
+package io.github.andrianleah.xtratv.core.designsystem
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Rule 2: what plays is a wave, what is paused a straight line. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+class WavyBarTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun draw(moving: Boolean, fraction: Float = 0.5f): Bitmap {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { Box(Modifier.background(Color.Black).padding(20.px)) { WavyBar({ fraction }, moving, Modifier.size(1000.px, 32.px)) } }
+        compose.mainClock.advanceTimeBy(2_000)
+        return compose.onRoot().captureToImage().asAndroidBitmap()
+    }
+
+    /** How many px high the accent goes between [from] and [to]. */
+    private fun Bitmap.high(from: Int, to: Int): Int {
+        val rows = (0 until 72).filter { y -> (from until to step 3).any { x -> getPixel(x, y).let { android.graphics.Color.blue(it) > 150 && android.graphics.Color.green(it) < 140 } } }
+        return if (rows.isEmpty()) 0 else rows.last() - rows.first() + 1
+    }
+
+    @Test
+    fun playingIsAWave() {
+        val high = draw(moving = true).high(60, 480)
+        assertTrue("$high px high", high > 18)
+    }
+
+    @Test
+    fun pausedIsALine() = assertTrue(draw(moving = false).high(60, 480) in 4..12)
+
+    @Test
+    fun whatIsLeftIsNotInTheAccent() = assertEquals(0, draw(moving = true).high(580, 1010))
+}

@@ -121,13 +121,13 @@ internal fun SearchContent(
                     DesignR.drawable.ic_search,
                     stringResource(R.string.search_no_results, current.query),
                     stringResource(R.string.search_no_results_body),
-                    Modifier.absoluteOffset(460.px, 116.px),
+                    top = 20,
                 )
                 SearchState.Unreachable -> StateMessage(
                     DesignR.drawable.ic_info,
                     stringResource(R.string.search_unreachable_title),
                     stringResource(R.string.search_unreachable_body),
-                    Modifier.absoluteOffset(460.px, 116.px),
+                    top = 20,
                 ) { PillButton(stringResource(R.string.search_retry), onRetry) }
             }
         }

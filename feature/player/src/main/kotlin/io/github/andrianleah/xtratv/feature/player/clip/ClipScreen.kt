@@ -4,14 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
@@ -52,19 +49,19 @@ import io.github.andrianleah.xtratv.feature.player.DPad
 import io.github.andrianleah.xtratv.feature.player.Ok
 import io.github.andrianleah.xtratv.feature.player.Opening
 import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PillAction
 import io.github.andrianleah.xtratv.feature.player.PlayerUi
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
-import io.github.andrianleah.xtratv.feature.player.vod.PlayPauseAction
 import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
 import io.github.andrianleah.xtratv.feature.player.vod.VodMessage
 import kotlinx.coroutines.delay
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
+import io.github.andrianleah.xtratv.feature.player.vod.playPause
 
 /**
  * A clip, full screen (mockups "Clip — playing, controls" and "Clip — ended"): OK or a D-pad key shows the channel,
@@ -200,13 +197,10 @@ private fun ClipControls(
     val clip = playback?.clip
     Box(Modifier.fillMaxSize()) {
         BottomScrim()
-        OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta)
-        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus)
-        Box(Modifier.absoluteOffset(0.px, 968.px).width(1920.px), contentAlignment = Alignment.TopCenter) {
-            Row(Modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px), horizontalArrangement = Arrangement.spacedBy(6.px)) {
-                PlayPauseAction(paused, onPlayPause)
-                PillAction(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }
-            }
+        OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
+        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = !paused)
+        Box(Modifier.absoluteOffset(0.px, 938.px).width(1920.px), contentAlignment = Alignment.TopCenter) {
+            ControlsToolbar(listOf(playPause(paused, large = true, onPlayPause), GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }))
         }
         LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
     }
@@ -222,7 +216,7 @@ private fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: ()
             DesignR.drawable.ic_replay,
             stringResource(R.string.clip_ended_title),
             listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
-            Modifier.absoluteOffset(460.px, 330.px),
+            top = 250,
         ) {
             PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
             PillButton(stringResource(R.string.vod_back), onLeave, unfocusedColor = XtraColors.ButtonOnSurface)

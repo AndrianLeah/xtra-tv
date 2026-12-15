@@ -13,4 +13,12 @@
         <item quantity="many">%1$d kanałów na żywo</item>
         <item quantity="other">%1$d kanału na żywo</item>
     </plurals>
+    <string name="following_none_popular">Tymczasem zobacz, kto teraz nadaje.</string>
+    <string name="following_popular">Popularne teraz</string>
+    <plurals name="following_live_label">
+        <item quantity="one">kanał na żywo</item>
+        <item quantity="few">kanały na żywo</item>
+        <item quantity="many">kanałów na żywo</item>
+        <item quantity="other">kanału na żywo</item>
+    </plurals>
 </resources>

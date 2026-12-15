@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
@@ -105,10 +106,15 @@ internal fun PollCard(
         good = false, title = poll.title, leader = leader?.let { "${it.title} ${percent(it.votes, total)}" }, leaderGood = false,
         modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
     ) {
-        poll.choices.forEach { choice ->
-            Share(share(choice.votes, total), PollShare, height = 48) {
-                Text(choice.title, Modifier.weight(1f), style = XtraType.label(22), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(percent(choice.votes, total), style = XtraType.bold(22), color = XtraColors.Text, maxLines = 1)
+        Options {
+            poll.choices.forEachIndexed { index, choice ->
+                val leads = choice.id == leader?.id && total > 0
+                Share(share(choice.votes, total), if (leads) AccentTones.shape else PollShare, height = if (poll.choices.size > 3) 58 else 68, index == 0, index == poll.choices.lastIndex) {
+                    // Dark on the leader's light share, as long as the share is under the name.
+                    val onShare = leads && share(choice.votes, total) >= 0.5f
+                    Text(choice.title, Modifier.weight(1f), style = XtraType.label(24), color = if (onShare) AccentTones.onShape else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(percent(choice.votes, total), style = XtraType.display(28), color = if (leads && share(choice.votes, total) > 0.85f) AccentTones.onShape else XtraColors.Text, maxLines = 1)
+                }
             }
         }
         Text(
@@ -143,9 +149,9 @@ internal fun PredictionCard(
         modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
     ) {
         val outcomes = shownOutcomes(prediction.outcomes, winner)
-        outcomes.forEach { outcome ->
+        Options { outcomes.forEachIndexed { index, outcome ->
             val lost = winner != null && outcome.id != winner.id
-            Share(share(outcome.points, total), if (outcome.color.equals("PINK", ignoreCase = true)) PinkShare else BlueShare, height = 76, Modifier.alpha(if (lost) 0.45f else 1f)) {
+            Share(share(outcome.points, total), if (outcome.color.equals("PINK", ignoreCase = true)) PinkShare else BlueShare, height = 80, index == 0, index == outcomes.lastIndex, Modifier.alpha(if (lost) 0.45f else 1f)) {
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
                         Text(outcome.title, Modifier.weight(1f, fill = false), style = XtraType.label(22), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -157,9 +163,9 @@ internal fun PredictionCard(
                     val people = pluralStringResource(R.plurals.prediction_people, outcome.users, NumberFormat.getIntegerInstance(locale).format(outcome.users))
                     Text("$points · $people", style = XtraType.body(20), color = XtraColors.ChipText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(percent(outcome.points, total), style = XtraType.bold(24), color = XtraColors.Text, maxLines = 1)
+                Text(percent(outcome.points, total), style = XtraType.display(28), color = XtraColors.Text, maxLines = 1)
             }
-        }
+        } }
         val more = prediction.outcomes.size - outcomes.size
         if (more > 0) Text(pluralStringResource(R.plurals.prediction_more, more, more), style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
     }
@@ -192,10 +198,10 @@ private fun Card(
     onClose: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier.fillMaxWidth().background(XtraColors.Chip, RoundedCornerShape(24.px))) {
+    Box(modifier.fillMaxWidth().background(XtraColors.Chip, RoundedCornerShape(40.px))) {
         val buttonsWidth = if (buttons) 100 else 0
         Column(
-            Modifier.fillMaxWidth().padding(start = 20.px, end = 20.px, top = 12.px, bottom = if (collapsed) 12.px else 20.px),
+            Modifier.fillMaxWidth().padding(start = 24.px, end = 24.px, top = 16.px, bottom = if (collapsed) 16.px else 24.px),
             verticalArrangement = Arrangement.spacedBy(10.px),
         ) {
             Row(
@@ -223,7 +229,7 @@ private fun Card(
             }
         }
         if (buttons) {
-            Row(Modifier.align(Alignment.TopEnd).padding(top = 12.px, end = 20.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 16.px, end = 22.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
                 CardButton(
                     DesignR.drawable.ic_chevron, stringResource(if (collapsed) R.string.card_expand else R.string.card_collapse, kind),
                     Modifier.rotate(if (collapsed) 90f else -90f), onCollapse,
@@ -247,10 +253,14 @@ private fun CardButton(icon: Int, description: String, iconModifier: Modifier, o
     }
 }
 
-/** One option: its share filled behind what [content] says. */
+/** The options, close together as one group. */
 @Composable
-private fun Share(share: Float, color: Color, height: Int, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Box(modifier.fillMaxWidth().height(height.px).clip(RoundedCornerShape(14.px)).background(XtraColors.ButtonOnSurface)) {
+private fun Options(content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.px)) { content() }
+
+/** One option of the group: its share filled behind what [content] says. */
+@Composable
+private fun Share(share: Float, color: Color, height: Int, first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Box(modifier.fillMaxWidth().height(height.px).clip(RoundedCornerShape(topStart = ends(first), topEnd = ends(first), bottomStart = ends(last), bottomEnd = ends(last))).background(XtraColors.ButtonOnSurface)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
         Row(
             Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.px),
@@ -258,6 +268,8 @@ private fun Share(share: Float, color: Color, height: Int, modifier: Modifier = 
         )
     }
 }
+
+private fun ends(end: Boolean) = if (end) 26.px else 8.px
 
 private fun share(part: Long, total: Long): Float = if (total > 0) (part.toFloat() / total).coerceIn(0f, 1f) else 0f
 
@@ -267,7 +279,7 @@ private fun percent(part: Long, total: Long): String = "${(share(part, total) * 
 private fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
 private const val MAX_OUTCOMES = 4
-private val PollShare = accentOver(0.55f)
+private val PollShare = accentOver(0.45f)
 private val BlueShare = Color(0xFF2450A8)
 private val PinkShare = Color(0xFF9C2462)
 private val ButtonOnCard = Color(0xFF2E2E33)

@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.AuthToken
@@ -89,6 +91,7 @@ class FollowingScreenTest {
         // Opened "a" from the list, then zapped to "c" in the player: the list focuses "c" on return.
         val viewModel = FollowingViewModel(
             FollowedLiveSource { listOf(stream("a"), stream("b"), stream("c")) },
+            { emptyList() },
             tokens,
             SavedStateHandle(),
         ).also { it.opened("a") }
@@ -98,5 +101,28 @@ class FollowingScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("card-c").assertIsFocused()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun withNobodyLiveThePopularOnesCanBeOpened() {
+        var opened: Pair<String, List<String>>? = null
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(listOf(stream("big"), stream("huge"))), null, { s, list -> opened = s.login to list.map { it.login } }, {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("None of your followed channels is live").assertIsDisplayed()
+        compose.onNodeWithText("Popular right now").assertIsDisplayed()
+        compose.onNodeWithTag("card-big").assertIsFocused()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals("the arrows go through them", "big" to listOf("big", "huge"), opened)
+    }
+
+    @Test
+    fun withNothingToShowTheWayToSearchStays() {
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Search").assertIsFocused()
     }
 }

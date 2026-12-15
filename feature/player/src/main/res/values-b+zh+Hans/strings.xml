@@ -113,4 +113,9 @@
     <string name="card_collapse">%1$s：收起</string>
     <string name="card_expand">%1$s：展开</string>
     <string name="card_close">%1$s：关闭</string>
+    <string name="player_offline_next">直播已结束。继续观看：</string>
+    <string name="points_label">频道点数</string>
+    <string name="chat_group_layout">布局</string>
+    <string name="chat_group_messages">消息</string>
+    <string name="chat_group_emotes">表情</string>
 </resources>

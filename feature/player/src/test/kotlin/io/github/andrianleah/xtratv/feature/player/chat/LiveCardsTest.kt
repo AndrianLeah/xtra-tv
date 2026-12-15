@@ -21,7 +21,7 @@ import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionOutcome
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
-import io.github.andrianleah.xtratv.feature.player.PointsChip
+import io.github.andrianleah.xtratv.feature.player.PointsClaimed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -152,9 +152,9 @@ class LiveCardsTest {
     }
 
     @Test
-    fun theChipSaysThePoints() {
-        show { PointsChip(50, Modifier) }
-        seen("+50 channel points")
+    fun thePointsClaimedAreSaid() {
+        show { PointsClaimed(50, Modifier) }
+        compose.onNodeWithContentDescription("+50 channel points").assertExists()
     }
 
     @Test
@@ -162,12 +162,13 @@ class LiveCardsTest {
     fun italianCopy() {
         show {
             androidx.compose.foundation.layout.Column {
-                PointsChip(50, Modifier)
+                PointsClaimed(50, Modifier)
                 PollCard(poll, nowMs = 0, Modifier, collapsed = false, buttons = true, onCollapse = {}, onClose = {})
                 PredictionCard(prediction, nowMs = 0, Modifier, collapsed = false, buttons = false, onCollapse = {}, onClose = {})
             }
         }
-        listOf("+50 punti canale", "Sondaggio ·", "mancano 0:42", "1.284 voti", "Pronostico ·", "chiude tra 1:12", "412K punti · 318 persone", "168K punti · 1 persona").forEach(::seen)
+        compose.onNodeWithContentDescription("+50 punti canale").assertExists()
+        listOf("Sondaggio ·", "mancano 0:42", "1.284 voti", "Pronostico ·", "chiude tra 1:12", "412K punti · 318 persone", "168K punti · 1 persona").forEach(::seen)
         compose.onNodeWithContentDescription("Sondaggio: riduci").assertExists()
         compose.onNodeWithContentDescription("Sondaggio: chiudi").assertExists()
     }

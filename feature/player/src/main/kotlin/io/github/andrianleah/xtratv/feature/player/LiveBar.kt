@@ -47,7 +47,7 @@ private const val END_SLACK_MS = 1_000L
  * The live controls' bar (mockups "Player — live bar: …"), [modifier] giving its width. [LivePosition.Live]: the time
  * since the broadcast started, a full bar and the LIVE mark; with [canRewind], Left on the bar rewinds into the
  * recording ([onRewind] with how far, 10 s a press and 30 s held, as on past broadcasts). [LivePosition.Behind]: the
- * recording's own [SeekBar] ([onSeek] with the new position), how far behind, and Back to live.
+ * recording's own [SeekBar] ([onSeek] with the new position), how far behind, and Back to live. The bar is a wave while [playing].
  */
 @Composable
 internal fun LiveBar(
@@ -63,6 +63,7 @@ internal fun LiveBar(
     barFocus: FocusRequester,
     modifier: Modifier = Modifier,
     beside: Boolean = true,
+    playing: Boolean = true,
 ) {
     // Mockups: the time slot, the gap after the bar and the end slot, in the black bars beside the chat or over the video.
     val timeSlot = if (beside) 94 else 120
@@ -84,7 +85,7 @@ internal fun LiveBar(
             if (behind) {
                 SeekBar(
                     positionMs = positionMs, durationMs = durationMs, target = target, width = width,
-                    onTarget = { target = it }, onSeek = onSeek, onPlayPause = {},
+                    onTarget = { target = it }, onSeek = onSeek, onPlayPause = {}, moving = playing,
                     modifier = Modifier
                         .onPreviewKeyEvent { event ->
                             val atEnd = durationMs > 0 && (target ?: positionMs) >= durationMs - END_SLACK_MS
@@ -101,7 +102,7 @@ internal fun LiveBar(
                 // Full while live; Left on it moves a target back from the end, and letting go rewinds that far.
                 SeekBar(
                     positionMs = LIVE_SPAN_MS, durationMs = LIVE_SPAN_MS, target = target, width = width,
-                    onTarget = { target = it }, onSeek = { to -> (LIVE_SPAN_MS - to).takeIf { it > 0 }?.let(onRewind) }, onPlayPause = {},
+                    onTarget = { target = it }, onSeek = { to -> (LIVE_SPAN_MS - to).takeIf { it > 0 }?.let(onRewind) }, onPlayPause = {}, moving = playing,
                     modifier = Modifier.focusProperties { canFocus = canRewind }.focusRequester(barFocus),
                 )
             }

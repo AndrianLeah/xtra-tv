@@ -163,6 +163,9 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch { state.collect { if (it is PlayerState.Offline || it is PlayerState.Failed) stopWatching() } }
     }
 
+    /** Paused with a media key: a live stream has no button for it. */
+    val paused: StateFlow<Boolean> get() = player.paused
+
     /** Playing for real: the screen shows this stream, which is neither paused nor loading (live or behind on its recording). */
     private fun playing(): Boolean = active && _state.value is PlayerState.Playing && (player.mediaPlayer?.isPlaying ?: !player.paused.value)
 

@@ -125,4 +125,9 @@
     <string name="card_collapse">%1$s: свернуть</string>
     <string name="card_expand">%1$s: развернуть</string>
     <string name="card_close">%1$s: закрыть</string>
+    <string name="player_offline_next">Трансляция закончилась. Смотреть дальше:</string>
+    <string name="points_label">Баллы канала</string>
+    <string name="chat_group_layout">Расположение чата</string>
+    <string name="chat_group_messages">Сообщения</string>
+    <string name="chat_group_emotes">Смайлики</string>
 </resources>

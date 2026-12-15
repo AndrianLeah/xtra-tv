@@ -1,10 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,9 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,10 +27,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
+import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
@@ -77,8 +72,9 @@ internal fun Controls(
     val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
     // Where the video's area ends on the right: before the chat column when it lies over the video's right side.
     val right = 1920 - if (layout == ControlsLayout.OverWithChat && chatSide == ChatSide.Right) chatWidth else 0
-    // The pill ends 51 px before the column (chat on the right) or the screen edge (chat on the left).
-    val pillEnd = (if (chatSide == ChatSide.Right) chatWidth else 0) + 51
+    // The buttons end where the bar and the arrows do, before the column or the screen's edge: a button past an arrow's
+    // end would be what Right reaches from it, instead of the chat's cards.
+    val buttonsEnd = (if (chatSide == ChatSide.Right) chatWidth else 0) + if (layout == ControlsLayout.Beside) 56 else 116 - TOOLBAR_PADDING
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
@@ -100,8 +96,8 @@ internal fun Controls(
                     Text(shown.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Avatar(shown, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((start + 56).px, 994.px))
-            Column(Modifier.absoluteOffset((start + 144).px, 986.px).width(760.px)) {
+            Avatar(shown.displayName, shown.avatarUrl, size = 84, brand = brand, key = login, modifier = Modifier.absoluteOffset((start + 48).px, 988.px))
+            Column(Modifier.absoluteOffset((start + 152).px, 986.px).width(760.px)) {
                 Text(shown.displayName, style = XtraType.display(34), color = XtraColors.Text, maxLines = 1)
                 Text(meta, style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
             }
@@ -111,7 +107,7 @@ internal fun Controls(
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f)))),
             )
             LiveBadge(Modifier.absoluteOffset((start + 116).px, 72.px))
-            Avatar(shown, size = 96, corner = 32f, brand = brand, modifier = Modifier.absoluteOffset((start + 116).px, 690.px))
+            Avatar(shown.displayName, shown.avatarUrl, size = 108, brand = brand, key = login, modifier = Modifier.absoluteOffset((start + 110).px, 684.px))
             Column(Modifier.absoluteOffset((start + 236).px, 680.px).width(if (layout == ControlsLayout.Full) 1100.px else 680.px)) {
                 Text(shown.displayName, style = XtraType.display(48), color = XtraColors.Text, maxLines = 1)
                 if (shown.title.isNotEmpty()) {
@@ -131,22 +127,20 @@ internal fun Controls(
             position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },
             canRewind = live.canRewind, onRewind = live.onRewind, onSeek = live.onSeek, onBackToLive = live.onBackToLive,
-            barFocus = barFocus, beside = beside,
+            barFocus = barFocus, beside = beside, playing = live.playing,
             modifier = Modifier.absoluteOffset(barLeft.px, (if (beside) 932 else 865).px).size((barRight - barLeft).px, 48.px),
         )
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
-        val pill: @Composable (Modifier) -> Unit = { modifier ->
-            Row(modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px), horizontalArrangement = Arrangement.spacedBy(6.px)) {
-                PillAction(DesignR.drawable.ic_chat, stringResource(R.string.player_chat), stringResource(R.string.player_chat), Modifier.focusRequester(first)) { onOpen(Panel.Chat) }
-                PillAction(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) }
-                PillAction(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }
-            }
-        }
+        val chat = stringResource(R.string.player_chat)
+        val buttons = listOf(
+            GroupButton(DesignR.drawable.ic_chat, chat, chat, Modifier.focusRequester(first)) { onOpen(Panel.Chat) },
+            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
+            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
+        )
         when (layout) {
-            // Mockups: at y 984 (beside) or 968 (over).
-            ControlsLayout.Beside -> pill(Modifier.align(Alignment.TopEnd).padding(top = 984.px, end = pillEnd.px))
-            ControlsLayout.OverWithChat -> pill(Modifier.align(Alignment.TopEnd).padding(top = 968.px, end = pillEnd.px))
-            ControlsLayout.Full -> pill(Modifier.align(Alignment.BottomCenter).padding(bottom = (1080 - 968 - 84).px))
+            ControlsLayout.Beside -> ButtonGroup(buttons, Modifier.align(Alignment.TopEnd).padding(top = 988.px, end = buttonsEnd.px))
+            ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).padding(top = 952.px, end = buttonsEnd.px))
+            ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.px))
         }
         // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
         val behind = live.position is LivePosition.Behind
@@ -161,27 +155,16 @@ internal data class LiveBarState(
     val positionMs: Long = 0,
     val durationMs: Long = 0,
     val canRewind: Boolean = false,
+    val playing: Boolean = true,
     val onRewind: (Long) -> Unit = {},
     val onSeek: (Long) -> Unit = {},
     val onBackToLive: () -> Unit = {},
 )
 
-/** A control in the pill: light when focused; [label] always shown when given, else only the icon. */
+/** The controls' group over a video: on a dark toolbar, so it reads on any picture. */
 @Composable
-internal fun PillAction(icon: Int, label: String?, description: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    Row(
-        modifier
-            .height(68.px)
-            .background(if (focused) XtraColors.Text else Color.Transparent, RoundedCornerShape(34.px))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = if (label != null) 22.px else 19.px),
-        horizontalArrangement = Arrangement.spacedBy(10.px),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val tint = if (focused) XtraColors.OnLight else XtraColors.Meta
-        Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(30.px))
-        if (label != null) Text(label, style = XtraType.label(23), color = if (focused) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
-    }
+internal fun ControlsToolbar(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
+    Box(modifier.background(XtraColors.Toolbar, RoundedCornerShape(52.px)).padding(TOOLBAR_PADDING.px)) { ButtonGroup(buttons) }
 }
+
+private const val TOOLBAR_PADDING = 12

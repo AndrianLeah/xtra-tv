@@ -113,4 +113,9 @@
     <string name="card_collapse">%1$s: 접기</string>
     <string name="card_expand">%1$s: 펼치기</string>
     <string name="card_close">%1$s: 닫기</string>
+    <string name="player_offline_next">방송이 종료되었습니다. 이어서 시청하기:</string>
+    <string name="points_label">채널 포인트</string>
+    <string name="chat_group_layout">레이아웃</string>
+    <string name="chat_group_messages">메시지</string>
+    <string name="chat_group_emotes">이모티콘</string>
 </resources>

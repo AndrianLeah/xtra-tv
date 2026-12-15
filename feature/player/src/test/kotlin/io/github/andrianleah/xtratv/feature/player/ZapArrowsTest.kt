@@ -98,17 +98,28 @@ class ZapArrowsTest {
         compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
     }
 
+    /** Going on to the next stream is the main choice; Back is below. */
     @Test
-    fun theEndedScreenHasArrows() {
+    fun theEndedScreenOffersTheNextStreamFirst() {
         var left = 0
-        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", { left++ }, ZapArrowsState(anna, zoe) { zaps += it }) } }
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", { left++ }, ZapArrowsState(anna, zoe) { zaps += it }, login = "luna") } }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
+        press(Key.DirectionLeft)
+        compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf(ZapDirection.Previous), zaps)
+        press(Key.DirectionDown)
+        compose.onNodeWithText("Back").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun theEndedScreenWithNoNeighbourGoesBack() {
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, login = "luna") } }
         compose.waitForIdle()
         compose.onNodeWithText("Back").assertIsFocused()
-        press(Key.DirectionRight)
-        compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
-        press(Key.DirectionCenter)
-        assertEquals(listOf(ZapDirection.Next), zaps)
-        assertEquals(0, left)
     }
 
     @Test

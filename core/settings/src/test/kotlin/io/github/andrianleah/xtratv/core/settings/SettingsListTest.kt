@@ -1,6 +1,8 @@
 package io.github.andrianleah.xtratv.core.settings
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -129,5 +131,20 @@ class SettingsListTest {
         compose.onNodeWithTag("option-chat.size-Large").assertIsSelected()
         compose.onNodeWithTag("option-chat.size-Large").assertIsFocused()
         compose.onNodeWithTag("option-chat.size-Small").assertIsNotSelected()
+    }
+
+    /** A group's heading is read, not reached: the focus starts on its first row. */
+    @Test
+    fun aHeadingIsNotARow() {
+        val first = FocusRequester()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { SettingsList(listOf(SettingItem.Heading(android.R.string.search_go), SettingItem.Switch(emotes)), store, noActions, compact = false, firstFocus = first) }
+            LaunchedEffect(Unit) { first.requestFocus() }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Search").assertExists()
+        compose.onNodeWithTag("setting-chat.emotes").assertIsFocused()
     }
 }

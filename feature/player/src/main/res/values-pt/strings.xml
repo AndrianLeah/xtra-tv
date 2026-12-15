@@ -117,4 +117,9 @@
     <string name="card_collapse">%1$s: recolher</string>
     <string name="card_expand">%1$s: expandir</string>
     <string name="card_close">%1$s: fechar</string>
+    <string name="player_offline_next">A transmissão terminou. Continue assistindo:</string>
+    <string name="points_label">Pontos do canal</string>
+    <string name="chat_group_layout">Layout</string>
+    <string name="chat_group_messages">Mensagens</string>
+    <string name="chat_group_emotes">Emotes</string>
 </resources>

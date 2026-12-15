@@ -67,7 +67,7 @@ private fun Arrow(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection
             )
         }
     }
-    val avatar: @Composable () -> Unit = { Avatar(entry.displayName, entry.avatarUrl, size = 48, corner = 17f, brand = brandColor(null)) }
+    val avatar: @Composable () -> Unit = { Avatar(entry.displayName, entry.avatarUrl, size = 56, brand = brandColor(null), key = entry.login) }
     val name: @Composable () -> Unit = {
         Text(
             entry.displayName, style = XtraType.label(24), color = if (focused) XtraColors.OnLight else XtraColors.Text,
@@ -89,3 +89,28 @@ private fun Arrow(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection
 }
 
 private const val HEIGHT = 76
+
+/** One of the two streams to go on with when this one has ended: their picture in its shape, larger, and their name. */
+@Composable
+internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection) -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val description = stringResource(if (direction == ZapDirection.Previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
+    Row(
+        modifier
+            .height(132.px)
+            .widthIn(min = 380.px)
+            .background(if (focused) XtraColors.Text else XtraColors.GroupRow, CircleShape)
+            .semantics { contentDescription = description }
+            .clickable(interactionSource = interaction, indication = null, onClick = { onZap(direction) })
+            .padding(start = 20.px, end = 48.px),
+        horizontalArrangement = Arrangement.spacedBy(24.px),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(entry.displayName, entry.avatarUrl, size = 96, brand = brandColor(null), key = entry.login)
+        Text(
+            entry.displayName, style = XtraType.label(32), color = if (focused) XtraColors.OnLight else XtraColors.Text,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.px),
+        )
+    }
+}

@@ -11,4 +11,10 @@
         <item quantity="one">%1$d chaîne en direct</item>
         <item quantity="other">%1$d chaînes en direct</item>
     </plurals>
+    <string name="following_none_popular">En attendant, voici qui est en direct.</string>
+    <string name="following_popular">Populaires en ce moment</string>
+    <plurals name="following_live_label">
+        <item quantity="one">chaîne en direct</item>
+        <item quantity="other">chaînes en direct</item>
+    </plurals>
 </resources>

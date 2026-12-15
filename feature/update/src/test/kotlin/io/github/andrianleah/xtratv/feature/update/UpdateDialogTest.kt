@@ -1,10 +1,19 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.update.Version
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +49,28 @@ class UpdateDialogTest {
     fun downloadingShowsMegabytes() {
         show(UpdateUi.Downloading(9_856_614, 16_357_785))
         compose.onNodeWithText("Downloading · 9.4 of 15.6 MB").assertExists()
+        compose.onNodeWithText("60%").assertExists()
+    }
+
+    /** OK pressed twice on Update must not cancel the download it has just started; Down then OK does. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aSecondPressOnUpdateDoesNotCancel() {
+        var ui by mutableStateOf<UpdateUi>(UpdateUi.Offer(newer, Version(0, 3, 2)))
+        var cancelled = 0
+        compose.setContent { TvMode { XtraTvTheme { UpdateDialogContent(ui, newer, Version(0, 3, 2), true, { ui = UpdateUi.Downloading(0, 10) }, { cancelled++ }, {}, {}) } } }
+        compose.waitForIdle()
+        fun press(key: Key) {
+            compose.onRoot().performKeyInput { pressKey(key) }
+            compose.waitForIdle()
+        }
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Cancel").assertExists()
+        press(Key.DirectionCenter)
+        assertEquals(0, cancelled)
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+        assertEquals(1, cancelled)
     }
 
     /** Mockup "Update — download failed". */

@@ -2,20 +2,18 @@ package io.github.andrianleah.xtratv.feature.player
 
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,18 +25,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
+import io.github.andrianleah.xtratv.core.designsystem.ChosenMark
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.groupRowShape
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -65,34 +66,37 @@ internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPla
         QualityRow(
             stringResource(R.string.player_quality_auto),
             playing?.let { stringResource(R.string.player_quality_now, it) },
-            selected == null,
+            selected == null, first = true, last = qualities.isEmpty(),
             Modifier.then(if (selected == null) Modifier.focusRequester(focus) else Modifier),
         ) { onPick(null) }
         qualities.forEachIndexed { index, quality ->
             val label = labels[index] + if (index == 0) " · " + stringResource(R.string.player_quality_source) else ""
-            QualityRow(label, null, quality == selected, Modifier.then(if (quality == selected) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
+            QualityRow(label, null, quality == selected, first = false, last = index == qualities.lastIndex, Modifier.then(if (quality == selected) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 
+/** One of a group's rows: round at its ends, a pill in the accent with focus, a check in a shape when chosen. */
 @Composable
-internal fun QualityRow(label: String, detail: String?, checked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun QualityRow(label: String, detail: String?, checked: Boolean, first: Boolean, last: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (focused) XtraColors.Text else Color.Transparent, RoundedCornerShape(24.px))
+            .height(80.px)
+            .background(if (focused) AccentTones.container else XtraColors.GroupRow, groupRowShape(first, last, outside = 40f, round))
+            .semantics { selected = checked }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 24.px, vertical = 14.px),
+            .padding(horizontal = 30.px),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.px),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = XtraType.body(28), color = if (focused) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
-            if (detail != null) Text(detail, style = XtraType.body(22), color = if (focused) XtraColors.OnLight else XtraColors.Secondary, maxLines = 1)
-        }
-        if (checked) Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = if (focused) XtraColors.OnLight else XtraColors.Text, modifier = Modifier.size(30.px))
+        Text(label, style = XtraType.label(26), color = if (focused) AccentTones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (detail != null) Text(detail, style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1)
+        if (checked) ChosenMark()
     }
 }
 

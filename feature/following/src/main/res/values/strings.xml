@@ -3,6 +3,8 @@
     <string name="following_title">Following</string>
     <string name="following_none_title">None of your followed channels is live</string>
     <string name="following_none_body">Search for a channel or a category to watch something now.</string>
+    <string name="following_none_popular">Meanwhile, here is who is on now.</string>
+    <string name="following_popular">Popular right now</string>
     <string name="following_unreachable_title">Can\'t reach Twitch</string>
     <string name="following_unreachable_body">Check the TV\'s network connection. Trying again in %1$d seconds.</string>
     <string name="following_search">Search</string>
@@ -10,5 +12,10 @@
     <plurals name="following_live_count">
         <item quantity="one">%1$d channel live</item>
         <item quantity="other">%1$d channels live</item>
+    </plurals>
+    <!-- Beside the number, which stands in a shape of its own. -->
+    <plurals name="following_live_label">
+        <item quantity="one">channel live</item>
+        <item quantity="other">channels live</item>
     </plurals>
 </resources>

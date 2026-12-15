@@ -13,4 +13,12 @@
         <item quantity="many">%1$d каналів наживо</item>
         <item quantity="other">%1$d каналу наживо</item>
     </plurals>
+    <string name="following_none_popular">А поки що — хто в ефірі зараз.</string>
+    <string name="following_popular">Популярне зараз</string>
+    <plurals name="following_live_label">
+        <item quantity="one">канал наживо</item>
+        <item quantity="few">канали наживо</item>
+        <item quantity="many">каналів наживо</item>
+        <item quantity="other">каналу наживо</item>
+    </plurals>
 </resources>

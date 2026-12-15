@@ -130,7 +130,7 @@ class PlayerScreenTest {
     fun theBonusChipShows() {
         show(sessions = watching)
         says(HermesEvent.ClaimAvailable("c1", "42", "7"))
-        compose.onNodeWithText("+50 channel points").assertExists()
+        compose.onNodeWithContentDescription("+50 channel points").assertExists()
     }
 
     /** From the arrows Right reaches the card; collapsing keeps the focus on the button; closing gives it back to the controls. */

@@ -11,4 +11,10 @@
         <item quantity="one">%1$d canale in diretta</item>
         <item quantity="other">%1$d canali in diretta</item>
     </plurals>
+    <string name="following_none_popular">Intanto, ecco chi c’è adesso.</string>
+    <string name="following_popular">Popolari in questo momento</string>
+    <plurals name="following_live_label">
+        <item quantity="one">canale in diretta</item>
+        <item quantity="other">canali in diretta</item>
+    </plurals>
 </resources>

@@ -31,7 +31,7 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
             DesignR.drawable.ic_video,
             stringResource(R.string.vod_ended_title),
             listOfNotNull(video?.title, video?.lengthSeconds?.let { formatDuration(it.toLong()) }).joinToString(" · "),
-            Modifier.absoluteOffset(460.px, 330.px),
+            top = 250,
         ) {
             PillButton(stringResource(R.string.vod_back_to, video?.channelName ?: login), onLeave, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
             PillButton(stringResource(R.string.vod_watch_again), onWatchAgain, unfocusedColor = XtraColors.ButtonOnSurface)
@@ -45,7 +45,7 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
 internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> Unit) {
     val focus = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        StateMessage(icon, title, body, Modifier.absoluteOffset(460.px, 330.px)) {
+        StateMessage(icon, title, body, top = 250) {
             PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
         }
     }

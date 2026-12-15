@@ -87,6 +87,7 @@ fun PlayerScreen(
     val canRewind by viewModel.canRewind.collectAsStateWithLifecycle()
     val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
     val claimedPoints by viewModel.claimedPoints.collectAsStateWithLifecycle()
+    val paused by viewModel.paused.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
@@ -195,7 +196,7 @@ fun PlayerScreen(
                     onOpen = { send(UiEvent.Open(it)) },
                     live = LiveBarState(
                         position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
-                        canRewind = canRewind,
+                        canRewind = canRewind, playing = !paused,
                         onRewind = { viewModel.rewind(it) },
                         onSeek = { to ->
                             val delta = to - positionMs
@@ -208,7 +209,10 @@ fun PlayerScreen(
                     first = pill,
                 )
             }
-            is PlayerState.Offline -> Ended(stringResource(R.string.player_offline_title, current.login), stringResource(R.string.player_offline_body), onLeave, zap)
+            is PlayerState.Offline -> Ended(
+                stringResource(R.string.player_offline_title, current.login),
+                stringResource(if (zap.previous != null || zap.next != null) R.string.player_offline_next else R.string.player_offline_body), onLeave, zap, login = current.login,
+            )
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
         if (ad == AdState.Waiting && playing && !beside) SkippingAd()
@@ -220,8 +224,9 @@ fun PlayerScreen(
         ) {
             AdFreeChip(ad, ui.controlsVisible, Modifier)
             AdBreakChip(adSkippedBehindS, Modifier)
-            PointsChip(claimedPoints, Modifier)
         }
+        // At the video's top left: the chat never covers it, nor does it cover the chat.
+        PointsClaimed(claimedPoints, Modifier.absoluteOffset((frame.x + 40).px, (frame.y + 28).coerceAtLeast(40).px))
         if (state is PlayerState.Playing) when (ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
                 viewModel.selectQuality(it)

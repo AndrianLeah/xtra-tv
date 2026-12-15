@@ -10,4 +10,9 @@
     <plurals name="following_live_count">
         <item quantity="other">채널 %1$d개 방송 중</item>
     </plurals>
+    <string name="following_none_popular">지금 방송 중인 채널을 확인해 보세요.</string>
+    <string name="following_popular">지금 인기</string>
+    <plurals name="following_live_label">
+        <item quantity="other">개 채널 방송 중</item>
+    </plurals>
 </resources>

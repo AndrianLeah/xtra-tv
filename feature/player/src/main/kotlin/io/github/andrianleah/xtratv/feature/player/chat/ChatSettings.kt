@@ -89,11 +89,14 @@ object ChatSettings {
         icon = DesignR.drawable.ic_chat,
         order = 2,
         items = listOf(
-            SettingItem.Switch(shown), SettingItem.Choice(position), SettingItem.Choice(side), SettingItem.Choice(width),
-            SettingItem.Choice(background), SettingItem.Choice(textSize), SettingItem.Choice(lineSpacing), SettingItem.Switch(alternateRows),
-            SettingItem.Choice(time), SettingItem.Switch(badges), SettingItem.Choice(nameColours), SettingItem.Switch(emotes),
-            SettingItem.Switch(animatedEmotes), SettingItem.Choice(emoteSize), SettingItem.Switch(bttv), SettingItem.Switch(sevenTv),
-            SettingItem.Switch(ffz), SettingItem.Switch(notices), SettingItem.Choice(deleted), SettingItem.Switch(bots),
+            SettingItem.Heading(R.string.chat_group_layout),
+            SettingItem.Switch(shown), SettingItem.Choice(position), SettingItem.Choice(side), SettingItem.Choice(width), SettingItem.Choice(background),
+            SettingItem.Heading(R.string.chat_group_messages),
+            SettingItem.Choice(textSize), SettingItem.Choice(lineSpacing), SettingItem.Switch(alternateRows), SettingItem.Choice(time),
+            SettingItem.Switch(badges), SettingItem.Choice(nameColours), SettingItem.Switch(notices), SettingItem.Choice(deleted), SettingItem.Switch(bots),
+            SettingItem.Heading(R.string.chat_group_emotes),
+            SettingItem.Switch(emotes), SettingItem.Switch(animatedEmotes), SettingItem.Choice(emoteSize),
+            SettingItem.Switch(bttv), SettingItem.Switch(sevenTv), SettingItem.Switch(ffz),
         ),
     )
 }

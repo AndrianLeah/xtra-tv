@@ -1,9 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -12,19 +12,15 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
+import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 import io.github.andrianleah.xtratv.core.designsystem.px
 
 /** 10 seconds a press; 30 once a key has been held for a second. */
@@ -38,7 +34,8 @@ private const val SEEK_SETTLE_MS = 2_000L
 private val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /**
- * Mockup component "Seek bar", [width] px: the played part in purple up to the thumb. With focus, Left and Right move
+ * Mockup component "Wavy bar", [width] px: the played part up to the thumb, a wave while it is [moving] (it plays, and
+ * nobody is seeking). With focus, Left and Right move
  * a target (shown through [onTarget], for the time bubble and the preview) and the video seeks to it, through
  * [onSeek], when the key is let go; OK plays or pauses.
  */
@@ -52,6 +49,7 @@ internal fun SeekBar(
     onSeek: (Long) -> Unit,
     onPlayPause: () -> Unit,
     modifier: Modifier = Modifier,
+    moving: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -62,7 +60,7 @@ internal fun SeekBar(
     var lastSeekAt by remember { mutableLongStateOf(0L) }
     val shown = target ?: positionMs
     val fraction = if (durationMs > 0) (shown.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
-    Canvas(
+    Box(
         modifier
             .size(width.px, 32.px)
             .testTag("seek-bar")
@@ -101,13 +99,8 @@ internal fun SeekBar(
                 }
             }
             .focusable(interactionSource = interaction),
+        contentAlignment = Alignment.Center,
     ) {
-        val bar = (if (focused) 10.px else 6.px).toPx()
-        val top = (size.height - bar) / 2
-        val radius = CornerRadius(bar / 2)
-        drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, top), Size(size.width, bar), radius)
-        val x = size.width * fraction
-        drawRoundRect(AccentTones.shape, Offset(0f, top), Size(x, bar), radius)
-        if (focused) drawCircle(AccentTones.text, radius = 16.px.toPx(), center = Offset(x, size.height / 2))
+        WavyBar({ fraction }, moving = moving && target == null, Modifier.fillMaxSize(), thumb = true, focused = focused)
     }
 }

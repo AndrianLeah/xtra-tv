@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.andrianleah.xtratv.core.accounts.IdentityRefresh
 import io.github.andrianleah.xtratv.core.accounts.People
+import io.github.andrianleah.xtratv.core.designsystem.prepareShapes
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
@@ -18,6 +19,7 @@ import io.github.andrianleah.xtratv.shell.AwayClock
 import io.github.andrianleah.xtratv.shell.Shell
 import io.github.andrianleah.xtratv.shell.startRoute
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -44,6 +46,7 @@ class MainActivity : ComponentActivity() {
         }
         // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.
         lifecycleScope.launch { identities.refresh() }
+        lifecycleScope.launch(Dispatchers.Default) { prepareShapes() }
     }
 
     override fun onStart() {
