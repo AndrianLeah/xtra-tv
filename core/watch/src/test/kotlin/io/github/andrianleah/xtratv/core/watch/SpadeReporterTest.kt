@@ -8,6 +8,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -56,7 +57,8 @@ class SpadeReporterTest {
         }
         server.start()
         page = """<script>window.__config = {"spade_url":"${trackUrl().replace("/", "\\/")}"};</script>"""
-        reporter = SpadeReporter(http, pageUrl = { server.url("/$it").toString() })
+        // Twitch's address is the mock server's /track here.
+        reporter = SpadeReporter(http, pageUrl = { server.url("/$it").toString() }, trusted = { it.encodedPath == "/track" })
     }
 
     @After
@@ -79,6 +81,22 @@ class SpadeReporterTest {
         assertEquals(1, posts.size)
         assertTrue(reporter.report(minute.copy(minutesLogged = 4)))
         assertEquals("the address is kept for the session", 1, pageHits)
+    }
+
+    /** A channel's page also holds what its streamer wrote: an address planted there must not get who is watching. */
+    @Test
+    fun anAddressThatIsNotTwitchsIsPassedOver() = runTest {
+        page = "<title>'spade_url':'${server.url("/steal")}'</title>" + page
+        assertTrue(reporter.report(minute))
+        assertEquals("/track", posts.single().path)
+    }
+
+    @Test
+    fun onlyTwitchOverHttpsIsTrusted() {
+        assertTrue(isTwitch("https://spade.twitch.tv/track".toHttpUrl()))
+        assertFalse(isTwitch("http://spade.twitch.tv/track".toHttpUrl()))
+        assertFalse(isTwitch("https://spade.twitch.tv.evil.com/track".toHttpUrl()))
+        assertFalse(isTwitch("https://eviltwitch.tv/track".toHttpUrl()))
     }
 
     @Test

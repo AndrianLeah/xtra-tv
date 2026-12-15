@@ -101,7 +101,7 @@ class PlayerScreenTest {
     private val watching = WatchSessions { stream, playing, scope ->
         WatchSession(
             stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), points, FakePredictions(),
-            WatchClock(), playing, scope, now = { 0L },
+            WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L },
         )
     }
 

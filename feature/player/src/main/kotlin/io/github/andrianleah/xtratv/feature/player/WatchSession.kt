@@ -48,7 +48,10 @@ open class WatchSession(
     private val clock: WatchClock,
     private val playing: () -> Boolean,
     private val scope: CoroutineScope,
+    /** The time of day, for what is sent. */
     private val now: () -> Long,
+    /** Time passing, which setting the clock does not change: what was played is counted with it. */
+    private val elapsed: () -> Long,
     private val log: (String) -> Unit = {},
 ) {
     private val _claimed = MutableStateFlow<Int?>(null)
@@ -170,11 +173,11 @@ open class WatchSession(
         val broadcast = stream.streamId ?: return
         val user = userId ?: return
         clock.start()
-        clock.update(playing(), now())
+        clock.update(playing(), elapsed())
         while (true) {
             delay(TICK_MS)
-            clock.update(playing(), now())
-            val minute = clock.takeMinuteIfDue(now()) ?: continue
+            clock.update(playing(), elapsed())
+            val minute = clock.takeMinuteIfDue(elapsed()) ?: continue
             val sent = try {
                 reporter.report(
                     MinuteWatched(broadcast, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),

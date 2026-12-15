@@ -23,4 +23,4 @@ jobs:
         with:
           packages: "platforms;android-37.1 build-tools;37.0.0"
       - name: Test and build
-        run: ./gradlew testDebugUnitTest :core:twitch:test :core:chat:test :app:assembleDebug --console=plain
+        run: ./gradlew testDebugUnitTest :core:twitch:test :core:chat:test :core:watch:test :app:assembleDebug --console=plain

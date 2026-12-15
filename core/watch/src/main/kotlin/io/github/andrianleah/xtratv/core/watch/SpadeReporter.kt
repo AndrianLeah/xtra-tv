@@ -7,6 +7,8 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -21,7 +23,11 @@ import java.util.Base64
  * `WatchCreditTelemetry`): the address is read from the channel's page (or its settings script) and kept for the
  * playback session; a failed report looks for it again once.
  */
-class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login: String) -> String = { "https://www.twitch.tv/$it" }) : MinuteReporter {
+class SpadeReporter(
+    private val http: OkHttpClient,
+    private val pageUrl: (login: String) -> String = { "https://www.twitch.tv/$it" },
+    private val trusted: (HttpUrl) -> Boolean = ::isTwitch,
+) : MinuteReporter {
     private var cached: String? = null
 
     override suspend fun report(minute: MinuteWatched): Boolean = withContext(Dispatchers.IO) {
@@ -46,7 +52,9 @@ class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login:
         return get(settings)?.unescaped()?.let(::spade)
     }
 
-    private fun spade(text: String): String? = SPADE.find(text)?.groupValues?.get(1)
+    /** The first address that is Twitch's: the page also holds what the streamer wrote. */
+    private fun spade(text: String): String? =
+        SPADE.findAll(text).map { it.groupValues[1] }.firstOrNull { url -> url.toHttpUrlOrNull()?.let(trusted) == true }
 
     private fun String.unescaped() = replace("\\/", "/")
 
@@ -98,3 +106,6 @@ class SpadeReporter(private val http: OkHttpClient, private val pageUrl: (login:
         val CLIENT_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
     }
 }
+
+/** Twitch's own address, over https: the only place who watches what may go. */
+internal fun isTwitch(url: HttpUrl): Boolean = url.isHttps && (url.host == "twitch.tv" || url.host.endsWith(".twitch.tv"))

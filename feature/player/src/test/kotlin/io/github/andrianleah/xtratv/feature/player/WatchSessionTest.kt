@@ -26,10 +26,12 @@ class WatchSessionTest {
     private val points = FakePoints()
     private val predictions = FakePredictions()
     private var playing = true
+    private var clockSetForward = 0L
 
     private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok") = WatchSession(
         watchedStream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
-        WatchClock(nextOffset = { 10 }), playing = { playing }, scope = backgroundScope, now = { testScheduler.currentTime },
+        WatchClock(nextOffset = { 10 }), playing = { playing }, scope = backgroundScope,
+        now = { testScheduler.currentTime + clockSetForward }, elapsed = { testScheduler.currentTime },
     )
 
     private fun poll(channel: String?, status: PollStatus = PollStatus.Active) = Poll("p1", channel, "Next game?", listOf(PollChoice("c1", "Chess", 2)), status, null)
@@ -56,6 +58,16 @@ class WatchSessionTest {
         playing = true
         advanceTimeBy(11_001)
         assertEquals(listOf(1), reporter.minutes.map { it.minutesLogged })
+    }
+
+    /** A TV that gets the time from the network while playing (seen: 22 hours at once) has not been watched that long. */
+    @Test
+    fun aClockSetForwardReportsNothingExtra() = runTest {
+        session().start(chatShown = false)
+        advanceTimeBy(10_001)
+        clockSetForward = 22 * 3_600_000L
+        advanceTimeBy(5_000)
+        assertEquals(1, reporter.minutes.size)
     }
 
     @Test

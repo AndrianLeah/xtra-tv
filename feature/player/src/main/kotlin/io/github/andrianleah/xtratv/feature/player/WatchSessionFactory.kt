@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import android.os.SystemClock
 import android.util.Log
 import dagger.Binds
 import dagger.Module
@@ -28,7 +29,7 @@ class WatchSessionFactory @Inject constructor(
 ) : WatchSessions {
     override fun create(stream: LiveStream, playing: () -> Boolean, scope: CoroutineScope) = WatchSession(
         stream, people, tokens, hermes, reporters.get(), points, predictions, WatchClock(), playing, scope,
-        now = System::currentTimeMillis, log = { Log.i("XtraTvWatch", it) },
+        now = System::currentTimeMillis, elapsed = SystemClock::elapsedRealtime, log = { Log.i("XtraTvWatch", it) },
     )
 }
 

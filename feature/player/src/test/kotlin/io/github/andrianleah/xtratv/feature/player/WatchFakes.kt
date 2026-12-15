@@ -88,5 +88,5 @@ internal val quietSessions = WatchSessions { stream, playing, scope -> quietSess
 
 internal fun quietSession(stream: LiveStream, playing: () -> Boolean, scope: CoroutineScope) = WatchSession(
     stream, WatchPeople(null), WatchTokens(null), FakeHermes(), FakeReporter(), FakePoints(), FakePredictions(),
-    WatchClock(), playing, scope, now = { 0L },
+    WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L },
 )

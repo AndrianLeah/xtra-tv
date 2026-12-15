@@ -213,7 +213,7 @@ class PlayerViewModelTest {
             calls += "create ${stream.login}"
             return object : WatchSession(
                 stream, WatchPeople(null), WatchTokens(null), FakeHermes(), FakeReporter(), FakePoints(), FakePredictions(),
-                io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L },
+                io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L },
             ) {
                 override fun start(chatShown: Boolean) { calls += "start chat=$chatShown" }
                 override fun chatShown(shown: Boolean) { calls += "chat=$shown" }
@@ -245,7 +245,7 @@ class PlayerViewModelTest {
     private fun listeningTo(hermes: FakeHermes) = WatchSessions { stream, playing, scope ->
         WatchSession(
             stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
-            io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L },
+            io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L },
         )
     }
 
@@ -341,6 +341,26 @@ class PlayerViewModelTest {
         assertEquals("zoe", vm.zap(ZapDirection.Next)?.login)
         assertNull(vm.zap(ZapDirection.Next))
         assertNull(vm.zap(ZapDirection.Previous))
+    }
+
+    /** The stream broke, the arrow was pressed while a new address was on its way: the old channel must not come back over the new. */
+    @Test
+    fun aLateRecoveryLeavesThePlayerAlone() = runTest(dispatcher) {
+        val late = CompletableDeferred<MasterResult>()
+        var asked = 0
+        val player = FakePlayer()
+        val resolver = object : MasterResolver {
+            override suspend fun resolve(login: String, playerType: String) = if (asked++ == 0) ready else late.await()
+        }
+        val vm = viewModel(resolver, player, zap = list("luna"))
+        runCurrent()
+        player.ended.emit(Unit)
+        runCurrent()
+        assertEquals(2, asked)
+        vm.zap(ZapDirection.Next)
+        late.complete(ready)
+        runCurrent()
+        assertEquals(1, player.played.size)
     }
 
     @Test

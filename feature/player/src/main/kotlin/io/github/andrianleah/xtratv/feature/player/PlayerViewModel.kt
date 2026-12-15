@@ -215,8 +215,8 @@ class PlayerViewModel @Inject constructor(
 
     /**
      * The stream to open when the [direction] arrow is pressed; null when there is none, or this screen is already leaving
-     * (a second press). This one stops now: its screen
-     * lives on while the next one's comes in, and the two share the app's player.
+     * (a second press). This one stops now: its screen lives on while the next one's comes in, and the two share the
+     * app's player.
      */
     fun zap(direction: ZapDirection): PlayerRoute? {
         if (!active) return null
@@ -274,7 +274,10 @@ class PlayerViewModel @Inject constructor(
         val playing = _state.value as? PlayerState.Playing ?: return
         if (++recoveries > MAX_RECOVERIES) return run { _state.value = PlayerState.Failed }
         if (timeline.position.value is LivePosition.Behind) timeline.leftRecording()
-        when (val result = resolver.resolve(login)) {
+        val result = resolver.resolve(login)
+        // Left meanwhile (an arrow, Back): the app's one player is another screen's now.
+        if (!active) return
+        when (result) {
             is MasterResult.Ready -> {
                 player.play(login, result.url)
                 timeline.wentLive("recovery")
