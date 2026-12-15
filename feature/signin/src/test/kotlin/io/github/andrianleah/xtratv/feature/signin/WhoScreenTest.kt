@@ -8,10 +8,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
-import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,18 +55,6 @@ class WhoScreenTest {
     fun aFullTvHasNoAdd() {
         show(listOf(a, b), canAdd = false)
         compose.onNodeWithText("Add").assertDoesNotExist()
-    }
-
-    /** The app starting with one person: the mark Android already shows, not a black screen, until their screen comes. */
-    @Test
-    fun goingStraightInShowsTheMark() {
-        val people = FakePeople(a)
-        var entered = 0
-        compose.setContent {
-            XtraTvTheme { WhoScreen(onEnter = { entered++ }, onSignIn = {}, viewModel = WhoViewModel(SavedStateHandle(mapOf("auto" to true)), people)) }
-        }
-        compose.onNodeWithTag("opening-mark").assertIsDisplayed()
-        assertEquals(1, entered)
     }
 
     @Test

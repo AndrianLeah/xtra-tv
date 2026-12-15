@@ -3,11 +3,14 @@ package io.github.andrianleah.xtratv.shell
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
@@ -140,22 +143,49 @@ class ShellTest {
         compose.onNodeWithText("following Spento").assertExists()
     }
 
+    /** Goes on by itself, as the start does with one person. */
+    private object GoesStraightIn : FeatureEntry {
+        override fun NavGraphBuilder.register(navController: NavController) {
+            composable<WhoRoute> {
+                LaunchedEffect(Unit) { navController.startOver(FollowingRoute, listOf(FollowingRoute)) }
+            }
+        }
+    }
+
     /**
-     * The app's first frame has no screen yet (seen on the emulator as half a second of black after the opening mark):
-     * the window keeps the mark behind it until one is drawn, and only then gives it up.
+     * The app's first frame has no screen yet, and the start rule may pass through "Who's watching?" (seen on the
+     * emulator as half a second of black): the opening covers all of it and leaves once, over the screen that stays.
      */
     @Test
-    fun theOpeningWindowStaysUntilAScreenIsDrawn() {
+    fun theOpeningStaysUntilTheScreenThatStays() {
         compose.mainClock.autoAdvance = false
         var opened = 0
-        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute, onOpened = { opened++ }) }
+        compose.setContent { Shell(setOf(Following, Browse, GoesStraightIn), start = WhoRoute(auto = true), onOpened = { opened++ }) }
+        compose.onNodeWithTag("opening").assertIsDisplayed()
         assertEquals("not with the first frame", 0, opened)
-        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        var frames = 0
+        while (opened == 0 && frames++ < 60) compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithText("following: who").assertExists()
-        assertEquals(1, opened)
+        compose.onNodeWithTag("opening").assertExists()
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.onNodeWithTag("opening").assertDoesNotExist()
         compose.mainClock.autoAdvance = true
         compose.onNodeWithText("following: who").performClick()
         compose.waitForIdle()
         assertEquals("once", 1, opened)
+        compose.onNodeWithTag("opening").assertDoesNotExist()
+    }
+
+    /** While the opening leaves, the remote already works on the screen below. */
+    @Test
+    fun theScreenBelowTheOpeningAlreadyAnswers() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute) }
+        repeat(8) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithTag("opening").assertExists()
+        compose.onNodeWithText("following: who").performClick()
+        repeat(4) { compose.mainClock.advanceTimeByFrame() }
+        compose.onNodeWithText("choose").assertExists()
+        compose.onNodeWithTag("opening").assertExists()
     }
 }

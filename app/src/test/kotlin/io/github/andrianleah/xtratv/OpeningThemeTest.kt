@@ -2,11 +2,14 @@ package io.github.andrianleah.xtratv
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.VectorDrawable
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import androidx.test.core.app.ApplicationProvider
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +33,9 @@ class OpeningThemeTest {
     fun theAppOpensOnItsMark() {
         val theme = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0).themeResource
         assertEquals(R.style.Theme_XtraTv_Opening, theme)
-        assertTrue(background(theme) is LayerDrawable)
+        val window = background(theme) as LayerDrawable
+        // The same two layers the app then moves: one picture, so going from Android's to the app's is not seen.
+        assertTrue(window.findDrawableByLayerId(DesignR.id.opening_beams) is BitmapDrawable)
+        assertTrue(window.findDrawableByLayerId(DesignR.id.opening_name) is VectorDrawable)
     }
 }

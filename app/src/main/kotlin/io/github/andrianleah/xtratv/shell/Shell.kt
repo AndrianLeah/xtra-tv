@@ -3,11 +3,14 @@ package io.github.andrianleah.xtratv.shell
 import androidx.navigation.compose.currentBackStackEntryAsState
 import io.github.andrianleah.xtratv.core.settings.WithLanguage
 import java.util.Locale
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
@@ -15,6 +18,7 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.designsystem.Opening
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
@@ -41,7 +45,8 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
  * [person] is who is watching, for the top bar; each [startAgain] (back after half an hour away) runs the start rule
  * again with nothing left behind. The screens are in [language], "Who's watching?" in [deviceLanguage]: it is for everyone.
- * [onOpened]: the first screen has been drawn, so what Android showed while the app started can go.
+ * Over all of it, at first, the [Opening] Android already shows while the app starts; [onOpened]: it is leaving, so the
+ * window behind the screens can be black again.
  */
 @Composable
 fun Shell(
@@ -74,18 +79,23 @@ fun Shell(
     val shown by navController.currentBackStackEntryAsState()
     val chosen by language.collectAsStateWithLifecycle()
     val device by deviceLanguage.collectAsStateWithLifecycle()
-    WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
-        CompositionLocalProvider(LocalTopNav provides topNav) {
-            NavHost(navController = navController, startDestination = start) {
-                entries.forEach { entry -> with(entry) { register(navController) } }
+    var opened by remember { mutableStateOf(false) }
+    Box {
+        WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
+            CompositionLocalProvider(LocalTopNav provides topNav) {
+                NavHost(navController = navController, startDestination = start) {
+                    entries.forEach { entry -> with(entry) { register(navController) } }
+                }
             }
         }
+        Opening(leaving = opened)
     }
-    val hasScreen = shown != null
-    LaunchedEffect(hasScreen) {
-        if (!hasScreen) return@LaunchedEffect
-        // The frame that composes the screen, and the one after it is on the TV.
-        repeat(2) { withFrameNanos { } }
+    // The app's first frame has no screen, and the start rule may go straight through "Who's watching?": the opening
+    // leaves once a screen has stayed for a few frames.
+    LaunchedEffect(shown?.id) {
+        if (shown == null || opened) return@LaunchedEffect
+        repeat(SETTLED_FRAMES) { withFrameNanos { } }
+        opened = true
         onOpened()
     }
     val startScope = remember(navController, items) {
@@ -108,6 +118,8 @@ fun Shell(
         startAgain.collect { navController.startOver(WhoRoute(auto = true), items.map { it.route }) }
     }
 }
+
+private const val SETTLED_FRAMES = 4
 
 /** A screen of the top navigation: where an offer may show (never "Who's watching?" or Sign in). */
 fun isTopLevel(destination: NavDestination, items: List<TopNavItem>): Boolean = items.any { destination.hasRoute(it.route::class) }
