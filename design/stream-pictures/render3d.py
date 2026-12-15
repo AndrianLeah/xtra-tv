@@ -7,18 +7,16 @@ Each picture is two renders of the same meshes and camera, each saved as a Solid
   - glow: the same geometry with every surface black except the ones that shine (lanterns, screens, neon, embers,
     stars), lit by a flat white environment, so it is a mask of what emits light, hidden where something stands
     in front of it. SolidCraft's GPU tracer has no emissive surfaces, so this pass stands in for them.
-The two are added together, the glow is blurred into a bloom, and a vignette darkens the corners.
+PhotoCraft adds the two passes up, blurs the glow into a bloom and darkens the corners (photocraft.py).
 
     sources = render3d.passes(scene, shot, "lunaplays", work_dir, design_dir)
-    png, seconds = render3d.render(sources, shot, "lunaplays", work_dir)
+    pngs, seconds = render3d.render(sources, "lunaplays", raw_dir)
 """
 import json
 import math
 import os
 import subprocess
 import time
-
-from PIL import Image, ImageChops, ImageFilter
 
 from lowpoly import Scene, hexrgb, srgb_to_linear, sub, add, mul, norm
 
@@ -57,6 +55,7 @@ class Shot:
         self.exposure = 0.0
         self.fog = None          # (colour, near, far, max amount, bands)
         self.volume = None       # (extinction per mm, albedo hex, anisotropy, min, max)
+        # the 2D layers' strengths, used when the picture's .pcraft is made; after that the file holds them
         self.glow_gain = 2.4     # how much the glow pass adds
         self.bloom = (0.55, 0.35)  # strength of the wide and the tight blur of the glow
         self.vignette = 0.45
@@ -173,31 +172,6 @@ def run(source, setup, out_png):
     return time.time() - t
 
 
-def composite(main_png, glow_png, shot, out_png):
-    base = Image.open(main_png).convert("RGB")
-    glow = Image.open(glow_png).convert("RGB")
-    W, H = base.size
-    g = glow.point(lambda v: min(255, int(v * shot.glow_gain)))
-    img = ImageChops.add(base, g)
-    s = W / 1920
-    wide, tight = shot.bloom
-    for radius, k in ((60 * s, wide), (14 * s, tight)):
-        if k > 0:
-            b = glow.filter(ImageFilter.GaussianBlur(radius)).point(lambda v, k=k: min(255, int(v * k * 2.2 * 2.4)))
-            img = ImageChops.screen(img, b)
-    if shot.vignette:
-        mask = Image.new("L", (64, 36))
-        for y in range(36):
-            for x in range(64):
-                dx, dy = (x - 31.5) / 32, (y - 17.5) / 18
-                d = min(1.0, math.sqrt(dx * dx * 0.8 + dy * dy * 1.0))
-                mask.putpixel((x, y), int(255 * (1 - shot.vignette * max(0.0, d - 0.35) / 0.65) ** 1))
-        mask = mask.resize((W, H), Image.BICUBIC)
-        img = ImageChops.multiply(img, Image.merge("RGB", (mask, mask, mask)))
-    img.save(out_png)
-    return img
-
-
 def passes(scene, shot, name, work_dir, design_dir=None, width=1920, height=1080, samples=384):
     """Writes the meshes and scripts of both passes into work_dir. With design_dir, also saves them there as
     SolidCraft designs, <name>.sc (setup "main") and <name>-glow.sc (setup "glow"), and returns those; else the
@@ -219,13 +193,11 @@ def passes(scene, shot, name, work_dir, design_dir=None, width=1920, height=1080
     return sources
 
 
-def render(sources, shot, name, work_dir):
-    """Renders both passes and adds them up into <work_dir>/<name>.png; returns it and the seconds per pass."""
-    os.makedirs(work_dir, exist_ok=True)
+def render(sources, name, out_dir):
+    """Renders both passes into out_dir as <name>-main.png and <name>-glow.png; returns them and the seconds."""
+    os.makedirs(out_dir, exist_ok=True)
     times, pngs = {}, {}
     for kind in ("main", "glow"):
-        pngs[kind] = os.path.join(work_dir, "%s-%s.png" % (name, kind))
+        pngs[kind] = os.path.join(out_dir, "%s-%s.png" % (name, kind))
         times[kind] = run(sources[kind], kind, pngs[kind])
-    out = os.path.join(work_dir, "%s.png" % name)
-    composite(pngs["main"], pngs["glow"], shot, out)
-    return out, times
+    return pngs, times
