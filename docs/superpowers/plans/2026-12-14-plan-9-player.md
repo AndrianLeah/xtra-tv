@@ -217,6 +217,15 @@
 - [ ] **Step 2:** 20 minutes on one channel, signed in: logcat shows minutes (count, never the token) and a bonus claimed; the chip shows; a channel running a poll or prediction (search one) shows the card with the chat beside, none with the chat hidden.
 - [ ] **Step 3:** Ledger every check; a bug found here is fixed test-first where the tests can see it.
 
+### Task 11b: Languages (Andrian, 2026-12-15)
+
+**Spec:** `docs/superpowers/specs/2026-12-15-languages-design.md`. Same constraints as above.
+
+- [ ] **L1, the language applied:** `core/settings`: `AppLanguage` (the enum, `tag`, `label`), `deviceLanguage(Locale)`, `appLocale(choice, device)`, `LanguageSettings.language` (key `app.language`, per person), `AppStrings` / `LocaleStrings`, `WithLanguage(locale) {}`; `app`: `AppLocale` (the current person's choice, the last one remembered), `Shell` wraps its screens, "Who's watching?" in the device's. Tests: `AppLanguageTest`, `WithLanguageTest`, `AppLocaleTest`, `ShellTest.whoIsInTheDevicesLanguage`; Account's and About's details follow the language.
+- [ ] **L2, Settings → Language:** `SettingItem.Options` (every option a row, a check on the chosen one), `LanguageSection` in `feature/settings`. Tests in `SettingsListTest`, `SettingsScreenTest`.
+- [ ] **L3, translations:** `values-{es,pt,fr,de,nl,pl,tr,ru,uk,ja,ko,b+zh+Hans,b+zh+Hant}` for every module. `TranslationsTest` (app): every language has every text, with the same placeholders, and the plural forms its grammar needs.
+- [ ] **L4, emulator:** German and Russian (long texts), Japanese, Chinese and English: Following, Browse, Settings, Who's watching, the player with its controls and panels; nothing cut that matters. The language changed in Settings without a restart.
+
 ### Task 12: The Shield (ask Andrian first)
 
 - [ ] **Step 1: Ask** Andrian whether the TV is free. With his yes: install the debug build beside the release.
