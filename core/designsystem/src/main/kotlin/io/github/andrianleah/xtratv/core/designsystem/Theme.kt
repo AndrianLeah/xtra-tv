@@ -7,10 +7,14 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
 private val Scheme = darkColorScheme(
-    primary = focusTones(XtraColors.TwitchPurple).shape,
-    onPrimary = focusTones(XtraColors.TwitchPurple).onShape,
-    primaryContainer = focusTones(XtraColors.TwitchPurple).container,
-    onPrimaryContainer = focusTones(XtraColors.TwitchPurple).text,
+    primary = AccentTones.shape,
+    onPrimary = AccentTones.onShape,
+    primaryContainer = AccentTones.container,
+    onPrimaryContainer = AccentTones.text,
+    tertiary = HighlightTones.shape,
+    onTertiary = HighlightTones.onShape,
+    tertiaryContainer = HighlightTones.container,
+    onTertiaryContainer = HighlightTones.text,
     background = XtraColors.Background,
     onBackground = XtraColors.Text,
     surface = XtraColors.Background,

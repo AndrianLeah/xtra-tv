@@ -36,6 +36,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
@@ -47,7 +48,6 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 private val NotesColor = Color(0xFFC8C8D0)
 private val ErrorColor = Color(0xFFFF5A6E)
-private val OnIconTile = Color(0xFF1A0D2E)
 
 @Composable
 fun UpdateDialog(onClose: () -> Unit, viewModel: UpdateViewModel = hiltViewModel()) {
@@ -100,8 +100,8 @@ internal fun UpdateDialogContent(
     }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.85f))) {
         Column(Modifier.absoluteOffset(520.px, 210.px).width(880.px).background(XtraColors.Toolbar, RoundedCornerShape(48.px)).padding(56.px)) {
-            Box(Modifier.size(96.px).background(XtraColors.Watched, RoundedCornerShape(32.px)), contentAlignment = Alignment.Center) {
-                Icon(painterResource(DesignR.drawable.ic_download), contentDescription = null, tint = OnIconTile, modifier = Modifier.size(48.px))
+            Box(Modifier.size(96.px).background(AccentTones.shape, RoundedCornerShape(32.px)), contentAlignment = Alignment.Center) {
+                Icon(painterResource(DesignR.drawable.ic_download), contentDescription = null, tint = AccentTones.onShape, modifier = Modifier.size(48.px))
             }
             Text(stringResource(title), style = XtraType.display(52), color = XtraColors.Text, modifier = Modifier.padding(top = 28.px))
             Text(
@@ -155,7 +155,7 @@ private fun Note(text: String, color: Color) {
 private fun Progress(bytes: Long, total: Long) {
     val fraction = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
     Box(Modifier.padding(top = 28.px).fillMaxWidth().height(8.px).background(Color.White.copy(alpha = 0.2f), CircleShape)) {
-        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(XtraColors.Watched, CircleShape))
+        Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(AccentTones.shape, CircleShape))
     }
 }
 

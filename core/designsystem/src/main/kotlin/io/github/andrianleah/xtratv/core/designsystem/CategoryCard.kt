@@ -26,18 +26,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.model.Category
 
-/** Mockup component "Category card": box art 180×240 with radius 24, name, viewers; focus frames the art in purple. */
+/** Mockup component "Category card": box art 180×240 with radius 24, name, viewers; focus frames the art in the accent. */
 @Composable
 fun CategoryCard(category: Category, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val locale = LocalConfiguration.current.locales[0]
-    val purple = focusTones(XtraColors.TwitchPurple)
     Column(
         modifier.width(180.px).testTag("category-${category.name}").clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(14.px),
     ) {
-        Box(Modifier.size(180.px, 240.px).clip(RoundedCornerShape(24.px)).background(if (focused) purple.shape else XtraColors.Surface)) {
+        Box(Modifier.size(180.px, 240.px).clip(RoundedCornerShape(24.px)).background(if (focused) AccentTones.shape else XtraColors.Surface)) {
             if (category.boxArtUrl != null) {
                 AsyncImage(
                     category.boxArtUrl, contentDescription = null, contentScale = ContentScale.Crop,
@@ -45,7 +44,7 @@ fun CategoryCard(category: Category, onClick: () -> Unit, modifier: Modifier = M
                 )
             }
         }
-        Text(category.displayName, style = XtraType.label(22), color = if (focused) purple.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(category.displayName, style = XtraType.label(22), color = if (focused) AccentTones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(stringResource(R.string.designsystem_viewers, formatViewers(category.viewers, locale)), style = XtraType.body(20), color = XtraColors.Tertiary, maxLines = 1)
     }
 }

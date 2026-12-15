@@ -57,6 +57,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
 import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import androidx.compose.runtime.mutableLongStateOf
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import kotlinx.coroutines.delay
 
 internal val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
@@ -250,6 +251,6 @@ private fun Video(viewModel: PlayerViewModel) {
 @Composable
 internal fun Opening() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(color = focusTones(XtraColors.TwitchPurple).shape, modifier = Modifier.size(72.px))
+        LoadingIndicator(color = AccentTones.shape, modifier = Modifier.size(72.px))
     }
 }

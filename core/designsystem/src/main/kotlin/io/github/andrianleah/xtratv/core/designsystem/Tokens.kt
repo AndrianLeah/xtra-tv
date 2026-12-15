@@ -38,10 +38,11 @@ object XtraColors {
     val Divider = Color(0xFF1C1C20)
     val Chip = Color(0xFF1A1A1E)
     val ChipText = Color(0xFFC8C8D0)
-    val TwitchPurple = Color(0xFF9146FF)
+    /** The app's own colour: the violet beam of its icon (design/icon). Every other tint of it comes from [AccentTones]. */
+    val Accent = Color(0xFF7A3CFA)
 
-    /** The watched share of a video (mockup "Video card"). */
-    val Watched = Color(0xFFAD74FF)
+    /** The icon's magenta beam: rare, and never beside [Live], whose red it is too near to. */
+    val Highlight = Color(0xFFE637B6)
 
     /** A button on a dark surface (dialogs, the end of a video). */
     val ButtonOnSurface = Color(0xFF26262A)

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
@@ -42,8 +43,6 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import kotlinx.coroutines.delay
-
-private val Purple = focusTones(XtraColors.TwitchPurple)
 
 /** Mockups "Sign in" and "Sign in · code expired": code and QR for twitch.tv/activate, no typing on the TV. */
 @Composable
@@ -91,7 +90,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             Modifier.absoluteOffset(116.px, 560.px).width(890.px).alpha(if (faded) 0.3f else 1f)
                 .background(XtraColors.Surface, RoundedCornerShape(40.px)).padding(horizontal = 56.px, vertical = 30.px),
         ) {
-            Text(code?.userCode?.let(::grouped) ?: "····-····", style = XtraType.display(120), color = Purple.text, maxLines = 1)
+            Text(code?.userCode?.let(::grouped) ?: "····-····", style = XtraType.display(120), color = AccentTones.text, maxLines = 1)
         }
         val focus = remember { FocusRequester() }
         when (state) {
@@ -150,7 +149,7 @@ private fun Step(number: Int, text: String) {
 @Composable
 private fun Waiting(line: String, detail: String?) {
     Row(Modifier.absoluteOffset(116.px, 800.px), horizontalArrangement = Arrangement.spacedBy(22.px), verticalAlignment = Alignment.CenterVertically) {
-        LoadingIndicator(color = Purple.shape, modifier = Modifier.size(48.px))
+        LoadingIndicator(color = AccentTones.shape, modifier = Modifier.size(48.px))
         Column(verticalArrangement = Arrangement.spacedBy(4.px)) {
             Text(line, style = XtraType.body(26), color = XtraColors.Text)
             if (detail != null) Text(detail, style = XtraType.body(22), color = XtraColors.Secondary)

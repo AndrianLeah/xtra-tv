@@ -41,13 +41,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
-
-private val Purple = focusTones(XtraColors.TwitchPurple)
 
 /** "Who's watching?": at the start (where the start rule may go straight on), or from the top bar's picture. */
 @Composable
@@ -112,8 +111,8 @@ private fun Tile(name: String, pictureUrl: String?, signInAgain: Boolean, onClic
     val shape = RoundedCornerShape(48.px)
     Column(
         modifier.size(280.px, 340.px)
-            .then(if (focused) Modifier.shadow(28.px, shape, ambientColor = XtraColors.TwitchPurple, spotColor = XtraColors.TwitchPurple) else Modifier)
-            .background(if (focused) Purple.container else Color.Transparent, shape)
+            .then(if (focused) Modifier.shadow(28.px, shape, ambientColor = XtraColors.Accent, spotColor = XtraColors.Accent) else Modifier)
+            .background(if (focused) AccentTones.container else Color.Transparent, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(top = 36.px),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -121,15 +120,15 @@ private fun Tile(name: String, pictureUrl: String?, signInAgain: Boolean, onClic
         val picture = if (focused) RoundedCornerShape(64.px) else CircleShape
         Box(
             Modifier.size(200.px).alpha(if (signInAgain) 0.45f else 1f).clip(picture)
-                .background(if (focused) Purple.shape else XtraColors.ButtonOnSurface),
+                .background(if (focused) AccentTones.shape else XtraColors.ButtonOnSurface),
             contentAlignment = Alignment.Center,
         ) {
-            Text(name.take(1).uppercase(), style = XtraType.display(88), color = if (focused) Purple.onShape else XtraColors.Meta)
+            Text(name.take(1).uppercase(), style = XtraType.display(88), color = if (focused) AccentTones.onShape else XtraColors.Meta)
             if (pictureUrl != null) AsyncImage(pictureUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Spacer(Modifier.height(26.px))
         Text(
-            name, style = XtraType.label(30), color = if (focused) Purple.text else XtraColors.Meta,
+            name, style = XtraType.label(30), color = if (focused) AccentTones.text else XtraColors.Meta,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.width(248.px),
         )
         if (signInAgain) Text(stringResource(R.string.who_sign_in_again), style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1)
@@ -143,7 +142,7 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(48.px)
     Column(
         modifier.size(280.px, 340.px)
-            .background(if (focused) Purple.container else Color.Transparent, shape)
+            .background(if (focused) AccentTones.container else Color.Transparent, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(top = 36.px),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -152,9 +151,9 @@ private fun AddTile(onClick: () -> Unit, modifier: Modifier) {
             Modifier.size(200.px).background(XtraColors.Toolbar, CircleShape).border(BorderStroke(3.px, XtraColors.PastBadge), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text("+", style = XtraType.body(110), color = if (focused) Purple.text else XtraColors.Meta)
+            Text("+", style = XtraType.body(110), color = if (focused) AccentTones.text else XtraColors.Meta)
         }
         Spacer(Modifier.height(26.px))
-        Text(stringResource(R.string.who_add), style = XtraType.label(30), color = if (focused) Purple.text else XtraColors.Meta, maxLines = 1)
+        Text(stringResource(R.string.who_add), style = XtraType.label(30), color = if (focused) AccentTones.text else XtraColors.Meta, maxLines = 1)
     }
 }

@@ -65,7 +65,7 @@ fun VideoCard(
             PreviewChip(duration, Modifier.align(Alignment.BottomEnd).padding(end = 16.px, bottom = 14.px))
             if (watched != null && watched > 0f) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(6.px).background(Color.White.copy(alpha = 0.2f))) {
-                    Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(XtraColors.Watched))
+                    Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(AccentTones.shape))
                 }
             }
         }

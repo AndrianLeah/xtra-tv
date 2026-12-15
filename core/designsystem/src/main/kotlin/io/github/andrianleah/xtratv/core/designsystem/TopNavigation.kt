@@ -94,7 +94,7 @@ private fun PersonButton(person: TopNavPerson, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.px).clip(CircleShape).background(XtraColors.TwitchPurple), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.px).clip(CircleShape).background(XtraColors.Accent), contentAlignment = Alignment.Center) {
             Text(person.name.take(1).uppercase(), style = XtraType.display(22), color = XtraColors.Text)
             if (person.pictureUrl != null) {
                 AsyncImage(person.pictureUrl, contentDescription = person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

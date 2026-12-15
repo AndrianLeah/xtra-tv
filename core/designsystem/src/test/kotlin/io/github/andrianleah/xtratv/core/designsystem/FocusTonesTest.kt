@@ -24,10 +24,25 @@ class FocusTonesTest {
         assertClose(0xFFF2E9FF, tones.text, "text")
     }
 
+    /** The app's accent is its icon's violet beam (design/icon), not Twitch's purple. */
     @Test
-    fun brandColorFallsBackToPurple() {
-        assertEquals(Color(0xFF9146FF), brandColor(null))
-        assertEquals(Color(0xFF9146FF), brandColor("zz"))
+    fun theAccentIsTheIconsViolet() {
+        assertEquals(Color(0xFF7A3CFA), XtraColors.Accent)
+        assertClose(0xFF9B6DFB, AccentTones.shape, "shape")
+        assertClose(0xFFEC69C8, HighlightTones.shape, "highlight")
+    }
+
+    @Test
+    fun brandColorFallsBackToTheAccent() {
+        assertEquals(XtraColors.Accent, brandColor(null))
+        assertEquals(XtraColors.Accent, brandColor("zz"))
         assertEquals(Color(0xFFFF90B3), brandColor("FF90B3"))
+    }
+
+    /** Twitch sends its own purple for a streamer who has chosen no colour. */
+    @Test
+    fun twitchsOwnPurpleCountsAsNoColour() {
+        assertEquals(XtraColors.Accent, brandColor("9146FF"))
+        assertEquals(XtraColors.Accent, brandColor("#9147ff"))
     }
 }

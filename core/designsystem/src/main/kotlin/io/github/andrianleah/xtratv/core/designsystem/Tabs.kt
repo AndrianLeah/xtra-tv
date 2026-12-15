@@ -58,7 +58,7 @@ private fun TabChip(label: String, selected: Boolean, onClick: () -> Unit, modif
         modifier
             .height(68.px)
             .background(if (selected) XtraColors.Text else Color.Transparent, shape)
-            .then(if (focused) Modifier.border(3.px, if (selected) XtraColors.TwitchPurple else XtraColors.Text, shape) else Modifier)
+            .then(if (focused) Modifier.border(3.px, if (selected) XtraColors.Accent else XtraColors.Text, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 28.px),
         contentAlignment = Alignment.Center,

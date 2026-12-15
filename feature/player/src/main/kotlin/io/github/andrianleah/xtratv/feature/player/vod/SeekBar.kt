@@ -23,6 +23,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.px
 
@@ -106,9 +107,7 @@ internal fun SeekBar(
         val radius = CornerRadius(bar / 2)
         drawRoundRect(Color.White.copy(alpha = 0.25f), Offset(0f, top), Size(size.width, bar), radius)
         val x = size.width * fraction
-        drawRoundRect(XtraColors.Watched, Offset(0f, top), Size(x, bar), radius)
-        if (focused) drawCircle(ThumbColor, radius = 16.px.toPx(), center = Offset(x, size.height / 2))
+        drawRoundRect(AccentTones.shape, Offset(0f, top), Size(x, bar), radius)
+        if (focused) drawCircle(AccentTones.text, radius = 16.px.toPx(), center = Offset(x, size.height / 2))
     }
 }
-
-private val ThumbColor = Color(0xFFF2E9FF)

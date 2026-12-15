@@ -20,6 +20,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import io.github.andrianleah.xtratv.core.designsystem.HighlightTones
 import io.github.andrianleah.xtratv.core.designsystem.OverlayChip
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
@@ -75,7 +76,7 @@ internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
 @Composable
 internal fun PointsChip(points: Int?, modifier: Modifier) {
     if (points == null) return
-    OverlayChip(stringResource(R.string.points_claimed, points), modifier, dotColor = focusTones(XtraColors.TwitchPurple).shape)
+    OverlayChip(stringResource(R.string.points_claimed, points), modifier, dotColor = HighlightTones.shape)
 }
 
 /** The stream is offline, or could not be opened (mockup "Player — stream ended, arrows"): back to the list, or on to another of it. */

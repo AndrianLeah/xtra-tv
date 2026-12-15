@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -154,7 +155,7 @@ private fun SettingRow(
         modifier
             .fillMaxWidth()
             .then(if (compact) Modifier else Modifier.height(88.px))
-            .background(if (focused) FocusedRow else Color.Transparent, RoundedCornerShape(28.px))
+            .background(if (focused) AccentTones.container else Color.Transparent, RoundedCornerShape(28.px))
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = if (compact) 24.px else 32.px, vertical = if (compact) 14.px else 0.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -176,23 +177,20 @@ private fun SettingRow(
     }
 }
 
-/** Mockup "Switch": 64×36, radius 18; on `#AD74FF` with a 28 px thumb at the end, off `#26262A` outlined, 20 px thumb at the start. */
+/** Mockup "Switch": 64×36, radius 18; on in the accent with a 28 px thumb at the end, off `#26262A` outlined, 20 px thumb at the start. */
 @Composable
 private fun Switch(on: Boolean, focused: Boolean) {
     Box(
         Modifier
             .size(64.px, 36.px)
-            .background(if (on) SwitchOn else SwitchOff, RoundedCornerShape(18.px))
+            .background(if (on) AccentTones.shape else SwitchOff, RoundedCornerShape(18.px))
             .then(if (on) Modifier else Modifier.border(2.px, SwitchOutline, RoundedCornerShape(18.px)))
             .padding(horizontal = if (on) 4.px else 8.px),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(if (on) 28.px else 20.px).background(if (on) SwitchThumbOn else XtraColors.Secondary, CircleShape))
+        Box(Modifier.size(if (on) 28.px else 20.px).background(if (on) AccentTones.onShape else XtraColors.Secondary, CircleShape))
     }
 }
 
-private val FocusedRow = Color(0xFF261A3A)
-private val SwitchOn = Color(0xFFAD74FF)
-private val SwitchThumbOn = Color(0xFF1A0D2E)
 private val SwitchOff = Color(0xFF26262A)
 private val SwitchOutline = Color(0xFF5A5A62)

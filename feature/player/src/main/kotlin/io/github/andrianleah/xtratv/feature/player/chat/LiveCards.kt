@@ -51,6 +51,7 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.designsystem.accentOver
 
 // The channel's poll and prediction, read-only, at the top of the chat column.
 
@@ -266,7 +267,7 @@ private fun percent(part: Long, total: Long): String = "${(share(part, total) * 
 private fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
 
 private const val MAX_OUTCOMES = 4
-private val PollShare = Color(0xFF5B3A9B)
+private val PollShare = accentOver(0.55f)
 private val BlueShare = Color(0xFF2450A8)
 private val PinkShare = Color(0xFF9C2462)
 private val ButtonOnCard = Color(0xFF2E2E33)

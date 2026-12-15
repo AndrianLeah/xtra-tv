@@ -47,6 +47,7 @@ import io.github.andrianleah.xtratv.core.chat.Emote
 import io.github.andrianleah.xtratv.core.chat.Part
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.accentOver
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.pxSp
 
@@ -101,7 +102,7 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
 private fun NoticeLine(line: ChatLine, style: ChatStyle, animate: Boolean) {
     val notice = line.notice ?: return
     Column(
-        Modifier.fillMaxWidth().background(Color(0xFF2A1A40), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
+        Modifier.fillMaxWidth().background(accentOver(0.2f), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
         verticalArrangement = Arrangement.spacedBy(4.px),
     ) {
         if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(style.textSize.px), color = Color(0xFFE6D6FF))
