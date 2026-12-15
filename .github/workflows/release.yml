@@ -43,7 +43,7 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           ./gradlew :app:assembleRelease -Pxtratv.version="$VERSION" --console=plain
-          cp app/build/outputs/apk/release/app-release.apk "xtra-tv-$VERSION.apk"
+          cp app/build/outputs/apk/release/app-release.apk xtra-tv.apk
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Notes
         run: |
@@ -53,7 +53,7 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "xtra-tv-$VERSION.apk" --title "Xtra TV $VERSION" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" xtra-tv.apk --title "Xtra TV $VERSION" --notes-file notes.md
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
