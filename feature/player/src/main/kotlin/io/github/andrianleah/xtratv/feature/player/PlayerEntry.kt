@@ -1,8 +1,10 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -13,6 +15,7 @@ import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
 import io.github.andrianleah.xtratv.core.navigation.ClipRoute
+import io.github.andrianleah.xtratv.core.navigation.LAST_WATCHED
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.feature.player.clip.ClipScreen
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
@@ -20,8 +23,16 @@ import io.github.andrianleah.xtratv.feature.player.vod.VodScreen
 
 object PlayerEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
-        composable<PlayerRoute> {
-            PlayerScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
+        composable<PlayerRoute> { entry ->
+            val login = entry.toRoute<PlayerRoute>().login
+            // The list it came from gives the focus to this stream's card on return.
+            LaunchedEffect(entry) { navController.previousBackStackEntry?.savedStateHandle?.set(LAST_WATCHED, login) }
+            PlayerScreen(
+                onLeave = { navController.popBackStack() },
+                onChannel = { navController.navigate(ChannelRoute(it)) },
+                // In this screen's place: Back leads to the list, not through every stream seen.
+                onZap = { route -> navController.navigate(route) { popUpTo<PlayerRoute> { inclusive = true } } },
+            )
         }
         composable<VodRoute> {
             VodScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })

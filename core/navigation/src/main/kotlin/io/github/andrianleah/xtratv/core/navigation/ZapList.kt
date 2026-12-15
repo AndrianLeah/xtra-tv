@@ -4,6 +4,9 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+/** Which way an arrow leads in a [ZapList]. */
+enum class ZapDirection { Previous, Next }
+
 /** One stream of a [ZapList]: what an arrow shows. */
 @Serializable
 data class ZapEntry(val login: String, val displayName: String, val avatarUrl: String?)
@@ -19,6 +22,8 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
     fun previous(): ZapEntry? = index.takeIf { it > 0 }?.let { entries[it - 1] }
 
     fun next(): ZapEntry? = index.takeIf { it >= 0 }?.let { entries.getOrNull(it + 1) }
+
+    fun neighbour(direction: ZapDirection): ZapEntry? = if (direction == ZapDirection.Previous) previous() else next()
 
     fun movedTo(login: String): ZapList = copy(current = login)
 

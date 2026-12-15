@@ -10,6 +10,10 @@ import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.ChatSession
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
@@ -28,12 +32,15 @@ import io.github.andrianleah.xtratv.core.watch.Prediction
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -48,7 +55,7 @@ sealed interface PlayerState {
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlayerViewModel @Inject constructor(
-    saved: SavedStateHandle,
+    private val saved: SavedStateHandle,
     private val resolver: MasterResolver,
     private val streamInfo: StreamInfoSource,
     private val player: LiveStreamPlayer,
@@ -75,6 +82,17 @@ class PlayerViewModel @Inject constructor(
 
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
+
+    /** The list this stream was opened from, as it was then; null from a channel page. */
+    private val zapList: ZapList? = ZapList.decode(saved["zap"])
+
+    /** The streams before and after this one in that list: what the arrows lead to. */
+    val neighbours: Pair<ZapEntry?, ZapEntry?> = zapList?.previous() to zapList?.next()
+
+    private val _autoZap = Channel<PlayerRoute>(Channel.BUFFERED)
+
+    /** An arrow led to a stream that is offline: the next one the same way, to open instead. */
+    val autoZap: Flow<PlayerRoute> = _autoZap.receiveAsFlow()
 
     private val _state = MutableStateFlow<PlayerState>(PlayerState.Opening)
     val state: StateFlow<PlayerState> = _state.asStateFlow()
@@ -161,13 +179,15 @@ class PlayerViewModel @Inject constructor(
             // Debug builds can pass a playlist (ad tests); it is used once, then the channel resolves normally.
             val url = debugMaster?.also { debugMaster = null } ?: when (val result = resolver.resolve(login)) {
                 is MasterResult.Ready -> result.url
-                MasterResult.Offline -> return@launch run { details.cancel(); _state.value = PlayerState.Offline(login) }
+                MasterResult.Offline -> return@launch run { details.cancel(); offlineOnOpening() }
                 is MasterResult.Failed -> return@launch run { details.cancel(); _state.value = PlayerState.Failed }
             }
             // The app has one player: apply this screen's choice (Auto at first), never the last channel's.
             player.selectQuality(_selected.value)
             player.play(login, url)
             _state.value = PlayerState.Playing(null)
+            // Watched from here on: if it ends, it says so, and never moves on by itself.
+            saved[ARRIVED_FROM] = null
             timeline.lookUp()
             val info = details.await()
             _state.value = PlayerState.Playing(info)
@@ -177,7 +197,25 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private fun offlineOnOpening() {
+        val direction = saved.get<String>(ARRIVED_FROM)?.let { name -> ZapDirection.entries.find { it.name == name } }
+        val further = direction?.let(::zap)
+        if (further != null) _autoZap.trySend(further) else _state.value = PlayerState.Offline(login)
+    }
+
+    /**
+     * The stream to open when the [direction] arrow is pressed; null when there is none. This one stops now: its screen
+     * lives on while the next one's comes in, and the two share the app's player.
+     */
+    fun zap(direction: ZapDirection): PlayerRoute? {
+        val list = zapList ?: return null
+        val neighbour = list.neighbour(direction) ?: return null
+        stop()
+        return PlayerRoute(neighbour.login, zap = list.movedTo(neighbour.login).encode(), arrivedFrom = direction.name)
+    }
+
     fun stop() {
+        if (!active) return
         active = false
         stopWatching()
         job?.cancel()
@@ -237,5 +275,6 @@ class PlayerViewModel @Inject constructor(
 
     private companion object {
         const val MAX_RECOVERIES = 3
+        const val ARRIVED_FROM = "arrivedFrom"
     }
 }

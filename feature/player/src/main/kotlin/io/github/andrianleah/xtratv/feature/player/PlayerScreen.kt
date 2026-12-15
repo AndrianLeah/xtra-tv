@@ -41,6 +41,7 @@ import androidx.media3.ui.PlayerView
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
@@ -59,7 +60,12 @@ internal val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
  * D-pad key shows the stream info and the controls; they hide after 5 seconds. Back closes the open panel, then leaves.
  */
 @Composable
-fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel: PlayerViewModel = hiltViewModel()) {
+fun PlayerScreen(
+    onLeave: () -> Unit,
+    onChannel: (login: String) -> Unit,
+    onZap: (PlayerRoute) -> Unit,
+    viewModel: PlayerViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val ad by viewModel.adState.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
@@ -100,6 +106,7 @@ fun PlayerScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMo
         }
     }
     BackHandler { send(UiEvent.Back) }
+    LaunchedEffect(viewModel) { viewModel.autoZap.collect { onZap(it) } }
     LaunchedEffect(ui.controlsVisible) {
         while (ui.controlsVisible) {
             delay(500)

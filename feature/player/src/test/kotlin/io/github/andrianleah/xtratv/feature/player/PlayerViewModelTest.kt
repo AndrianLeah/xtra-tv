@@ -1,5 +1,12 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.navigation.ZapList
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
@@ -57,7 +64,8 @@ class PlayerViewModelTest {
         override val mediaPlayer = null
         override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
         override fun useProxies(on: Boolean) { calls += "proxies:$on" }
-        override fun stop() = Unit
+        var stops = 0
+        override fun stop() { stops++ }
         override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
         override val paused = MutableStateFlow(false)
         override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
@@ -100,8 +108,16 @@ class PlayerViewModelTest {
         recordings: RecordingLookup = FakeRecordings(Recording.None),
         forceBreakAfterS: Int? = null,
         sessions: WatchSessions = quietSessions,
+        login: String = "luna",
+        zap: ZapList? = null,
+        arrivedFrom: ZapDirection? = null,
     ) = PlayerViewModel(
-        SavedStateHandle(mapOf("login" to "luna", "master" to master, "forceBreakAfterS" to forceBreakAfterS)), resolver, StreamInfoSource { info }, player,
+        SavedStateHandle(
+            mapOf(
+                "login" to login, "master" to master, "forceBreakAfterS" to forceBreakAfterS,
+                "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
+            ),
+        ), resolver, StreamInfoSource { info }, player,
         store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions,
     )
 
@@ -262,6 +278,104 @@ class PlayerViewModelTest {
         vm.stop()
         assertEquals("stop", sessions.calls.last())
         assertFalse("a stopped screen plays nothing", sessions.playing())
+    }
+
+    private fun entry(login: String) = ZapEntry(login, login.uppercase(), null)
+    private fun list(current: String) = ZapList(listOf(entry("anna"), entry("luna"), entry("zoe")), current)
+
+    @Test
+    fun neighboursComeFromTheSnapshot() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), zap = list("luna"))
+        assertEquals(entry("anna") to entry("zoe"), vm.neighbours)
+    }
+
+    @Test
+    fun theLastStreamHasNoNextArrow() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready), player, login = "zoe", zap = list("zoe"))
+        runCurrent()
+        assertEquals(entry("luna") to null, vm.neighbours)
+        assertNull(vm.zap(ZapDirection.Next))
+        assertEquals("nowhere to go: the stream plays on", 0, player.stops)
+    }
+
+    @Test
+    fun noSnapshotNoArrows() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(ready), FakePlayer())
+        assertEquals(null to null, vm.neighbours)
+        assertNull(vm.zap(ZapDirection.Next))
+    }
+
+    @Test
+    fun zappingKeepsTheList() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), zap = list("luna"))
+        runCurrent()
+        val route = vm.zap(ZapDirection.Previous)!!
+        assertEquals("anna", route.login)
+        assertEquals(list("anna"), ZapList.decode(route.zap))
+        assertEquals("Previous", route.arrivedFrom)
+    }
+
+    /** Both player screens live through the change of screen, and share one player. */
+    @Test
+    fun theScreenLeftBehindDoesNotStopTheNextStream() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready), player, zap = list("luna"))
+        runCurrent()
+        vm.zap(ZapDirection.Next)
+        assertEquals("stopped when the arrow is pressed", 1, player.stops)
+        vm.stop()
+        assertEquals("and not again when its screen goes", 1, player.stops)
+    }
+
+    @Test
+    fun anOfflineNeighbourIsSkipped() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(MasterResult.Offline), player, zap = list("luna"), arrivedFrom = ZapDirection.Next)
+        val skipped = async { vm.autoZap.first() }
+        runCurrent()
+        val route = skipped.await()
+        assertEquals("zoe", route.login)
+        assertEquals("Next", route.arrivedFrom)
+        assertEquals("no 'stream ended' on the way", PlayerState.Opening, vm.state.value)
+        val stops = player.stops
+        vm.stop()
+        assertEquals(stops, player.stops)
+    }
+
+    @Test
+    fun anOfflineStreamWithNothingFurtherStays() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(MasterResult.Offline), FakePlayer(), login = "zoe", zap = list("zoe"), arrivedFrom = ZapDirection.Next)
+        runCurrent()
+        assertEquals(PlayerState.Offline("zoe"), vm.state.value)
+    }
+
+    @Test
+    fun anOfflineStreamOpenedDirectlyStays() = runTest(dispatcher) {
+        val vm = viewModel(FakeResolver(MasterResult.Offline), FakePlayer(), zap = list("luna"))
+        val zaps = mutableListOf<PlayerRoute>()
+        backgroundScope.launch { vm.autoZap.collect { zaps += it } }
+        runCurrent()
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+        assertTrue(zaps.isEmpty())
+    }
+
+    @Test
+    fun aStreamThatEndsWhileWatchedStays() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready, MasterResult.Offline, MasterResult.Offline), player, zap = list("luna"), arrivedFrom = ZapDirection.Next)
+        val zaps = mutableListOf<PlayerRoute>()
+        backgroundScope.launch { vm.autoZap.collect { zaps += it } }
+        runCurrent()
+        player.ended.emit(Unit)
+        runCurrent()
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+
+        vm.stop()
+        vm.open()
+        runCurrent()
+        assertEquals("nor when the screen comes back", PlayerState.Offline("luna"), vm.state.value)
+        assertTrue(zaps.isEmpty())
     }
 
     @Test

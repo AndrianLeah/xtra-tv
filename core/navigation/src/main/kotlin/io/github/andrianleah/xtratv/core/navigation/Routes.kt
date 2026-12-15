@@ -51,8 +51,15 @@ data class ClipRoute(val slug: String, val login: String)
 
 /**
  * [login]'s live stream. [zap]: the list it was opened from ([ZapList.encode]), for the arrows; none from a channel
- * page. Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS]
+ * page. [arrivedFrom]: the [ZapDirection]'s name when an arrow led here, so an offline stream is skipped that way.
+ * Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS]
  * acts as an ad break with no clean copy that many seconds after the stream starts.
  */
 @Serializable
-data class PlayerRoute(val login: String, val master: String? = null, val forceBreakAfterS: Int? = null, val zap: String? = null)
+data class PlayerRoute(
+    val login: String,
+    val master: String? = null,
+    val forceBreakAfterS: Int? = null,
+    val zap: String? = null,
+    val arrivedFrom: String? = null,
+)
