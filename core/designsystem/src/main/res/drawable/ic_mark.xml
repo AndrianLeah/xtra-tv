@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Xtra TV mark: two beams of light come from outside the icon, widen on their way down and cross in an X, tilted as the bands of Xtra's icon. On mark_background. The launcher icon and the app draw this one file. See design/icon/README.md. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M24.12,-3.46 L122.64,121.55 L80.85,145.35 L23.6,-3.16 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="36" android:startY="18" android:endX="77" android:endY="90">
+                <item android:offset="0" android:color="#C4A8FF" />
+                <item android:offset="0.4" android:color="#7A3CFA" />
+                <item android:offset="1" android:color="#4323B4" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M113.16,18.17 L-18.09,107.36 L-33.84,78.27 L112.56,17.06 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="90" android:startY="30" android:endX="18" android:endY="69">
+                <item android:offset="0" android:color="#FFA6EC" />
+                <item android:offset="0.42" android:color="#E637B6" />
+                <item android:offset="1" android:color="#7A1784" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M66.28,50.03 L58.21,39.79 L42.66,46.29 L48.71,61.97 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="58.21" android:startY="39.79" android:endX="48.71" android:endY="61.97">
+                <item android:offset="0" android:color="#FFF3FE" />
+                <item android:offset="1" android:color="#DC8CFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

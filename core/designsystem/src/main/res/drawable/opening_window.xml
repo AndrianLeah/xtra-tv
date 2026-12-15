@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     The window Android shows as soon as the app is opened, before any of its code runs; then the app's `Opening` moves
-    the same two layers away. The light passes through the mark's screen and its shadows draw the X of Xtra.
+    the same two layers away. The light passes through a screen cut in four and its shadows draw the X of Xtra.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />

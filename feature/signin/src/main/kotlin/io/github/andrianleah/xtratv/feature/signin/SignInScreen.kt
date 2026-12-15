@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,17 +31,16 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
+import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import kotlinx.coroutines.delay
 
 private val Purple = focusTones(XtraColors.TwitchPurple)
@@ -83,9 +81,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
     }
     val faded = state is SignInState.Expired || state == SignInState.Failed
     Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        Box(Modifier.absoluteOffset(116.px, 110.px).size(112.px).background(Purple.shape, RoundedCornerShape(36.px)), contentAlignment = Alignment.Center) {
-            Icon(painterResource(DesignR.drawable.ic_logo), contentDescription = null, tint = Purple.onShape, modifier = Modifier.size(62.px))
-        }
+        XtraMark(112.px, Modifier.absoluteOffset(116.px, 110.px))
         Text(stringResource(R.string.signin_title), style = XtraType.display(76), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 270.px))
         Column(Modifier.absoluteOffset(116.px, 392.px), verticalArrangement = Arrangement.spacedBy(18.px)) {
             Step(1, stringResource(R.string.signin_step_open))

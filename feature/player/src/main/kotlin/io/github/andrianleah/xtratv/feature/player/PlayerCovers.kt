@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,13 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import io.github.andrianleah.xtratv.core.designsystem.OverlayChip
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraColors
+import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -37,13 +34,12 @@ import kotlinx.coroutines.delay
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player · skipping an ad"). Never an ad frame. */
 @Composable
 internal fun SkippingAd() {
-    val purple = focusTones(XtraColors.TwitchPurple)
     Column(
         Modifier.fillMaxSize().background(Color.Black),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(22.px, Alignment.CenterVertically),
     ) {
-        Icon(painterResource(DesignR.drawable.ic_logo), contentDescription = null, tint = purple.shape, modifier = Modifier.size(72.px))
+        XtraMark(72.px)
         Text(stringResource(R.string.player_skipping_title), style = XtraType.display(48), color = XtraColors.Text)
         Text(stringResource(R.string.player_skipping_body), style = XtraType.body(26), color = XtraColors.Secondary, textAlign = TextAlign.Center)
     }

@@ -1,7 +1,7 @@
 # The opening's light
 
 `core/designsystem/src/main/res/drawable-nodpi/opening_beams.webp` is the light of `beams-source.svg` (the four pieces of
-glass of the mark's screen, each in its colour) carried outwards. The shadows between them draw the X of Xtra.
+glass of the screen in 0.3.1's icon, each in its colour) carried outwards. The shadows between them draw the X of Xtra.
 
 Made in PhotoCraft at 1920×1080, 16 bits:
 
