@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.shell
 
+import androidx.navigation.compose.currentBackStackEntryAsState
+import io.github.andrianleah.xtratv.core.settings.WithLanguage
+import java.util.Locale
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,7 +39,7 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
 /**
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
  * [person] is who is watching, for the top bar; each [startAgain] (back after half an hour away) runs the start rule
- * again with nothing left behind.
+ * again with nothing left behind. The screens are in [language], "Who's watching?" in [deviceLanguage]: it is for everyone.
  */
 @Composable
 fun Shell(
@@ -45,6 +48,8 @@ fun Shell(
     initialRoute: Any? = null,
     person: StateFlow<Person?> = MutableStateFlow(null),
     startAgain: Flow<Unit> = emptyFlow(),
+    language: StateFlow<Locale> = MutableStateFlow(Locale.getDefault()),
+    deviceLanguage: StateFlow<Locale> = language,
 ) {
     val navController = rememberNavController()
     val items = remember(entries) { topNavigation(entries) }
@@ -63,9 +68,14 @@ fun Shell(
             }
         }
     }
-    CompositionLocalProvider(LocalTopNav provides topNav) {
-        NavHost(navController = navController, startDestination = start) {
-            entries.forEach { entry -> with(entry) { register(navController) } }
+    val shown by navController.currentBackStackEntryAsState()
+    val chosen by language.collectAsStateWithLifecycle()
+    val device by deviceLanguage.collectAsStateWithLifecycle()
+    WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
+        CompositionLocalProvider(LocalTopNav provides topNav) {
+            NavHost(navController = navController, startDestination = start) {
+                entries.forEach { entry -> with(entry) { register(navController) } }
+            }
         }
     }
     val startScope = remember(navController, items) {

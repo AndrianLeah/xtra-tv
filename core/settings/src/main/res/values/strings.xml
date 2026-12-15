@@ -2,4 +2,6 @@
 <resources>
     <string name="settings_on">On</string>
     <string name="settings_off">Off</string>
+    <string name="language_title">Language</string>
+    <string name="language_device">Device language</string>
 </resources>

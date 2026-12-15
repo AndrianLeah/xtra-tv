@@ -1,22 +1,17 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import androidx.annotation.StringRes
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
+import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-
-/** The section's texts, from the app's resources (the rows' values are text, not resource ids). */
-fun interface Strings {
-    fun get(@StringRes id: Int, vararg args: Any): String
-}
 
 /** A person's name as shown: their Twitch name, or login until Twitch has said (the person moved over from 0.2). */
 internal fun Person.name(): String = displayName ?: login ?: ""
@@ -25,7 +20,7 @@ internal fun Person.name(): String = displayName ?: login ?: ""
  * Settings → Account (mockup "Settings — Account, several people"): who is watching (from the people list, no network),
  * Add person, At start (ask, or always open as one person) and Sign out of the person watching, after asking.
  */
-fun accountSection(people: People, strings: Strings) = SettingsSection(
+fun accountSection(people: People, strings: AppStrings) = SettingsSection(
     id = "account",
     title = R.string.account_title,
     icon = DesignR.drawable.ic_account,
@@ -37,7 +32,7 @@ fun accountSection(people: People, strings: Strings) = SettingsSection(
         },
         SettingItem.Action(
             R.string.account_at_start,
-            detail = combine(people.atStart, people.all) { choice, all ->
+            detail = combine(people.atStart, people.all, strings.locale) { choice, all, _ ->
                 when (choice) {
                     AtStart.Ask -> strings.get(R.string.account_at_start_ask)
                     is AtStart.OpenAs -> all.find { it.id == choice.personId }?.let { strings.get(R.string.account_at_start_open, it.name()) }

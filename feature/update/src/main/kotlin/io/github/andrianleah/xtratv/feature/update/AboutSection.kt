@@ -1,12 +1,13 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import android.content.Context
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
+import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.update.CheckStatus
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -18,14 +19,14 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
  * Settings → About (mockup "Settings — About"): the version, a check for updates now (which opens the update dialog
  * when it finds one), the automatic check, the licence and the credits.
  */
-fun aboutSection(context: Context, checker: UpdateChecker, installed: InstalledVersion, zone: ZoneId = ZoneId.systemDefault()): SettingsSection {
+fun aboutSection(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, zone: ZoneId = ZoneId.systemDefault()): SettingsSection {
     val time = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
     fun status(status: CheckStatus): String? = when (status) {
         CheckStatus.NotChecked -> null
-        CheckStatus.Checking -> context.getString(R.string.about_checking)
-        is CheckStatus.UpToDate -> context.getString(R.string.about_up_to_date, time.format(Instant.ofEpochMilli(status.at)))
-        is CheckStatus.Available -> context.getString(R.string.about_available, status.release.version.toString())
-        is CheckStatus.Failed -> context.getString(R.string.about_failed)
+        CheckStatus.Checking -> strings.get(R.string.about_checking)
+        is CheckStatus.UpToDate -> strings.get(R.string.about_up_to_date, time.format(Instant.ofEpochMilli(status.at)))
+        is CheckStatus.Available -> strings.get(R.string.about_available, status.release.version.toString())
+        is CheckStatus.Failed -> strings.get(R.string.about_failed)
     }
     return SettingsSection(
         id = "about",
@@ -34,13 +35,13 @@ fun aboutSection(context: Context, checker: UpdateChecker, installed: InstalledV
         order = 90,
         items = listOf(
             SettingItem.Action(R.string.about_version, detail = flowOf(installed.get().toString())) { },
-            SettingItem.Action(R.string.about_check_now, detail = checker.status.map(::status)) {
+            SettingItem.Action(R.string.about_check_now, detail = combine(checker.status, strings.locale) { status, _ -> status(status) }) {
                 // Asked for here, a newer release is offered even after "Later".
                 if (checker.check() is CheckStatus.Available) navigate(UpdateRoute, clearBackStack = false)
             },
             SettingItem.Switch(UpdateSettings.auto),
-            SettingItem.Action(R.string.about_licence, detail = flowOf(context.getString(R.string.about_licence_value))) { },
-            SettingItem.Action(R.string.about_credits, detail = flowOf(context.getString(R.string.about_credits_value))) { },
+            SettingItem.Action(R.string.about_licence, detail = strings.locale.map { strings.get(R.string.about_licence_value) }) { },
+            SettingItem.Action(R.string.about_credits, detail = strings.locale.map { strings.get(R.string.about_credits_value) }) { },
         ),
     )
 }

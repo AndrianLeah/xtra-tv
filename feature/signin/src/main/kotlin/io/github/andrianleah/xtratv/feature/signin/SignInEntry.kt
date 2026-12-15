@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import android.content.Context
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -8,7 +7,6 @@ import androidx.navigation.toRoute
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.accounts.People
@@ -18,6 +16,7 @@ import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
+import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 
 object SignInEntry : FeatureEntry {
@@ -54,6 +53,5 @@ object SignInModule {
     fun entry(): FeatureEntry = SignInEntry
 
     @Provides @IntoSet
-    fun account(people: People, @ApplicationContext context: Context): SettingsSection =
-        accountSection(people) { id, args -> context.getString(id, *args) }
+    fun account(people: People, strings: AppStrings): SettingsSection = accountSection(people, strings)
 }

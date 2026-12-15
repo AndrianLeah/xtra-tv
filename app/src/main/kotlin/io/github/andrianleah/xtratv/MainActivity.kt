@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.language.AppLocale
 import io.github.andrianleah.xtratv.shell.AwayClock
 import io.github.andrianleah.xtratv.shell.Shell
 import io.github.andrianleah.xtratv.shell.startRoute
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var entries: Set<@JvmSuppressWildcards FeatureEntry>
     @Inject lateinit var people: People
     @Inject lateinit var identities: IdentityRefresh
+    @Inject lateinit var language: AppLocale
 
     /** Back after half an hour away runs the start rule again (Plan 8). */
     private val away = AwayClock { SystemClock.elapsedRealtime() }
@@ -30,7 +32,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Shell(entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, startAgain = startAgain) }
+        // Android starts the activity again when the device's language changes.
+        language.deviceIs(resources.configuration.locales[0])
+        setContent {
+            Shell(
+                entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, startAgain = startAgain,
+                language = language.locale, deviceLanguage = language.device,
+            )
+        }
         // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.
         lifecycleScope.launch { identities.refresh() }
     }

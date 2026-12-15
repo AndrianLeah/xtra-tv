@@ -2,4 +2,6 @@
 <resources>
     <string name="settings_on">Attivo</string>
     <string name="settings_off">Spento</string>
+    <string name="language_title">Lingua</string>
+    <string name="language_device">Lingua del dispositivo</string>
 </resources>

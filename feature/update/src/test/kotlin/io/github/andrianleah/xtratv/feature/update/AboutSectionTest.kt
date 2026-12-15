@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import org.junit.Assert.assertNotEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.github.andrianleah.xtratv.core.settings.LocaleStrings
+import java.util.Locale
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
@@ -23,8 +27,10 @@ import java.time.ZoneOffset
 class AboutSectionTest {
     private val at = Instant.parse("2026-12-14T17:02:00Z").toEpochMilli()
 
+    private val locale = MutableStateFlow(Locale.ENGLISH)
+
     private fun section(source: ReleaseSource) =
-        aboutSection(ApplicationProvider.getApplicationContext(), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) }, ZoneOffset.UTC)
+        aboutSection(LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) }, ZoneOffset.UTC)
 
     private class Navigations : ActionScope {
         val routes = mutableListOf<Pair<Any, Boolean>>()
@@ -47,6 +53,16 @@ class AboutSectionTest {
                 }
             },
         )
+    }
+
+    @Test
+    fun theRowsFollowTheLanguage() = runTest {
+        val about = section { null }
+        action(about, 1).run(Navigations())
+        val english = listOf(1, 3, 4).map { action(about, it).detail.first() }
+        locale.value = Locale.ITALIAN
+        assertEquals("Aggiornata · controllato oggi alle 17:02", action(about, 1).detail.first())
+        assertNotEquals(english, listOf(1, 3, 4).map { action(about, it).detail.first() })
     }
 
     @Test

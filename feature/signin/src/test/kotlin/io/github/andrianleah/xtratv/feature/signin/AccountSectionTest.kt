@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.github.andrianleah.xtratv.core.settings.AppStrings
+import java.util.Locale
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
@@ -16,9 +21,10 @@ class AccountSectionTest {
     private val b = Person("b", "2", "mia", "Mia", null)
     private val people = FakePeople(a, b).also { it.select("a") }
     private val calls = mutableListOf<String>()
-    private val strings = Strings { id, args ->
-        when (id) {
-            R.string.account_at_start_ask -> "ask"
+    private val strings = object : AppStrings {
+        override val locale = MutableStateFlow(Locale.ENGLISH)
+        override fun get(id: Int, vararg args: Any) = when (id) {
+            R.string.account_at_start_ask -> if (locale.value == Locale.ITALIAN) "chiedi" else "ask"
             R.string.account_at_start_open -> "open:${args[0]}"
             R.string.account_sign_out_title -> "title:${args[0]}"
             else -> "text"
@@ -33,6 +39,14 @@ class AccountSectionTest {
             calls += "confirm:$title"
             return answer
         }
+    }
+
+    @Test
+    fun theRowsFollowTheLanguage() = runTest {
+        val seen = mutableListOf<String?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { item(2).detail.collect { seen += it } }
+        strings.locale.value = Locale.ITALIAN
+        assertEquals(listOf<String?>("ask", "chiedi"), seen)
     }
 
     /** Review Focus 5: the name comes from the people list, so a switch shows the new person at once. */

@@ -23,6 +23,10 @@ import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.util.Locale
+import io.github.andrianleah.xtratv.core.settings.R as SettingsR
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -108,5 +112,31 @@ class ShellTest {
         compose.onNodeWithText("following: to browse").performClick()
 
         compose.onNodeWithText("browse 0").assertExists()
+    }
+
+    /** A text in the language shown, and a way to the other screen. */
+    private fun reading(route: Any, name: String, to: Any) = object : FeatureEntry {
+        override val topNavItem: TopNavItem? = null
+        override fun NavGraphBuilder.register(navController: NavController) {
+            val screen: @androidx.compose.runtime.Composable () -> Unit = {
+                Button(onClick = { navController.navigate(to) }) { Text("$name ${stringResource(SettingsR.string.settings_off)}") }
+            }
+            if (route is WhoRoute) composable<WhoRoute> { screen() } else composable<FollowingRoute> { screen() }
+        }
+    }
+
+    @Test
+    fun whoIsInTheDevicesLanguage() {
+        compose.setContent {
+            Shell(
+                setOf(reading(FollowingRoute, "following", WhoRoute()), reading(WhoRoute(), "who", FollowingRoute)), start = FollowingRoute,
+                language = MutableStateFlow(Locale.ITALIAN), deviceLanguage = MutableStateFlow(Locale.ENGLISH),
+            )
+        }
+        compose.onNodeWithText("following Spento").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("who Off").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("following Spento").assertExists()
     }
 }
