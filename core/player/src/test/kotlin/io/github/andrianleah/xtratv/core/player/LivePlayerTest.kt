@@ -27,24 +27,6 @@ import java.io.IOException
 @Config(sdk = [35])
 class LivePlayerTest {
     @Test
-    fun theLevelerFollowsTheAudioSession() {
-        val calls = mutableListOf<String>()
-        val leveler = AudioLeveler { id -> calls += "attach $id"; AutoCloseable { calls += "close $id" } }
-        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null }, leveler = leveler)
-        try {
-            val first = player.player.audioSessionId
-            val before = if (first == C.AUDIO_SESSION_ID_UNSET) emptyList() else listOf("attach $first", "close $first")
-
-            player.player.setAudioSessionId(1234)
-            player.player.setAudioSessionId(1235)
-            assertEquals(before + listOf("attach 1234", "close 1234", "attach 1235"), calls)
-        } finally {
-            player.release()
-        }
-        assertEquals("close 1235", calls.last())
-    }
-
-    @Test
     fun playUsesSplicingParser() {
         val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
         try {

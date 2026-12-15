@@ -71,7 +71,6 @@ class LivePlayer(
     /** The playlist proxies' player types, tried by the splicer only while [useProxies] is on. */
     private val proxyTypes: List<String> = emptyList(),
     /** Even volume on everything this player plays. */
-    private val leveler: AudioLeveler = AudioLeveler { AutoCloseable {} },
 ) : LiveStreamPlayer {
     /**
      * Auto climbs as high as the network allows, the source included: a 1440p that only comes in HEVC above an H.264
@@ -119,19 +118,8 @@ class LivePlayer(
     internal var lastLoadErrorPolicy: LoadErrorHandlingPolicy? = null
         private set
 
-    /** The leveler on the player's current audio session. */
-    private var levelling: AutoCloseable? = null
-
-    private fun level(audioSessionId: Int) {
-        levelling?.close()
-        levelling = if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) leveler.attach(audioSessionId) else null
-    }
-
     init {
-        level(player.audioSessionId)
         player.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) = level(audioSessionId)
-
             override fun onTracksChanged(tracks: Tracks) {
                 _qualities.value = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
                     .flatMap { group -> (0 until group.length).map { group.getTrackFormat(it) } }
@@ -275,8 +263,6 @@ class LivePlayer(
     }
 
     fun release() {
-        levelling?.close()
-        levelling = null
         scope.cancel()
         session.release()
         splicer?.close()

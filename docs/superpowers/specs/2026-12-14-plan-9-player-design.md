@@ -126,7 +126,14 @@ and predictions only to the broadcaster, never to a viewer.
   the time left) that opens again with the same button; closed, that poll or prediction does not come back, not even for
   its result, while the next one shows as usual. The same for predictions *(Claude's call)*.
 
-### Even volume
+### Even volume: dropped
+
+Built, heard by Andrian on 2026-12-15 and dropped ("scartiamo tutta sta cosa"): the dynamics processing also worked inside a
+stream, evening voices and bringing up the background music whenever nobody spoke. Streams sound as they come from Twitch.
+Between channels the difference is real (about 20 dB among nine Italian ones that day); only one steady gain for each channel
+would be worth trying, if it is ever asked for again.
+
+What was planned:
 
 - On every playback (live, past broadcasts, clips) *(Claude's call: the same TV, the same ears)*, the dynamics processing
   is attached to the player's audio session; settings are the builder's.
