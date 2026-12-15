@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -92,10 +93,12 @@ internal fun Controls(
     Box(Modifier.fillMaxSize()) {
         if (layout == ControlsLayout.Beside) {
             // Mockup "Player · chat beside video": info in the black bars above and below the video.
-            LiveBadge(Modifier.absoluteOffset((start + 56).px, 44.px))
-            if (shown.title.isNotEmpty()) {
-                Text(shown.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.absoluteOffset((start + 150).px, 46.px).width((1920 - chatWidth - 210).px))
+            Row(Modifier.absoluteOffset((start + 56).px, 44.px).width((1920 - chatWidth - 116).px), verticalAlignment = Alignment.CenterVertically) {
+                // The mockup's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
+                Box(Modifier.widthIn(min = 94.px).padding(end = 16.px)) { LiveBadge() }
+                if (shown.title.isNotEmpty()) {
+                    Text(shown.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             Avatar(shown, size = 68, corner = 24f, brand = brand, modifier = Modifier.absoluteOffset((start + 56).px, 994.px))
             Column(Modifier.absoluteOffset((start + 144).px, 986.px).width(760.px)) {

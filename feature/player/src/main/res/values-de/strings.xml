@@ -56,7 +56,7 @@
     <string name="chat_emote_small">Klein</string>
     <string name="chat_emote_medium">Mittel</string>
     <string name="chat_emote_large">Groß</string>
-    <string name="chat_notices">Hinweise zu Abos, Geschenken und Raids</string>
+    <string name="chat_notices">Abo-, Geschenk- und Raid-Hinweise</string>
     <string name="chat_deleted">Gelöschte Nachrichten</string>
     <string name="chat_deleted_hide">Ausblenden</string>
     <string name="chat_deleted_show">Als „Nachricht gelöscht“ anzeigen</string>

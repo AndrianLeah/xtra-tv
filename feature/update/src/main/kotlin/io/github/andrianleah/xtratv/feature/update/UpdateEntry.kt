@@ -13,6 +13,7 @@ import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
+import io.github.andrianleah.xtratv.core.settings.InAppLanguage
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
@@ -30,7 +31,7 @@ class UpdateEntry(
 ) : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
         dialog<UpdateRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            UpdateDialog(onClose = { navController.popBackStack() })
+            InAppLanguage { UpdateDialog(onClose = { navController.popBackStack() }) }
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -32,11 +33,25 @@ fun WithLanguage(locale: Locale, content: @Composable () -> Unit) {
     }
     val localized = remember(context, configuration) { LocalizedContext(context, configuration) }
     CompositionLocalProvider(
+        LocalAppLocale provides locale,
         LocalContext provides localized,
         LocalConfiguration provides configuration,
         LocalLayoutDirection provides LayoutDirection.Ltr,
         content = content,
     )
+}
+
+/** What [WithLanguage] shows around here. */
+private val LocalAppLocale = staticCompositionLocalOf<Locale?> { null }
+
+/**
+ * For what opens in a window of its own inside [WithLanguage] (a dialog): the window starts again from the device's
+ * language, and this takes it back to the app's.
+ */
+@Composable
+fun InAppLanguage(content: @Composable () -> Unit) {
+    val locale = LocalAppLocale.current
+    if (locale == null) content() else WithLanguage(locale, content)
 }
 
 private fun Configuration.inLanguage(locale: Locale) = Configuration(this).apply { setLocale(locale) }

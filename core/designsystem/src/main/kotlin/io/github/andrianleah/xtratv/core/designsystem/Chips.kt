@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
 /** The red LIVE badge of the player. */
@@ -22,7 +23,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         stringResource(R.string.designsystem_live),
         style = XtraType.bold(20),
         color = Color.White,
-        modifier = modifier.background(XtraColors.Live, RoundedCornerShape(10.px)).padding(horizontal = 14.px, vertical = 6.px),
+        modifier = modifier.testTag("live-badge").background(XtraColors.Live, RoundedCornerShape(10.px)).padding(horizontal = 14.px, vertical = 6.px),
     )
 }
 

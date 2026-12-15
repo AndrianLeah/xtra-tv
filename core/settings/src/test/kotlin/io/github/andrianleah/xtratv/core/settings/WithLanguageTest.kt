@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Dialog
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +59,17 @@ class WithLanguageTest {
         compose.onNodeWithText("it").assertExists()
         compose.onNodeWithText("pressed 1").assertExists()
         assertEquals("dates, numbers and fonts too", "it", Locale.getDefault().language)
+    }
+
+    /** A dialog is a window of its own, and starts again from the device's language (seen in the update dialog). */
+    @Test
+    fun aDialogIsInTheAppsLanguageToo() {
+        compose.setContent {
+            WithLanguage(Locale.ITALIAN) {
+                Dialog(onDismissRequest = {}) { InAppLanguage { Text(stringResource(R.string.settings_off)) } }
+            }
+        }
+        compose.onNodeWithText("Spento").assertExists()
     }
 
     /** Hilt finds the activity through the context. */
