@@ -1,0 +1,236 @@
+# Xtra TV design system
+
+One system for the app and its landing page: Material 3's own tokens, filled with Xtra TV's values, and an `xtra.*` extension only where Material has no token. The decisions behind it are in `docs/superpowers/specs/2026-12-15-design-system-m3-design.md`.
+
+- **Where it lives:** `design/xtra-tv.figcraft` (the app) and `design/landing.figcraft` (the landing): variables and text styles with the names below, on each file's Foundations page. In code, `core/designsystem`: `XtraTvTheme` fills `MaterialTheme` (every `md.sys.color` role, `Typography` with the 15 roles, `Shapes` with the corner steps, `MotionScheme.expressive()`); what Material lacks is `XtraTheme` (`colors`, `focus(brand)`, `space`, `size`, `type`). On the landing, every token is a CSS custom property of the same name (`--md-sys-color-primary`).
+- **Names match one to one:** kebab-case in FigCraft and CSS, camelCase in Kotlin (`surface-container-high` → `surfaceContainerHigh`, `xtra.space.nav-end` → `XtraTheme.space.navEnd`).
+- **The rule:** nothing outside `core/designsystem` writes a colour, a size, a radius or a text style by hand; `DesignSystemTest` checks it. A value that has no token yet gets one here first.
+- **Units:** the app is drawn at 1920 × 1080; `N.px` is half a dp, so a token's px value is the mockup's.
+
+## md.ref.palette
+
+The key colours every scheme is made from, the same in the app and on the landing.
+
+| Token | Value | What it is |
+|---|---|---|
+| `md.ref.palette.primary-key` | #7A3CFA | the icon's violet |
+| `md.ref.palette.tertiary-key` | #E637B6 | the icon's magenta: channel points only, never beside LIVE |
+
+The app's roles come from a key through `focusTones()` (container, shape, on-shape, text), not through Material's HCT tones. The landing's page scheme uses the key itself for its actions and focus.
+
+## md.sys.color (dark)
+
+| Role | Value | Used for |
+|---|---|---|
+| `primary` | #9B6DFB | the accent's shape: checks, switches on, waves, shapes of the app |
+| `on-primary` | #160B2D |  |
+| `primary-container` | #231939 | focused rows, code boxes, the ad wait's circle |
+| `on-primary-container` | #EFE8FE | text on primary-container, the wave's thumb |
+| `inverse-primary` | #7A3CFA | = `md.ref.palette.primary-key` |
+| `secondary` | #C8C8D0 | not used by itself (M3 needs it) |
+| `on-secondary` | #111113 |  |
+| `secondary-container` | #26262A | buttons and tabs at rest (M3's tonal button) |
+| `on-secondary-container` | #C8C8D0 | labels and icons of buttons at rest, notes |
+| `tertiary` | #EC69C8 | the points burst only |
+| `on-tertiary` | #290A21 |  |
+| `tertiary-container` | #34182E |  |
+| `on-tertiary-container` | #FCE7F6 |  |
+| `error` | #FF5A6E | a failed download |
+| `on-error` | #111113 |  |
+| `error-container` | #3B171E | mix(error, surface-container-low, 0.84), as focusTones() does |
+| `on-error-container` | #FFE9EC | mix(error, white, 0.88) |
+| `background` | #000000 | pure black: an OLED |
+| `on-background` | #EDEDF0 |  |
+| `surface` | #000000 |  |
+| `surface-dim` | #000000 |  |
+| `surface-bright` | #3A3A40 | the off switch's track, the Past broadcast badge |
+| `surface-container-lowest` | #000000 |  |
+| `surface-container-low` | #141416 | top bar, dialogs, panels, controls pill, preview placeholders, alternate chat rows |
+| `surface-container` | #1C1C20 | rows of a group, chips, poll and prediction cards, the neighbours at rest |
+| `surface-container-high` | #26262A | a streamer's picture before it loads |
+| `surface-container-highest` | #2E2E33 | the grey large shapes (messages, offline), poll options, buttons on a card |
+| `surface-variant` | #1C1C20 | = surface-container (M3 needs it) |
+| `on-surface` | #EDEDF0 | text |
+| `on-surface-variant` | #8E8E96 | secondary text (Theme.kt already maps it) |
+| `outline` | #6E6E76 | tertiary text: categories, viewers, the chat's time |
+| `outline-variant` | #1C1C20 | dividers |
+| `inverse-surface` | #EDEDF0 | the light pill of what has focus |
+| `inverse-on-surface` | #111113 | text and icons on the light pill |
+| `scrim` | #000000D9 | one scrim: 85 % |
+| `shadow` | #000000 |  |
+| `surface-tint` | #9B6DFB | = primary |
+
+## xtra.color
+
+| Token | Value | Used for |
+|---|---|---|
+| `xtra.color.on-surface-meta` | #A8A8B0 | a third text level: navigation icons at rest, meta over the video, initials on grey |
+| `xtra.color.live` | #E5484D | LIVE badge and mark |
+| `xtra.color.live-text` | #FF6B81 | red text on black ("Live · 980") |
+| `xtra.color.viewer-dot` | #FF4D6A | the dot before viewers |
+| `xtra.color.ad-free` | #7EE2A8 | the ad-free chip's dot |
+| `xtra.color.on-video` | #FFFFFF | text on a red badge or a chip over a picture; the QR card |
+| `xtra.color.preview-scrim` | #000000A6 | chips over a preview |
+| `xtra.color.track` | #FFFFFF40 | the rest of a bar: one value |
+| `xtra.color.notice-container` | #271A42 | a sub or raid notice in the chat |
+| `xtra.color.on-notice` | #E6D6FF |  |
+| `xtra.color.on-notice-variant` | #B9A6D9 |  |
+| `xtra.color.poll-share` | #402477 | a poll option's share behind the leader |
+| `xtra.color.prediction-blue` | #2450A8 | the first outcome of a prediction |
+| `xtra.color.prediction-pink` | #9C2462 | the second outcome |
+| `xtra.color.chosen-container` | #29223A | the chosen row (Source); the code draws only the check today |
+| `xtra.color.mark-background` | #1B0F40 | XtraMark's tile |
+| `xtra.color.people/0` | #FFC85A | people without a picture, settings sections |
+| `xtra.color.people/1` | #8FD3B6 |  |
+| `xtra.color.people/2` | #FF9E80 |  |
+| `xtra.color.people/3` | #7CC4FF |  |
+| `xtra.color.people/4` | #FF90B3 |  |
+| `xtra.color.highlight` | #E637B6 | the icon's magenta, seed of tertiary |
+
+## xtra.color.focus (one mode per brand)
+
+Modes: Accent (= primary roles), Highlight (= tertiary roles), and each invented streamer and person (lunaplays, pixelpasta, driftwave, Andrian, Giulia, Leo). In code: `XtraTheme.focus(brand)`.
+
+| Token | Value |
+|---|---|
+| `xtra.color.focus.brand` | brandColor() / XtraColors.Several / Accent |
+| `xtra.color.focus.container` | focusTones(brand).container = mix(brand, surface-container-low, 0.84) |
+| `xtra.color.focus.shape` | focusTones(brand).shape = mix(brand, white, 0.25) |
+| `xtra.color.focus.on-shape` | focusTones(brand).onShape = mix(brand, black, 0.82) |
+| `xtra.color.focus.text` | focusTones(brand).text = mix(brand, white, 0.88) |
+
+## md.sys.typescale
+
+Tracking is decided per role: display and headline (Bricolage) are tracked, as the approved page titles are; title, body and label are not.
+
+| Role | Font | Weight | Size / line | Tracking | Used for |
+|---|---|---|---|---|---|
+| `display-large` | Bricolage Grotesque | Bold | 84 / 100 | -2 px | Sign in to Twitch, Who's watching?, the code's letters |
+| `display-medium` | Bricolage Grotesque | Bold | 64 / 76 | -1.5 px | page titles, a message's title (Can't reach Twitch, … is offline, Skipping an ad) |
+| `display-small` | Bricolage Grotesque | Bold | 56 / 68 | -1.2 px | dialog titles, Nobody you follow is live |
+| `headline-large` | Bricolage Grotesque | Bold | 48 / 58 | -1 px | the channel's name over a past broadcast or clip |
+| `headline-medium` | Bricolage Grotesque | Bold | 44 / 52 | -1 px | side panel titles |
+| `headline-small` | Bricolage Grotesque | Bold | 36 / 44 | -0.8 px | Popular right now, the channel's name in the live player, poll percentages |
+| `title-large` | Rethink Sans | SemiBold | 34 / 44 | +0 px | a person's name on Who's watching? |
+| `title-medium` | Rethink Sans | SemiBold | 28 / 36 | +0 px | row and section titles, a neighbour's name |
+| `title-small` | Rethink Sans | SemiBold | 24 / 32 | +0 px | card names, poll titles, Channel points |
+| `body-large` | Rethink Sans | Medium | 28 / 36 | +0 px | a message's body, sign-in steps |
+| `body-medium` | Rethink Sans | Medium | 24 / 32 | +0 px | values, descriptions, notes, a dialog's message |
+| `body-small` | Rethink Sans | Medium | 20 / 26 | +0 px | a card's title and category, meta lines |
+| `label-large` | Rethink Sans | SemiBold | 24 / 32 | +0 px | buttons, tabs, the navigation's label |
+| `label-medium` | Rethink Sans | SemiBold | 20 / 26 | +0 px | category names, chips, LIVE |
+| `label-small` | Rethink Sans | SemiBold | 18 / 24 | +0 px | chips on a preview |
+| `xtra.typescale.initial` | Bricolage Grotesque | Bold | 0.46 × the picture / auto | +0 | the initial in a picture or a step's number: one rule instead of a size per picture |
+| `xtra.typescale.numeral` | Bricolage Grotesque | Bold | 44 / 52 | +0 | a count in a shape, the points, a download's percentage |
+| `xtra.typescale.chat` | Rethink Sans | Medium / Bold names | the chat text size / auto | +0 | the chat, at the size the person chose (Small … Extra large): unchanged |
+
+## md.sys.shape.corner
+
+| Step | px | Used for |
+|---|---|---|
+| `none` | 0 |  |
+| `extra-small` | 8 | inner corners of poll options, emotes, chat badges |
+| `small` | 12 | chips, a group's inner corners (rows, code boxes) |
+| `medium` | 16 | a button group's inner corners, notices |
+| `large` | 24 | cards, previews, box art, a poll option's ends |
+| `large-increased` | 32 | the large button (Pause) |
+| `extra-large` | 40 | a group's ends, the focused card, live cards |
+| `extra-large-increased` | 48 | dialogs |
+| `extra-extra-large` | 64 | large tiles |
+| `full` | full (height / 2) | pills and circles: height / 2 |
+
+Material's shapes (Cookie4/7/9/12, Clover4/8, Sunny, SoftBurst, Puffy) stay as they are: a person's or streamer's own shape, the loading shape, the messages' Puffy.
+
+## xtra.space (4 px grid)
+
+Steps: `step/1` = 4, `step/2` = 8, `step/3` = 12, `step/4` = 16, `step/5` = 20, `step/6` = 24, `step/7` = 28, `step/8` = 32, `step/10` = 40, `step/12` = 48, `step/14` = 56, `step/16` = 64, `step/20` = 80, `step/24` = 96.
+
+| Role | px | Used for |
+|---|---|---|
+| `xtra.space.page` | 116 | the screen's margin: titles, grids, rows |
+| `xtra.space.title-top` | 84 | a page title's top |
+| `xtra.space.nav-top` | 92 | the top navigation's top |
+| `xtra.space.nav-end` | 116 | the top navigation's right margin: the page margin |
+| `xtra.space.content-top` | 240 | where a page's content starts under the title |
+| `xtra.space.grid-column` | 32 | between cards across |
+| `xtra.space.grid-row` | 28 | between rows of cards |
+| `xtra.space.category-column` | 36 | between box art across |
+| `xtra.space.category-row` | 40 | between rows of box art |
+| `xtra.space.card-text` | 16 | preview to text, picture to text |
+| `xtra.space.card-lines` | 4 | between a card's lines |
+| `xtra.space.focus-inset` | 16 | the focused card's container around it |
+| `xtra.space.group` | 8 | between the members of a group |
+| `xtra.space.icon-label` | 16 | icon to label |
+| `xtra.space.nav-padding` | 8 | inside the navigation pill |
+| `xtra.space.row-x` | 36 | a row's horizontal padding |
+| `xtra.space.section-x` | 16 | a settings section's start |
+| `xtra.space.group-label` | 12 | a group's label to its first row |
+| `xtra.space.panel-x` | 28 | a side panel's horizontal padding |
+| `xtra.space.panel-top` | 64 | a side panel's top padding |
+| `xtra.space.dialog` | 56 | a dialog's padding |
+| `xtra.space.dialog-gap` | 28 | between a dialog's head, body and buttons |
+| `xtra.space.state-title` | 48 | a message's shape to its title |
+| `xtra.space.state-body` | 16 | a message's title to its body |
+| `xtra.space.state-actions` | 48 | a message's body to its buttons or neighbours |
+| `xtra.space.chip-x` | 12 | a chip's horizontal padding |
+| `xtra.space.chip-y` | 4 | a chip's vertical padding |
+
+## xtra.size
+
+| Role | px | Used for |
+|---|---|---|
+| `xtra.size.control/compact` | 48 | a button where a row has less room (live bar) |
+| `xtra.size.control/regular` | 80 | every button: one height |
+| `xtra.size.control/large` | 104 | the main action: Watch live, Try again, Pause |
+| `xtra.size.tab` | 72 |  |
+| `xtra.size.nav-item` | 68 | an item of the top navigation |
+| `xtra.size.row` | 88 | a settings row |
+| `xtra.size.row-panel` | 80 | a row in a side panel |
+| `xtra.size.switch/width` | 84 |  |
+| `xtra.size.switch/height` | 48 |  |
+| `xtra.size.switch/thumb-on` | 36 |  |
+| `xtra.size.switch/thumb-off` | 28 |  |
+| `xtra.size.icon/small` | 24 | the check |
+| `xtra.size.icon/medium` | 30 | icons in buttons, rows, navigation, sections |
+| `xtra.size.icon/large` | 52 | the large button's icon |
+| `xtra.size.icon/dialog` | 60 | an icon in a dialog's shape |
+| `xtra.size.icon/state` | 110 | an icon in a message's shape |
+| `xtra.size.picture/nav` | 44 | the person in the top bar |
+| `xtra.size.picture/card` | 56 | a stream card's picture, round and in the streamer's shape |
+| `xtra.size.picture/small` | 64 | zap arrows, steps, sections |
+| `xtra.size.picture/medium` | 88 | the player's info, the neighbours |
+| `xtra.size.picture/large` | 112 | a past broadcast's info, search results |
+| `xtra.size.picture/x-large` | 176 | the channel page |
+| `xtra.size.picture/person` | 220 | Who's watching?, not focused |
+| `xtra.size.picture/person-focused` | 260 | Who's watching?, focused |
+| `xtra.size.shape/state` | 260 | one size for every message's shape |
+| `xtra.size.shape/dialog` | 136 | an icon's shape in a dialog |
+| `xtra.size.shape/count` | 84 | the live count beside Following |
+| `xtra.size.shape/burst` | 160 | the points burst |
+| `xtra.size.shape/chosen` | 44 | the chosen row's check |
+| `xtra.size.loading/small` | 72 | beside a line of text |
+| `xtra.size.loading/large` | 176 | inside the message's 260 circle |
+| `xtra.size.card/width` | 398 |  |
+| `xtra.size.card/preview` | 224 |  |
+| `xtra.size.card/stream` | 344 | room for a Japanese title |
+| `xtra.size.card/video` | 299 |  |
+| `xtra.size.category/width` | 180 |  |
+| `xtra.size.category/height` | 240 |  |
+| `xtra.size.panel/width` | 479 | a side panel |
+| `xtra.size.dialog/width` | 880 | one dialog width |
+| `xtra.size.zap/height` | 88 | an arrow between live streams |
+| `xtra.size.neighbour/height` | 132 |  |
+| `xtra.size.neighbour/width` | 420 |  |
+| `xtra.size.tile/width` | 360 | a person on Who's watching? |
+| `xtra.size.tile/height` | 440 |  |
+| `xtra.size.wave/stroke` | 8 |  |
+| `xtra.size.wave/stroke-focused` | 10 |  |
+| `xtra.size.wave/length` | 80 | the wave is still, lower and longer |
+| `xtra.size.wave/thumb-width` | 10 |  |
+| `xtra.size.wave/thumb-height` | 48 |  |
+
+## md.sys.motion and md.sys.state
+
+- `md.sys.motion.spring.*`: the M3 Expressive springs of `MotionScheme.expressive()` (material3 1.5.0), unchanged: fast spatial for the shape morphs of buttons, tabs and rows and the switch's thumb; default spatial for a card's focus and the points burst; effects for fades. `xtra.motion.opening`: the opening's 900 ms linear tween.
+- `md.sys.state`: not used. Focus on a TV is drawn by colour roles (the inverse-surface pill, primary-container rows, a card's focus container), never by a state layer, so no state-layer opacity is needed.
+
