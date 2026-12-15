@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,7 +75,7 @@ internal fun LiveCards(
     if (poll == null && prediction == null) return
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.px)) {
+    Column(modifier.testTag("live-cards"), verticalArrangement = Arrangement.spacedBy(16.px)) {
         if (poll != null) PollCard(poll, now, Modifier, poll.id in collapsed, buttons, { collapsed.toggle(poll.id) }, onClosePoll)
         if (prediction != null) {
             PredictionCard(prediction, now, Modifier, prediction.id in collapsed, buttons, { collapsed.toggle(prediction.id) }, onClosePrediction)

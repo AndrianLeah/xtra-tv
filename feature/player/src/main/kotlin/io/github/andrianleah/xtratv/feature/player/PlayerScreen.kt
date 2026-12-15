@@ -33,7 +33,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -170,11 +173,14 @@ fun PlayerScreen(
         }
         if (chatShown && playing) {
             val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd)
-            ChatPanel(chatLines, chatStyle, column)
+            val density = LocalDensity.current
+            var cardsHeight by remember { mutableStateOf(0.dp) }
+            ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else 0.dp)
             LiveCards(
                 poll, prediction, collapsedCards, buttons = ui.controlsVisible && ui.panel == Panel.None,
                 onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
-                modifier = column.width(chatStyle.width.px.px).padding(horizontal = 32.px, vertical = 32.px),
+                modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
+                    .padding(start = 32.px, end = 32.px, top = 32.px, bottom = 16.px),
             )
         }
         when (val current = state) {

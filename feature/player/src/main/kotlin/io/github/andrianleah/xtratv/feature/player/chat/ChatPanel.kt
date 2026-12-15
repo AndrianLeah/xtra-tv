@@ -5,6 +5,9 @@ import java.time.ZoneId
 import java.time.Instant
 import io.github.andrianleah.xtratv.feature.player.R
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,10 +58,11 @@ internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedO
 
 /**
  * The chat column (mockups "Player · chat beside video", "… over video, see-through", "… over video, solid"),
- * newest line at the bottom, drawn as the chat options say ([style]).
+ * newest line at the bottom, drawn as the chat options say ([style]). [taken]: the height a poll or prediction takes at
+ * the top; the lines stay below it.
  */
 @Composable
-fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier) {
+fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp = 0.dp) {
     val background = when (style.position) {
         ChatPosition.Beside -> Color.Black
         ChatPosition.OverSeeThrough -> Color.Black.copy(alpha = style.background.alpha)
@@ -77,7 +81,7 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 32.px, vertical = vertical.px),
+            modifier = Modifier.fillMaxSize().padding(start = 32.px, end = 32.px, top = maxOf(vertical.px, taken), bottom = vertical.px).testTag("chat-lines"),
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(style.lineSpacing.px.px, Alignment.Bottom),
             userScrollEnabled = false,

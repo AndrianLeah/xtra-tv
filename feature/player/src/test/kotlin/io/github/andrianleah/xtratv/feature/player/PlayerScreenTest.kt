@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.Poll
@@ -164,5 +166,27 @@ class PlayerScreenTest {
         press(Key.DirectionRight)
         says(poll("p1", PollStatus.Archived))
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
+    }
+
+    /** The chat's lines end under the card instead of showing cut in half behind it, and get the space back after. */
+    @Test
+    fun theChatStaysBelowTheCard() {
+        show(sessions = watching)
+        val top = compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top
+        says(poll("p1"))
+        val card = compose.onNodeWithTag("live-cards").getUnclippedBoundsInRoot()
+        assertTrue(compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top >= card.bottom)
+        says(poll("p1", PollStatus.Archived))
+        assertEquals(top, compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top)
+    }
+
+    /** With no arrow to go through, from the pill: Chat, Quality, Info, then the card. */
+    @Test
+    fun rightFromThePillReachesTheCard() {
+        show(sessions = watching)
+        says(poll("p1"))
+        press(Key.DirectionCenter)
+        repeat(3) { press(Key.DirectionRight) }
+        compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
     }
 }
