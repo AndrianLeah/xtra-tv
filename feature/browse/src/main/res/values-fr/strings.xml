@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">Parcourir</string>
+    <string name="browse_live">En direct</string>
+    <string name="browse_categories">Catégories</string>
+    <string name="browse_empty">Rien à afficher pour le moment</string>
+    <string name="browse_unreachable_title">Impossible de joindre Twitch</string>
+    <string name="browse_unreachable_body">Vérifiez la connexion réseau de la TV.</string>
+    <string name="browse_retry">Réessayer</string>
+</resources>

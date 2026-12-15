@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Siguiendo</string>
+    <string name="following_none_title">Ninguno de los canales que sigues está en directo</string>
+    <string name="following_none_body">Busca un canal o una categoría para ver algo ahora.</string>
+    <string name="following_unreachable_title">No se puede conectar con Twitch</string>
+    <string name="following_unreachable_body">Comprueba la conexión de red de la TV. Nuevo intento en %1$d segundos.</string>
+    <string name="following_search">Buscar</string>
+    <string name="following_retry">Reintentar</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d canal en directo</item>
+        <item quantity="other">%1$d canales en directo</item>
+    </plurals>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Entre na Twitch</string>
+    <string name="signin_step_open">No celular, abra twitch.tv/activate</string>
+    <string name="signin_step_enter">Digite este código</string>
+    <string name="signin_requesting">Obtendo um código…</string>
+    <string name="signin_waiting">Aguardando sua confirmação em twitch.tv</string>
+    <string name="signin_expires_in">O código expira em %1$s</string>
+    <string name="signin_unreachable">Não foi possível conectar à Twitch. Ainda tentando…</string>
+    <string name="signin_scan">Ou escaneie com o celular</string>
+    <string name="signin_expired">Este código expirou</string>
+    <string name="signin_expired_body">Os códigos duram 30 minutos. Gere um novo para tentar de novo.</string>
+    <string name="signin_new_code">Novo código</string>
+    <string name="signin_failed">Não foi possível obter um código</string>
+    <string name="signin_failed_body">Verifique a conexão de rede da TV.</string>
+    <string name="signin_retry">Tentar de novo</string>
+    <string name="account_title">Conta</string>
+    <string name="account_signed_in_as">Conectado como</string>
+    <string name="account_sign_out">Sair</string>
+    <string name="signin_remove">Remover desta TV</string>
+    <string name="who_title">Quem está assistindo?</string>
+    <string name="who_add">Adicionar</string>
+    <string name="who_sign_in_again">Entrar de novo</string>
+    <string name="account_add_person">Adicionar pessoa</string>
+    <string name="account_at_start">Ao abrir</string>
+    <string name="account_at_start_ask">Perguntar quem está assistindo</string>
+    <string name="account_at_start_open">Abrir como %1$s</string>
+    <string name="account_sign_out_title">Sair da conta de %1$s?</string>
+    <string name="account_sign_out_body">As configurações e os pontos de retomada dessa pessoa nesta TV serão excluídos.</string>
+</resources>

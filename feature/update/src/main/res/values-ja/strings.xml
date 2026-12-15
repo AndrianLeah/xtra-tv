@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">アップデートがあります</string>
+    <string name="update_versions">Xtra TV %1$s · 現在は %2$s</string>
+    <string name="update_update">アップデート</string>
+    <string name="update_later">後で</string>
+    <string name="update_downloading">ダウンロード中 · %1$s / %2$s MB</string>
+    <string name="update_failed_title">アップデートをダウンロードできませんでした</string>
+    <string name="update_failed_body">%1$s / %2$s MBで止まりました。テレビのネットワーク接続を確認してください。</string>
+    <string name="update_retry">再試行</string>
+    <string name="update_permission_title">Xtra TVにアップデートのインストールを許可してください</string>
+    <string name="update_permission_body">テレビで: 設定 → デバイス設定 → セキュリティと制限 → 提供元不明のアプリ → Xtra TV。その後AndroidがXtra TVを閉じるので、もう一度開いて「アップデート」を選んでください。</string>
+    <string name="update_open_settings">設定を開く</string>
+    <string name="update_installing">インストール中…</string>
+    <string name="update_install_failed_title">アップデートをインストールできませんでした</string>
+    <string name="update_install_failed_body">Androidに受け付けられませんでした。もう一度試すか、リリースページからインストールしてください。</string>
+    <string name="update_auto">アップデートを自動で確認</string>
+    <string name="about_title">このアプリについて</string>
+    <string name="about_version">バージョン</string>
+    <string name="about_check_now">今すぐアップデートを確認</string>
+    <string name="about_checking">確認中…</string>
+    <string name="about_up_to_date">最新です · 今日 %1$s に確認</string>
+    <string name="about_available">Xtra TV %1$s を利用できます</string>
+    <string name="about_failed">確認できませんでした</string>
+    <string name="about_licence">ライセンス</string>
+    <string name="about_credits">クレジット</string>
+    <string name="about_credits_value">crackedededと貢献者によるXtraをもとにしています</string>
+</resources>

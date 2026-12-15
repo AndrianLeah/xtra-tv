@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">Увімк.</string>
+    <string name="settings_off">Вимк.</string>
+    <string name="language_title">Мова</string>
+    <string name="language_device">Мова пристрою</string>
+</resources>

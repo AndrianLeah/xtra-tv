@@ -12,7 +12,7 @@
     <string name="signin_expired_body">Codes last 30 minutes. Get a new one to try again.</string>
     <string name="signin_new_code">New code</string>
     <string name="signin_failed">Couldn\'t get a code</string>
-    <string name="signin_failed_body">Check the Shield\'s network connection.</string>
+    <string name="signin_failed_body">Check the TV\'s network connection.</string>
     <string name="signin_retry">Try again</string>
     <string name="account_title">Account</string>
     <string name="account_signed_in_as">Signed in as</string>

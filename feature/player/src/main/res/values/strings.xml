@@ -14,7 +14,7 @@
     <string name="player_offline_title">%1$s is offline</string>
     <string name="player_offline_body">The stream has ended.</string>
     <string name="player_failed_title">Can\'t open this stream</string>
-    <string name="player_failed_body">Check the Shield\'s network connection, then try again from Following.</string>
+    <string name="player_failed_body">Check the TV\'s network connection, then try again from Following.</string>
     <string name="zap_previous">Previous stream: %1$s</string>
     <string name="zap_next">Next stream: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -47,8 +47,8 @@
     <string name="chat_alternate_rows">Alternating row background</string>
     <string name="chat_time">Message time</string>
     <string name="chat_time_off">Off</string>
-    <string name="chat_time_minutes">14:05</string>
-    <string name="chat_time_seconds">14:05:32</string>
+    <string name="chat_time_minutes" translatable="false">14:05</string>
+    <string name="chat_time_seconds" translatable="false">14:05:32</string>
     <string name="chat_badges">Badges</string>
     <string name="chat_name_colours">Name colours</string>
     <string name="chat_names_theirs">Their colours</string>
@@ -58,9 +58,9 @@
     <string name="chat_emote_small">Small</string>
     <string name="chat_emote_medium">Medium</string>
     <string name="chat_emote_large">Large</string>
-    <string name="chat_bttv">BetterTTV</string>
-    <string name="chat_7tv">7TV</string>
-    <string name="chat_ffz">FrankerFaceZ</string>
+    <string name="chat_bttv" translatable="false">BetterTTV</string>
+    <string name="chat_7tv" translatable="false">7TV</string>
+    <string name="chat_ffz" translatable="false">FrankerFaceZ</string>
     <string name="chat_notices">Sub, gift and raid notices</string>
     <string name="chat_deleted">Deleted messages</string>
     <string name="chat_deleted_hide">Hide</string>
@@ -80,7 +80,7 @@
     <string name="vod_subs_title">This broadcast is for subscribers only</string>
     <string name="vod_subs_body">Subscribe to %1$s on Twitch to watch it.</string>
     <string name="vod_failed_title">Can’t play this broadcast</string>
-    <string name="vod_failed_body">Check the Shield’s network connection.</string>
+    <string name="vod_failed_body">Check the TV’s network connection.</string>
     <string name="vod_back">Back</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>

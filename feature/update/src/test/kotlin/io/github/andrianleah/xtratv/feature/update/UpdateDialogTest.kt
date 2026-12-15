@@ -48,7 +48,7 @@ class UpdateDialogTest {
         show(UpdateUi.DownloadFailed(9_856_614, 16_357_785))
         compose.waitForIdle()
         compose.onNodeWithText("Couldn’t download the update").assertExists()
-        compose.onNodeWithText("Stopped at 9.4 of 15.6 MB. Check the Shield’s network connection.").assertExists()
+        compose.onNodeWithText("Stopped at 9.4 of 15.6 MB. Check the TV’s network connection.").assertExists()
         compose.onNodeWithText("Try again").assertIsFocused()
     }
 
@@ -58,7 +58,7 @@ class UpdateDialogTest {
         show(UpdateUi.NeedsPermission)
         compose.onNodeWithText("Allow Xtra TV to install updates").assertExists()
         compose.onNodeWithText(
-            "On the Shield: Settings → Device Preferences → Security & restrictions → Unknown sources → Xtra TV. " +
+            "On the TV: Settings → Device Preferences → Security & restrictions → Unknown sources → Xtra TV. " +
                 "Android then closes Xtra TV: open it again and choose Update.",
         ).assertExists()
     }

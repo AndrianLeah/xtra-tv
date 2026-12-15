@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">Підписників: %1$s</string>
+    <string name="channel_last_live">%1$s · останній ефір %2$s</string>
+    <string name="channel_live_details">%1$s · глядачів: %2$s</string>
+    <string name="channel_viewers">Глядачів: %1$s</string>
+    <string name="channel_watch_live">Дивитися наживо</string>
+    <string name="channel_videos">Відео</string>
+    <string name="channel_clips">Кліпи</string>
+    <string name="channel_last_week">Останні 7 днів</string>
+    <string name="channel_last_month">Останні 30 днів</string>
+    <string name="channel_all_time">За весь час</string>
+    <string name="channel_views">Переглядів: %1$s</string>
+    <string name="channel_clipped_by">Автор кліпу: %1$s · переглядів: %2$s</string>
+    <string name="channel_no_videos">Минулих трансляцій ще немає</string>
+    <string name="channel_no_clips">За цей період кліпів немає</string>
+    <string name="channel_unknown">Каналу «%1$s» не існує</string>
+    <string name="channel_unreachable_title">Не вдається з’єднатися з Twitch</string>
+    <string name="channel_unreachable_body">Перевірте мережеве з’єднання телевізора.</string>
+    <string name="channel_retry">Спробувати ще раз</string>
+</resources>

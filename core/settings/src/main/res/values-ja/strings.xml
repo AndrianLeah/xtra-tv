@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">オン</string>
+    <string name="settings_off">オフ</string>
+    <string name="language_title">言語</string>
+    <string name="language_device">デバイスの言語</string>
+</resources>

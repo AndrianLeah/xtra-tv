@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Inloggen bij Twitch</string>
+    <string name="signin_step_open">Open twitch.tv/activate op je telefoon</string>
+    <string name="signin_step_enter">Voer deze code in</string>
+    <string name="signin_requesting">Code wordt opgehaald…</string>
+    <string name="signin_waiting">Wachten op je bevestiging op twitch.tv</string>
+    <string name="signin_expires_in">De code verloopt over %1$s</string>
+    <string name="signin_unreachable">Twitch is niet bereikbaar. We blijven het proberen…</string>
+    <string name="signin_scan">Of scan met je telefoon</string>
+    <string name="signin_expired">Deze code is verlopen</string>
+    <string name="signin_expired_body">Codes zijn 30 minuten geldig. Vraag een nieuwe aan om het opnieuw te proberen.</string>
+    <string name="signin_new_code">Nieuwe code</string>
+    <string name="signin_failed">Er kon geen code worden opgehaald</string>
+    <string name="signin_failed_body">Controleer de netwerkverbinding van de tv.</string>
+    <string name="signin_retry">Opnieuw proberen</string>
+    <string name="account_title">Account</string>
+    <string name="account_signed_in_as">Ingelogd als</string>
+    <string name="account_sign_out">Uitloggen</string>
+    <string name="signin_remove">Van deze tv verwijderen</string>
+    <string name="who_title">Wie kijkt er?</string>
+    <string name="who_add">Toevoegen</string>
+    <string name="who_sign_in_again">Opnieuw inloggen</string>
+    <string name="account_add_person">Persoon toevoegen</string>
+    <string name="account_at_start">Bij het starten</string>
+    <string name="account_at_start_ask">Vragen wie er kijkt</string>
+    <string name="account_at_start_open">Openen als %1$s</string>
+    <string name="account_sign_out_title">%1$s uitloggen?</string>
+    <string name="account_sign_out_body">De instellingen en hervatpunten van deze persoon op deze tv worden verwijderd.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Volgend</string>
+    <string name="following_none_title">Geen van de kanalen die je volgt is live</string>
+    <string name="following_none_body">Zoek een kanaal of categorie om nu iets te kijken.</string>
+    <string name="following_unreachable_title">Twitch is niet bereikbaar</string>
+    <string name="following_unreachable_body">Controleer de netwerkverbinding van de tv. Nieuwe poging over %1$d seconden.</string>
+    <string name="following_search">Zoeken</string>
+    <string name="following_retry">Opnieuw proberen</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d kanaal live</item>
+        <item quantity="other">%1$d kanalen live</item>
+    </plurals>
+</resources>

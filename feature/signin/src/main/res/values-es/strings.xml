@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Inicia sesión en Twitch</string>
+    <string name="signin_step_open">En tu móvil, abre twitch.tv/activate</string>
+    <string name="signin_step_enter">Introduce este código</string>
+    <string name="signin_requesting">Obteniendo un código…</string>
+    <string name="signin_waiting">Esperando a que confirmes en twitch.tv</string>
+    <string name="signin_expires_in">El código caduca en %1$s</string>
+    <string name="signin_unreachable">No se puede conectar con Twitch. Seguimos intentándolo…</string>
+    <string name="signin_scan">O escanea con el móvil</string>
+    <string name="signin_expired">Este código ha caducado</string>
+    <string name="signin_expired_body">Los códigos duran 30 minutos. Pide uno nuevo para volver a intentarlo.</string>
+    <string name="signin_new_code">Código nuevo</string>
+    <string name="signin_failed">No se ha podido obtener un código</string>
+    <string name="signin_failed_body">Comprueba la conexión de red de la TV.</string>
+    <string name="signin_retry">Reintentar</string>
+    <string name="account_title">Cuenta</string>
+    <string name="account_signed_in_as">Sesión iniciada como</string>
+    <string name="account_sign_out">Cerrar sesión</string>
+    <string name="signin_remove">Quitar de esta TV</string>
+    <string name="who_title">¿Quién está viendo?</string>
+    <string name="who_add">Añadir</string>
+    <string name="who_sign_in_again">Iniciar sesión de nuevo</string>
+    <string name="account_add_person">Añadir persona</string>
+    <string name="account_at_start">Al abrir</string>
+    <string name="account_at_start_ask">Preguntar quién está viendo</string>
+    <string name="account_at_start_open">Abrir como %1$s</string>
+    <string name="account_sign_out_title">¿Cerrar la sesión de %1$s?</string>
+    <string name="account_sign_out_body">Se borrarán sus ajustes y sus puntos de reanudación en esta TV.</string>
+</resources>

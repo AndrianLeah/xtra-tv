@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Відстежується</string>
+    <string name="following_none_title">Жоден із каналів, які ви відстежуєте, не в ефірі</string>
+    <string name="following_none_body">Знайдіть канал або категорію, щоб подивитися щось зараз.</string>
+    <string name="following_unreachable_title">Не вдається з’єднатися з Twitch</string>
+    <string name="following_unreachable_body">Перевірте мережеве з’єднання телевізора. Повторна спроба через %1$d с.</string>
+    <string name="following_search">Пошук</string>
+    <string name="following_retry">Спробувати ще раз</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d канал наживо</item>
+        <item quantity="few">%1$d канали наживо</item>
+        <item quantity="many">%1$d каналів наживо</item>
+        <item quantity="other">%1$d каналу наживо</item>
+    </plurals>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Zoeken</string>
+    <string name="search_hint">Kanalen en categorieën</string>
+    <string name="search_channels">Kanalen</string>
+    <string name="search_categories">Categorieën</string>
+    <string name="search_live">Live · %1$s</string>
+    <string name="search_offline">Offline</string>
+    <string name="search_no_results">Geen resultaten voor “%1$s”</string>
+    <string name="search_no_results_body">Probeer een andere naam.</string>
+    <string name="search_unreachable_title">Twitch is niet bereikbaar</string>
+    <string name="search_unreachable_body">Controleer de netwerkverbinding van de tv.</string>
+    <string name="search_retry">Opnieuw proberen</string>
+    <string name="category_none_title">Er is nu niemand live in %1$s</string>
+</resources>

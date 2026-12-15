@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">Обзор</string>
+    <string name="browse_live">В эфире</string>
+    <string name="browse_categories">Категории</string>
+    <string name="browse_empty">Сейчас показывать нечего</string>
+    <string name="browse_unreachable_title">Не удаётся связаться с Twitch</string>
+    <string name="browse_unreachable_body">Проверьте сетевое подключение телевизора.</string>
+    <string name="browse_retry">Повторить</string>
+</resources>

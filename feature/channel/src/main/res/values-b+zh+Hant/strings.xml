@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">%1$s 位追隨者</string>
+    <string name="channel_last_live">%1$s · 上次直播 %2$s</string>
+    <string name="channel_live_details">%1$s · %2$s 位觀眾</string>
+    <string name="channel_viewers">%1$s 位觀眾</string>
+    <string name="channel_watch_live">觀看直播</string>
+    <string name="channel_videos">影片</string>
+    <string name="channel_clips">剪輯</string>
+    <string name="channel_last_week">過去 7 天</string>
+    <string name="channel_last_month">過去 30 天</string>
+    <string name="channel_all_time">所有時間</string>
+    <string name="channel_views">觀看次數 %1$s</string>
+    <string name="channel_clipped_by">剪輯者 %1$s · 觀看次數 %2$s</string>
+    <string name="channel_no_videos">還沒有過去的直播</string>
+    <string name="channel_no_clips">這段期間沒有剪輯</string>
+    <string name="channel_unknown">沒有名為「%1$s」的頻道</string>
+    <string name="channel_unreachable_title">無法連線至 Twitch</string>
+    <string name="channel_unreachable_body">請檢查電視的網路連線。</string>
+    <string name="channel_retry">重試</string>
+</resources>

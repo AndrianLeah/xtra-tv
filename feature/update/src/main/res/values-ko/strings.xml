@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">업데이트가 있습니다</string>
+    <string name="update_versions">Xtra TV %1$s · 현재 버전 %2$s</string>
+    <string name="update_update">업데이트</string>
+    <string name="update_later">나중에</string>
+    <string name="update_downloading">다운로드 중 · %1$s / %2$s MB</string>
+    <string name="update_failed_title">업데이트를 다운로드하지 못했습니다</string>
+    <string name="update_failed_body">%1$s / %2$s MB에서 멈췄습니다. TV의 네트워크 연결을 확인하세요.</string>
+    <string name="update_retry">다시 시도</string>
+    <string name="update_permission_title">Xtra TV의 업데이트 설치를 허용하세요</string>
+    <string name="update_permission_body">TV에서: 설정 → 기기 환경설정 → 보안 및 제한 → 알 수 없는 출처 → Xtra TV. 그러면 Android가 Xtra TV를 닫습니다. 다시 열고 업데이트를 선택하세요.</string>
+    <string name="update_open_settings">설정 열기</string>
+    <string name="update_installing">설치 중…</string>
+    <string name="update_install_failed_title">업데이트를 설치하지 못했습니다</string>
+    <string name="update_install_failed_body">Android에서 허용하지 않았습니다. 다시 시도하거나 릴리스 페이지에서 설치하세요.</string>
+    <string name="update_auto">자동으로 업데이트 확인</string>
+    <string name="about_title">앱 정보</string>
+    <string name="about_version">버전</string>
+    <string name="about_check_now">지금 업데이트 확인</string>
+    <string name="about_checking">확인 중…</string>
+    <string name="about_up_to_date">최신 버전 · 오늘 %1$s에 확인함</string>
+    <string name="about_available">Xtra TV %1$s 사용 가능</string>
+    <string name="about_failed">확인하지 못했습니다</string>
+    <string name="about_licence">라이선스</string>
+    <string name="about_credits">만든 사람들</string>
+    <string name="about_credits_value">crackededed와 기여자들의 Xtra를 바탕으로 만들었습니다</string>
+</resources>

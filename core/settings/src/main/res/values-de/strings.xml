@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">An</string>
+    <string name="settings_off">Aus</string>
+    <string name="language_title">Sprache</string>
+    <string name="language_device">Gerätesprache</string>
+</resources>

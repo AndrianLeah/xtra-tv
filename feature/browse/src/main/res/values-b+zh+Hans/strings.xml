@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">浏览</string>
+    <string name="browse_live">直播</string>
+    <string name="browse_categories">分类</string>
+    <string name="browse_empty">暂时没有可显示的内容</string>
+    <string name="browse_unreachable_title">无法连接 Twitch</string>
+    <string name="browse_unreachable_body">请检查电视的网络连接。</string>
+    <string name="browse_retry">重试</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">%1$s 位关注者</string>
+    <string name="channel_last_live">%1$s · 上次直播 %2$s</string>
+    <string name="channel_live_details">%1$s · %2$s 位观众</string>
+    <string name="channel_viewers">%1$s 位观众</string>
+    <string name="channel_watch_live">观看直播</string>
+    <string name="channel_videos">视频</string>
+    <string name="channel_clips">剪辑</string>
+    <string name="channel_last_week">最近 7 天</string>
+    <string name="channel_last_month">最近 30 天</string>
+    <string name="channel_all_time">全部时间</string>
+    <string name="channel_views">%1$s 次观看</string>
+    <string name="channel_clipped_by">剪辑者 %1$s · %2$s 次观看</string>
+    <string name="channel_no_videos">还没有往期直播</string>
+    <string name="channel_no_clips">这段时间没有剪辑</string>
+    <string name="channel_unknown">没有名为“%1$s”的频道</string>
+    <string name="channel_unreachable_title">无法连接 Twitch</string>
+    <string name="channel_unreachable_body">请检查电视的网络连接。</string>
+    <string name="channel_retry">重试</string>
+</resources>

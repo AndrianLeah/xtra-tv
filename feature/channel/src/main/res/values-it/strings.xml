@@ -16,6 +16,6 @@
     <string name="channel_no_clips">Nessuna clip in questo periodo</string>
     <string name="channel_unknown">Nessun canale chiamato “%1$s”</string>
     <string name="channel_unreachable_title">Impossibile raggiungere Twitch</string>
-    <string name="channel_unreachable_body">Controlla la connessione di rete della Shield.</string>
+    <string name="channel_unreachable_body">Controlla la connessione di rete della TV.</string>
     <string name="channel_retry">Riprova</string>
 </resources>

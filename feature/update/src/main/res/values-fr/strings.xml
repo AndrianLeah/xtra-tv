@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_versions">Xtra TV %1$s · vous avez la %2$s</string>
+    <string name="update_update">Mettre à jour</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_downloading">Téléchargement · %1$s sur %2$s Mo</string>
+    <string name="update_failed_title">Impossible de télécharger la mise à jour</string>
+    <string name="update_failed_body">Arrêt à %1$s sur %2$s Mo. Vérifiez la connexion réseau de la TV.</string>
+    <string name="update_retry">Réessayer</string>
+    <string name="update_permission_title">Autorisez Xtra TV à installer les mises à jour</string>
+    <string name="update_permission_body">Sur la TV : Paramètres → Préférences relatives à l’appareil → Sécurité et restrictions → Sources inconnues → Xtra TV. Android ferme ensuite Xtra TV : rouvrez-la et choisissez Mettre à jour.</string>
+    <string name="update_open_settings">Ouvrir les paramètres</string>
+    <string name="update_installing">Installation…</string>
+    <string name="update_install_failed_title">Impossible d’installer la mise à jour</string>
+    <string name="update_install_failed_body">Android l’a refusée. Réessayez ou installez-la depuis la page des versions.</string>
+    <string name="update_auto">Rechercher les mises à jour automatiquement</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version</string>
+    <string name="about_check_now">Rechercher une mise à jour</string>
+    <string name="about_checking">Recherche…</string>
+    <string name="about_up_to_date">À jour · vérifié aujourd’hui à %1$s</string>
+    <string name="about_available">Xtra TV %1$s disponible</string>
+    <string name="about_failed">Vérification impossible</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_credits">Crédits</string>
+    <string name="about_credits_value">Basée sur Xtra, de crackededed et ses contributeurs</string>
+</resources>

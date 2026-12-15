@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">Aan</string>
+    <string name="settings_off">Uit</string>
+    <string name="language_title">Taal</string>
+    <string name="language_device">Taal van het apparaat</string>
+</resources>

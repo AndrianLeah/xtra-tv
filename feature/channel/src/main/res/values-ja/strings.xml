@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">フォロワー %1$s人</string>
+    <string name="channel_last_live">%1$s · 最後の配信 %2$s</string>
+    <string name="channel_live_details">%1$s · 視聴者 %2$s人</string>
+    <string name="channel_viewers">視聴者 %1$s人</string>
+    <string name="channel_watch_live">ライブを見る</string>
+    <string name="channel_videos">ビデオ</string>
+    <string name="channel_clips">クリップ</string>
+    <string name="channel_last_week">過去7日間</string>
+    <string name="channel_last_month">過去30日間</string>
+    <string name="channel_all_time">全期間</string>
+    <string name="channel_views">視聴回数 %1$s回</string>
+    <string name="channel_clipped_by">クリップ作成者 %1$s · 視聴回数 %2$s回</string>
+    <string name="channel_no_videos">過去の配信はまだありません</string>
+    <string name="channel_no_clips">この期間のクリップはありません</string>
+    <string name="channel_unknown">「%1$s」というチャンネルはありません</string>
+    <string name="channel_unreachable_title">Twitchに接続できません</string>
+    <string name="channel_unreachable_body">テレビのネットワーク接続を確認してください。</string>
+    <string name="channel_retry">再試行</string>
+</resources>

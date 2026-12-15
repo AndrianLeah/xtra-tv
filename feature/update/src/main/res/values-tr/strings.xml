@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Güncelleme var</string>
+    <string name="update_versions">Xtra TV %1$s · sendeki sürüm %2$s</string>
+    <string name="update_update">Güncelle</string>
+    <string name="update_later">Daha sonra</string>
+    <string name="update_downloading">İndiriliyor · %1$s / %2$s MB</string>
+    <string name="update_failed_title">Güncelleme indirilemedi</string>
+    <string name="update_failed_body">%1$s / %2$s MB’de durdu. TV’nin ağ bağlantısını kontrol et.</string>
+    <string name="update_retry">Tekrar dene</string>
+    <string name="update_permission_title">Xtra TV’nin güncelleme yüklemesine izin ver</string>
+    <string name="update_permission_body">TV’de: Ayarlar → Cihaz Tercihleri → Güvenlik ve kısıtlamalar → Bilinmeyen kaynaklar → Xtra TV. Ardından Android, Xtra TV’yi kapatır: yeniden aç ve Güncelle’yi seç.</string>
+    <string name="update_open_settings">Ayarları aç</string>
+    <string name="update_installing">Yükleniyor…</string>
+    <string name="update_install_failed_title">Güncelleme yüklenemedi</string>
+    <string name="update_install_failed_body">Android kabul etmedi. Tekrar dene veya sürümler sayfasından yükle.</string>
+    <string name="update_auto">Güncellemeleri otomatik denetle</string>
+    <string name="about_title">Hakkında</string>
+    <string name="about_version">Sürüm</string>
+    <string name="about_check_now">Güncellemeleri şimdi denetle</string>
+    <string name="about_checking">Denetleniyor…</string>
+    <string name="about_up_to_date">Güncel · bugün %1$s’de denetlendi</string>
+    <string name="about_available">Xtra TV %1$s kullanılabilir</string>
+    <string name="about_failed">Denetlenemedi</string>
+    <string name="about_licence">Lisans</string>
+    <string name="about_credits">Emeği geçenler</string>
+    <string name="about_credits_value">crackededed ve katkıda bulunanların Xtra uygulaması temel alındı</string>
+</resources>

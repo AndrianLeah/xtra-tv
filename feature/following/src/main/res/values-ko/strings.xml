@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">팔로잉</string>
+    <string name="following_none_title">팔로우하는 채널 중 방송 중인 채널이 없습니다</string>
+    <string name="following_none_body">지금 볼 채널이나 카테고리를 검색해 보세요.</string>
+    <string name="following_unreachable_title">Twitch에 연결할 수 없습니다</string>
+    <string name="following_unreachable_body">TV의 네트워크 연결을 확인하세요. %1$d초 후에 다시 시도합니다.</string>
+    <string name="following_search">검색</string>
+    <string name="following_retry">다시 시도</string>
+    <plurals name="following_live_count">
+        <item quantity="other">채널 %1$d개 방송 중</item>
+    </plurals>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">Activé</string>
+    <string name="settings_off">Désactivé</string>
+    <string name="language_title">Langue</string>
+    <string name="language_device">Langue de l’appareil</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Takip Edilenler</string>
+    <string name="following_none_title">Takip ettiğin kanalların hiçbiri canlı değil</string>
+    <string name="following_none_body">Hemen bir şeyler izlemek için kanal veya kategori ara.</string>
+    <string name="following_unreachable_title">Twitch’e ulaşılamıyor</string>
+    <string name="following_unreachable_body">TV’nin ağ bağlantısını kontrol et. %1$d saniye sonra tekrar denenecek.</string>
+    <string name="following_search">Ara</string>
+    <string name="following_retry">Tekrar dene</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d kanal canlı</item>
+        <item quantity="other">%1$d kanal canlı</item>
+    </plurals>
+</resources>

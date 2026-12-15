@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Отслеживаемое</string>
+    <string name="following_none_title">Ни один из отслеживаемых каналов не в эфире</string>
+    <string name="following_none_body">Найдите канал или категорию, чтобы посмотреть что-нибудь сейчас.</string>
+    <string name="following_unreachable_title">Не удаётся связаться с Twitch</string>
+    <string name="following_unreachable_body">Проверьте сетевое подключение телевизора. Повторная попытка через %1$d с.</string>
+    <string name="following_search">Поиск</string>
+    <string name="following_retry">Повторить</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d канал в эфире</item>
+        <item quantity="few">%1$d канала в эфире</item>
+        <item quantity="many">%1$d каналов в эфире</item>
+        <item quantity="other">%1$d канала в эфире</item>
+    </plurals>
+</resources>

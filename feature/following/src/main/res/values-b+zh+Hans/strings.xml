@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">关注</string>
+    <string name="following_none_title">你关注的频道都没有在直播</string>
+    <string name="following_none_body">搜索频道或分类，看看现在有什么。</string>
+    <string name="following_unreachable_title">无法连接 Twitch</string>
+    <string name="following_unreachable_body">请检查电视的网络连接。%1$d 秒后重试。</string>
+    <string name="following_search">搜索</string>
+    <string name="following_retry">重试</string>
+    <plurals name="following_live_count">
+        <item quantity="other">%1$d 个频道正在直播</item>
+    </plurals>
+</resources>

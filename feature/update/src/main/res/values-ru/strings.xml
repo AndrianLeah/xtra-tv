@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Доступно обновление</string>
+    <string name="update_versions">Xtra TV %1$s · у вас %2$s</string>
+    <string name="update_update">Обновить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_downloading">Загрузка · %1$s из %2$s МБ</string>
+    <string name="update_failed_title">Не удалось загрузить обновление</string>
+    <string name="update_failed_body">Загрузка остановилась на %1$s из %2$s МБ. Проверьте сетевое подключение телевизора.</string>
+    <string name="update_retry">Повторить</string>
+    <string name="update_permission_title">Разрешите Xtra TV устанавливать обновления</string>
+    <string name="update_permission_body">На телевизоре: Настройки → Настройки устройства → Безопасность и ограничения → Неизвестные источники → Xtra TV. После этого Android закроет Xtra TV: откройте его снова и выберите «Обновить».</string>
+    <string name="update_open_settings">Открыть настройки</string>
+    <string name="update_installing">Установка…</string>
+    <string name="update_install_failed_title">Не удалось установить обновление</string>
+    <string name="update_install_failed_body">Android его не принял. Попробуйте ещё раз или установите его со страницы выпусков.</string>
+    <string name="update_auto">Проверять обновления автоматически</string>
+    <string name="about_title">О приложении</string>
+    <string name="about_version">Версия</string>
+    <string name="about_check_now">Проверить обновления сейчас</string>
+    <string name="about_checking">Проверяем…</string>
+    <string name="about_up_to_date">Последняя версия · проверено сегодня в %1$s</string>
+    <string name="about_available">Доступна Xtra TV %1$s</string>
+    <string name="about_failed">Не удалось проверить</string>
+    <string name="about_licence">Лицензия</string>
+    <string name="about_credits">Авторы</string>
+    <string name="about_credits_value">На основе Xtra от crackededed и других участников</string>
+</resources>

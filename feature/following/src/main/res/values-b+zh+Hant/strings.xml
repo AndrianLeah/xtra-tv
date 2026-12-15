@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">追隨中</string>
+    <string name="following_none_title">你追隨的頻道都沒有在直播</string>
+    <string name="following_none_body">搜尋頻道或類別，看看現在有什麼。</string>
+    <string name="following_unreachable_title">無法連線至 Twitch</string>
+    <string name="following_unreachable_body">請檢查電視的網路連線。%1$d 秒後重試。</string>
+    <string name="following_search">搜尋</string>
+    <string name="following_retry">重試</string>
+    <plurals name="following_live_count">
+        <item quantity="other">%1$d 個頻道直播中</item>
+    </plurals>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">有可用的更新</string>
+    <string name="update_versions">Xtra TV %1$s · 目前版本 %2$s</string>
+    <string name="update_update">更新</string>
+    <string name="update_later">稍後</string>
+    <string name="update_downloading">正在下載 · %1$s / %2$s MB</string>
+    <string name="update_failed_title">無法下載更新</string>
+    <string name="update_failed_body">已在 %1$s / %2$s MB 處停止。請檢查電視的網路連線。</string>
+    <string name="update_retry">重試</string>
+    <string name="update_permission_title">請允許 Xtra TV 安裝更新</string>
+    <string name="update_permission_body">在電視上：設定 → 裝置偏好設定 → 安全性與限制 → 不明來源 → Xtra TV。接著 Android 會關閉 Xtra TV：請重新開啟並選擇「更新」。</string>
+    <string name="update_open_settings">開啟設定</string>
+    <string name="update_installing">正在安裝…</string>
+    <string name="update_install_failed_title">無法安裝更新</string>
+    <string name="update_install_failed_body">Android 未接受此更新。請重試，或從發行頁面安裝。</string>
+    <string name="update_auto">自動檢查更新</string>
+    <string name="about_title">關於</string>
+    <string name="about_version">版本</string>
+    <string name="about_check_now">立即檢查更新</string>
+    <string name="about_checking">正在檢查…</string>
+    <string name="about_up_to_date">已是最新版本 · 今天 %1$s 檢查過</string>
+    <string name="about_available">Xtra TV %1$s 可供更新</string>
+    <string name="about_failed">無法檢查</string>
+    <string name="about_licence">授權條款</string>
+    <string name="about_credits">致謝</string>
+    <string name="about_credits_value">以 crackededed 與貢獻者開發的 Xtra 為基礎</string>
+</resources>

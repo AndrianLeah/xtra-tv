@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_on">开</string>
+    <string name="settings_off">关</string>
+    <string name="language_title">语言</string>
+    <string name="language_device">设备语言</string>
+</resources>

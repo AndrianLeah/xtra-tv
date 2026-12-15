@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Twitch 로그인</string>
+    <string name="signin_step_open">휴대전화에서 twitch.tv/activate를 여세요</string>
+    <string name="signin_step_enter">이 코드를 입력하세요</string>
+    <string name="signin_requesting">코드를 받는 중…</string>
+    <string name="signin_waiting">twitch.tv에서 확인을 기다리는 중</string>
+    <string name="signin_expires_in">코드 만료까지 %1$s</string>
+    <string name="signin_unreachable">Twitch에 연결할 수 없습니다. 계속 시도하는 중…</string>
+    <string name="signin_scan">또는 휴대전화로 스캔하세요</string>
+    <string name="signin_expired">코드가 만료되었습니다</string>
+    <string name="signin_expired_body">코드는 30분 동안 유효합니다. 새 코드를 받아 다시 시도하세요.</string>
+    <string name="signin_new_code">새 코드</string>
+    <string name="signin_failed">코드를 받지 못했습니다</string>
+    <string name="signin_failed_body">TV의 네트워크 연결을 확인하세요.</string>
+    <string name="signin_retry">다시 시도</string>
+    <string name="account_title">계정</string>
+    <string name="account_signed_in_as">로그인한 계정</string>
+    <string name="account_sign_out">로그아웃</string>
+    <string name="signin_remove">이 TV에서 삭제</string>
+    <string name="who_title">누가 시청하나요?</string>
+    <string name="who_add">추가</string>
+    <string name="who_sign_in_again">다시 로그인</string>
+    <string name="account_add_person">사용자 추가</string>
+    <string name="account_at_start">시작할 때</string>
+    <string name="account_at_start_ask">누가 시청하는지 묻기</string>
+    <string name="account_at_start_open">%1$s(으)로 열기</string>
+    <string name="account_sign_out_title">%1$s 계정에서 로그아웃할까요?</string>
+    <string name="account_sign_out_body">이 TV에 저장된 이 사용자의 설정과 이어보기 위치가 삭제됩니다.</string>
+</resources>

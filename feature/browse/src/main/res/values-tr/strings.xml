@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">Göz At</string>
+    <string name="browse_live">Canlı</string>
+    <string name="browse_categories">Kategoriler</string>
+    <string name="browse_empty">Şu anda gösterilecek bir şey yok</string>
+    <string name="browse_unreachable_title">Twitch’e ulaşılamıyor</string>
+    <string name="browse_unreachable_body">TV’nin ağ bağlantısını kontrol et.</string>
+    <string name="browse_retry">Tekrar dene</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Atualização disponível</string>
+    <string name="update_versions">Xtra TV %1$s · você tem a %2$s</string>
+    <string name="update_update">Atualizar</string>
+    <string name="update_later">Mais tarde</string>
+    <string name="update_downloading">Baixando · %1$s de %2$s MB</string>
+    <string name="update_failed_title">Não foi possível baixar a atualização</string>
+    <string name="update_failed_body">Parou em %1$s de %2$s MB. Verifique a conexão de rede da TV.</string>
+    <string name="update_retry">Tentar de novo</string>
+    <string name="update_permission_title">Permita que o Xtra TV instale atualizações</string>
+    <string name="update_permission_body">Na TV: Configurações → Preferências do dispositivo → Segurança e restrições → Fontes desconhecidas → Xtra TV. Depois o Android fecha o Xtra TV: abra de novo e escolha Atualizar.</string>
+    <string name="update_open_settings">Abrir configurações</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_install_failed_title">Não foi possível instalar a atualização</string>
+    <string name="update_install_failed_body">O Android não a aceitou. Tente de novo ou instale pela página de versões.</string>
+    <string name="update_auto">Buscar atualizações automaticamente</string>
+    <string name="about_title">Sobre</string>
+    <string name="about_version">Versão</string>
+    <string name="about_check_now">Buscar atualizações agora</string>
+    <string name="about_checking">Buscando…</string>
+    <string name="about_up_to_date">Atualizado · verificado hoje às %1$s</string>
+    <string name="about_available">Xtra TV %1$s disponível</string>
+    <string name="about_failed">Não foi possível verificar</string>
+    <string name="about_licence">Licença</string>
+    <string name="about_credits">Créditos</string>
+    <string name="about_credits_value">Baseado no Xtra, de crackededed e colaboradores</string>
+</resources>

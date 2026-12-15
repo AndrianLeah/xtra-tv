@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designsystem_live">생방송</string>
+    <string name="designsystem_viewers">시청자 %1$s명</string>
+    <plurals name="designsystem_minutes_ago">
+        <item quantity="other">%1$d분 전</item>
+    </plurals>
+    <plurals name="designsystem_hours_ago">
+        <item quantity="other">%1$d시간 전</item>
+    </plurals>
+    <plurals name="designsystem_days_ago">
+        <item quantity="other">%1$d일 전</item>
+    </plurals>
+    <plurals name="designsystem_weeks_ago">
+        <item quantity="other">%1$d주 전</item>
+    </plurals>
+    <plurals name="designsystem_months_ago">
+        <item quantity="other">%1$d개월 전</item>
+    </plurals>
+    <plurals name="designsystem_years_ago">
+        <item quantity="other">%1$d년 전</item>
+    </plurals>
+    <string name="designsystem_cancel">취소</string>
+</resources>

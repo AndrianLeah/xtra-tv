@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Dostępna aktualizacja</string>
+    <string name="update_versions">Xtra TV %1$s · masz %2$s</string>
+    <string name="update_update">Aktualizuj</string>
+    <string name="update_later">Później</string>
+    <string name="update_downloading">Pobieranie · %1$s z %2$s MB</string>
+    <string name="update_failed_title">Nie udało się pobrać aktualizacji</string>
+    <string name="update_failed_body">Przerwano po %1$s z %2$s MB. Sprawdź połączenie sieciowe telewizora.</string>
+    <string name="update_retry">Spróbuj ponownie</string>
+    <string name="update_permission_title">Zezwól Xtra TV na instalowanie aktualizacji</string>
+    <string name="update_permission_body">Na telewizorze: Ustawienia → Ustawienia urządzenia → Zabezpieczenia i ograniczenia → Nieznane źródła → Xtra TV. Android zamknie potem Xtra TV: otwórz ją ponownie i wybierz Aktualizuj.</string>
+    <string name="update_open_settings">Otwórz ustawienia</string>
+    <string name="update_installing">Instalowanie…</string>
+    <string name="update_install_failed_title">Nie udało się zainstalować aktualizacji</string>
+    <string name="update_install_failed_body">Android jej nie przyjął. Spróbuj ponownie albo zainstaluj ją ze strony wydań.</string>
+    <string name="update_auto">Automatycznie sprawdzaj aktualizacje</string>
+    <string name="about_title">O aplikacji</string>
+    <string name="about_version">Wersja</string>
+    <string name="about_check_now">Sprawdź aktualizacje teraz</string>
+    <string name="about_checking">Sprawdzanie…</string>
+    <string name="about_up_to_date">Aktualna · sprawdzono dziś o %1$s</string>
+    <string name="about_available">Dostępna wersja Xtra TV %1$s</string>
+    <string name="about_failed">Nie udało się sprawdzić</string>
+    <string name="about_licence">Licencja</string>
+    <string name="about_credits">Autorzy</string>
+    <string name="about_credits_value">Na podstawie Xtra, autorstwa crackededed i współtwórców</string>
+</resources>

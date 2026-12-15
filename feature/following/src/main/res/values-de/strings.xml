@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Gefolgt</string>
+    <string name="following_none_title">Keiner deiner gefolgten Kanäle ist live</string>
+    <string name="following_none_body">Suche nach einem Kanal oder einer Kategorie, um jetzt etwas anzusehen.</string>
+    <string name="following_unreachable_title">Twitch ist nicht erreichbar</string>
+    <string name="following_unreachable_body">Prüfe die Netzwerkverbindung des Fernsehers. Neuer Versuch in %1$d Sekunden.</string>
+    <string name="following_search">Suche</string>
+    <string name="following_retry">Erneut versuchen</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d Kanal live</item>
+        <item quantity="other">%1$d Kanäle live</item>
+    </plurals>
+</resources>

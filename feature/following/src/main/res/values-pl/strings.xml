@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="following_title">Obserwowane</string>
+    <string name="following_none_title">Żaden z obserwowanych kanałów nie nadaje</string>
+    <string name="following_none_body">Wyszukaj kanał lub kategorię, aby coś teraz obejrzeć.</string>
+    <string name="following_unreachable_title">Nie można połączyć się z Twitchem</string>
+    <string name="following_unreachable_body">Sprawdź połączenie sieciowe telewizora. Kolejna próba za %1$d s.</string>
+    <string name="following_search">Szukaj</string>
+    <string name="following_retry">Spróbuj ponownie</string>
+    <plurals name="following_live_count">
+        <item quantity="one">%1$d kanał na żywo</item>
+        <item quantity="few">%1$d kanały na żywo</item>
+        <item quantity="many">%1$d kanałów na żywo</item>
+        <item quantity="other">%1$d kanału na żywo</item>
+    </plurals>
+</resources>

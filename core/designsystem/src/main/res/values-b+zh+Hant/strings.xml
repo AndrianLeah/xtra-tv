@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="designsystem_live">直播</string>
+    <string name="designsystem_viewers">%1$s 位觀眾</string>
+    <plurals name="designsystem_minutes_ago">
+        <item quantity="other">%1$d 分鐘前</item>
+    </plurals>
+    <plurals name="designsystem_hours_ago">
+        <item quantity="other">%1$d 小時前</item>
+    </plurals>
+    <plurals name="designsystem_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="designsystem_weeks_ago">
+        <item quantity="other">%1$d 週前</item>
+    </plurals>
+    <plurals name="designsystem_months_ago">
+        <item quantity="other">%1$d 個月前</item>
+    </plurals>
+    <plurals name="designsystem_years_ago">
+        <item quantity="other">%1$d 年前</item>
+    </plurals>
+    <string name="designsystem_cancel">取消</string>
+</resources>

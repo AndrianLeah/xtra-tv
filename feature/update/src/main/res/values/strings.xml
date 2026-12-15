@@ -6,10 +6,10 @@
     <string name="update_later">Later</string>
     <string name="update_downloading">Downloading · %1$s of %2$s MB</string>
     <string name="update_failed_title">Couldn’t download the update</string>
-    <string name="update_failed_body">Stopped at %1$s of %2$s MB. Check the Shield’s network connection.</string>
+    <string name="update_failed_body">Stopped at %1$s of %2$s MB. Check the TV’s network connection.</string>
     <string name="update_retry">Try again</string>
     <string name="update_permission_title">Allow Xtra TV to install updates</string>
-    <string name="update_permission_body">On the Shield: Settings → Device Preferences → Security &amp; restrictions → Unknown sources → Xtra TV. Android then closes Xtra TV: open it again and choose Update.</string>
+    <string name="update_permission_body">On the TV: Settings → Device Preferences → Security &amp; restrictions → Unknown sources → Xtra TV. Android then closes Xtra TV: open it again and choose Update.</string>
     <string name="update_open_settings">Open settings</string>
     <string name="update_installing">Installing…</string>
     <string name="update_install_failed_title">Couldn’t install the update</string>
@@ -23,7 +23,7 @@
     <string name="about_available">Xtra TV %1$s available</string>
     <string name="about_failed">Couldn’t check</string>
     <string name="about_licence">Licence</string>
-    <string name="about_licence_value">GNU AGPL-3.0</string>
+    <string name="about_licence_value" translatable="false">GNU AGPL-3.0</string>
     <string name="about_credits">Credits</string>
     <string name="about_credits_value">Built on Xtra, by crackededed and contributors</string>
 </resources>

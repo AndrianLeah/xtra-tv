@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Вход в Twitch</string>
+    <string name="signin_step_open">Откройте на телефоне twitch.tv/activate</string>
+    <string name="signin_step_enter">Введите этот код</string>
+    <string name="signin_requesting">Получаем код…</string>
+    <string name="signin_waiting">Ждём подтверждения на twitch.tv</string>
+    <string name="signin_expires_in">Код истечёт через %1$s</string>
+    <string name="signin_unreachable">Не удаётся связаться с Twitch. Продолжаем попытки…</string>
+    <string name="signin_scan">Или отсканируйте телефоном</string>
+    <string name="signin_expired">Срок действия кода истёк</string>
+    <string name="signin_expired_body">Код действует 30 минут. Получите новый, чтобы попробовать снова.</string>
+    <string name="signin_new_code">Новый код</string>
+    <string name="signin_failed">Не удалось получить код</string>
+    <string name="signin_failed_body">Проверьте сетевое подключение телевизора.</string>
+    <string name="signin_retry">Повторить</string>
+    <string name="account_title">Аккаунт</string>
+    <string name="account_signed_in_as">Вход выполнен как</string>
+    <string name="account_sign_out">Выйти</string>
+    <string name="signin_remove">Удалить с этого телевизора</string>
+    <string name="who_title">Кто смотрит?</string>
+    <string name="who_add">Добавить</string>
+    <string name="who_sign_in_again">Войти снова</string>
+    <string name="account_add_person">Добавить человека</string>
+    <string name="account_at_start">При запуске</string>
+    <string name="account_at_start_ask">Спрашивать, кто смотрит</string>
+    <string name="account_at_start_open">Открывать как %1$s</string>
+    <string name="account_sign_out_title">Выйти из аккаунта %1$s?</string>
+    <string name="account_sign_out_body">Настройки и места остановки этого человека на этом телевизоре будут удалены.</string>
+</resources>

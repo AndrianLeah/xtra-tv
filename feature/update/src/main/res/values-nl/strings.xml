@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Update beschikbaar</string>
+    <string name="update_versions">Xtra TV %1$s · je hebt %2$s</string>
+    <string name="update_update">Bijwerken</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloaden · %1$s van %2$s MB</string>
+    <string name="update_failed_title">De update kon niet worden gedownload</string>
+    <string name="update_failed_body">Gestopt bij %1$s van %2$s MB. Controleer de netwerkverbinding van de tv.</string>
+    <string name="update_retry">Opnieuw proberen</string>
+    <string name="update_permission_title">Sta Xtra TV toe om updates te installeren</string>
+    <string name="update_permission_body">Op de tv: Instellingen → Apparaatvoorkeuren → Beveiliging en beperkingen → Onbekende bronnen → Xtra TV. Android sluit Xtra TV daarna: open de app weer en kies Bijwerken.</string>
+    <string name="update_open_settings">Instellingen openen</string>
+    <string name="update_installing">Installeren…</string>
+    <string name="update_install_failed_title">De update kon niet worden geïnstalleerd</string>
+    <string name="update_install_failed_body">Android heeft de update niet geaccepteerd. Probeer het opnieuw of installeer hem vanaf de releasepagina.</string>
+    <string name="update_auto">Automatisch naar updates zoeken</string>
+    <string name="about_title">Over</string>
+    <string name="about_version">Versie</string>
+    <string name="about_check_now">Nu naar updates zoeken</string>
+    <string name="about_checking">Zoeken…</string>
+    <string name="about_up_to_date">Up-to-date · vandaag om %1$s gecontroleerd</string>
+    <string name="about_available">Xtra TV %1$s beschikbaar</string>
+    <string name="about_failed">Controleren is niet gelukt</string>
+    <string name="about_licence">Licentie</string>
+    <string name="about_credits">Met dank aan</string>
+    <string name="about_credits_value">Gebaseerd op Xtra, van crackededed en bijdragers</string>
+</resources>

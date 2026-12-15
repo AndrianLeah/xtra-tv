@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_title">探す</string>
+    <string name="browse_live">ライブ</string>
+    <string name="browse_categories">カテゴリー</string>
+    <string name="browse_empty">今は表示できるものがありません</string>
+    <string name="browse_unreachable_title">Twitchに接続できません</string>
+    <string name="browse_unreachable_body">テレビのネットワーク接続を確認してください。</string>
+    <string name="browse_retry">再試行</string>
+</resources>

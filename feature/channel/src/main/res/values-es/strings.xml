@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_followers">%1$s seguidores</string>
+    <string name="channel_last_live">%1$s · último directo %2$s</string>
+    <string name="channel_live_details">%1$s · %2$s espectadores</string>
+    <string name="channel_viewers">%1$s espectadores</string>
+    <string name="channel_watch_live">Ver en directo</string>
+    <string name="channel_videos">Vídeos</string>
+    <string name="channel_clips">Clips</string>
+    <string name="channel_last_week">Últimos 7 días</string>
+    <string name="channel_last_month">Últimos 30 días</string>
+    <string name="channel_all_time">Desde siempre</string>
+    <string name="channel_views">%1$s visualizaciones</string>
+    <string name="channel_clipped_by">Clip de %1$s · %2$s visualizaciones</string>
+    <string name="channel_no_videos">Todavía no hay emisiones anteriores</string>
+    <string name="channel_no_clips">No hay clips en este periodo</string>
+    <string name="channel_unknown">No existe ningún canal llamado «%1$s»</string>
+    <string name="channel_unreachable_title">No se puede conectar con Twitch</string>
+    <string name="channel_unreachable_body">Comprueba la conexión de red de la TV.</string>
+    <string name="channel_retry">Reintentar</string>
+</resources>

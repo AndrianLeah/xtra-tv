@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Actualización disponible</string>
+    <string name="update_versions">Xtra TV %1$s · tienes la %2$s</string>
+    <string name="update_update">Actualizar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_downloading">Descargando · %1$s de %2$s MB</string>
+    <string name="update_failed_title">No se ha podido descargar la actualización</string>
+    <string name="update_failed_body">Se ha detenido en %1$s de %2$s MB. Comprueba la conexión de red de la TV.</string>
+    <string name="update_retry">Reintentar</string>
+    <string name="update_permission_title">Permite que Xtra TV instale actualizaciones</string>
+    <string name="update_permission_body">En la TV: Ajustes → Preferencias del dispositivo → Seguridad y restricciones → Fuentes desconocidas → Xtra TV. Después Android cierra Xtra TV: vuelve a abrirla y elige Actualizar.</string>
+    <string name="update_open_settings">Abrir ajustes</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_install_failed_title">No se ha podido instalar la actualización</string>
+    <string name="update_install_failed_body">Android no la ha aceptado. Vuelve a intentarlo o instálala desde la página de versiones.</string>
+    <string name="update_auto">Buscar actualizaciones automáticamente</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">Versión</string>
+    <string name="about_check_now">Buscar actualizaciones ahora</string>
+    <string name="about_checking">Buscando…</string>
+    <string name="about_up_to_date">Actualizada · comprobado hoy a las %1$s</string>
+    <string name="about_available">Xtra TV %1$s disponible</string>
+    <string name="about_failed">No se ha podido comprobar</string>
+    <string name="about_licence">Licencia</string>
+    <string name="about_credits">Créditos</string>
+    <string name="about_credits_value">Basada en Xtra, de crackededed y colaboradores</string>
+</resources>

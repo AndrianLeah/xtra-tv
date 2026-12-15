@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_title">Suche</string>
+    <string name="search_hint">Kanäle und Kategorien</string>
+    <string name="search_channels">Kanäle</string>
+    <string name="search_categories">Kategorien</string>
+    <string name="search_live">Live · %1$s</string>
+    <string name="search_offline">Offline</string>
+    <string name="search_no_results">Keine Ergebnisse für „%1$s“</string>
+    <string name="search_no_results_body">Versuche einen anderen Namen.</string>
+    <string name="search_unreachable_title">Twitch ist nicht erreichbar</string>
+    <string name="search_unreachable_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
+    <string name="search_retry">Erneut versuchen</string>
+    <string name="category_none_title">In %1$s ist gerade niemand live</string>
+</resources>

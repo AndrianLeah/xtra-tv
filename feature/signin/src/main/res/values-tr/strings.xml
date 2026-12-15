@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Twitch’te oturum aç</string>
+    <string name="signin_step_open">Telefonunda twitch.tv/activate adresini aç</string>
+    <string name="signin_step_enter">Bu kodu gir</string>
+    <string name="signin_requesting">Kod alınıyor…</string>
+    <string name="signin_waiting">twitch.tv’de onaylaman bekleniyor</string>
+    <string name="signin_expires_in">Kodun süresi %1$s sonra dolacak</string>
+    <string name="signin_unreachable">Twitch’e ulaşılamıyor. Denemeye devam ediliyor…</string>
+    <string name="signin_scan">Veya telefonunla tara</string>
+    <string name="signin_expired">Bu kodun süresi doldu</string>
+    <string name="signin_expired_body">Kodlar 30 dakika geçerlidir. Tekrar denemek için yeni bir kod al.</string>
+    <string name="signin_new_code">Yeni kod</string>
+    <string name="signin_failed">Kod alınamadı</string>
+    <string name="signin_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
+    <string name="signin_retry">Tekrar dene</string>
+    <string name="account_title">Hesap</string>
+    <string name="account_signed_in_as">Oturumu açık olan</string>
+    <string name="account_sign_out">Oturumu kapat</string>
+    <string name="signin_remove">Bu TV’den kaldır</string>
+    <string name="who_title">Kim izliyor?</string>
+    <string name="who_add">Ekle</string>
+    <string name="who_sign_in_again">Yeniden oturum aç</string>
+    <string name="account_add_person">Kişi ekle</string>
+    <string name="account_at_start">Açılışta</string>
+    <string name="account_at_start_ask">Kimin izlediğini sor</string>
+    <string name="account_at_start_open">%1$s olarak aç</string>
+    <string name="account_sign_out_title">%1$s oturumu kapatılsın mı?</string>
+    <string name="account_sign_out_body">Bu kişinin bu TV’deki ayarları ve devam noktaları silinir.</string>
+</resources>

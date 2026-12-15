@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="signin_title">Bei Twitch anmelden</string>
+    <string name="signin_step_open">Öffne auf deinem Handy twitch.tv/activate</string>
+    <string name="signin_step_enter">Gib diesen Code ein</string>
+    <string name="signin_requesting">Code wird angefordert…</string>
+    <string name="signin_waiting">Warten auf deine Bestätigung auf twitch.tv</string>
+    <string name="signin_expires_in">Der Code läuft in %1$s ab</string>
+    <string name="signin_unreachable">Twitch ist nicht erreichbar. Weitere Versuche laufen…</string>
+    <string name="signin_scan">Oder mit dem Handy scannen</string>
+    <string name="signin_expired">Dieser Code ist abgelaufen</string>
+    <string name="signin_expired_body">Codes gelten 30 Minuten. Hol dir einen neuen, um es erneut zu versuchen.</string>
+    <string name="signin_new_code">Neuer Code</string>
+    <string name="signin_failed">Code konnte nicht abgerufen werden</string>
+    <string name="signin_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
+    <string name="signin_retry">Erneut versuchen</string>
+    <string name="account_title">Konto</string>
+    <string name="account_signed_in_as">Angemeldet als</string>
+    <string name="account_sign_out">Abmelden</string>
+    <string name="signin_remove">Von diesem Fernseher entfernen</string>
+    <string name="who_title">Wer schaut zu?</string>
+    <string name="who_add">Hinzufügen</string>
+    <string name="who_sign_in_again">Erneut anmelden</string>
+    <string name="account_add_person">Person hinzufügen</string>
+    <string name="account_at_start">Beim Start</string>
+    <string name="account_at_start_ask">Fragen, wer zuschaut</string>
+    <string name="account_at_start_open">Öffnen als %1$s</string>
+    <string name="account_sign_out_title">%1$s abmelden?</string>
+    <string name="account_sign_out_body">Die Einstellungen und Wiedergabepositionen dieser Person auf diesem Fernseher werden gelöscht.</string>
+</resources>
