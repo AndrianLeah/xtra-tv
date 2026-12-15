@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +48,7 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Draws a section's rows (mockup "Settings — Chat"): a switch flips on OK, a choice moves to its next value, an
- * action runs. [compact] is for the player's 479 px panel, where the value goes under the title.
+ * action runs, and options are a row each. [compact] is for the player's 479 px panel, where the value goes under the title.
  */
 @Composable
 fun SettingsList(
@@ -58,15 +60,19 @@ fun SettingsList(
     firstFocus: FocusRequester? = null,
 ) {
     LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(4.px)) {
-        itemsIndexed(items) { index, item ->
+        items.forEachIndexed { index, item ->
             val focus = if (index == 0 && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier
             when (item) {
-                is SettingItem.Switch -> SwitchRow(item.setting, store, compact, focus)
-                is SettingItem.Choice -> {
+                is SettingItem.Switch -> item { SwitchRow(item.setting, store, compact, focus) }
+                is SettingItem.Choice -> item {
                     @Suppress("UNCHECKED_CAST")
                     ChoiceRow(item.setting as ChoiceSetting<Any?>, store, compact, focus)
                 }
-                is SettingItem.Action -> ActionRow(item, index, actions, compact, focus)
+                is SettingItem.Options<*> -> {
+                    @Suppress("UNCHECKED_CAST")
+                    options(item as SettingItem.Options<Any?>, store, compact, focus)
+                }
+                is SettingItem.Action -> item { ActionRow(item, index, actions, compact, focus) }
             }
         }
     }
@@ -105,6 +111,24 @@ private fun <T> ChoiceRow(setting: ChoiceSetting<T>, store: SettingsStore, compa
             }
         }
     })
+}
+
+/** A row for each option (mockup "Settings — Language"); OK chooses it. [first]: the first one's place for the focus. */
+private fun <T> LazyListScope.options(item: SettingItem.Options<T>, store: SettingsStore, compact: Boolean, first: Modifier) {
+    val setting = item.setting
+    itemsIndexed(setting.options) { index, option ->
+        val stored by store.flow(setting).collectAsState(setting.default)
+        val scope = rememberCoroutineScope()
+        val chosen = stored == option
+        SettingRow(
+            stringResource(setting.label(option)), value = null, compact,
+            (if (index == 0) first else Modifier).testTag("option-${setting.key}-${setting.encode(option)}").semantics { selected = chosen },
+            onClick = { scope.launch { store.set(setting, option) } },
+        ) {
+            item.detail(option)?.let { Text(stringResource(it), style = XtraType.body(26), color = XtraColors.Secondary, maxLines = 1) }
+            if (chosen) Icon(painterResource(DesignR.drawable.ic_check), contentDescription = null, tint = XtraColors.Text, modifier = Modifier.size(30.px))
+        }
+    }
 }
 
 @Composable

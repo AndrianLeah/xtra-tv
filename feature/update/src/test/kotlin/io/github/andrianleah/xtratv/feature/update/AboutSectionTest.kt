@@ -50,6 +50,7 @@ class AboutSectionTest {
                     is SettingItem.Action -> it.title
                     is SettingItem.Switch -> it.setting.title
                     is SettingItem.Choice -> it.setting.title
+                    is SettingItem.Options<*> -> it.setting.title
                 }
             },
         )

@@ -5,6 +5,9 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -92,5 +95,39 @@ class SettingsListTest {
         slow.release.complete(Unit)
         compose.waitForIdle()
         assertEquals(Size.Large, runBlocking { slow.inner.flow(size).first() })
+    }
+
+    private fun showOptions() = compose.setContent {
+        val inputMode = LocalInputModeManager.current
+        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        XtraTvTheme {
+            SettingsList(
+                listOf(SettingItem.Options(size) { if (it == Size.Small) android.R.string.cancel else null }, SettingItem.Switch(emotes)),
+                store, noActions, compact = false,
+            )
+        }
+    }
+
+    /** Mockup "Settings — Language": every option a row, a check on the chosen one. */
+    @Test
+    fun optionsAreRowsWithACheckOnTheChosenOne() {
+        showOptions()
+        compose.onNodeWithTag("option-chat.size-Small").assertIsSelected()
+        compose.onNodeWithTag("option-chat.size-Medium").assertIsNotSelected()
+        compose.onNodeWithTag("option-chat.size-Large").assertIsNotSelected()
+        compose.onNodeWithText("Cancel").assertExists()
+        compose.onNodeWithTag("setting-chat.emotes").assertExists()
+    }
+
+    @Test
+    fun okOnAnOptionChoosesItAndKeepsTheFocus() {
+        showOptions()
+        compose.onNodeWithTag("option-chat.size-Large").requestFocus()
+        compose.onNodeWithTag("option-chat.size-Large").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals(Size.Large, runBlocking { store.flow(size).first() })
+        compose.onNodeWithTag("option-chat.size-Large").assertIsSelected()
+        compose.onNodeWithTag("option-chat.size-Large").assertIsFocused()
+        compose.onNodeWithTag("option-chat.size-Small").assertIsNotSelected()
     }
 }

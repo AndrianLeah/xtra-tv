@@ -22,6 +22,9 @@ sealed interface SettingItem {
 
     data class Choice(val setting: ChoiceSetting<*>) : SettingItem
 
+    /** A choice with too many options to go through one press at a time: each is a row, [detail] what it says besides its name. */
+    data class Options<T>(val setting: ChoiceSetting<T>, @StringRes val detail: (T) -> Int?) : SettingItem
+
     /** A row that does something (sign out) instead of holding a value; [detail] is shown as its value. */
     data class Action(@StringRes val title: Int, val detail: Flow<String?>, val run: suspend ActionScope.() -> Unit) : SettingItem
 }
