@@ -99,9 +99,12 @@ The site fails, even if it works, if it does any of these:
   - the TV screens are pictures of the app's own design frames;
   - the player's first button reads "Chat";
   - after an ad break the stream is "about 15 seconds behind".
-- **The beams scroll away with the hero.**
-  - No fixed, swinging beams. This replaces the "swing aside and dim" note in the file.
-  - The Install section has its own crossing beams on its Download button, as drawn.
+- **The beams move, like the app's opening light.** Andrian decided this on 2026-12-16. His earlier answer, "scroll away", had been read as "no motion".
+  - On load, the two beams come in from the sides and cross on the hero's Download button.
+  - Scrolling down, they swing apart to the sides and go out as the hero leaves. The middle sections are on black, as drawn.
+  - Nearing the end, they come back from the sides and cross on the Install section's Download button.
+  - Scrolling up plays it backwards.
+  - The beams are never cut at a section's edge: they run on until they fade out on their own.
 - **The light is drawn live in a canvas,** not shipped as pictures.
 - **Features title:** the features section keeps its title "And for the TV."
 - **15 languages:**
@@ -159,7 +162,7 @@ The sections, in order, are the file's `Section/*` components. Their copy is the
 
 - It is fixed at the top. The section in view is marked Current.
 - Under 1320 px it becomes a button at the bottom right that opens the list.
-- It is hidden while the hero is in view.
+- Under 1320 px the button is hidden while the hero is in view. The wide index is always shown.
 - *Claude's call:* Escape or a pick closes the list.
 - The 1320 switch is the index's alone. Type and spacing switch at 900, so between 900 and 1320 the page is Desktop with the index button.
 
@@ -171,15 +174,28 @@ The sections, in order, are the file's `Section/*` components. Their copy is the
 
 **Motion:**
 
-- The page has no scroll-linked motion.
-- *Claude's call:* on load, each pair of beams fades in once over about 0.6 s, like the app's opening light, and then stays still. With `prefers-reduced-motion` they appear at once.
+The beams' swing is the page's only scroll-linked motion. *Claude's call:*
+
+- **The canvas.** The light is one canvas fixed behind the page, the size of the window.
+- **The scenes.** Each scene, hero and Install, stays anchored to its section, with its crossing on that section's Download button.
+- **The swing.** Each beam swings around its source, as in the app's `Opening.kt`:
+  - the violet beam turns 48° and the magenta beam −44°;
+  - `swing = d²(2 − d)` and the light is `1 − d²`, for a progress `d` from 0 (crossed) to 1 (apart and out);
+  - the crossing's flare goes out first.
+- **The progress.** Let `H` be 0.6 × the window's height.
+  - Hero: `d = scrollY / H`.
+  - Install: `d = (S − scrollY) / H`, where `S` is the scroll at which the Install section's top meets the window's top, or the page's end.
+  - Between the two, nothing is drawn.
+- **The entrance.** Opened at the top, the hero light swings in from apart to crossed over 900 ms (`xtra.motion.opening`), the opening backwards.
+- **Reduced motion.** With `prefers-reduced-motion`, or without WebGL, there is no swing and no entrance. The crossed light rides with its section, and its opacity follows `1 − d²`.
 
 ## The light
 
 The canvas draws the same beams as `.superpowers/landing/beams.py`, which follows `design/opening/light.py`. It uses the same `Beam` model, colours (#5F22FF, #E81FA6, the white core) and placements for each layout, and the shades where text must read.
 
 - **Match the pictures.** At the file's widths of 1440 and 390, the canvas, rendered at device scale 1, must match `beams.py`'s picture: mean difference under 2 levels per channel, no visible banding.
-- **Resizing.** It redraws when the width changes, debounced, and never on scroll.
+- **When it redraws.** It redraws when the window's size changes, debounced, and on scroll only while a light is on screen.
+- **Text over the light.** Where text sits on the beams, the shades keep it readable: the hero's lead and note reach 4.5:1 against the light behind them. Ruling R19, after Task 8 measured them at 1.4 to 3.5:1.
 - **How to draw it** is left to the builder: 2D canvas pixel by pixel at half size (as the Python does) or a WebGL fragment shader. One condition: drawing must take under 100 ms on a mid-range phone.
 - **Without the light.** If the canvas or JavaScript is missing, the hero is black. The headline and the buttons don't depend on the light to be read.
 - **Without JavaScript.** *Claude's call:*
