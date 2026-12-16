@@ -6,6 +6,8 @@
 
 <p align="center"><strong>Twitch, made for the remote.</strong><br>An unofficial Twitch app for Android TV, with no ads and no breaks.</p>
 
+<p align="center"><strong>Website:</strong> <a href="https://andrianleah.github.io/xtra-tv/">andrianleah.github.io/xtra-tv</a></p>
+
 <p align="center">
   <a href="https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk">Download APK</a>
 </p>
