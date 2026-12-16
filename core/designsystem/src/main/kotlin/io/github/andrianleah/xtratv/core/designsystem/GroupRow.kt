@@ -1,0 +1,179 @@
+package io.github.andrianleah.xtratv.core.designsystem
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.lerp as lerpDp
+
+/** What closes a row, after its value. */
+sealed interface RowTrailing {
+    data object None : RowTrailing
+
+    /** There is more behind the row: a page, a list. */
+    data object Chevron : RowTrailing
+
+    /** A switch: [on] in the accent with a check in its thumb, off grey. */
+    data class Switch(val on: Boolean) : RowTrailing
+
+    /** The chosen one among the rows: a check in a shape, and the row in `chosen-container`. */
+    data object Chosen : RowTrailing
+}
+
+/** Where a row sits in its group, found once the group is laid out. */
+@Stable
+private class RowPlace {
+    var first by mutableStateOf(true)
+    var last by mutableStateOf(true)
+}
+
+/**
+ * Rows that go together (mockup "Settings — Chat, Emotes focused"): round at the group's ends (`extra-large`), tight
+ * between (`small`), the [label] over them in the accent.
+ */
+@Composable
+fun RowGroup(label: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier) {
+        if (label != null) {
+            Text(
+                label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = XtraTheme.space.sectionX, bottom = XtraTheme.space.groupLabel),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group), content = content)
+    }
+}
+
+/**
+ * One row of a [RowGroup]: [title] with an optional [detail] under it, a [value] and the [trailing] mark at the end.
+ * [panel] is for the player's side panels: 80 high and 28 in from the sides instead of 88 and 36. The row with focus
+ * turns into a pill in `primary-container`; OK presses it.
+ */
+@Composable
+fun GroupRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    value: String? = null,
+    trailing: RowTrailing = RowTrailing.None,
+    panel: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
+    val place = remember { RowPlace() }
+    val outside = MaterialTheme.shapes.extraLarge.topStart
+    val inside = MaterialTheme.shapes.small.topStart
+    val container = when {
+        focused -> colors.primaryContainer
+        trailing == RowTrailing.Chosen -> XtraTheme.colors.chosenContainer
+        else -> colors.surfaceContainer
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = if (panel) XtraTheme.size.rowPanel else XtraTheme.size.row)
+            .onPlaced {
+                val parent = it.parentLayoutCoordinates ?: return@onPlaced
+                place.first = it.positionInParent().y <= 0f
+                place.last = it.positionInParent().y + it.size.height >= parent.size.height
+            }
+            .drawBehind {
+                val end = outside.toPx(size, this)
+                val between = lerp(inside.toPx(size, this), end, round.coerceIn(0f, 1f))
+                val top = CornerRadius(if (place.first) end else between)
+                val bottom = CornerRadius(if (place.last) end else between)
+                drawOutline(Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom)), container)
+            }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = if (panel) XtraTheme.space.panelX else XtraTheme.space.rowX),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                title, style = MaterialTheme.typography.titleMedium, color = if (focused) colors.onPrimaryContainer else colors.onSurface,
+                maxLines = if (panel) 2 else 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (value != null) {
+            Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, modifier = Modifier.testTag("row-value"))
+        }
+        when (trailing) {
+            RowTrailing.None -> Unit
+            RowTrailing.Chevron -> Icon(
+                painterResource(R.drawable.ic_chevron), contentDescription = null, tint = colors.onSurfaceVariant,
+                modifier = Modifier.testTag("row-chevron").size(XtraTheme.size.iconMedium),
+            )
+            is RowTrailing.Switch -> RowSwitch(trailing.on)
+            RowTrailing.Chosen -> ChosenMark()
+        }
+    }
+}
+
+/** The `switch` sizes: 84 × 48; on in `primary` with a check in its 36 thumb at the end, off in `surface-bright` with a 28 thumb at the start. */
+@Composable
+private fun RowSwitch(on: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val moved by animateFloatAsState(if (on) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "thumb")
+    val size = XtraTheme.size
+    val thumb: Dp = lerpDp(size.switchThumbOff, size.switchThumbOn, moved.coerceIn(0f, 1f))
+    // The thumb sits an even margin from the track's end it is at: (height - thumb) / 2.
+    val atStart = (size.switchHeight - size.switchThumbOff) / 2
+    val atEnd = size.switchWidth - size.switchThumbOn - (size.switchHeight - size.switchThumbOn) / 2
+    Box(
+        Modifier.testTag("switch-track").size(size.switchWidth, size.switchHeight).background(if (on) colors.primary else colors.surfaceBright, CircleShape),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .padding(start = lerpDp(atStart, atEnd, moved.coerceIn(0f, 1f)))
+                .testTag("switch-thumb")
+                .size(thumb)
+                .background(if (on) colors.onPrimary else colors.onSurfaceVariant, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (on) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.primary, modifier = Modifier.size(size.iconSmall))
+        }
+    }
+}
