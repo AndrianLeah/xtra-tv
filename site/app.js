@@ -63,6 +63,21 @@ export function nextFocus(rects, current, key) {
   return current;
 }
 
+/** Whether two rectangles share area; edges that only touch do not count. */
+export function overlaps(a, b) {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/** The index of the first rectangle the button sits on, or -1. */
+export function coversAny(button, rects) {
+  return rects.findIndex((rect) => overlaps(button, rect));
+}
+
+/** The narrow button waits for the hero to leave and steps aside from a Download button. */
+export function buttonHidden(heroVisible, covers) {
+  return heroVisible || covers;
+}
+
 function storedLanguage() {
   try {
     return localStorage.getItem(STORAGE_KEY);
@@ -128,14 +143,19 @@ function wireIndex() {
   sectionLinks.delete(document.getElementById("top"));
   sectionLinks.delete(document.getElementById("languages"));
 
-  const setOpen = (open) => button.setAttribute("aria-expanded", String(open));
   const isOpen = () => button.getAttribute("aria-expanded") === "true";
+  const setOpen = (open) => {
+    if (open !== isOpen()) button.setAttribute("aria-expanded", String(open));
+  };
+
+  let refocus = () => button.focus({ preventScroll: true });
 
   button.addEventListener("click", () => setOpen(!isOpen()));
   nav.querySelector(".index-list").addEventListener("click", (event) => {
     if (event.target.closest("a") && isOpen()) {
       setOpen(false);
-      button.focus();
+      // The jump to the section clears focus, so the button takes it back once the jump has landed.
+      setTimeout(() => refocus());
     }
   });
   document.addEventListener("keydown", (event) => {
@@ -172,26 +192,39 @@ function wireIndex() {
   for (const section of sectionLinks.keys()) spy.observe(section);
 
   // The narrow button waits until the hero has scrolled away, and steps aside while it would sit on a Download button.
+  // Focus on the button when it hides moves to the Download link it stepped aside for (on screen, so the page stays
+  // put): the covered one, or the hero's when the hero came back.
   const hero = document.getElementById("top");
   const downloads = [...document.querySelectorAll("#install [data-download]")];
+  const heroDownload = document.querySelector("#top [data-download]");
+  const wide = matchMedia(WIDE_INDEX);
+  const rectOf = (el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return { x: left, y: top, w: width, h: height };
+  };
   let heroVisible = false;
   let frame = 0;
-  const place = () => {
+  const place = (claimFocus = false) => {
     frame = 0;
-    let covers = false;
+    if (wide.matches) return;
+    let covered = -1;
     if (!heroVisible && downloads.length) {
       button.hidden = false;
-      const here = button.getBoundingClientRect();
-      covers = downloads.some((link) => {
-        const there = link.getBoundingClientRect();
-        return there.right > here.left && there.left < here.right && there.bottom > here.top && there.top < here.bottom;
-      });
+      covered = coversAny(rectOf(button), downloads.map(rectOf));
     }
-    button.hidden = heroVisible || covers;
-    if (button.hidden) setOpen(false);
+    const hide = buttonHidden(heroVisible, covered >= 0);
+    const hadFocus = claimFocus || button.contains(document.activeElement);
+    button.hidden = hide;
+    if (!hide) {
+      if (claimFocus) button.focus({ preventScroll: true });
+      return;
+    }
+    setOpen(false);
+    if (hadFocus) (covered >= 0 ? downloads[covered] : heroDownload)?.focus({ preventScroll: true });
   };
+  refocus = () => place(true);
   const schedule = () => {
-    if (!frame) frame = requestAnimationFrame(place);
+    if (!frame) frame = requestAnimationFrame(() => place());
   };
   addEventListener("scroll", schedule, { passive: true });
   addEventListener("resize", schedule);
