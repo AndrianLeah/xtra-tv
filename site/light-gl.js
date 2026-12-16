@@ -28,6 +28,7 @@ uniform vec3 white;
 uniform float light;
 uniform float flare;
 uniform vec3 fadeTop;      // from, to, on
+uniform vec3 fadeBottom;   // from, to, on
 uniform vec4 shade[${SHADES}];    // cx, cy, rx, ry
 uniform float depth[${SHADES}];
 uniform float dither;
@@ -98,6 +99,7 @@ void main() {
   float e1 = beam(p, source[1], along[1], shape[1], decay[1]);
   float k = 1.0;
   if (fadeTop.z > 0.5) k *= smoothstep(fadeTop.x, fadeTop.y, y);
+  if (fadeBottom.z > 0.5) k *= 1.0 - smoothstep(fadeBottom.x, fadeBottom.y, y);
   for (int n = 0; n < ${SHADES}; n++) {
     vec4 s = shade[n];
     float across = (x - s.x) / s.z;
@@ -173,7 +175,7 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true } = {}) {
 
   const at = (name) => gl.getUniformLocation(program, name);
   const u = Object.fromEntries(
-    ["tables", "pitch", "top", "rows", "source", "along", "shape", "decay", "colour", "white", "light", "flare", "fadeTop", "shade", "depth", "dither"]
+    ["tables", "pitch", "top", "rows", "source", "along", "shape", "decay", "colour", "white", "light", "flare", "fadeTop", "fadeBottom", "shade", "depth", "dither"]
       .map((name) => [name, at(name)]),
   );
   gl.uniform1i(u.tables, 0);
@@ -215,6 +217,7 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true } = {}) {
         gl.uniform1f(u.light, scene.light);
         gl.uniform1f(u.flare, scene.flare);
         gl.uniform3fv(u.fadeTop, scene.fadeTop ? [...scene.fadeTop, 1] : [0, 1, 0]);
+        gl.uniform3fv(u.fadeBottom, scene.fadeBottom ? [...scene.fadeBottom, 1] : [0, 1, 0]);
         const shades = [];
         const depths = [];
         for (let n = 0; n < SHADES; n++) {

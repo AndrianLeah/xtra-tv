@@ -51,12 +51,11 @@
   --hero-tv-gap: calc(var(--step) * 17.5);
   --hero-bottom: calc(var(--step) * 15);
 
-  /* Install: 900 high, its Download APK at 522, where the beams cross again. */
+  /* Install: 900 high; its steps, its note, then Download APK at 594, where the beams cross again. */
   --install-height: calc(var(--step) * 225);
   --install-top: calc(var(--step) * 37.5);
   --install-text: calc(var(--step) * 93);
   --install-steps-gap: calc(var(--step) * 15);
-  --note-gap: calc(var(--step) * 4.5);
 
   --action-height: calc(var(--step) * 19);
   --action-padding: var(--xtra-space-step-10);
@@ -93,7 +92,7 @@
     --hero-tv-gap: calc(var(--step) * 12.5);
     --hero-bottom: calc(var(--step) * 14.25);
 
-    /* Install: 920 high, its Download APK at 568. */
+    /* Install: 920 high; its steps, its note, then Download APK at 644. */
     --install-height: calc(var(--step) * 230);
     --install-top: var(--xtra-space-step-24);
     --install-text: calc(var(--step) * 118);
@@ -1001,7 +1000,7 @@ main {
   flex-direction: column;
   align-items: center;
   min-height: var(--install-height);
-  padding: var(--install-top) var(--xtra-space-gutter) 0;
+  padding: var(--install-top) var(--xtra-space-gutter) var(--hero-bottom);
   text-align: center;
 }
 
@@ -1024,8 +1023,13 @@ main {
   text-align: start;
 }
 
+/* Then the hero's order and spacing (R21): the note, then Download APK, where the beams cross again. */
 .install .note {
-  margin-top: var(--note-gap);
+  margin-top: var(--hero-lead-gap);
+}
+
+.install .action {
+  margin-top: var(--xtra-space-step-8);
 }
 
 /* ---------------------------------------------------------------- the footer */

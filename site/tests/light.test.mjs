@@ -41,13 +41,42 @@ test("moves with the crossing and takes the height it is given", () => {
   const moved = sceneFor("hero", 1440, { crossY: 610, height: 800 });
   assert.equal(moved.height, 800);
   assert.deepEqual(moved.shades.map((s) => s[1]), base.shades.map((s) => s[1] + 100));
-  assert.deepEqual(sceneFor("close", 1440, { crossY: 520 }).fadeTop, [-40, 110]);
+  // R21: Install crosses on its button below the note, 632 down a 900 high section (676 of 920 on a phone).
+  assert.deepEqual(sceneFor("close", 1440, { crossY: 592 }).fadeTop, [-40, 110]);
   assert.deepEqual(sceneFor("close", 1440).fadeTop, [0, 150]);
+  assert.deepEqual(sceneFor("close", 390).fadeTop, [0, 110]);
 });
 
-test("the beams run on past their section: no bottom fade", () => {
-  // The design's pictures went dark at their last row; now the light carries on and fades out on its own.
-  for (const [name, width, row] of [["hero", 1440, 900], ["hero", 390, 740], ["close", 1440, 900], ["close", 390, 920]]) {
+test("Install's light ends where the footer's small print starts, softly (R20)", () => {
+  assert.equal(sceneFor("hero", 1440).fadeBottom, null);
+  assert.equal(sceneFor("hero", 390).fadeBottom, null);
+  // The design's: from below Download APK to the footer's first line; a page passes the ones it measures.
+  assert.deepEqual(sceneFor("close", 1440).fadeBottom, [670, 941]);
+  assert.deepEqual(sceneFor("close", 390).fadeBottom, [708, 961]);
+  assert.deepEqual(sceneFor("close", 1440, { crossY: 700, fadeBottom: [750, 900] }).fadeBottom, [750, 900]);
+  for (const width of [1440, 390]) {
+    const scene = sceneFor("close", width, { height: 1100 });
+    const [from, to] = scene.fadeBottom;
+    const pixels = renderLight(scene, { dither: false });
+    const open = renderLight({ ...scene, fadeBottom: null }, { dither: false });
+    const columns = scene.width / scene.step;
+    const row = (y) => Math.floor(y / scene.step);
+    // Above the fade the light is untouched; from the small print down it is black.
+    for (let j = 0; j < row(from); j++) assert.equal(brightest(pixels, columns, j), brightest(open, columns, j), `${width}: row ${j}`);
+    for (let j = row(to) + 1; j < scene.height / scene.step; j++) assert.equal(brightest(pixels, columns, j), 0, `${width}: row ${j}`);
+    // No edge: row to row, the fade takes at most a few levels more than the light itself changes.
+    let step = 0;
+    for (let j = row(from); j < row(to) + 1; j++) {
+      const lost = (n) => brightest(open, columns, n) - brightest(pixels, columns, n);
+      step = Math.max(step, Math.abs(lost(j + 1) - lost(j)));
+    }
+    assert.ok(step <= 3 * scene.step, `${width}: the fade changes ${step} levels between rows`);
+  }
+});
+
+test("the hero's beams run on past their section: no bottom fade", () => {
+  // The design's pictures went dark at their last row; now the hero's light carries on and fades out on its own.
+  for (const [name, width, row] of [["hero", 1440, 900], ["hero", 390, 740]]) {
     const scene = sceneFor(name, width, { height: row + 400 });
     assert.equal(scene.fade, undefined, `${name}@${width}`);
     const pixels = renderLight(scene, { dither: false });

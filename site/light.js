@@ -165,30 +165,31 @@ function crossBeams(w, cx, cy, hEnd, { wa = 46, wv = 330, wm = 300, pv = 2.2, pm
   ];
 }
 
-// The design's values: where the beams cross, how high the picture is, and where the Install light starts. There is
-// no bottom fade: past their section the beams run on and go out on their own.
+// The design's values: where the beams cross, how high the picture is, and where the Install light starts and ends.
+// The hero's beams run on past their section and go out on their own (R18); Install's fade out from below its Download
+// APK to the footer's first line, where the page's small print starts (R20). Install crosses below its note (R21).
 const DESKTOP = {
-  hero: { crossY: 510, height: 900, end: 1040, fadeTop: null },
-  close: { crossY: 560, height: 900, end: 1040, fadeTop: [0, 150] },
+  hero: { crossY: 510, height: 900, end: 1040, fadeTop: null, fadeBottom: null },
+  close: { crossY: 632, height: 900, end: 1112, fadeTop: [0, 150], fadeBottom: [670, 941] },
 };
 const MOBILE = {
-  hero: { crossY: 404, height: 740, end: 840, fadeTop: null },
-  close: { crossY: 600, height: 920, end: 980, fadeTop: [0, 110] },
+  hero: { crossY: 404, height: 740, end: 840, fadeTop: null, fadeBottom: null },
+  close: { crossY: 676, height: 920, end: 1056, fadeTop: [0, 110], fadeBottom: [708, 961] },
 };
 
 // Shades as [cx, cy, rx, ry, depth]: soft dark ellipses where the text must read, measured from the design's crossing.
-// The hero's (R19) keep its lead and note at 4.5:1 or more in every language, over the headline's lower half, the lead
-// and the note, and stop above Download APK, so the beams still cross on it.
+// They keep the hero's lead and note and Install's steps and note at 4.5:1 or more in every language (R19, R21), and
+// stop above Download APK, so the beams still cross on it.
 function shadesFor(name, w, s) {
   const x = w / 2;
   if (w >= 900) {
     return name === "hero"
       ? [[x, 351, 672, 187, 0.65], [x, 359, 553, 70, 0.78], [x, 427, 386, 57, 0.91]]
-      : [[x, 330, 700, 220, 0.65], [x, 626, 330, 30, 0.6]];
+      : [[x, 286, 897, 300, 0.87], [x, 394, 754, 164, 0.92], [x, 543, 308, 89, 0.96]];
   }
   return name === "hero"
     ? [[x, 226, 318 * s, 160, 0.72], [x, 250, 287 * s, 107, 0.76], [x, 331, 117 * s, 47, 0.81]]
-    : [[x, 330, 260 * s, 260, 0.7], [x, 660, 190 * s, 26, 0.6]];
+    : [[x, 266, 526 * s, 218, 0.92], [x, 462, 344 * s, 177, 0.86], [x, 597, 121 * s, 88, 0.9]];
 }
 
 /**
@@ -209,9 +210,10 @@ export function swingState(d) {
 
 /**
  * The scene for a canvas `width` wide, at a progress `d` (0, crossed, by default). `crossY` moves the crossing (and
- * with it every y of the scene) and `height` sets the picture's height; without them the scene is the design's.
+ * with it every y of the scene), `height` sets the picture's height and `fadeBottom` where the light goes out, as a
+ * page measures them; without them the scene is the design's.
  */
-export function sceneFor(name, width, { crossY, height, d = 0 } = {}) {
+export function sceneFor(name, width, { crossY, height, fadeBottom, d = 0 } = {}) {
   const wide = width >= 900;
   const design = (wide ? DESKTOP : MOBILE)[name];
   const s = Math.min(2.3, Math.max(0.82, width / 390));
@@ -229,6 +231,7 @@ export function sceneFor(name, width, { crossY, height, d = 0 } = {}) {
     light: state.light,
     flare: FLARE * state.flare,
     fadeTop: design.fadeTop && design.fadeTop.map((y) => y + dy),
+    fadeBottom: fadeBottom ?? (design.fadeBottom && design.fadeBottom.map((y) => y + dy)),
     shades: shadesFor(name, width, s).map(([cx, cy, rx, ry, depth]) => [cx, cy + dy, rx, ry, depth]),
   };
 }
@@ -265,7 +268,7 @@ const smoothstep = (a, b, y) => {
 
 /** RGBA, `scene.width / step` by `scene.height / step`, each pixel computed at its step's centre. */
 export function renderLight(scene, { dither = true } = {}) {
-  const { step, flare, fadeTop, shades } = scene;
+  const { step, flare, fadeTop, fadeBottom, shades } = scene;
   const light = scene.light ?? 1;
   const sw = Math.floor(scene.width / step);
   const sh = Math.floor(scene.height / step);
@@ -289,7 +292,7 @@ export function renderLight(scene, { dither = true } = {}) {
   let dithered = 0;
   for (let j = 0; j < sh; j++) {
     const y = j * step + step / 2;
-    const k = fadeTop ? smoothstep(fadeTop[0], fadeTop[1], y) : 1;
+    const k = (fadeTop ? smoothstep(fadeTop[0], fadeTop[1], y) : 1) * (fadeBottom ? 1 - smoothstep(fadeBottom[0], fadeBottom[1], y) : 1);
     let at = j * sw * 4;
     for (let n = 0; n < shades.length; n++) down[n] = shades[n][4] * Math.exp(-1.6 * ((y - shades[n][1]) / shades[n][3]) ** 2);
     if (k <= 0 || (light <= 0 && flare <= 0)) {
@@ -350,6 +353,7 @@ export function shaderScene(scene, top = 0) {
     light: scene.light,
     flare: scene.flare,
     fadeTop: scene.fadeTop,
+    fadeBottom: scene.fadeBottom,
     shades: scene.shades,
     white: WHITE,
   };
@@ -363,17 +367,18 @@ function cpuPainter(canvas) {
   if (!context) return null;
   const pictures = new Map();
   // `rows`: how far down the scene the window can see while its light is on.
-  const picture = ({ name, width, crossY, rows }) => {
+  const picture = ({ name, width, crossY, fadeBottom, rows }) => {
     let made = pictures.get(name);
-    if (!made || made.width !== width || made.crossY !== crossY || made.rows < rows) {
-      const scene = sceneFor(name, width, { crossY, height: Math.ceil(rows) });
+    const ends = String(fadeBottom);
+    if (!made || made.width !== width || made.crossY !== crossY || made.ends !== ends || made.rows < rows) {
+      const scene = sceneFor(name, width, { crossY, fadeBottom, height: Math.ceil(rows) });
       const sw = Math.floor(scene.width / scene.step);
       const sh = Math.floor(scene.height / scene.step);
       const image = document.createElement("canvas");
       image.width = sw;
       image.height = sh;
       image.getContext("2d").putImageData(new ImageData(renderLight(scene), sw, sh), 0, 0);
-      made = { width, crossY, rows: scene.height, step: scene.step, image };
+      made = { width, crossY, ends, rows: scene.height, step: scene.step, image };
       pictures.set(name, made);
     }
     return made;
@@ -452,20 +457,29 @@ function start() {
     const root = document.documentElement;
     const width = canvas.clientWidth || innerWidth;
     const height = canvas.clientHeight || innerHeight;
+    // The page's small print (the footer) ends the last scene's light, from below its Download button (R20).
+    const end = document.querySelector("[data-light-end]");
+    const endAt = end && (end.firstElementChild || end).getBoundingClientRect();
     view = {
       width,
       height,
       page: root.scrollHeight,
       maxScroll: Math.max(0, root.scrollHeight - innerHeight),
-      scenes: sections.map((section) => {
+      scenes: sections.map((section, n) => {
         const box = section.getBoundingClientRect();
         const download = section.querySelector("[data-download]");
         const at = download && download.getBoundingClientRect();
+        let fadeBottom = null;
+        if (endAt && at && n === sections.length - 1) {
+          const to = Math.round(endAt.top - box.top);
+          fadeBottom = [Math.min(Math.round(at.bottom - box.top), to - 1), to];
+        }
         return {
           name: section.dataset.scene,
           top: box.top + scrollY,
           bottom: box.bottom + scrollY,
           crossY: at ? Math.round(at.top + at.height / 2 - box.top) : undefined,
+          fadeBottom,
         };
       }),
     };
@@ -497,12 +511,12 @@ function start() {
       const d = scene.name === "hero" ? progress.hero : progress.close;
       if (d < 1) frames.push({ ...scene, top: scene.top - scroll, d });
     }
-    const key = `${width}x${height}:${frames.map((f) => `${f.name},${f.crossY},${f.top},${f.d}`).join(";")}`;
+    const key = `${width}x${height}:${frames.map((f) => `${f.name},${f.crossY},${f.fadeBottom},${f.top},${f.d}`).join(";")}`;
     if (key !== last) {
       last = key;
       painter.resize(Math.ceil(width / step), Math.ceil(height / step));
       if (painter.kind === "gl") {
-        painter.draw(frames.map((f) => shaderScene(sceneFor(f.name, width, { crossY: f.crossY, d: f.d }), f.top)));
+        painter.draw(frames.map((f) => shaderScene(sceneFor(f.name, width, { crossY: f.crossY, fadeBottom: f.fadeBottom, d: f.d }), f.top)));
       } else {
         painter.draw(frames);
       }
@@ -522,6 +536,7 @@ function start() {
       name: scene.name,
       width: view.width,
       crossY: scene.crossY,
+      fadeBottom: scene.fadeBottom,
       top: scene.top,
       rows: scene.name === "hero" ? REACH * view.height + view.height - scene.top : view.page - scene.top,
     }));

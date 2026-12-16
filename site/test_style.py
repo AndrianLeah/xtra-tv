@@ -220,6 +220,16 @@ class PageTest(unittest.TestCase):
         self.assertEqual(6, len(self.tags("div", role="tabpanel")))
         self.assertEqual(2, len([d for t, d in self.page.tags if "data-switch" in d]))
 
+    def test_install_takes_the_heros_order(self):
+        """R21: Install reads like the hero: its title, its steps, the note, then Download APK, where the beams cross."""
+        install = self.html[self.html.index('id="install"'):self.html.index("</section>", self.html.index('id="install"'))]
+        order = [install.index(mark) for mark in ('id="install-title"', 'class="facts facts-install"', 'class="note', "data-download")]
+        self.assertEqual(sorted(order), order)
+
+    def test_the_light_ends_where_the_small_print_starts(self):
+        """R20: Install's beams fade out above the footer's text; the footer says where."""
+        self.assertEqual(["footer"], [t for t, a in self.page.tags if "data-light-end" in a])
+
     def test_the_wide_index_ends_with_a_link_to_the_language_picker(self):
         """R14: the page's own language, last in the index, links to the footer's picker."""
         self.assertIn("languages", self.page.ids)
