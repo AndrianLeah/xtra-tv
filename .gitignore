@@ -19,3 +19,6 @@ signing.properties
 
 # Plan execution scratch
 .superpowers/
+
+# Python
+__pycache__/

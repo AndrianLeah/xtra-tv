@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://andrianleah.github.io/xtra-tv/sitemap.xml

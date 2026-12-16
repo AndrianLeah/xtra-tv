@@ -1,0 +1,250 @@
+"""Tests for the landing site's build and its checks."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import build  # noqa: E402
+import check  # noqa: E402
+
+APK = "https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk"
+LANGUAGES = [
+    {"code": "en", "name": "English", "dir": ""},
+    {"code": "it", "name": "Italiano", "dir": "it"},
+]
+HEAD = '<!doctype html><html lang="{{lang}}"><head><title>{{t:meta.title}}</title>'
+PAGE = HEAD + '<link rel="stylesheet" href="{{a:style.css}}"></head><body><h1>{{t:meta.title}}</h1></body></html>'
+
+
+def write(path: Path, content) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(content, str):
+        path.write_text(content, encoding="utf-8")
+    else:
+        path.write_bytes(content)
+
+
+class SiteCase(unittest.TestCase):
+    """A tiny fake site in a temporary folder, built into `out`."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.site = Path(tmp.name) / "site"
+        self.out = Path(tmp.name) / "out"
+        write(self.site / "languages.json", json.dumps(LANGUAGES))
+        write(self.site / "index.html", PAGE)
+        write(self.site / "404.html", PAGE)
+        write(self.site / "robots.txt", "User-agent: *\n")
+        write(self.site / "style.css", "@font-face{src:url(fonts/a.woff2)}")
+        write(self.site / "fonts" / "a.woff2", b"font-bytes")
+        self.strings("en", {"meta.title": "Hello"})
+        self.strings("it", {"meta.title": "Ciao"})
+
+    def strings(self, code, data):
+        write(self.site / "i18n" / f"{code}.json", json.dumps(data))
+
+    def template(self, html):
+        write(self.site / "index.html", html)
+
+    def build(self, codes=None):
+        return build.build(self.site, self.out, codes)
+
+    def problems(self):
+        return check.check(self.out, self.site)
+
+    def built_page(self, name="index.html"):
+        return (self.out / name).read_text(encoding="utf-8")
+
+
+class BuildTests(SiteCase):
+    def test_hashed_name_changes_with_content(self):
+        same = build.hashed_name("style.css", b"a")
+        self.assertEqual(same, build.hashed_name("style.css", b"a"))
+        other = build.hashed_name("style.css", b"b")
+        self.assertNotEqual(same, other)
+        for name in (same, other):
+            self.assertRegex(name, r"^style\.[0-9a-f]{10}\.css$")
+
+    def test_subpage_assets_climb_one_level(self):
+        manifest = self.build()
+        hashed = manifest["style.css"]
+        self.assertIn(f'href="../{hashed}"', self.built_page("it/index.html"))
+        self.assertIn(f'href="{hashed}"', self.built_page())
+        self.assertTrue((self.out / hashed).is_file())
+
+    def test_css_urls_are_hashed(self):
+        manifest = self.build()
+        font = manifest["fonts/a.woff2"]
+        css = (self.out / manifest["style.css"]).read_text()
+        self.assertRegex(css, r"url\(fonts/a\.[0-9a-f]{10}\.woff2\)")
+        self.assertTrue((self.out / font).is_file())
+
+    def test_js_imports_are_hashed(self):
+        write(self.site / "a.js", 'import "./b.js";\nimport {x} from "./b.js";\nconst m = import("./b.js");')
+        write(self.site / "b.js", "export const x = 1;")
+        manifest = self.build()
+        text = (self.out / manifest["a.js"]).read_text()
+        hashed_b = Path(manifest["b.js"]).name
+        self.assertEqual(text.count(f'"./{hashed_b}"'), 3)
+        self.assertTrue((self.out / manifest["b.js"]).is_file())
+
+    def test_missing_key_fails(self):
+        self.template(HEAD + "</head><body>{{t:nope}}</body></html>")
+        with self.assertRaises(KeyError) as caught:
+            self.build()
+        self.assertIn("nope", str(caught.exception))
+        self.assertIn("en", str(caught.exception))
+
+    def test_text_is_escaped_and_breaks_lines(self):
+        self.strings("en", {"meta.title": "a <b>\nc"})
+        self.template(HEAD + "</head><body>{{t:meta.title}}</body></html>")
+        self.build(["en"])
+        self.assertIn("a &lt;b&gt;<br>c</body>", self.built_page())
+
+    def test_codes_limit_the_languages_built(self):
+        self.build(["en"])
+        self.assertTrue((self.out / "index.html").is_file())
+        self.assertFalse((self.out / "it").exists())
+
+    def test_default_builds_every_language_with_strings(self):
+        self.build()
+        self.assertIn('lang="it"', self.built_page("it/index.html"))
+        (self.site / "i18n" / "it.json").unlink()
+        self.build()
+        self.assertFalse((self.out / "it").exists())
+
+    def test_404_has_base_and_passes_check(self):
+        manifest = self.build()
+        page = self.built_page("404.html")
+        self.assertIn('<base href="/xtra-tv/">', page)
+        self.assertIn(f'href="{manifest["style.css"]}"', page)
+        self.assertEqual(self.problems(), [])
+
+    def test_lang_alternates_canonical_and_picker(self):
+        self.template(
+            HEAD + "{{alternates}}<link rel=\"canonical\" href=\"{{canonical}}\">"
+            "</head><body>{{picker}}</body></html>"
+        )
+        self.build()
+        page = self.built_page("it/index.html")
+        base = "https://andrianleah.github.io/xtra-tv/"
+        self.assertIn(f'<link rel="alternate" hreflang="it" href="{base}it/">', page)
+        self.assertIn(f'<link rel="alternate" hreflang="en" href="{base}">', page)
+        self.assertIn(f'<link rel="alternate" hreflang="x-default" href="{base}">', page)
+        self.assertIn(f'<link rel="canonical" href="{base}it/">', page)
+        self.assertIn('<a href="../" data-lang="en">English</a>', page)
+        self.assertIn('<a href="./" data-lang="it">Italiano</a>', page)
+        self.assertIn('<a href="it/" data-lang="it">Italiano</a>', self.built_page())
+
+    def test_absolute_placeholder_gives_the_full_url(self):
+        self.template(HEAD + '<meta property="og:image" content="{{abs:style.css}}"></head></html>')
+        manifest = self.build(["en"])
+        self.assertIn(
+            f'content="https://andrianleah.github.io/xtra-tv/{manifest["style.css"]}"',
+            self.built_page(),
+        )
+
+    def test_languages_placeholder_is_json_safe_in_a_script(self):
+        write(self.site / "languages.json", json.dumps([{"code": "en", "name": "<En>", "dir": ""}]))
+        self.template(HEAD + '</head><body><script type="application/json" id="languages">{{languages}}</script></body></html>')
+        self.build(["en"])
+        page = self.built_page()
+        body = page.split('id="languages">')[1].split("</script>")[0]
+        self.assertNotIn("<", body)
+        self.assertEqual(json.loads(body), [{"code": "en", "name": "<En>", "dir": ""}])
+
+    def test_language_names_placeholder_lists_every_language(self):
+        self.template(HEAD + "</head><body>{{language-names}}</body></html>")
+        self.build(["en"])
+        self.assertIn(
+            '<ul><li lang="en">English</li><li lang="it">Italiano</li></ul>',
+            self.built_page(),
+        )
+
+    def test_sitemap_and_robots(self):
+        self.build()
+        sitemap = (self.out / "sitemap.xml").read_text()
+        self.assertEqual(sitemap.count("<url>"), 2)
+        self.assertIn("<loc>https://andrianleah.github.io/xtra-tv/it/</loc>", sitemap)
+        self.assertIn('hreflang="en" href="https://andrianleah.github.io/xtra-tv/"', sitemap)
+        self.assertTrue((self.out / "robots.txt").is_file())
+
+
+class CheckTests(SiteCase):
+    def broken(self, html):
+        """Build a page from `html` (inside the body) and return the problems."""
+        self.template(HEAD + "</head><body>" + html + "</body></html>")
+        self.build(["en"])
+        return self.problems()
+
+    def assertProblem(self, problems, text):
+        self.assertTrue(any(text in p for p in problems), f"{text!r} not in {problems}")
+
+    def test_clean_build_has_no_problems(self):
+        self.build()
+        self.assertEqual(self.problems(), [])
+
+    def test_check_absolute_path(self):
+        self.assertProblem(self.broken('<img src="/x.png" alt="x">'), "/x.png")
+
+    def test_check_key_mismatch(self):
+        self.build()
+        self.strings("it", {})
+        self.assertProblem(self.problems(), "meta.title")
+
+    def test_check_empty_string(self):
+        self.build()
+        self.strings("it", {"meta.title": " "})
+        self.assertProblem(self.problems(), "empty")
+
+    def test_check_broken_link(self):
+        self.assertProblem(self.broken('<a href="missing.html">x</a>'), "missing.html")
+
+    def test_check_working_links(self):
+        write(self.site / "style.css", "")
+        self.assertEqual(self.broken('<a href="#top">a</a><a href="./">b</a><a href="https://x.org/y">c</a>'), [])
+
+    def test_check_img_without_alt(self):
+        self.assertProblem(self.broken('<img src="data:,x">'), "alt")
+        self.assertProblem(self.broken('<img src="data:,x" alt="">'), "alt")
+        self.assertEqual(self.broken('<img src="data:,x" alt="" aria-hidden="true">'), [])
+
+    def test_check_download_link(self):
+        self.assertProblem(self.broken('<a data-download href="https://x.org/a.apk">d</a>'), "data-download")
+        self.assertEqual(self.broken(f'<a data-download href="{APK}">d</a>'), [])
+
+    def image(self, size, attrs=""):
+        write(self.site / "big.png", b"x" * size)
+        return f'<img src="{{{{a:big.png}}}}" alt="x" {attrs}>'
+
+    def test_check_budget(self):
+        problems = self.broken(self.image(2_100_000))
+        self.assertProblem(problems, "page budget")
+        problems = self.broken(self.image(600_000))
+        self.assertProblem(problems, "first-screen budget")
+        self.assertFalse(any("page budget" in p for p in problems))
+
+    def test_check_budget_lazy_image_is_off_the_first_screen(self):
+        problems = self.broken(self.image(600_000, 'loading="lazy"'))
+        self.assertEqual(problems, [])
+
+    def test_check_budget_counts_only_the_first_srcset_candidate(self):
+        write(self.site / "small.png", b"x" * 10)
+        write(self.site / "huge.png", b"x" * 2_100_000)
+        html = '<img src="{{a:small.png}}" srcset="{{a:small.png}} 1x, {{a:huge.png}} 2x" alt="x">'
+        self.assertEqual(self.broken(html), [])
+
+    def test_check_budget_skips_lazy_images_in_hidden_elements(self):
+        html = "<div hidden>" + self.image(2_100_000, 'loading="lazy"') + "</div>"
+        self.assertEqual(self.broken(html), [])
+        html = "<div>" + self.image(2_100_000, 'loading="lazy"') + "</div>"
+        self.assertProblem(self.broken(html), "page budget")
+
+
+if __name__ == "__main__":
+    unittest.main()
