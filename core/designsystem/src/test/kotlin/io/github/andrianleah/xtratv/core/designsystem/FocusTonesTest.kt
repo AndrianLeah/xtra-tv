@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,5 +45,27 @@ class FocusTonesTest {
     fun twitchsOwnPurpleCountsAsNoColour() {
         assertEquals(XtraColors.Accent, brandColor("9146FF"))
         assertEquals(XtraColors.Accent, brandColor("#9147ff"))
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val hi = maxOf(a.luminance(), b.luminance())
+        val lo = minOf(a.luminance(), b.luminance())
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
+
+    /** A brand that is nearly black must still leave a shape that shows on surface-container-low. */
+    @Test
+    fun nearBlackBrandKeepsAVisibleShape() {
+        val shape = focusTones(Color(0xFF050505)).shape
+
+        assertTrue("shape contrast ${contrast(shape, XtraColorScheme.surfaceContainerLow)}", contrast(shape, XtraColorScheme.surfaceContainerLow) >= 3f)
+    }
+
+    /** A brand that is nearly white must still leave readable text on the shape. */
+    @Test
+    fun nearWhiteBrandKeepsReadableText() {
+        val tones = focusTones(Color(0xFFFAFAFA))
+
+        assertTrue("onShape contrast ${contrast(tones.onShape, tones.shape)}", contrast(tones.onShape, tones.shape) >= 4.5f)
     }
 }

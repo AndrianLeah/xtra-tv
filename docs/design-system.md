@@ -94,8 +94,8 @@ Modes: Accent (= primary roles), Highlight (= tertiary roles), and each invented
 | Token | Value |
 |---|---|
 | `xtra.color.focus.brand` | brandColor() / XtraColors.Several / Accent |
-| `xtra.color.focus.container` | focusTones(brand).container = mix(brand, surface-container-low, 0.84) |
-| `xtra.color.focus.shape` | focusTones(brand).shape = mix(brand, white, 0.25) |
+| `xtra.color.focus.container` | focusTones(brand).container = mix(brand, #121214, 0.84) |
+| `xtra.color.focus.shape` | focusTones(brand).shape = mix(brand, white, 0.25), lifted further toward white until it has 3:1 against surface-container-low |
 | `xtra.color.focus.on-shape` | focusTones(brand).onShape = mix(brand, black, 0.82) |
 | `xtra.color.focus.text` | focusTones(brand).text = mix(brand, white, 0.88) |
 
