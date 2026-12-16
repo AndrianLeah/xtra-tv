@@ -136,7 +136,7 @@ def page_files(out: Path, page: str, references: list[Reference], count_lazy: bo
     files: dict[str, Path] = {}
     queue = []
     for ref in references:
-        if not ref.loaded or ref.hidden or (ref.lazy and not count_lazy):
+        if not ref.loaded or (ref.hidden and ref.lazy) or (ref.lazy and not count_lazy):
             continue
         target = resolve(ref.url, page)
         if target:

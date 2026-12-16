@@ -242,6 +242,8 @@ class CheckTests(SiteCase):
     def test_check_budget_skips_lazy_images_in_hidden_elements(self):
         html = "<div hidden>" + self.image(2_100_000, 'loading="lazy"') + "</div>"
         self.assertEqual(self.broken(html), [])
+        html = "<div hidden>" + self.image(2_100_000) + "</div>"
+        self.assertProblem(self.broken(html), "page budget")
         html = "<div>" + self.image(2_100_000, 'loading="lazy"') + "</div>"
         self.assertProblem(self.broken(html), "page budget")
 
