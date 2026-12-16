@@ -106,9 +106,10 @@ void main() {
     float down = (y - s.y) / s.w;
     k *= 1.0 - depth[n] * exp(-1.6 * across * across) * exp(-1.6 * down * down);
   }
-  vec3 lit = ((e0 * colour[0] + e1 * colour[1]) * light + flare * e0 * e1 * white) * k;
+  vec3 lit = (e0 * colour[0] + e1 * colour[1] + flare * e0 * e1 * white) * k;
   vec3 v = 1.0 - exp(-lit);
-  vec3 encoded = 255.0 * mix(v * 12.92, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, v));
+  // The light dims the finished picture, as Opening.kt draws it with alpha = light.
+  vec3 encoded = light * 255.0 * mix(v * 12.92, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, v));
   float grain = 0.0;
   if (dither > 0.5 && max(encoded.r, max(encoded.g, encoded.b)) > 1.0) {
     grain = (hash(cell) - hash(cell + vec2(37.0, 17.0))) * 0.9;  // a dither of one level: no bands in the dark tones

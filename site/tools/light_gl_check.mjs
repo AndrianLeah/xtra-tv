@@ -5,7 +5,8 @@
 // For each picture of tests/light-reference.json, crossed (d = 0) and without the dither, the shader must match
 // renderLight within 2 levels per channel at the reference points (R18), in WebGL 2 and in WebGL 1. It also prints the
 // largest and mean difference over every pixel, the shader against Python's reference points, and the same comparison
-// with the beams swung (d = 0.25, 0.5, 0.75). Set CHROME to the browser's path if it is not in the usual place. Exits 1 on a failure.
+// with the beams swung and dimming (d = 0.25, 0.5, 0.75, 0.9). Set CHROME to the browser's path if it is not in the
+// usual place. Exits 1 on a failure.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
@@ -50,7 +51,7 @@ function shader(scene, webgl2) {
 window.results = (async () => {
   const rows = [];
   for (const [key, picture] of Object.entries(reference)) {
-    for (const [d, webgl2] of [[0, true], [0, false], [0.25, true], [0.5, true], [0.5, false], [0.75, true]]) {
+    for (const [d, webgl2] of [[0, true], [0, false], [0.25, true], [0.5, true], [0.5, false], [0.75, true], [0.9, true], [0.9, false]]) {
       const scene = sceneFor(picture.name, picture.width, { d });
       const cpu = renderLight(scene, { dither: false });
       const { out: gpu, version } = shader(scene, webgl2);

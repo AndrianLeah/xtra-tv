@@ -42,9 +42,51 @@ test("moves with the crossing and takes the height it is given", () => {
   assert.equal(moved.height, 800);
   assert.deepEqual(moved.shades.map((s) => s[1]), base.shades.map((s) => s[1] + 100));
   // R21: Install crosses on its button below the note, 632 down a 900 high section (676 of 920 on a phone).
-  assert.deepEqual(sceneFor("close", 1440, { crossY: 592 }).fadeTop, [-40, 110]);
+  // Its light starts at its top edge wherever the crossing is (R18.2).
+  assert.deepEqual(sceneFor("close", 1440, { crossY: 592 }).fadeTop, [0, 150]);
+  assert.deepEqual(sceneFor("close", 1440, { crossY: 882 }).fadeTop, [0, 150]);
   assert.deepEqual(sceneFor("close", 1440).fadeTop, [0, 150]);
+  assert.deepEqual(sceneFor("close", 390, { crossY: 600 }).fadeTop, [0, 110]);
   assert.deepEqual(sceneFor("close", 390).fadeTop, [0, 110]);
+});
+
+test("Install's light starts dark at its top edge, even when it crosses higher than the design's", () => {
+  // The CPU's picture starts at the section's top: a first row already lit would be an edge. (The fade moving up with
+  // the crossing, to [-40, 110] here, lit that row at a fifth of the light.)
+  for (const [width, crossY] of [[1440, 432], [1440, 632], [390, 476], [390, 676]]) {
+    const scene = sceneFor("close", width, { crossY, height: 300 });
+    const pixels = renderLight(scene, { dither: false });
+    assert.ok(brightest(pixels, scene.width / scene.step, 0) <= 1, `${width}, crossing at ${crossY}`);
+  }
+});
+
+test("the light goes out as the app's does: the picture's light, times 1 - d squared", () => {
+  // Opening.kt draws each light's finished picture with alpha = 1 - d²: the light dims the picture, not the beams
+  // before they are encoded, so they go out gently instead of snapping off near d = 1.
+  // (At 390 the beams have swung off a phone's width by d = 0.9.)
+  for (const [name, width, far] of [["hero", 1440, 0.95], ["close", 1440, 0.95], ["hero", 390, 0.75]]) {
+    for (const d of [0.2, 0.5, 0.75, 0.9, 0.95].filter((d) => d <= far)) {
+      const scene = sceneFor(name, width, { d, height: 600 });
+      const dim = renderLight(scene, { dither: false });
+      const full = renderLight({ ...scene, light: 1 }, { dither: false });
+      const light = 1 - d * d;
+      let worst = 0;
+      let lit = 0;
+      for (let n = 0; n < dim.length; n++) {
+        if (n % 4 === 3) continue;
+        worst = Math.max(worst, Math.abs(dim[n] - light * full[n]));
+        if (full[n] > 10) lit++;
+      }
+      assert.ok(lit > 100, `${name}@${width}, d ${d}: a lit picture`);
+      assert.ok(worst <= 1, `${name}@${width}, d ${d}: ${worst} levels from (1 - d²) x the picture`);
+    }
+  }
+  // A beam's core, 208 levels crossed, is at 0.19 x 208 = 40 at d = 0.9, not 116.
+  const scene = sceneFor("hero", 1440, { d: 0.9, height: 600 });
+  const full = renderLight({ ...scene, light: 1 }, { dither: false });
+  const dim = renderLight(scene, { dither: false });
+  const brightestAt = full.reduce((best, v, n) => (n % 4 !== 3 && v > full[best] ? n : best), 0);
+  assert.ok(Math.abs(dim[brightestAt] - 0.19 * full[brightestAt]) <= 1, `${dim[brightestAt]} against ${full[brightestAt]}`);
 });
 
 test("Install's light ends where the footer's small print starts, softly (R20)", () => {
