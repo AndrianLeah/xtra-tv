@@ -237,6 +237,14 @@ export function sceneFor(name, width, { crossY, height, fadeBottom, d = 0 } = {}
   };
 }
 
+/** The CPU's step at every width (R22): a fallback must stay quick on a phone, where the GPU's picture takes step 1. */
+const CPU_STEP = 2;
+
+/** `sceneFor`, as the fallback painter draws it: at step 2 whatever the width. */
+export function cpuSceneFor(name, width, options) {
+  return { ...sceneFor(name, width, options), step: CPU_STEP };
+}
+
 /**
  * How far each light has swung open, from 0 (crossed) to 1 (gone), for a window `viewHeight` high scrolled to
  * `scrollY`: the hero's opens as the page leaves the top; Install's closes as its top nears the window's, and stays
@@ -376,7 +384,7 @@ function cpuPainter(canvas) {
     let made = pictures.get(name);
     const ends = String(fadeBottom);
     if (!made || made.width !== width || made.crossY !== crossY || made.ends !== ends || (remake && made.rows < rows)) {
-      const scene = sceneFor(name, width, { crossY, fadeBottom, height: Math.ceil(rows) });
+      const scene = cpuSceneFor(name, width, { crossY, fadeBottom, height: Math.ceil(rows) });
       const sw = Math.floor(scene.width / scene.step);
       const sh = Math.floor(scene.height / scene.step);
       const image = document.createElement("canvas");
@@ -434,20 +442,52 @@ function start() {
     return next;
   };
 
+  // A GPU painter on `target`. Its loss hands the light to the CPU, crossed, on a new canvas; its restoring, or the page
+  // becoming visible again, tries the GPU on a fresh canvas. A painter already replaced has nothing to do.
+  let lostGl = false;
+  const gpuOn = (target) => {
+    const gpu = glPainter(
+      target,
+      () => {
+        if (painter !== gpu) return;
+        lostGl = true;
+        entrance = null;
+        painter = cpuPainter(fresh());
+        last = "";
+        schedule();
+        warm();
+      },
+      { onRestored: () => retryGl() },
+    );
+    return gpu;
+  };
+
+  const retryGl = () => {
+    if (!lostGl || still.matches) return;
+    const next = canvas.cloneNode(false);
+    next.classList.remove(LIT);
+    let gpu = null;
+    try {
+      gpu = gpuOn(next);
+    } catch {
+      gpu = null;
+    }
+    if (!gpu) return; // the CPU's light stays, and the next visit tries again
+    lostGl = false;
+    canvas.replaceWith(next);
+    canvas = next;
+    painter = gpu;
+    entrance = null;
+    last = "";
+    schedule();
+  };
+
   const choose = () => {
     painter = null;
+    lostGl = false;
     if (!still.matches) {
       try {
-        const gpu = glPainter(canvas, () => {
-          // A lost context: the light carries on from the CPU, crossed. A painter already replaced has nothing to do.
-          if (painter !== gpu) return;
-          entrance = null;
-          painter = cpuPainter(fresh());
-          last = "";
-          schedule();
-          warm();
-        });
-        painter = gpu;
+        painter = gpuOn(canvas);
       } catch {
         painter = null;
       }
@@ -517,7 +557,7 @@ function start() {
     });
     // The scroll takes over once it is past the entrance, which then has nothing left to do.
     if (entrance && (opening === 0 || progress.hero > opening)) entrance = null;
-    const step = width >= 900 ? 2 : 1;
+    const step = painter.kind === "gl" && width < 900 ? 1 : CPU_STEP;
     const frames = [];
     for (const scene of pictures()) {
       const d = scene.name === "hero" ? progress.hero : progress.close;
@@ -616,6 +656,9 @@ function start() {
         warm();
       }, REDRAW_DELAY);
     };
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) retryGl();
+    });
     addEventListener("resize", resized);
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(resized).observe(document.documentElement);
     document.fonts?.ready.then(resized);

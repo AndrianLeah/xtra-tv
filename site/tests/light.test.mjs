@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { entersOnLoad, entranceAt, progressFor, renderLight, sceneFor, swingState } from "../light.js";
+import { cpuSceneFor, entersOnLoad, entranceAt, progressFor, renderLight, sceneFor, swingState } from "../light.js";
 
 const reference = JSON.parse(readFileSync(new URL("./light-reference.json", import.meta.url), "utf8"));
 
@@ -224,17 +224,27 @@ test("the entrance plays only when the page opens at the top", () => {
   assert.equal(entersOnLoad({ scrollY: 300, targetTop: 0, heroBottom: 1219 }), false);
 });
 
+test("the CPU's picture is at step 2 at every width", () => {
+  for (const width of [390, 899, 900, 1440]) assert.equal(cpuSceneFor("hero", width).step, 2, `${width}`);
+  assert.equal(sceneFor("hero", 390).step, 1, "the reference keeps its step");
+});
+
 test("renders fast enough", { skip: Boolean(process.env.CI) }, () => {
-  const scene = sceneFor("hero", 1440);
-  for (let n = 0; n < 3; n++) renderLight(scene); // the first draws compile the code: the page pays for them once
-  // The processor's time, not the clock's: a busy machine makes the clock say more than the render took.
-  const times = [];
-  for (let n = 0; n < 5; n++) {
-    const start = process.cpuUsage();
-    renderLight(scene);
-    const used = process.cpuUsage(start);
-    times.push((used.user + used.system) / 1000);
+  // The pictures the page asks for: the hero's, down to the window's bottom at the last scroll before its light is gone
+  // (0.6 of the window, plus the window), on a phone and on a desktop.
+  for (const [width, window] of [[390, 844], [1440, 900]]) {
+    const scene = cpuSceneFor("hero", width, { height: Math.ceil(1.6 * window) });
+    for (let n = 0; n < 3; n++) renderLight(scene); // the first draws compile the code: the page pays for them once
+    // The processor's time, not the clock's: a busy machine makes the clock say more than the render took.
+    const times = [];
+    for (let n = 0; n < 5; n++) {
+      const start = process.cpuUsage();
+      renderLight(scene);
+      const used = process.cpuUsage(start);
+      times.push((used.user + used.system) / 1000);
+    }
+    times.sort((a, b) => a - b);
+    console.log(`cpu render ${width}x${scene.height}: median ${times[2].toFixed(1)} ms`);
+    assert.ok(times[2] < 40, `${width}: median ${times[2].toFixed(1)} ms`);
   }
-  times.sort((a, b) => a - b);
-  assert.ok(times[2] < 40, `median ${times[2].toFixed(1)} ms`);
 });

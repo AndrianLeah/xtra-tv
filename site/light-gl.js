@@ -147,7 +147,7 @@ function compile(gl, type, source) {
  * WebGL 1 (`webgl2: false` asks for 1, for the check). `onLost` is called once if the context is lost: the canvas is
  * then the GPU's, and the caller draws on a new one.
  */
-export function glPainter(canvas, onLost = () => {}, { webgl2 = true } = {}) {
+export function glPainter(canvas, onLost = () => {}, { webgl2 = true, onRestored = () => {} } = {}) {
   const options = { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false };
   const gl = (webgl2 && canvas.getContext("webgl2", options)) || canvas.getContext("webgl", options);
   if (!gl) return null;
@@ -184,11 +184,14 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true } = {}) {
   gl.blendFunc(gl.ONE, gl.ONE); // two lights on screen at once add up
 
   let lost = false;
-  canvas.addEventListener("webglcontextlost", () => {
+  // preventDefault: the browser may then restore the context, and the page hears of it.
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
     if (lost) return;
     lost = true;
     onLost();
   });
+  canvas.addEventListener("webglcontextrestored", () => onRestored());
 
   return {
     kind: "gl",
