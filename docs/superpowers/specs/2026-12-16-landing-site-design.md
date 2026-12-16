@@ -105,6 +105,8 @@ The site fails, even if it works, if it does any of these:
   - Nearing the end, they come back from the sides and cross on the Install section's Download button.
   - Scrolling up plays it backwards.
   - The beams are never cut at a section's edge: they run on until they fade out on their own.
+  - They fade out softly before the footer, so its small print stays on black. This is ruling R20.
+- **Install reads like the hero** (Andrian, 2026-12-16; ruling R21). The order is title, steps, the note, Download APK, so the beams cross on the button with no text under the crossing.
 - **The light is drawn live in a canvas,** not shipped as pictures.
 - **Features title:** the features section keeps its title "And for the TV."
 - **15 languages:**
@@ -149,7 +151,7 @@ The sections, in order, are the file's `Section/*` components. Their copy is the
    - kind to OLED;
    - light on a 2 GB Shield;
    - yours to change.
-8. **Put it on your TV.** Three steps, Download APK and the note, under the second pair of beams.
+8. **Put it on your TV.** Three steps, the note, then Download APK, under the second crossing (R21).
 9. **Footer.** "Unofficial. Not affiliated with Twitch.", AGPL-3.0, Source on GitHub, Built on Xtra, Lanternfish Launcher, and the language picker.
 
 **Each TV.** A TV is its section's light:
@@ -193,9 +195,12 @@ The beams' swing is the page's only scroll-linked motion. *Claude's call:*
 
 The canvas draws the same beams as `.superpowers/landing/beams.py`, which follows `design/opening/light.py`. It uses the same `Beam` model, colours (#5F22FF, #E81FA6, the white core) and placements for each layout, and the shades where text must read.
 
-- **Match the pictures.** At the file's widths of 1440 and 390, the canvas, rendered at device scale 1, must match `beams.py`'s picture: mean difference under 2 levels per channel, no visible banding.
+- **Match the pictures.** At the file's widths of 1440 and 390, the crossed light (d = 0), rendered at device scale 1, must match `site/tools/light_reference.py`. That is `beams.py`'s light with three changes: the site's shades (R19, R21), no bottom fade, and the footer fade (R20).
+  - The CPU render may differ from it by at most 1 level per channel.
+  - The shader may differ from the CPU render by at most 2 levels.
+  - There must be no visible banding.
 - **When it redraws.** It redraws when the window's size changes, debounced, and on scroll only while a light is on screen.
-- **Text over the light.** Where text sits on the beams, the shades keep it readable: the hero's lead and note reach 4.5:1 against the light behind them. Ruling R19, after Task 8 measured them at 1.4 to 3.5:1.
+- **Text over the light.** Where text sits on the beams, the shades keep it readable: the text reaches 4.5:1 at the 1st percentile of the light behind it, in the crossed state: the hero's lead and note, Install's steps and note, and the footer. Ruling R19, after Task 8 measured the hero's lead at 1.4 to 3.5:1.
 - **How to draw it** is left to the builder: 2D canvas pixel by pixel at half size (as the Python does) or a WebGL fragment shader. One condition: drawing must take under 100 ms on a mid-range phone.
 - **Without the light.** If the canvas or JavaScript is missing, the hero is black. The headline and the buttons don't depend on the light to be read.
 - **Without JavaScript.** *Claude's call:*
