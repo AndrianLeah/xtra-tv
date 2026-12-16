@@ -7,7 +7,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +40,10 @@ import androidx.media3.ui.PlayerView
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.feature.player.DPad
 import io.github.andrianleah.xtratv.feature.player.Ok
@@ -117,7 +118,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { event ->
                 if (event.key == Key.Back) {
                     if (event.type == KeyEventType.KeyUp) send(UiEvent.Back)
@@ -178,7 +179,7 @@ private fun clipMeta(playback: ClipPlayback?): String {
 }
 
 @Composable
-private fun ClipControls(
+internal fun ClipControls(
     playback: ClipPlayback?,
     login: String,
     meta: String,
@@ -198,8 +199,8 @@ private fun ClipControls(
         BottomScrim()
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
         SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = !paused)
-        Box(Modifier.absoluteOffset(0.px, 938.px).width(1920.px), contentAlignment = Alignment.TopCenter) {
-            ControlsToolbar(listOf(playPause(paused, large = true, onPlayPause), GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }))
+        Box(Modifier.absoluteOffset(y = XtraTheme.space.playerControlsOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            ControlsToolbar(listOf(playPause(paused, onPlayPause), GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }))
         }
         LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
     }

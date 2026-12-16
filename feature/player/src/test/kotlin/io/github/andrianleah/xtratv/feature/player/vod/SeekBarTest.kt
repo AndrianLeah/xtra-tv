@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -48,7 +49,7 @@ class SeekBarTest {
             shown = target
             XtraTvTheme {
                 SeekBar(
-                    positionMs = position, durationMs = 600_000, target = target, width = 1130,
+                    positionMs = position, durationMs = 600_000, target = target, width = 565.dp,
                     onTarget = { target = it }, onSeek = { seeks += it; position = it }, onPlayPause = {},
                     modifier = Modifier.focusRequester(focus),
                 )

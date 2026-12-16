@@ -20,8 +20,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.designsystem.WavyBar
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 
 /** 10 seconds a press; 30 once a key has been held for a second. */
 fun seekStep(heldMs: Long): Long = if (heldMs >= HOLD_MS) 30_000 else 10_000
@@ -34,7 +35,7 @@ private const val SEEK_SETTLE_MS = 2_000L
 private val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /**
- * Mockup component "Wavy bar", [width] px: the played part up to the thumb, a wave while it is [moving] (it plays, and
+ * The design's "Wavy bar", [width] wide and a bar row high: the played part up to the thumb, a wave while it is [moving] (it plays, and
  * nobody is seeking). With focus, Left and Right move
  * a target (shown through [onTarget], for the time bubble and the preview) and the video seeks to it, through
  * [onSeek], when the key is let go; OK plays or pauses.
@@ -44,7 +45,7 @@ internal fun SeekBar(
     positionMs: Long,
     durationMs: Long,
     target: Long?,
-    width: Int,
+    width: Dp,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
     onPlayPause: () -> Unit,
@@ -62,7 +63,7 @@ internal fun SeekBar(
     val fraction = if (durationMs > 0) (shown.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     Box(
         modifier
-            .size(width.px, 32.px)
+            .size(width, XtraTheme.size.barHeight)
             .testTag("seek-bar")
             .onKeyEvent { event ->
                 val direction = when (event.key) {

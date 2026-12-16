@@ -2,11 +2,10 @@ package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -22,8 +21,7 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.size.Size
 import coil3.toBitmap
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import kotlin.math.roundToInt
 
@@ -40,7 +38,7 @@ fun Storyboard.frameAt(seconds: Long): StoryboardFrame? {
     return StoryboardFrame(images[index / perSheet], col = cell % cols, row = cell / cols)
 }
 
-/** The storyboard frame at [targetMs] (mockup "VOD · seeking": 320×180, radius 16, a light frame), over the seek bar. */
+/** The storyboard frame at [targetMs] (the design's seek preview: 320 × 180, radius 16), over the seek bar. */
 @Composable
 internal fun SeekPreview(storyboard: Storyboard, targetMs: Long, modifier: Modifier = Modifier) {
     val frame = storyboard.frameAt(targetMs / 1_000) ?: return
@@ -50,8 +48,7 @@ internal fun SeekPreview(storyboard: Storyboard, targetMs: Long, modifier: Modif
         val request = ImageRequest.Builder(context).data(frame.image).size(Size.ORIGINAL).build()
         value = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
     }
-    val shape = RoundedCornerShape(16.px)
-    Box(modifier.size(320.px, 180.px).clip(shape).background(XtraColors.Surface).border(3.px, XtraColors.Text, shape)) {
+    Box(modifier.size(XtraTheme.size.previewWidth, XtraTheme.size.previewHeight).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         val image = sheet ?: return@Box
         Canvas(Modifier.fillMaxSize()) {
             drawImage(

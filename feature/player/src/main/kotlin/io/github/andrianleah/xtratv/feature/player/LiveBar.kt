@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,12 +28,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.feature.player.vod.SeekBar
-import kotlin.math.roundToInt
 
 /** How far behind live, as on the bar: "−0:18", "−1:05:30" (U+2212 minus). */
 fun behindLabel(ms: Long): String = "−" + formatDuration(ms.coerceAtLeast(0) / 1_000)
@@ -66,22 +64,24 @@ internal fun LiveBar(
     playing: Boolean = true,
 ) {
     // Mockups: the time slot, the gap after the bar and the end slot, in the black bars beside the chat or over the video.
-    val timeSlot = if (beside) 94 else 120
+    val space = XtraTheme.space
+    val size = XtraTheme.size
+    val timeSlot = if (beside) size.barTimeBeside else size.barTimeOver
     val behind = position is LivePosition.Behind
     // Behind, the focused thumb at the bar's end needs room before "−0:18" (mockup 2: 20 px).
-    val gap = if (beside && !behind) 10 else 20
-    val endSlot = if (beside) 94 else 100
-    val timeSize = if (beside) 22 else 24
+    val gap = if (beside && !behind) space.barGapTight else space.barGap
+    val endSlot = if (beside) size.barTimeBeside else size.barEndOver
+    val timeStyle = if (beside) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
+    val markStyle = if (beside) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
     val backFocus = remember { FocusRequester() }
     var target by remember { mutableStateOf<Long?>(null) }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val time = if (behind) (target ?: positionMs) else uptimeMs
-        Box(Modifier.width(timeSlot.px)) {
-            if (time != null) Text(formatDuration(time / 1_000), style = XtraType.body(timeSize), color = XtraColors.Text, maxLines = 1)
+        Box(Modifier.width(timeSlot)) {
+            if (time != null) Text(formatDuration(time / 1_000), style = timeStyle, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
         BoxWithConstraints(Modifier.weight(1f)) {
-            // The seek bar is sized in mockup pixels; one is half a dp (see px).
-            val width = (maxWidth.value * 2f).roundToInt()
+            val width = maxWidth
             if (behind) {
                 SeekBar(
                     positionMs = positionMs, durationMs = durationMs, target = target, width = width,
@@ -107,18 +107,18 @@ internal fun LiveBar(
                 )
             }
         }
-        Spacer(Modifier.width(gap.px))
+        Spacer(Modifier.width(gap))
         if (behind) {
-            Text(behindLabel(behindMs), style = XtraType.body(timeSize), color = XtraColors.Meta, maxLines = 1)
-            Spacer(Modifier.width(20.px))
+            Text(behindLabel(behindMs), style = timeStyle, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1)
+            Spacer(Modifier.width(space.barGap))
             PillButton(
                 stringResource(R.string.live_back_to_live), onBackToLive, Modifier.focusRequester(backFocus),
                 size = PillButtonSize.Compact,
             )
         } else {
             // At least the mockup's slot; wider for a longer mark ("IN DIRETTA"), the bar giving way.
-            Box(Modifier.widthIn(min = endSlot.px).padding(start = 10.px), contentAlignment = Alignment.CenterEnd) {
-                Text(stringResource(R.string.live_mark), style = XtraType.bold(timeSize), color = XtraColors.Live, maxLines = 1, modifier = Modifier.testTag("live-mark"))
+            Box(Modifier.widthIn(min = endSlot).padding(start = space.barGapTight), contentAlignment = Alignment.CenterEnd) {
+                Text(stringResource(R.string.live_mark), style = markStyle, color = XtraTheme.colors.live, maxLines = 1, modifier = Modifier.testTag("live-mark"))
             }
         }
     }
