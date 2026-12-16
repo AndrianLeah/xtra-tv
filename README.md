@@ -1,19 +1,46 @@
-# Xtra TV
+<p align="center">
+  <img src="docs/images/mark.svg" width="72" height="72" alt="">
+</p>
 
-A Twitch client built for Android TV and the remote first, with no ads, made for an NVIDIA Shield on an OLED TV. It reuses the Twitch, playback and ad-skipping code of [Xtra](https://github.com/crackededed/Xtra) (fork by [thiscallnet](https://github.com/thiscallnet/Xtra)) under a new TV interface.
+<h1 align="center">Xtra TV</h1>
 
-It removes Twitch's ads and uses Twitch's private API, so it is not on the Play Store: install the APK from the releases. Licensed under the GNU AGPL-3.0, like Xtra.
+<p align="center"><strong>Twitch, made for the remote.</strong><br>An unofficial Twitch app for Android TV, with no ads and no breaks.</p>
+
+<p align="center">
+  <a href="https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk">Download APK</a>
+</p>
+
+![Following: nine channels live, in a grid of previews four across, with lunaplays in focus](docs/images/following.webp)
+
+## Watch, don't wait
+
+- **No ads, and no breaks.** When Twitch starts an ad break, the stream keeps playing from the channel's recording, a few seconds behind, and the chat stays live. Back to live is one press away.
+- **The people you follow, first.** Xtra TV opens on who is live now, four across. When nobody is, it shows who is popular. Browse, Search, channels, past broadcasts and clips are a press away.
+- **The chat where you want it.** Beside the video, or over it, see-through or solid, on the side and at the size you choose. BTTV, 7TV and FFZ emotes, animated too. Polls and predictions show in it, and past broadcasts replay theirs.
+- **Points while you watch.** Channel points are claimed by themselves.
+- **One TV, the whole house.** Up to five people, each with their own sign-in, settings and place in every past broadcast.
+
+<img src="docs/images/player.webp" alt="The player: a live stream beside its chat, with the controls as a group of buttons" width="49%"> <img src="docs/images/whos-watching.webp" alt="Who's watching?: a shape and a colour for each person on the TV" width="49%">
 
 ## Install
 
-1. On the Shield (or any Android TV), allow installing apps from unknown sources for the app you will install with
-   (a file manager, or ADB from a computer).
-2. Download [`xtra-tv.apk`](https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk), the latest release, and install it.
-3. Open Xtra TV and sign in with the code shown on screen, on your phone.
+Xtra TV requires Android TV 8 or later and follows your TV's language, with 15 available.
 
-## Updates
+1. [Download the APK](https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk) and install it on the TV with a file manager or `adb install xtra-tv.apk`.
+2. Open Xtra TV. On your phone, open twitch.tv/activate and enter the code the TV shows.
 
-Xtra TV checks for a newer release when it starts and offers it with its notes. The first time, Android asks to allow
-"Install unknown apps" for Xtra TV (Settings → Device Preferences → Security & restrictions → Unknown sources); after
-that, updates install from the app and keep your sign-in. The check can be switched off, or run by hand, in
-Settings → About. Releasing is described in [RELEASING.md](RELEASING.md).
+From then on it updates itself: when there is a new version, Xtra TV offers it at start, with what changed. The first time, Android asks you to allow Xtra TV in **Settings › Device Preferences › Security & restrictions › Unknown sources**. **Settings › About** checks by hand, or turns the check off.
+
+## What it connects to
+
+Twitch, for everything you watch; BTTV, 7TV and FFZ, for their emotes; GitHub, to look for updates. Your sign-in stays on the TV and goes only to Twitch. When every copy of a stream has an ad and the channel's recording can't be read, Xtra TV may ask a public proxy for the stream: the proxy receives the channel name, nothing else.
+
+## Why it isn't on the Play Store
+
+Xtra TV removes Twitch's ads and uses Twitch's private API, so it is installed from here only. It is not made or endorsed by Twitch.
+
+## Built on Xtra
+
+The Twitch, playback and ad-skipping code comes from [Xtra](https://github.com/crackededed/Xtra), through the fork by [thiscallnet](https://github.com/thiscallnet/Xtra), under a new interface made for the TV. [UPSTREAM.md](UPSTREAM.md) lists what was taken; [RELEASING.md](RELEASING.md) says how a version is published. Its sibling for the home screen is [Lanternfish Launcher](https://andrianleah.github.io/lanternfish-launcher/).
+
+[AGPL-3.0](LICENSE), like Xtra.
