@@ -297,6 +297,21 @@ main {
   line-height: var(--md-sys-typescale-label-small-line-height);
 }
 
+/* Headlines break as their language does: long German, Polish, Dutch, Russian, Ukrainian and Turkish words
+   hyphenate, Japanese and Chinese break between phrases where the browser can, Korean keeps its words whole. */
+:is(h1, h2, h3):is(:lang(de), :lang(pl), :lang(nl), :lang(ru), :lang(uk), :lang(tr)) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+:is(h1, h2, h3):is(:lang(ja), :lang(zh-CN), :lang(zh-TW)) {
+  word-break: auto-phrase;
+}
+
+:is(h1, h2, h3):lang(ko) {
+  word-break: keep-all;
+}
+
 /* ---------------------------------------------------------------- controls */
 
 :focus-visible {

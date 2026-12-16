@@ -139,6 +139,22 @@ class StyleTest(unittest.TestCase):
         self.assertGreater(len(used), 50, "no var() was read")
         self.assertEqual(set(), used - tokens - own)
 
+    def test_headlines_break_as_their_language_does(self):
+        """Long words hyphenate in German, Polish, Dutch, Russian, Ukrainian and Turkish; Japanese and Chinese break
+        between phrases; Korean keeps its words whole."""
+        found = declarations((SITE / "style.css").read_text(encoding="utf-8"))
+
+        def selectors(prop, value):
+            return " ".join(sel for sel, p, v in found if p == prop and v == value)
+
+        for code in ("de", "pl", "nl", "ru", "uk", "tr"):
+            self.assertIn(f":lang({code})", selectors("hyphens", "auto"))
+        for code in ("ja", "zh-CN", "zh-TW"):
+            self.assertIn(f":lang({code})", selectors("word-break", "auto-phrase"))
+        self.assertIn(":lang(ko)", selectors("word-break", "keep-all"))
+        for prop, value in (("hyphens", "auto"), ("word-break", "auto-phrase"), ("word-break", "keep-all")):
+            self.assertIn("h1, h2, h3", selectors(prop, value))
+
     def test_own_properties_are_declared_in_root(self):
         style = (SITE / "style.css").read_text(encoding="utf-8")
         self.assertEqual([], [f"{sel} {{ {prop} }}" for sel, prop, _ in declarations(style)
