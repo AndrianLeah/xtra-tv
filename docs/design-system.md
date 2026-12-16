@@ -270,7 +270,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.signin-action-top` | 900 | Sign in: the button after what went wrong |
 | `xtra.space.signin-remove-top` | 912 | Sign in: Remove from this TV while the code shows |
 | `xtra.space.signin-qr-x` | 1264 | Sign in: the QR column's start |
-| `xtra.space.signin-qr-top` | 290 | Sign in: the QR panel's top |
+| `xtra.space.signin-qr-top` | 288 | Sign in: the QR panel's top (the file draws 290) |
 | `xtra.space.signin-scan-gap` | 32 | Sign in: the QR panel to "Or scan with your phone" (the file draws 30) |
 
 ## xtra.size

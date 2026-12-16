@@ -163,7 +163,7 @@ class XtraSpace {
     val signinActionTop = 900.px
     val signinRemoveTop = 912.px
     val signinQrX = 1264.px
-    val signinQrTop = 290.px
+    val signinQrTop = 288.px
     val signinScanGap = 32.px
 }
 
