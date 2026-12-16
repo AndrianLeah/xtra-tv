@@ -271,7 +271,7 @@
 
 - [ ] **Step 1: Write the tests.**
   - `pastAndClipSeekBarsAreTheWave`: VOD and clip seek bars are `WavyBar`, still while paused or seeking;
-  - `controlsAreTheButtonGroup`: Hide chat, quality and info are one `ButtonGroup`; Pause is `Large`.
+  - `controlsAreTheButtonGroup`: Chat, quality and info are one `ButtonGroup`; Pause is `Large`.
   
   Run them and see them fail.
 - [ ] **Step 2: Implement.** Use `PlayerInfo` in place of the four copies, `ButtonGroup` / `PillButton`, `WavyBar`, and one scrim `XtraTheme.colors.scrim` in place of 0.85 / 0.9.
