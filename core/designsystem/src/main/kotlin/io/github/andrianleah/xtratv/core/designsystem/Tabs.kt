@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -26,7 +28,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 
 /**
- * Mockup "Channel — live"'s tabs, a connected group (Browse, channel pages): 72 px, the [selected] one light and round,
+ * Mockup "Channel — live"'s tabs, a connected group (Browse, channel pages): `tab` high, the [selected] one light and round,
  * the others tight towards their neighbours. OK picks a tab. Focus rings the tab, so it shows on either. [selectedFocus]
  * focuses the selected chip. Moving into the row with the D-pad lands on the selected chip, not the nearest one.
  */
@@ -37,7 +39,7 @@ fun Tabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier:
         modifier
             .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) selectedChip.requestFocus() } }
             .focusGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.px),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group),
     ) {
         labels.forEachIndexed { index, label ->
             val tag = Modifier.testTag("tab-$index")
@@ -51,16 +53,20 @@ private fun TabChip(label: String, selected: Boolean, first: Boolean, last: Bool
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val round by animateFloatAsState(if (selected) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-    val shape = groupShape(first, last, outside = 36f, round)
+    val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    // The group's inner corners are md.sys.shape.corner.medium, in the px groupShape is given in (two to a dp).
+    val inside = with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
+    val shape = groupShape(first, last, outside = XtraTheme.size.tab.value, round, inside)
     Box(
         modifier
-            .height(72.px)
-            .background(if (selected) XtraColors.Text else XtraColors.GroupButton, shape)
-            .then(if (focused) Modifier.border(3.px, if (selected) XtraColors.Accent else XtraColors.Text, shape) else Modifier)
+            .height(XtraTheme.size.tab)
+            .background(if (selected) colors.inverseSurface else colors.secondaryContainer, shape)
+            .then(if (focused) Modifier.border(XtraTheme.size.focusRing, if (selected) colors.inversePrimary else colors.onSurface, shape) else Modifier)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 40.px),
+            .padding(horizontal = XtraTheme.space.tabX),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = XtraType.label(23), color = if (selected) XtraColors.OnLight else XtraColors.ChipText, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) colors.inverseOnSurface else colors.onSecondaryContainer, maxLines = 1)
     }
 }

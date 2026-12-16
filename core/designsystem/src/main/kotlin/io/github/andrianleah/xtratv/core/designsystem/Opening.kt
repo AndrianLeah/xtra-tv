@@ -29,15 +29,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 
+/** `xtra.motion.opening`: the opening's 900 ms linear tween. */
 private const val LEAVE_MS = 900
 
-// design/opening/light.py: the lights' pictures reach this far past the screen, and each beam comes from one point there.
+// The opening's own light sources, not lengths of the page. design/opening/light.py: the lights' pictures reach this far past the screen, and each beam comes from one point there.
 private const val SCREEN_WIDTH = 1920f
 private const val PAD = 320f
 private val SteepSource = Offset(146f, -197f)
 private val FlatSource = Offset(2111f, -317f)
 
-/** How far each beam has swung aside when it is gone, in degrees. */
+/** How far each beam has swung aside when it is gone, in degrees: part of the opening's own light. */
 private const val STEEP_SWING = 48f
 private const val FLAT_SWING = -44f
 
@@ -53,6 +54,8 @@ fun Opening(leaving: Boolean, modifier: Modifier = Modifier, onGone: () -> Unit 
     val context = LocalContext.current
     val window = remember { context.getDrawable(R.drawable.opening_window) as LayerDrawable }
     val name = remember { window.findDrawableByLayerId(R.id.opening_name).mutate() }
+    // The opening is drawn before any theme is in place (and Android's window behind it is the same black): the scheme's own `background`.
+    val room = XtraColorScheme.background
     val steep = ImageBitmap.imageResource(R.drawable.opening_steep)
     val flat = ImageBitmap.imageResource(R.drawable.opening_flat)
     val cross = ImageBitmap.imageResource(R.drawable.opening_cross)
@@ -66,7 +69,7 @@ fun Opening(leaving: Boolean, modifier: Modifier = Modifier, onGone: () -> Unit 
     Canvas(modifier.fillMaxSize().testTag("opening")) {
         val done = progress.value
         // The room lights up first, so the beams are seen passing over the screen below.
-        drawRect(XtraColors.Background, alpha = 1f - FastOutSlowInEasing.transform((done * 1.5f).coerceAtMost(1f)))
+        drawRect(room, alpha = 1f - FastOutSlowInEasing.transform((done * 1.5f).coerceAtMost(1f)))
         val swing = done * done * (2f - done)
         val light = 1f - done * done
         light(steep, light, STEEP_SWING * swing, SteepSource)

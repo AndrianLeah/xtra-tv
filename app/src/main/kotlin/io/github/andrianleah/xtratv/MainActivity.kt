@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         language.deviceIs(resources.configuration.locales[0])
         setContent {
             Shell(
-                entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, startAgain = startAgain,
+                entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, people = people.all, startAgain = startAgain,
                 language = language.locale, deviceLanguage = language.device,
                 // Until here the window has the opening; left there, it would show through every fade between screens.
                 onOpened = { window.setBackgroundDrawableResource(android.R.color.black) },

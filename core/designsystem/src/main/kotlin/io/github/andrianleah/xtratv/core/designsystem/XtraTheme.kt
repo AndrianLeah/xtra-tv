@@ -54,6 +54,7 @@ class XtraSpace {
     val categoryRow = 40.px
     val cardText = 16.px
     val cardLines = 4.px
+    val previewInset = 12.px
     val focusInset = 16.px
     val group = 8.px
     val iconLabel = 16.px
@@ -63,6 +64,7 @@ class XtraSpace {
     val groupLabel = 12.px
     val panelX = 28.px
     val panelTop = 64.px
+    val panelTitle = 20.px
     val dialog = 56.px
     val dialogGap = 28.px
     val stateTitle = 48.px
@@ -70,12 +72,16 @@ class XtraSpace {
     val stateActions = 48.px
     val chipX = 12.px
     val chipY = 4.px
+    val chipGap = 8.px
     val buttonCompact = 28.px
     val buttonRegular = 44.px
     val buttonLarge = 64.px
     val groupMember = 28.px
     val groupMemberLarge = 68.px
     val groupGrow = 28.px
+    val tabX = 40.px
+    val gridTop = 40.px
+    val gridBottom = 80.px
 }
 
 /** xtra.size: `xtra.size.control/large` is `controlLarge`. */
@@ -84,6 +90,9 @@ class XtraSize {
     val controlRegular = 80.px
     val controlLarge = 104.px
     val tab = 72.px
+    val hairline = 1.px
+    val focusRing = 4.px
+    val dot = 8.px
     val navItem = 68.px
     val row = 88.px
     val rowPanel = 80.px
@@ -115,6 +124,9 @@ class XtraSize {
     val cardPreview = 224.px
     val cardStream = 344.px
     val cardVideo = 299.px
+    val cardGlow = 56.px
+    val cardWatched = 8.px
+    val cardSkeletonLine = 24.px
     val categoryWidth = 180.px
     val categoryHeight = 240.px
     val panelWidth = 479.px
@@ -131,6 +143,10 @@ class XtraSize {
     val waveLength = 80.px
     val waveThumbWidth = 10.px
     val waveThumbHeight = 48.px
+    val waveHeight = 28.px
+    val waveGap = 16.px
+    val waveGapThumb = 24.px
+    val waveSpeed = 32.px
 }
 
 /** xtra.typescale: the three styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */

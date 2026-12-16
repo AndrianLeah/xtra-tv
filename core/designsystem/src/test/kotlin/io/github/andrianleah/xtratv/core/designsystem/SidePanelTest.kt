@@ -14,7 +14,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.requestFocus
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,5 +47,15 @@ class SidePanelTest {
         compose.onNodeWithTag("row2").requestFocus()
         compose.onNodeWithTag("row2").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithTag("row2").assertIsFocused()
+    }
+
+    /** 479 px wide, its title 28 px from the side and 64 px from the top. */
+    @Test
+    fun theTitleSitsInsideThePadding() {
+        compose.setContent { XtraTvTheme { Box(Modifier.fillMaxSize()) { SidePanel("Panel", Modifier.align(Alignment.TopStart).testTag("panel")) { } } } }
+        compose.onNodeWithTag("panel").assertWidthIsEqualTo(479.px)
+        val title = compose.onNodeWithText("Panel").getUnclippedBoundsInRoot()
+        assertEquals("from the side", 28.px.value, title.left.value, 0.01f)
+        assertEquals("from the top", 64.px.value, title.top.value, 0.01f)
     }
 }

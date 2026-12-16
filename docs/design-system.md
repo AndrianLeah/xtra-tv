@@ -160,6 +160,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.category-row` | 40 | between rows of box art |
 | `xtra.space.card-text` | 16 | preview to text, picture to text |
 | `xtra.space.card-lines` | 4 | between a card's lines |
+| `xtra.space.preview-inset` | 12 | a chip's distance from the edges of a preview |
 | `xtra.space.focus-inset` | 16 | the focused card's container around it |
 | `xtra.space.group` | 8 | between the members of a group |
 | `xtra.space.icon-label` | 16 | icon to label |
@@ -169,6 +170,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.group-label` | 12 | a group's label to its first row |
 | `xtra.space.panel-x` | 28 | a side panel's horizontal padding |
 | `xtra.space.panel-top` | 64 | a side panel's top padding |
+| `xtra.space.panel-title` | 20 | a side panel's title to its first row |
 | `xtra.space.dialog` | 56 | a dialog's padding |
 | `xtra.space.dialog-gap` | 28 | between a dialog's head, body and buttons |
 | `xtra.space.state-title` | 48 | a message's shape to its title |
@@ -176,12 +178,16 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.state-actions` | 48 | a message's body to its buttons or neighbours |
 | `xtra.space.chip-x` | 12 | a chip's horizontal padding |
 | `xtra.space.chip-y` | 4 | a chip's vertical padding |
+| `xtra.space.chip-gap` | 8 | inside a chip: the dot to its text |
 | `xtra.space.button-compact` | 28 | a compact button's horizontal padding |
 | `xtra.space.button-regular` | 44 | a regular button's horizontal padding |
 | `xtra.space.button-large` | 64 | a large button's horizontal padding |
 | `xtra.space.group-member` | 28 | a button group's member, with a label or an icon only: its horizontal padding |
 | `xtra.space.group-member-large` | 68 | a button group's large member (Pause): its horizontal padding |
 | `xtra.space.group-grow` | 28 | how much wider the focused member of a group gets |
+| `xtra.space.tab-x` | 40 | a tab's horizontal padding |
+| `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
+| `xtra.space.grid-bottom` | 80 | under a grid's last row |
 
 ## xtra.size
 
@@ -191,6 +197,9 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.control/regular` | 80 | every button: one height |
 | `xtra.size.control/large` | 104 | the main action: Watch live, Try again, Pause |
 | `xtra.size.tab` | 72 |  |
+| `xtra.size.hairline` | 1 | a divider's line (the side panel's edge): the one value off the 4 px grid |
+| `xtra.size.focus-ring` | 4 | the ring of a focused tab, the frame of focused box art |
+| `xtra.size.dot` | 8 | a status dot in a chip |
 | `xtra.size.nav-item` | 68 | an item of the top navigation |
 | `xtra.size.row` | 88 | a settings row |
 | `xtra.size.row-panel` | 80 | a row in a side panel |
@@ -222,6 +231,9 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.card/preview` | 224 |  |
 | `xtra.size.card/stream` | 344 | room for a Japanese title |
 | `xtra.size.card/video` | 299 |  |
+| `xtra.size.card/glow` | 56 | the blur of a focused card's glow |
+| `xtra.size.card/watched` | 8 | the watched bar along a past broadcast's preview |
+| `xtra.size.card/skeleton-line` | 24 | a line of a card that is still loading |
 | `xtra.size.category/width` | 180 |  |
 | `xtra.size.category/height` | 240 |  |
 | `xtra.size.panel/width` | 479 | a side panel |
@@ -238,6 +250,10 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/length` | 80 | the wave is still, lower and longer |
 | `xtra.size.wave/thumb-width` | 10 |  |
 | `xtra.size.wave/thumb-height` | 48 |  |
+| `xtra.size.wave/height` | 28 | the room a wave has |
+| `xtra.size.wave/gap` | 16 | between the wave and what is left of the bar |
+| `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |
+| `xtra.size.wave/speed` | 32 | px per second of a flowing wave (the download's); the player's stands still |
 
 ## md.sys.motion and md.sys.state
 

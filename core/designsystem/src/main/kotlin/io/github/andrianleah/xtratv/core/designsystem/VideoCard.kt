@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,14 +24,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 
 /**
- * A past broadcast or a clip in a grid (mockup component "Video card", 398×299): a 16:9 preview with its age
- * bottom-left and its length bottom-right, the share already [watched] as a purple bar along the bottom, then the
+ * A past broadcast or a clip in a grid (mockup component "Video card", 398 px wide): a 16:9 preview with its age
+ * bottom-left and its length bottom-right, the share already [watched] as a bar in the accent along the bottom, then the
  * title and [meta]. Focus grows the same container as a stream card's, in the channel's colour.
  */
 @Composable
@@ -48,30 +48,34 @@ fun VideoCard(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val brand = remember(brandHex) { brandColor(brandHex) }
-    val tones = remember(brand) { focusTones(brand) }
+    val tones = remember(brand) { XtraTheme.focus(brand) }
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val progress by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
+    // card/video is 299, a little under the picture, the lines of the roles and their gaps (302): the card is as tall as those need.
     Column(
         modifier
-            .size(398.px, 299.px)
+            .width(XtraTheme.size.cardWidth)
+            .heightIn(min = XtraTheme.size.cardVideo)
             .focusGlow(progress, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(16.px),
+        verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText),
     ) {
-        Box(Modifier.size(398.px, 224.px).clip(RoundedCornerShape(24.px)).background(XtraColors.Surface)) {
+        Box(Modifier.size(XtraTheme.size.cardWidth, XtraTheme.size.cardPreview).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow)) {
             if (previewUrl != null) {
                 AsyncImage(previewUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
-            if (age != null) PreviewChip(age, Modifier.align(Alignment.BottomStart).padding(14.px))
-            PreviewChip(duration, Modifier.align(Alignment.BottomEnd).padding(end = 16.px, bottom = 14.px))
+            if (age != null) PreviewChip(age, Modifier.align(Alignment.BottomStart).padding(XtraTheme.space.previewInset))
+            PreviewChip(duration, Modifier.align(Alignment.BottomEnd).padding(XtraTheme.space.previewInset))
             if (watched != null && watched > 0f) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(6.px).background(Color.White.copy(alpha = 0.2f))) {
-                    Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(AccentTones.shape))
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.cardWatched).background(XtraTheme.colors.track)) {
+                    Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
                 }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
-            Text(title, style = XtraType.label(24), color = if (focused) tones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = XtraType.body(20), color = if (focused) tones.text.copy(alpha = 0.72f) else XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
+            Text(title, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

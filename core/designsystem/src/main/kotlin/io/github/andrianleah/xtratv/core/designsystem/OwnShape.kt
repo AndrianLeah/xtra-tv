@@ -26,6 +26,7 @@ private val Own by lazy {
     ).map { Morph(MaterialShapes.Circle, it) }
 }
 
+/** How many shapes there are to give out (the length of [Own]). */
 internal const val SHAPES = 7
 
 /** Works the shapes out ahead of time: the first card to take the focus would wait for all of them. Not on the main thread. */
@@ -61,6 +62,7 @@ private val Fill by lazy {
     }
 }
 
+/** Samples along a curve to find how far a shape reaches: the shapes' own geometry. */
 private const val STEPS = 12
 
 /** On the curve itself: its control points lie outside it. */
