@@ -2,7 +2,8 @@
 
 Run `python -I site/tools/light_reference.py`. The beams come from design/opening/light.py; the per-pixel formula
 (flare, fade, fade_top, shades) and the scenes copy the landing's beams.py, without the dither. Points are at step
-centres (x = i * step + step / 2), 20 columns by 15 rows on a fixed grid of the picture.
+centres (x = i * step + step / 2), 20 columns by 15 rows on a fixed grid of the picture, half of the columns moved
+to the next odd pixel.
 """
 import importlib.util
 import json
@@ -83,6 +84,8 @@ def reference():
         for r in range(ROWS):
             for c in range(COLUMNS):
                 i, j = int((c + .5) * sw / COLUMNS), int((r + .5) * sh / ROWS)
+                if c % 2:
+                    i |= 1  # half of the points on odd columns: light.js interpolates some of those
                 x, y = i * step + step / 2, j * step + step / 2
                 points.append({"i": i, "j": j, "x": x, "y": y, "rgb": pixel(beams, flare, fade, fade_top, shades, x, y)})
         out[f"{name}@{w}"] = {"name": name, "width": w, "height": h, "step": step, "points": points}
