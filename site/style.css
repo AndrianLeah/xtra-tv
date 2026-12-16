@@ -449,6 +449,15 @@ main {
   position: relative;
 }
 
+/* The beams are drawn by light.js: black until the picture is there; the script fades it in. */
+.light {
+  opacity: 0;
+}
+
+.light.lit {
+  opacity: 1;
+}
+
 .hero > .light {
   position: absolute;
   top: 0;
