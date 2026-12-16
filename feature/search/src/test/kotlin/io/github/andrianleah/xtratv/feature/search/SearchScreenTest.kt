@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import io.github.andrianleah.xtratv.core.model.Category
+import androidx.compose.ui.test.onNodeWithText
 import org.junit.Assert.assertEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -108,5 +110,37 @@ class SearchScreenTest {
         assertEquals(116.px.value, field.left.value, 1f)
         assertEquals(1688.px.value, (field.right - field.left).value, 1f)
         assertEquals(216.px.value, field.top.value, 1f)
+    }
+
+    /** The message starts `state-field` under content-top: y 240 + 136. */
+    @Test
+    fun theMessageSitsUnderTheField() {
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides nav) { TvMode { XtraTvTheme { SearchContent(SearchState.NoResults("zzz"), "zzz", null, {}, {}, {}, {}) } } }
+        }
+        compose.waitForIdle()
+        assertEquals(376.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** The file: Channels label y 354, its row 392; Categories label 664, its row 708. */
+    @Test
+    fun theResultsSitWhereTheFileDrawsThem() {
+        val both = SearchState.Results(
+            SearchResults((0..2).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, listOf(Category("Chess", "Chess", null, 10))),
+        )
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides nav) { TvMode { XtraTvTheme { SearchContent(both, "x", null, {}, {}, {}, {}) } } }
+        }
+        compose.waitForIdle()
+        fun box(node: androidx.compose.ui.test.SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot()
+        // Robolectric's text metrics make a line a little taller than the role's 32 px, so what follows a label is
+        // pinned to the label's own bottom; the label's top is the file's absolute value.
+        val channels = box(compose.onNodeWithText("Channels"))
+        assertEquals(354.px.value, channels.top.value, 1f)
+        assertEquals(channels.bottom.value + 6.px.value, box(compose.onNodeWithTag("channel-c0")).top.value, 1f)
+        val row = box(compose.onNodeWithTag("channel-c0"))
+        val categories = box(compose.onNodeWithText("Categories"))
+        assertEquals(row.bottom.value + 36.px.value, categories.top.value, 1f)
+        assertEquals(categories.bottom.value + 12.px.value, box(compose.onNodeWithTag("category-Chess")).top.value, 1f)
     }
 }

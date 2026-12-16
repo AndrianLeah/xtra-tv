@@ -41,9 +41,9 @@ internal fun ChannelResultCard(channel: ChannelResult, onClick: () -> Unit, modi
         modifier.width(XtraTheme.size.result).testTag(channelKey(channel.login))
             .background(if (focused) tones.container else Color.Transparent, MaterialTheme.shapes.largeIncreased)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = space.step(3), vertical = space.step(6)),
+            .padding(horizontal = space.resultX, vertical = space.resultY),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(space.step(3)),
+        verticalArrangement = Arrangement.spacedBy(space.resultGap),
     ) {
         Avatar(channel.displayName, channel.avatarUrl, size = XtraTheme.size.pictureLarge, brand = brandColor(channel.colorHex), key = channel.login, shaped = shaped)
         Text(

@@ -85,7 +85,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
     val space = XtraTheme.space
     ScreenScaffold(
         title = {
-            Row(horizontalArrangement = Arrangement.spacedBy(space.step(6)), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(space.titleCount), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.following_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (state is FollowingState.Live) LiveCount(state.streams.size)
             }

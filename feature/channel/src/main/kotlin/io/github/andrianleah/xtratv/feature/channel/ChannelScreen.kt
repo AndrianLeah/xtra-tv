@@ -153,7 +153,7 @@ private fun Page(
                     modifier = Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true), key = state.login,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.group)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(space.step(6)), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
                         Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         page.live?.let { live ->
                             Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {

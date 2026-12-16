@@ -206,21 +206,21 @@ private fun Results(
     val space = XtraTheme.space
     val label = MaterialTheme.typography.labelLarge
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom),
-        verticalArrangement = Arrangement.spacedBy(space.step(6)),
-    ) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom)) {
         if (state.results.channels.isNotEmpty()) {
             Text(stringResource(R.string.search_channels), style = label, color = labelColor)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.step(4)), verticalArrangement = Arrangement.spacedBy(space.step(4))) {
+            Spacer(Modifier.height(space.resultsLabel))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.resultsGap), verticalArrangement = Arrangement.spacedBy(space.resultsGap)) {
                 channels.forEachIndexed { i, channel ->
                     ChannelResultCard(channel, { onChannel(channel.login) }, focus(i == 0, channelKey(channel.login)))
                 }
             }
         }
         if (state.results.categories.isNotEmpty()) {
+            if (channels.isNotEmpty()) Spacer(Modifier.height(space.resultsGroup))
             Text(stringResource(R.string.search_categories), style = label, color = labelColor)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.step(8)), verticalArrangement = Arrangement.spacedBy(space.step(6))) {
+            Spacer(Modifier.height(space.resultsCategories))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.resultsCategoryColumn), verticalArrangement = Arrangement.spacedBy(space.resultsCategoryRow)) {
                 state.results.categories.forEachIndexed { i, category ->
                     CategoryCard(category, { onCategory(category) }, focus(i == 0 && channels.isEmpty(), categoryKey(category.name)))
                 }

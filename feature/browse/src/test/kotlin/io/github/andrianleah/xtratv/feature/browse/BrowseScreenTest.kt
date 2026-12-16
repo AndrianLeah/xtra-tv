@@ -128,4 +128,12 @@ class BrowseScreenTest {
         assertEquals(116.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().left.value, 1f)
         assertEquals(300.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
     }
+
+    /** The message starts `state-tabs` under content-top: y 240 + 40. */
+    @Test
+    fun theMessageSitsUnderTheTabs() {
+        show(BrowseState(BrowseTab.Live, TabState.Empty, TabState.Loading))
+        compose.waitForIdle()
+        assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
 }
