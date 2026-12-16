@@ -24,8 +24,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.height
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -160,5 +163,24 @@ class GroupRowTest {
         compose.onNodeWithTag("s").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("s").assertIsOn()
+    }
+
+    /** A long single word is never broken in the middle: the title keeps its line and the value, which comes second, ends in an ellipsis (Polish "Automatyczna" beside "teraz 720p60"). */
+    @Test
+    fun aTitleStaysWholeAndTheValueGivesWay() {
+        val title = "A".repeat(12)
+        compose.setContent {
+            XtraTvTheme {
+                RowGroup(null, Modifier.width(XtraTheme.size.panelWidth)) {
+                    GroupRow(title, {}, Modifier.testTag("row"), value = "V".repeat(80), trailing = RowTrailing.Chosen, panel = true)
+                }
+            }
+        }
+        val title0 = compose.onNodeWithText(title, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val value = compose.onNodeWithTag("row-value", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val row = compose.onNodeWithTag("row").getUnclippedBoundsInRoot()
+        assertEquals("one line: 36 px", 18f, title0.height.value, 0.5f)
+        assertTrue("the value is inside the row: ${value.right} of ${row.right}", value.right <= row.right)
+        assertTrue("the value starts after the title", value.left >= title0.right)
     }
 }

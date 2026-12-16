@@ -1,8 +1,12 @@
 package io.github.andrianleah.xtratv.feature.channel
 
+import androidx.compose.ui.unit.height
 import org.junit.Assert.assertEquals
 import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -58,6 +62,24 @@ class ChannelScreenTest {
         val details = compose.onNodeWithText("Just Chatting · ", substring = true).getUnclippedBoundsInRoot()
         val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
         assertTrue("details end at ${details.right}, the button starts at ${button.left}", details.right < button.left)
+    }
+
+    /** The description (third line under the name) shows whole, above the tabs, when the text is taller (a CJK name, a larger text size). */
+    @Test
+    fun theBioLineIsNotClipped() {
+        val long = page(stream).copy(description = "Cozy farming games")
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.15f)) {
+                TvMode { XtraTvTheme { ChannelContent(ChannelState("luna", HeaderState.Ready(long), videos = ListState.Empty), null, {}, {}, {}, {}, {}, {}) } }
+            }
+        }
+        compose.waitForIdle()
+        val followers = compose.onNodeWithText("182K followers").getUnclippedBoundsInRoot()
+        val bio = compose.onNodeWithText("Cozy farming games").getUnclippedBoundsInRoot()
+        val tabs = compose.onNodeWithText("Videos").getUnclippedBoundsInRoot()
+        assertEquals("the whole line: as high as the one above", followers.height.value, bio.height.value, 0.5f)
+        assertTrue("above the tabs: ${bio.bottom} of ${tabs.top}", bio.bottom.value <= tabs.top.value)
     }
 
     @Test

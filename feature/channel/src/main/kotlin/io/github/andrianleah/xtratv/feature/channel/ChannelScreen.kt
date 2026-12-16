@@ -152,7 +152,8 @@ private fun Page(
                     page.displayName, page.avatarUrl, size = XtraTheme.size.pictureXLarge, brand = brandColor(page.colorHex),
                     modifier = Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true), key = state.login,
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.group)) {
+                // Taller than its slot, a line of a larger font is not cut: the room under it is the gap above the tabs.
+                Column(Modifier.weight(1f).wrapContentHeight(Alignment.Top, unbounded = true), verticalArrangement = Arrangement.spacedBy(space.group)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
                         Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         page.live?.let { live ->
