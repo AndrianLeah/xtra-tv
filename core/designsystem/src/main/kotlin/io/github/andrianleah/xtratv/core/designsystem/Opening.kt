@@ -7,6 +7,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,8 +55,7 @@ fun Opening(leaving: Boolean, modifier: Modifier = Modifier, onGone: () -> Unit 
     val context = LocalContext.current
     val window = remember { context.getDrawable(R.drawable.opening_window) as LayerDrawable }
     val name = remember { window.findDrawableByLayerId(R.id.opening_name).mutate() }
-    // The opening is drawn before any theme is in place (and Android's window behind it is the same black): the scheme's own `background`.
-    val room = XtraColorScheme.background
+    val room = MaterialTheme.colorScheme.background
     val steep = ImageBitmap.imageResource(R.drawable.opening_steep)
     val flat = ImageBitmap.imageResource(R.drawable.opening_flat)
     val cross = ImageBitmap.imageResource(R.drawable.opening_cross)

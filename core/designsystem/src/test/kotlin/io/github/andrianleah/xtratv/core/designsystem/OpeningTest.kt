@@ -43,7 +43,7 @@ class OpeningTest {
     /** Android's window, then the app's three lights added up: a difference would show as a flicker at every start. */
     @Test
     fun theAppGoesOnFromTheWindowUnseen() {
-        compose.setContent { Opening(leaving = false) }
+        compose.setContent { XtraTvTheme { Opening(leaving = false) } }
         val app = compose.onRoot().captureToImage().asAndroidBitmap()
         val android = window()
         var most = 0
@@ -70,7 +70,7 @@ class OpeningTest {
         var leaving by mutableStateOf(false)
         compose.setContent {
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF004000)))
-            Opening(leaving)
+            XtraTvTheme { Opening(leaving) }
         }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnUiThread { leaving = true }
