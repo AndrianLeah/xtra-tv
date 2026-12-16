@@ -32,5 +32,5 @@ internal fun ResumePrompt(savedMs: Long, details: VideoDetails?, onResume: () ->
             PillButton(stringResource(R.string.vod_start_over), onStartOver)
         },
     )
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

@@ -15,6 +15,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -83,6 +85,25 @@ class SearchScreenTest {
         show()
         compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionUp) }
         compose.onNodeWithTag("search-field").assertIsNotFocused()
+    }
+
+    @Test
+    fun theFieldShowsTheQuery() {
+        show()
+        compose.onNodeWithTag("search-field").assertTextEquals("lirik")
+    }
+
+    @Test
+    fun whatIsTypedGoesUpOnce() {
+        val typed = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides nav) {
+                TvMode { XtraTvTheme { SearchContent(SearchState.Idle, "", null, { typed += it }, {}, {}, {}) } }
+            }
+        }
+        compose.onNodeWithTag("search-field").performTextInput("lirik")
+        compose.waitForIdle()
+        assertEquals(listOf("lirik"), typed)
     }
 
     /** The empty and the unreachable states are the one message: its shape is 260. */

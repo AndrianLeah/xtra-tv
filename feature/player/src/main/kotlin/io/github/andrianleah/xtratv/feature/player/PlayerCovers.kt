@@ -163,5 +163,5 @@ internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArr
             },
         )
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

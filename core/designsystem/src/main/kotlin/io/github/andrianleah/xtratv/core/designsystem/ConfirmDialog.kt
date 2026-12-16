@@ -39,5 +39,5 @@ fun ConfirmDialog(title: String, message: String, action: String, onConfirm: () 
             PillButton(action, onConfirm)
         },
     )
-    LaunchedEffect(Unit) { runCatching { cancel.requestFocus() } }
+    LaunchedEffect(Unit) { cancel.requestFocus() }
 }

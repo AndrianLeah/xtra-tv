@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -105,7 +105,7 @@ internal fun WhoContent(people: List<Person>, focusId: String?, canAdd: Boolean,
             }
         }
     }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    LaunchedEffect(Unit) { first.requestFocus() }
 }
 
 /** One person, or Add: with focus the container shows and the [picture] springs to its full size. */

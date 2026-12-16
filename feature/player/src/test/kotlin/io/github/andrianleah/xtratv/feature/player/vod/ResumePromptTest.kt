@@ -34,7 +34,7 @@ class ResumePromptTest {
         }
         compose.waitForIdle()
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithTag("resume-about").fetchSemanticsNode().config
+        val _ = compose.onNodeWithTag("resume-about").fetchSemanticsNode().config
             .getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.invoke(results)
         assertEquals(body, results.single().layoutInput.style.color)
     }

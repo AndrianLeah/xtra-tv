@@ -70,7 +70,7 @@ class StateMessageTest {
 
         val style = compose.onNodeWithText("Nobody you follow is live").fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
             val out = mutableListOf<TextLayoutResult>()
-            it(out)
+            val _ = it(out)
             out.single().layoutInput.style
         }
         assertEquals(displayMedium.fontSize, style.fontSize)

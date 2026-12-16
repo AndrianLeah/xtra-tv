@@ -63,7 +63,7 @@ internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPla
             QualityRow(label, null, chosen, first = false, last = index == qualities.lastIndex, Modifier.then(if (chosen) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
         }
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /** One row of the quality group: the design's panel row, the chosen one with its check, [now] (what plays under Auto) at the end. */
@@ -101,7 +101,7 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
         }
         PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.focusRequester(focus))
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /** The Chat panel: every chat option, as in Settings, changed in place while the chat shows what it does. */
@@ -112,5 +112,5 @@ internal fun ChatOptionsPanel(store: SettingsStore, modifier: Modifier) {
     SidePanel(stringResource(R.string.player_chat), modifier) {
         SettingsList(ChatSettings.section.items, store, noActions, compact = true, Modifier.weight(1f), firstFocus = focus)
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

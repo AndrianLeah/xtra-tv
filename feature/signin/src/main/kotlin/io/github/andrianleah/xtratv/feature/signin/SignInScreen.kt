@@ -38,7 +38,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.graphics.shapes.RoundedPolygon
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
@@ -116,7 +116,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
                 size = PillButtonSize.Compact,
             )
             // The only thing to press while the code shows, so it has the focus.
-            LaunchedEffect(problem) { if (!problem) runCatching { remove.requestFocus() } }
+            LaunchedEffect(problem) { if (!problem) remove.requestFocus() }
         }
         Column(Modifier.absoluteOffset(space.signinQrX, space.signinQrTop).width(size.qrColumn), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(

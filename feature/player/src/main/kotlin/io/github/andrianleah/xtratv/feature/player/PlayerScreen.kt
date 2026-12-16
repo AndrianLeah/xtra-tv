@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -241,9 +241,9 @@ fun PlayerScreen(
             Panel.None -> Unit
         }
     }
-    LaunchedEffect(ui.controlsVisible, ui.panel, ended) { if (!ui.controlsVisible && !ended) runCatching { root.requestFocus() } }
+    LaunchedEffect(ui.controlsVisible, ui.panel, ended) { if (!ui.controlsVisible && !ended) root.requestFocus() }
     // What had the focus went away (a card closed, or gone by itself): the controls take it, or the remote would be lost.
-    LaunchedEffect(noControlFocused) { if (noControlFocused && ui.controlsVisible && ui.panel == Panel.None) runCatching { pill.requestFocus() } }
+    LaunchedEffect(noControlFocused) { if (noControlFocused && ui.controlsVisible && ui.panel == Panel.None) pill.requestFocus() }
 }
 
 @OptIn(UnstableApi::class)

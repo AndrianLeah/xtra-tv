@@ -52,7 +52,7 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = 0.dp, o
     LaunchedEffect(Unit) {
         grid.scrollToItem(streams.indexOfFirst { it.login == target }.coerceAtLeast(0))
         withFrameNanos { }
-        runCatching { focus.requestFocus() }
+        focus.requestFocus()
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),

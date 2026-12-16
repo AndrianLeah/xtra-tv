@@ -90,7 +90,7 @@ internal fun LiveBar(
                         .onPreviewKeyEvent { event ->
                             val atEnd = durationMs > 0 && (target ?: positionMs) >= durationMs - END_SLACK_MS
                             if (event.key == Key.DirectionRight && event.type == KeyEventType.KeyDown && atEnd) {
-                                runCatching { backFocus.requestFocus() }
+                                backFocus.requestFocus()
                                 true
                             } else {
                                 false

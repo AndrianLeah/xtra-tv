@@ -295,8 +295,8 @@ class ControlledVaftPlaylistTest {
         try {
             val until = System.currentTimeMillis() + 3_000
             while (System.currentTimeMillis() < until && "proxy:a" !in asked(withProxies)) {
-                runCatching { publish(preRoll) }
-                runCatching { publish(preRoll, withProxies) }
+                val _ = runCatching { publish(preRoll) }
+                val _ = runCatching { publish(preRoll, withProxies) }
                 Thread.sleep(50)
             }
 

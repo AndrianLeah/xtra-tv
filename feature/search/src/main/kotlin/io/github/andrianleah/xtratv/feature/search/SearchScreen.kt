@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -30,8 +32,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -49,7 +53,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
@@ -140,7 +144,7 @@ internal fun SearchContent(
             )
         }
     }
-    LaunchedEffect(Unit) { runCatching { if (canReturn) opened.requestFocus() else field.requestFocus() } }
+    LaunchedEffect(Unit) { (if (canReturn) opened else field).requestFocus() }
 }
 
 /**
@@ -149,19 +153,24 @@ internal fun SearchContent(
  */
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier) {
+    // [text] stays the one truth: what is typed goes up through [onText], and a new [text] from above comes down.
+    val field = rememberTextFieldState(text)
+    val shown by rememberUpdatedState(text)
+    val typed by rememberUpdatedState(onText)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { if (it != shown) typed(it) } }
+    LaunchedEffect(text) { if (field.text.toString() != text) field.setTextAndPlaceCursorAtEnd(text) }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     val space = XtraTheme.space
     BasicTextField(
-        value = text,
-        onValueChange = onText,
-        singleLine = true,
+        state = field,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = XtraTheme.type.search.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onText(text) }),
+        onKeyboardAction = { onText(field.text.toString()) },
         interactionSource = interaction,
         modifier = modifier.onPreviewKeyEvent { event ->
             event.type == KeyEventType.KeyDown && when (event.key) {
@@ -170,7 +179,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
                 else -> false
             }
         },
-        decorationBox = { inner ->
+        decorator = { inner ->
             Row(
                 Modifier.fillMaxWidth().height(XtraTheme.size.fieldHeight)
                     .background(colors.surfaceContainer, CircleShape)
@@ -181,7 +190,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
             ) {
                 Icon(painterResource(DesignR.drawable.ic_search), contentDescription = null, tint = XtraTheme.colors.onSurfaceMeta, modifier = Modifier.size(XtraTheme.size.iconField))
                 Box {
-                    if (text.isEmpty()) Text(stringResource(R.string.search_hint), style = XtraTheme.type.search, color = colors.outline)
+                    if (field.text.isEmpty()) Text(stringResource(R.string.search_hint), style = XtraTheme.type.search, color = colors.outline)
                     inner()
                 }
             }

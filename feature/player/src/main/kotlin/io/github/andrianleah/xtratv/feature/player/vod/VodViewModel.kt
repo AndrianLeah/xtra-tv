@@ -25,8 +25,8 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -203,9 +203,9 @@ class VodViewModel @Inject constructor(
 
     private fun lengthMs(): Long = player.durationMs().takeIf { it > 0 } ?: (_details.value?.video?.lengthSeconds?.times(1_000L) ?: 0L)
 
-    /** Saved even as the screen closes and this view model's scope goes. */
+    /** Saved even as the screen closes and this view model's scope goes: in a job of its own, not a child of that scope. */
     private fun save(ms: Long, length: Long) {
-        viewModelScope.launch(NonCancellable) { quietly { positions.set(videoId, ms, length) } }
+        CoroutineScope(viewModelScope.coroutineContext + Job()).launch { quietly { positions.set(videoId, ms, length) } }
     }
 
     private suspend fun <T> quietly(block: suspend () -> T): T? = try {

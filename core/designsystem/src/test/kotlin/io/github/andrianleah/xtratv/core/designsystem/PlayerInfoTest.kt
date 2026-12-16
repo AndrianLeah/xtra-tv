@@ -42,14 +42,14 @@ class PlayerInfoTest {
     private fun styleOf(text: String): TextStyle =
         compose.onNodeWithText(text).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
             val out = mutableListOf<TextLayoutResult>()
-            it(out)
+            val _ = it(out)
             out.single().layoutInput.style
         }
 
     private fun layoutOf(text: String): TextLayoutResult =
         compose.onNodeWithText(text).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
             val out = mutableListOf<TextLayoutResult>()
-            it(out)
+            val _ = it(out)
             out.single()
         }
 

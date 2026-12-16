@@ -67,7 +67,7 @@ class DialogCardTest {
 
         val layout = compose.onNodeWithText("Sign out?").fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
             val out = mutableListOf<TextLayoutResult>()
-            it(out)
+            val _ = it(out)
             out.single().layoutInput.style
         }
         assertEquals(displaySmall.fontSize, layout.fontSize)

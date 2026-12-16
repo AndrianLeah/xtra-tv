@@ -33,7 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
@@ -110,7 +110,7 @@ internal fun FollowingContent(state: FollowingState, lastOpened: String?, onOpen
                     content = { StateIcon(DesignR.drawable.ic_following) },
                     action = { PillButton(stringResource(R.string.following_search), { topNav.navigate(SearchRoute) }, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
                 )
-                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                LaunchedEffect(Unit) { focus.requestFocus() }
             } else {
                 PopularInstead(state.popular, lastOpened) { onOpen(it, state.popular) }
             }

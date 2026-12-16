@@ -50,6 +50,6 @@ fun <E : Enum<E>> enumChoice(
     scope: SettingScope = SettingScope.Person,
     label: (E) -> Int,
 ): ChoiceSetting<E> {
-    val values = default.declaringJavaClass.enumConstants.toList()
+    val values = checkNotNull(default.declaringJavaClass.enumConstants) { "an enum always has constants" }.toList()
     return ChoiceSetting(key, title, default, values, label, { it.name }, { name -> values.firstOrNull { it.name == name } }, scope)
 }

@@ -153,7 +153,7 @@ internal fun Controls(
         }
         // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
         val behind = live.position is LivePosition.Behind
-        LaunchedEffect(panel, behind) { if (panel == Panel.None) runCatching { (if (behind) barFocus else first).requestFocus() } }
+        LaunchedEffect(panel, behind) { if (panel == Panel.None) (if (behind) barFocus else first).requestFocus() }
     }
 }
 

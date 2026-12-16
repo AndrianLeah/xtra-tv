@@ -140,5 +140,5 @@ internal fun OnDemandInfoPanel(title: String?, meta: String, login: String, onCh
         }
         PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.focusRequester(focus))
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

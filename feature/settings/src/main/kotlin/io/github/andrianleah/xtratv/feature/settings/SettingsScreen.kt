@@ -48,7 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
@@ -123,7 +123,7 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
                     SettingsList(
                         items, store, asks, compact = false,
                         Modifier.weight(1f).fillMaxHeight().onPreviewKeyEvent {
-                            it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft && runCatching { sectionFocus[open].requestFocus() }.isSuccess
+                            it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft && sectionFocus[open].requestFocus(FocusDirection.Enter)
                         },
                         firstFocus = panelFirst, contentPadding = PaddingValues(bottom = XtraTheme.space.gridBottom),
                     )
@@ -137,13 +137,13 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
             onConfirm = { question.answer.complete(true) },
             onCancel = {
                 question.answer.complete(false)
-                runCatching { panelFirst.requestFocus() }
+                panelFirst.requestFocus()
             },
         )
     }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        runCatching { sectionFocus.getOrNull(open)?.requestFocus() }
+        sectionFocus.getOrNull(open)?.requestFocus()
     }
 }
 

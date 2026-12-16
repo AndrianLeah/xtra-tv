@@ -16,7 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
@@ -70,7 +70,7 @@ internal fun CategoryContent(title: String, state: CategoryState, lastOpened: St
                     content = { StateIcon(DesignR.drawable.ic_info) },
                     action = { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
                 )
-                LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+                LaunchedEffect(Unit) { focus.requestFocus() }
             }
         }
     }
