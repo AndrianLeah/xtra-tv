@@ -713,20 +713,20 @@ What someone would see change between the design file today ("Ora") and the prop
   - Lines at 22 px become 20 px.
   - Labels at 21–22 px (category names, compact buttons) become 20 px.
 - **86 · Sign in: can't reach Twitch, still trying**:
-  - The message becomes the one message layout: a 260 px grey shape with its icon, title 64 px, body 28 px, a larger button (described; not drawn here).
+  - The problem stays under the code, as the design file draws it: title 28 px, body 20 px, a regular button.
   - The code moves into eight boxes and the steps' numbers into shapes, as on the approved sign-in (described; not drawn here).
   - Text at 26 px becomes 24 px.
   - Sign-in steps at 30 px become 28 px.
   - Lines at 22 px become 20 px.
 - **87 · Sign in: code expired**:
-  - The message becomes the one message layout: a 260 px grey shape with its icon, title 64 px, body 28 px, a larger button (described; not drawn here).
+  - The problem stays under the code, as the design file draws it: title 28 px, body 20 px, a regular button.
   - The code moves into eight boxes and the steps' numbers into shapes, as on the approved sign-in (described; not drawn here).
   - Text at 26 px becomes 24 px.
   - Sign-in steps at 30 px become 28 px.
   - Lines at 22 px become 20 px.
   - 26 px labels and titles become 24 px.
 - **88 · Sign in: couldn't get a code**:
-  - The message becomes the one message layout: a 260 px grey shape with its icon, title 64 px, body 28 px, a larger button (described; not drawn here).
+  - The problem stays under the code, as the design file draws it: title 28 px, body 20 px, a regular button.
   - The code moves into eight boxes and the steps' numbers into shapes, as on the approved sign-in (described; not drawn here).
   - Text at 26 px becomes 24 px.
   - Sign-in steps at 30 px become 28 px.
