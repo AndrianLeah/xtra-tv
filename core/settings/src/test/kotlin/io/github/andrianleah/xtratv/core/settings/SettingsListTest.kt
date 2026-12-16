@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -146,5 +148,21 @@ class SettingsListTest {
         compose.waitForIdle()
         compose.onNodeWithText("Search").assertExists()
         compose.onNodeWithTag("setting-chat.emotes").assertIsFocused()
+    }
+
+    /** The settings keep their chevron after a value; a switch has none. */
+    @Test
+    fun aChoiceRowHasAChevronAndASwitchRowDoesNot() {
+        show()
+        compose.onAllNodesWithTag("row-chevron", useUnmergedTree = true).assertCountEquals(1)
+        compose.onAllNodesWithTag("switch-track", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** In the player's panel the value goes under the title and there is no chevron. */
+    @Test
+    fun inThePanelNoChevron() {
+        compose.setContent { XtraTvTheme { SettingsList(listOf(SettingItem.Choice(size)), store, noActions, compact = true) } }
+        compose.onNodeWithText("Copy").assertExists()
+        compose.onAllNodesWithTag("row-chevron", useUnmergedTree = true).assertCountEquals(0)
     }
 }

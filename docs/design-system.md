@@ -167,7 +167,12 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.nav-padding` | 8 | inside the navigation pill |
 | `xtra.space.row-x` | 36 | a row's horizontal padding |
 | `xtra.space.section-x` | 16 | a settings section's start |
+| `xtra.space.section-label` | 24 | a settings section's shape to its name |
+| `xtra.space.section-gap` | 16 | between the settings sections |
+| `xtra.space.section-end` | 28 | a settings section's end padding |
+| `xtra.space.settings-gap` | 68 | between the settings sections and the rows of the open one |
 | `xtra.space.group-label` | 12 | a group's label to its first row |
+| `xtra.space.group-top` | 24 | between a group's last row and the next group's label |
 | `xtra.space.panel-x` | 28 | a side panel's horizontal padding |
 | `xtra.space.panel-top` | 64 | a side panel's top padding |
 | `xtra.space.panel-title` | 20 | a side panel's title to its first row |
@@ -189,7 +194,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.group-grow` | 28 | how much wider the focused member of a group gets |
 | `xtra.space.tab-x` | 40 | a tab's horizontal padding |
 | `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
-| `xtra.space.grid-bottom` | 80 | under a grid's last row |
+| `xtra.space.grid-bottom` | 80 | under a grid's last row, or a long list's |
 
 ## xtra.size
 
@@ -206,6 +211,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.nav-item` | 68 | an item of the top navigation |
 | `xtra.size.row` | 88 | a settings row |
 | `xtra.size.row-panel` | 80 | a row in a side panel |
+| `xtra.size.section/width` | 460 | a settings section |
+| `xtra.size.section/height` | 92 | a settings section: its 64 shape and 14 around it |
 | `xtra.size.switch/width` | 84 |  |
 | `xtra.size.switch/height` | 48 |  |
 | `xtra.size.switch/thumb-on` | 36 |  |

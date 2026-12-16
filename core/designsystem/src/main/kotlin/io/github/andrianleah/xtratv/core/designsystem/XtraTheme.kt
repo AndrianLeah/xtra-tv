@@ -61,7 +61,12 @@ class XtraSpace {
     val navPadding = 8.px
     val rowX = 36.px
     val sectionX = 16.px
+    val sectionLabel = 24.px
+    val sectionGap = 16.px
+    val sectionEnd = 28.px
+    val settingsGap = 68.px
     val groupLabel = 12.px
+    val groupTop = 24.px
     val panelX = 28.px
     val panelTop = 64.px
     val panelTitle = 20.px
@@ -99,6 +104,8 @@ class XtraSize {
     val navItem = 68.px
     val row = 88.px
     val rowPanel = 80.px
+    val sectionWidth = 460.px
+    val sectionHeight = 92.px
     val switchWidth = 84.px
     val switchHeight = 48.px
     val switchThumbOn = 36.px
