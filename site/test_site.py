@@ -182,6 +182,26 @@ class BuildTests(SiteCase):
         self.assertTrue((self.out / "robots.txt").is_file())
 
 
+class RealNotFoundTests(unittest.TestCase):
+    """The shipped 404.html, built with the real site's assets."""
+
+    def test_real_404_links_its_css_through_the_base_and_links_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out"
+            manifest = build.build(Path(build.__file__).resolve().parent, out, ["en"])
+            page = (out / "404.html").read_text(encoding="utf-8")
+            self.assertIn('<base href="/xtra-tv/">', page)
+            for sheet in ("tokens.css", "style.css"):
+                self.assertIn(f'href="{manifest[sheet]}"', page)
+            self.assertIn('href="./"', page)
+            self.assertIn('name="robots" content="noindex"', page)
+            self.assertNotIn("canonical", page)
+            self.assertNotIn("alternate", page)
+            self.assertEqual(
+                [p for p in check.check_page(out, "404.html")], []
+            )
+
+
 class CheckTests(SiteCase):
     def broken(self, html):
         """Build a page from `html` (inside the body) and return the problems."""
