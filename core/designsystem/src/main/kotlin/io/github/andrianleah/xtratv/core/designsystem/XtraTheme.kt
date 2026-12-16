@@ -73,6 +73,8 @@ class XtraSpace {
     val chipX = 12.px
     val chipY = 4.px
     val chipGap = 8.px
+    val overlayChipX = 20.px
+    val overlayChipY = 12.px
     val buttonCompact = 28.px
     val buttonRegular = 44.px
     val buttonLarge = 64.px
@@ -92,7 +94,8 @@ class XtraSize {
     val tab = 72.px
     val hairline = 1.px
     val focusRing = 4.px
-    val dot = 8.px
+    val dot = 10.px
+    val liveBadge = 38.px
     val navItem = 68.px
     val row = 88.px
     val rowPanel = 80.px
@@ -123,7 +126,7 @@ class XtraSize {
     val cardWidth = 398.px
     val cardPreview = 224.px
     val cardStream = 344.px
-    val cardVideo = 299.px
+    val cardVideo = 302.px
     val cardGlow = 56.px
     val cardWatched = 8.px
     val cardSkeletonLine = 24.px

@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 
 /**
- * A past broadcast or a clip in a grid (mockup component "Video card", 398 px wide): a 16:9 preview with its age
+ * A past broadcast or a clip in a grid (mockup component "Video card", 398 × 302: `card/video`): a 16:9 preview with its age
  * bottom-left and its length bottom-right, the share already [watched] as a bar in the accent along the bottom, then the
  * title and [meta]. Focus grows the same container as a stream card's, in the channel's colour.
  */
@@ -52,11 +50,9 @@ fun VideoCard(
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     val progress by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
-    // card/video is 299, a little under the picture, the lines of the roles and their gaps (302): the card is as tall as those need.
     Column(
         modifier
-            .width(XtraTheme.size.cardWidth)
-            .heightIn(min = XtraTheme.size.cardVideo)
+            .size(XtraTheme.size.cardWidth, XtraTheme.size.cardVideo)
             .focusGlow(progress, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText),

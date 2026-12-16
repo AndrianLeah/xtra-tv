@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +25,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
         stringResource(R.string.designsystem_live),
         style = MaterialTheme.typography.labelMedium,
         color = XtraTheme.colors.onVideo,
-        modifier = modifier.testTag("live-badge").background(XtraTheme.colors.live, MaterialTheme.shapes.small).padding(horizontal = XtraTheme.space.chipX, vertical = XtraTheme.space.chipY),
+        modifier = modifier.testTag("live-badge").height(XtraTheme.size.liveBadge).background(XtraTheme.colors.live, MaterialTheme.shapes.small).padding(horizontal = XtraTheme.space.chipX).wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
@@ -31,7 +33,7 @@ fun LiveBadge(modifier: Modifier = Modifier) {
 @Composable
 fun OverlayChip(text: String, modifier: Modifier = Modifier, dotColor: Color? = null) {
     Row(
-        modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal = XtraTheme.space.chipX, vertical = XtraTheme.space.chipY),
+        modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal = XtraTheme.space.overlayChipX, vertical = XtraTheme.space.overlayChipY),
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.chipGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
