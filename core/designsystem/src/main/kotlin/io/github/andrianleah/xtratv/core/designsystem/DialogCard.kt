@@ -28,13 +28,13 @@ import androidx.compose.ui.platform.testTag
 
 /**
  * The one dialog: over the scrim, a card 880 wide with radius 48 and padding 56, a [title] in `display-small`, the [body]
- * and the [actions] (a row of buttons). Every dialog is this card; [modifier] is for the scrim (a key handler, say). The
+ * and the [actions] (a row of buttons; none, no row and no gap for it). Every dialog is this card; [modifier] is for the scrim (a key handler, say). The
  * focus stays in the card: the D-pad cannot leave it for the screen behind. An [icon] (a drawable) sits above the title in a
  * 136 Cookie shape (`size.shape/dialog`, the icon 60).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun DialogCard(title: String, modifier: Modifier = Modifier, icon: Int? = null, body: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit) {
+fun DialogCard(title: String, modifier: Modifier = Modifier, icon: Int? = null, body: @Composable () -> Unit, actions: (@Composable RowScope.() -> Unit)? = null) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim), contentAlignment = Alignment.Center) {
         Column(
             Modifier.testTag("dialog-card").width(XtraTheme.size.dialogWidth)
@@ -54,7 +54,7 @@ fun DialogCard(title: String, modifier: Modifier = Modifier, icon: Int? = null, 
                 Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
                 body()
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel), content = actions)
+            if (actions != null) Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel), content = actions)
         }
     }
 }

@@ -122,7 +122,8 @@ internal fun UpdateDialogContent(
                 }
             }
         },
-        actions = {
+        actions = if (ui == UpdateUi.Installing) null else {
+            {
             when (ui) {
                 is UpdateUi.Offer -> Buttons(stringResource(R.string.update_update) to onUpdate, stringResource(R.string.update_later) to onLater, first)
                 is UpdateUi.Downloading -> PillButton(stringResource(DesignR.string.designsystem_cancel), onLater)
@@ -133,6 +134,7 @@ internal fun UpdateDialogContent(
                 )
                 UpdateUi.Installing -> Unit
                 UpdateUi.InstallFailed -> Buttons(stringResource(R.string.update_retry) to onRetry, stringResource(R.string.update_later) to onLater, first)
+            }
             }
         },
     )

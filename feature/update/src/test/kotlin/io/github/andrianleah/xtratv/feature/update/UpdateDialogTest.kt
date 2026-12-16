@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.update
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
@@ -35,9 +36,12 @@ import org.robolectric.annotation.GraphicsMode
 class UpdateDialogTest {
     @get:Rule val compose = createComposeRule()
 
+    private var container = Color.Unspecified
+
     private fun show(ui: UpdateUi) = compose.setContent {
         TvMode {
             XtraTvTheme {
+                container = MaterialTheme.colorScheme.surfaceContainerLow
                 UpdateDialogContent(ui, newer, Version(0, 3, 2), canOpenSettings = true, onUpdate = {}, onLater = {}, onRetry = {}, onOpenSettings = {})
             }
         }
@@ -49,10 +53,10 @@ class UpdateDialogTest {
         show(UpdateUi.Offer(newer, Version(0, 3, 2)))
         compose.waitForIdle()
         compose.onNodeWithTag("dialog-card").assertWidthIsEqualTo(880.px)
-        val container = androidx.compose.ui.graphics.Color(0xFF141416)
-        val image = compose.onNodeWithTag("dialog-card").captureToImage().toPixelMap()
+                val image = compose.onNodeWithTag("dialog-card").captureToImage().toPixelMap()
+        // (10,10) is outside both radii; (16,16) is inside a 48 corner (45 from its centre) and outside a 64 one (68).
         assertNotEquals(container, image[10, 10].compositeOver(Color.Black))
-        assertEquals(container, image[24, 24].compositeOver(Color.Black))
+        assertEquals(container, image[16, 16].compositeOver(Color.Black))
     }
 
     /** Mockup "Update available". */

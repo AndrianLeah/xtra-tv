@@ -80,6 +80,14 @@ class DialogCardTest {
     }
 
     @Test
+    fun noActionsLeavesNoEmptyRowUnderTheBody() {
+        compose.setContent { XtraTvTheme { DialogCard("Updating", body = { Text("Body", Modifier.testTag("body")) }) } }
+        val card = compose.onNodeWithTag("dialog-card").getUnclippedBoundsInRoot()
+        val body = compose.onNodeWithTag("body").getUnclippedBoundsInRoot()
+        assertEquals("padding bottom", 56.px, card.bottom - body.bottom)
+    }
+
+    @Test
     fun theScrimIsTheOneScrim() {
         show()
         val image = compose.onNodeWithTag("scrim").captureToImage().toPixelMap()
