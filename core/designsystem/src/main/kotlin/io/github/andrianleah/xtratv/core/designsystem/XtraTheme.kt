@@ -110,6 +110,21 @@ class XtraSpace {
     val tabX = 40.px
     val gridTop = 40.px
     val gridBottom = 80.px
+    val playerMargin = 56.px
+    val playerTitleTop = 44.px
+    val playerTitleGap = 16.px
+    val playerBadgeTop = 72.px
+    val playerInfoBeside = 48.px
+    val playerInfoOverX = 108.px
+    val playerInfoOverTop = 680.px
+    val playerBand = 972.px
+    val playerControlsOver = 960.px
+    val playerBarBeside = 932.px
+    val playerBarOver = 864.px
+    val barGap = 20.px
+    val barGapTight = 10.px
+    val toolbar = 12.px
+    val seekGap = 16.px
 }
 
 /** xtra.size: `xtra.size.control/large` is `controlLarge`. */
@@ -182,6 +197,13 @@ class XtraSize {
     val waveGap = 16.px
     val waveGapThumb = 24.px
     val waveSpeed = 32.px
+    val scrim = 640.px
+    val barHeight = 48.px
+    val barTimeBeside = 94.px
+    val barTimeOver = 120.px
+    val barEndOver = 100.px
+    val previewWidth = 320.px
+    val previewHeight = 180.px
 }
 
 /** xtra.typescale: the four styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */

@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,15 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
@@ -40,6 +41,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
 import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 
 /** "Past broadcast · 2 days ago · 18K views". */
@@ -57,8 +59,9 @@ internal fun vodMeta(details: VideoDetails?, now: Instant): String {
 @Composable
 private fun PastBroadcastBadge(modifier: Modifier) {
     Text(
-        stringResource(R.string.vod_badge), style = XtraType.bold(20), color = Color.White,
-        modifier = modifier.background(XtraColors.PastBadge, RoundedCornerShape(10.px)).padding(horizontal = 14.px, vertical = 6.px),
+        stringResource(R.string.vod_badge), style = MaterialTheme.typography.labelMedium, color = XtraTheme.colors.onVideo,
+        modifier = modifier.height(XtraTheme.size.liveBadge).background(MaterialTheme.colorScheme.surfaceBright, MaterialTheme.shapes.small)
+            .padding(horizontal = XtraTheme.space.chipX).wrapContentHeight(Alignment.CenterVertically),
     )
 }
 
@@ -98,27 +101,24 @@ internal fun VodControls(
     val right = if (beside) frame.x + frame.width else 1920 - if (chatShown && chatSide == ChatSide.Right) chatWidth else 0
     val barFocus = remember { FocusRequester() }
 
+    val space = XtraTheme.space
+    val videoWidth = right - left
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
             Row(
-                Modifier.absoluteOffset((left + 56).px, 44.px).width((right - left - 116).px),
-                horizontalArrangement = Arrangement.spacedBy(24.px),
+                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop).width(videoWidth.px - space.page),
+                horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 PastBroadcastBadge(Modifier)
                 if (video != null) {
-                    Text(video.title, style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            }
-            Avatar(name, details?.avatarUrl, size = 84, brand = brand, key = video?.channelLogin ?: login, modifier = Modifier.absoluteOffset((left + 48).px, 988.px))
-            Column(Modifier.absoluteOffset((left + 152).px, 986.px).width(700.px)) {
-                Text(name, style = XtraType.display(34), color = XtraColors.Text, maxLines = 1)
-                Text(meta, style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
             }
         } else {
             BottomScrim()
-            PastBroadcastBadge(Modifier.absoluteOffset((left + 116).px, 72.px))
+            PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
             OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
         SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = !paused)
@@ -126,24 +126,30 @@ internal fun VodControls(
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
         val buttons = listOf(
-            playPause(paused, large = !beside, onPlayPause),
+            playPause(paused, onPlayPause),
             GroupButton(DesignR.drawable.ic_chat, chat, chat) { onOpen(Panel.Chat) },
             GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
         if (beside) {
-            val end = (if (chatSide == ChatSide.Right) chatWidth else 0) + 56
-            ButtonGroup(buttons, Modifier.align(Alignment.TopEnd).padding(top = 988.px, end = end.px))
+            // The picture and the name, then the group: both centred in the band the large Pause fills.
+            BesideInfoAndButtons(
+                left, right, Modifier,
+                info = { modifier ->
+                    PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier)
+                },
+                buttons = { ButtonGroup(buttons) },
+            )
         } else {
-            Box(Modifier.absoluteOffset(left.px, 938.px).width((right - left).px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
+            Box(Modifier.absoluteOffset(left.px, space.playerControlsOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
         }
         LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
     }
 }
 
-/** ⏯: Play while paused, Pause while playing; [large] over the video, where there is room. */
+/** ⏯: Play while paused, Pause while playing: the group's large, icon-only button. */
 @Composable
-internal fun playPause(paused: Boolean, large: Boolean, onPlayPause: () -> Unit) = GroupButton(
+internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
     if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), large = large, onClick = onPlayPause,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), large = true, onClick = onPlayPause,
 )

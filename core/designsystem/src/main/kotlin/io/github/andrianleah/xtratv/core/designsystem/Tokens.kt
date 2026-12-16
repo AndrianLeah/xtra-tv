@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /*
  * Every value comes from the mockups in design/xtra-tv.figcraft, drawn in px at 1920×1080. The Shield runs that
@@ -18,6 +19,9 @@ import androidx.compose.ui.unit.sp
 
 /** A mockup length in px, as dp. */
 val Number.px: Dp get() = (toFloat() / 2f).dp
+
+/** A length in mockup px: the inverse of [px], for the code that still takes whole px. */
+val Dp.mockupPx: Int get() = (value * 2f).roundToInt()
 
 /** A mockup font size in px, as sp. */
 val Number.pxSp: TextUnit get() = (toFloat() / 2f).sp

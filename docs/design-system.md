@@ -217,6 +217,21 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.tab-x` | 40 | a tab's horizontal padding |
 | `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
 | `xtra.space.grid-bottom` | 80 | under a grid's last row, or a long list's |
+| `xtra.space.player-margin` | 56 | beside the chat: the margin of the title, the time and the buttons from the video's edge |
+| `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) |
+| `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |
+| `xtra.space.player-badge-top` | 72 | over the video: the badge's top |
+| `xtra.space.player-info-beside` | 48 | beside the chat: where the channel's picture starts (its shape has an edge of its own) |
+| `xtra.space.player-info-over-x` | 108 | over the video: where the channel's picture starts (the bar starts after it, at 236) |
+| `xtra.space.player-info-over-top` | 680 | over the video: the info's top |
+| `xtra.space.player-band` | 972 | beside the chat: the top of the band, a large button high, in which the info and the buttons are centred |
+| `xtra.space.player-controls-over` | 960 | over the video: the controls' top |
+| `xtra.space.player-bar-beside` | 932 | beside the chat: the top of the bar's row (`size.bar/height` high) |
+| `xtra.space.player-bar-over` | 864 | over the video: the same |
+| `xtra.space.bar-gap` | 20 | the bar to the time that follows it, and that time to the button |
+| `xtra.space.bar-gap-tight` | 10 | the same beside the chat, where the bar runs to the LIVE mark |
+| `xtra.space.toolbar` | 12 | the dark toolbar's padding around the controls |
+| `xtra.space.seek-gap` | 16 | the seek preview to the time over the thumb, that time to the thumb, and the preview to the video's edge |
 
 ## xtra.size
 
@@ -290,6 +305,13 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/gap` | 16 | between the wave and what is left of the bar |
 | `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |
 | `xtra.size.wave/speed` | 32 | px per second of a flowing wave (the download's); the player's stands still |
+| `xtra.size.scrim` | 640 | the height of the scrim under the controls over the video |
+| `xtra.size.bar/height` | 48 | the row of a bar with its times |
+| `xtra.size.bar/time-beside` | 94 | beside the chat: the time before the bar, and the LIVE mark or the total after it |
+| `xtra.size.bar/time-over` | 120 | over the video: the time before the bar |
+| `xtra.size.bar/end-over` | 100 | over the video: the total or the LIVE mark after the bar |
+| `xtra.size.preview/width` | 320 | the seek preview |
+| `xtra.size.preview/height` | 180 | the seek preview |
 
 ## md.sys.motion and md.sys.state
 

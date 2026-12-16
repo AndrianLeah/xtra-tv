@@ -38,9 +38,9 @@ class VodControlsTest {
         }
         val badge = compose.onNodeWithText("TRASMISSIONE PASSATA").getBoundsInRoot()
         val title = compose.onNodeWithText("NEXT STREAM WEDNESDAY").getBoundsInRoot()
-        // The badge's own padding (14 px) then the mockup's 24 px gap: 19 dp at this test's scale (1 px = 0.5 dp).
+        // The badge's own padding (12 px, `chip-x`) then the 16 px gap (`player-title-gap`): 14 dp at this test's scale (1 px = 0.5 dp).
         // Robolectric measures the app's fonts far too narrow, so the overlap itself cannot show here: the title
         // must follow the badge, not sit at a fixed x.
-        assertEquals(badge.right.value + 19f, title.left.value, 1f)
+        assertEquals(badge.right.value + 14f, title.left.value, 1f)
     }
 }

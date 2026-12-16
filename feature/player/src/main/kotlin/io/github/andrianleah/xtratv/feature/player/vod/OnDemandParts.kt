@@ -3,13 +3,12 @@ package io.github.andrianleah.xtratv.feature.player.vod
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,47 +19,49 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceIn
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.feature.player.R
-import kotlin.math.roundToInt
 
 // What past broadcasts and clips share on screen: the seek row, the channel and video over the video, the Info panel.
 
-/** The dark gradient under the controls over the video (mockups: 640 px tall, to 90 % black). */
+/** The dark gradient under the controls over the video: the one scrim, `md.sys.color.scrim`. */
 @Composable
 internal fun BoxScope.BottomScrim() {
     Box(
-        Modifier.align(Alignment.BottomStart).fillMaxWidth().height(640.px)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.9f)))),
+        Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.scrim)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.scrim))),
     )
 }
 
-/** Avatar, channel, title and [meta] over the video, between [left] and [right] (mockup: avatar 96 at x 116, y 690). */
+/** The channel's picture, name, [title] and [meta] over the video between [left] and [right] (mockup px): `PlayerInfo`, large. */
 @Composable
 internal fun OverInfo(left: Int, right: Int, name: String, avatarUrl: String?, brand: Color, title: String?, meta: String, key: String) {
-    Avatar(name, avatarUrl, size = 108, brand = brand, key = key, modifier = Modifier.absoluteOffset((left + 110).px, 684.px))
-    Column(Modifier.absoluteOffset((left + 236).px, 680.px).width((right - left - 472).px)) {
-        Text(name, style = XtraType.display(48), color = XtraColors.Text, maxLines = 1)
-        if (!title.isNullOrEmpty()) {
-            Text(title, style = XtraType.body(24), color = XtraColors.Text.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(meta, style = XtraType.body(22), color = XtraColors.Meta, maxLines = 1, modifier = Modifier.padding(top = 6.px))
-    }
+    val space = XtraTheme.space
+    val width = right - left
+    PlayerInfo(
+        name, meta, title, picture = { size -> Avatar(name, avatarUrl, size, brand, key = key) },
+        modifier = Modifier.absoluteOffset(left.px + space.playerInfoOverX, space.playerInfoOverTop).width(width.px - space.playerInfoOverX - space.page),
+        large = true,
+    )
 }
 
 /**
- * Elapsed time, the seek bar and the total between [left] and [right]; while seeking, the target time over the thumb
- * and the [storyboard] frame above it. [beside] uses the beside-the-chat sizes (bar at y 940), else over the video
- * (y 873).
+ * Elapsed time, the seek bar and the total between [left] and [right] (mockup px); while seeking, the target time over
+ * the thumb and the [storyboard] frame above it. [beside] uses the beside-the-chat margins and times, else the ones
+ * over the video.
  */
 @Composable
 internal fun SeekRow(
@@ -77,37 +78,52 @@ internal fun SeekRow(
     barFocus: FocusRequester,
     playing: Boolean,
 ) {
-    val barX = left + if (beside) 150 else 236
-    val barY = if (beside) 940 else 873
-    val barWidth = right - left - if (beside) 310 else 472
-    val timeSize = if (beside) 22 else 24
-    Text(
-        formatDuration((target ?: positionMs) / 1_000), style = XtraType.body(timeSize), color = XtraColors.Text,
-        modifier = Modifier.absoluteOffset((left + if (beside) 56 else 116).px, (barY + 4).px),
-    )
+    val space = XtraTheme.space
+    val size = XtraTheme.size
+    val typography = MaterialTheme.typography
+    val width = right - left
+    val margin = if (beside) space.playerMargin else space.page
+    val slot = if (beside) size.barTimeBeside else size.barTimeOver
+    val end = if (beside) size.barTimeBeside else size.barEndOver
+    val gap = if (beside) space.barGapTight else space.barGap
+    val top = if (beside) space.playerBarBeside else space.playerBarOver
+    val style = if (beside) typography.bodySmall else typography.bodyMedium
+    val barX = left.px + margin + slot
+    val barWidth = width.px - margin * 2 - slot - gap - end
+    Box(Modifier.absoluteOffset(left.px + margin, top).width(slot).height(size.barHeight), contentAlignment = Alignment.CenterStart) {
+        Text(formatDuration((target ?: positionMs) / 1_000), style = style, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    }
     SeekBar(
         positionMs = positionMs, durationMs = durationMs, target = target, width = barWidth,
         onTarget = onTarget, onSeek = onSeek, onPlayPause = onPlayPause,
-        modifier = Modifier.absoluteOffset(barX.px, barY.px).focusRequester(barFocus), moving = playing,
+        modifier = Modifier.absoluteOffset(barX, top).focusRequester(barFocus), moving = playing,
     )
     if (durationMs > 0) {
-        Text(
-            formatDuration(durationMs / 1_000), style = XtraType.body(timeSize), color = XtraColors.Meta,
-            modifier = Modifier.absoluteOffset((right - if (beside) 150 else 216).px, (barY + 4).px),
-        )
+        Box(Modifier.absoluteOffset(barX + barWidth + gap, top).width(end).height(size.barHeight), contentAlignment = Alignment.CenterStart) {
+            Text(formatDuration(durationMs / 1_000), style = style, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1)
+        }
     }
     if (target != null && durationMs > 0) {
-        val thumbX = barX + (barWidth * (target.toFloat() / durationMs).coerceIn(0f, 1f)).roundToInt()
+        val thumbX = barX + barWidth * (target.toFloat() / durationMs).coerceIn(0f, 1f)
+        // The time over the thumb (a chip: its line and the chip's padding), then the preview over it, each a gap apart.
+        val bubble = with(LocalDensity.current) { typography.labelMedium.lineHeight.toDp() } + space.chipY * 2
+        val bubbleTop = top - space.seekGap - bubble
         if (storyboard != null) {
-            SeekPreview(storyboard, target, Modifier.absoluteOffset((thumbX - 160).coerceIn(left + 16, right - 336).px, (barY - 257).px))
+            val previewLeft = (thumbX - size.previewWidth / 2).coerceIn(left.px + space.seekGap, right.px - space.seekGap - size.previewWidth)
+            SeekPreview(storyboard, target, Modifier.absoluteOffset(previewLeft, bubbleTop - space.seekGap - size.previewHeight))
         }
-        Box(Modifier.absoluteOffset((thumbX - 100).px, (barY - 61).px).width(200.px), contentAlignment = Alignment.TopCenter) {
-            Text(
-                formatDuration(target / 1_000), style = XtraType.label(20), color = XtraColors.OnLight,
-                modifier = Modifier.background(XtraColors.Text, RoundedCornerShape(10.px)).padding(horizontal = 12.px, vertical = 4.px),
-            )
-        }
+        Text(
+            formatDuration(target / 1_000), style = typography.labelMedium, color = MaterialTheme.colorScheme.inverseOnSurface,
+            modifier = Modifier.centredOn(thumbX, bubbleTop)
+                .background(MaterialTheme.colorScheme.inverseSurface, MaterialTheme.shapes.small).padding(horizontal = space.chipX, vertical = space.chipY),
+        )
     }
+}
+
+/** Centred on [x] whatever its own width, with its top at [y]. */
+private fun Modifier.centredOn(x: Dp, y: Dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints(maxHeight = constraints.maxHeight))
+    layout(0, 0) { placeable.place(x.roundToPx() - placeable.width / 2, y.roundToPx()) }
 }
 
 /** The Info panel of a past broadcast or a clip: its title, [meta], and the way to its channel. */
@@ -115,9 +131,9 @@ internal fun SeekRow(
 internal fun OnDemandInfoPanel(title: String?, meta: String, login: String, onChannel: (login: String) -> Unit, modifier: Modifier) {
     val focus = remember { FocusRequester() }
     SidePanel(stringResource(R.string.player_info), modifier) {
-        if (!title.isNullOrEmpty()) Text(title, style = XtraType.body(26), color = XtraColors.Text)
-        Text(meta, style = XtraType.body(24), color = XtraColors.Secondary)
-        PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.padding(top = 12.px).focusRequester(focus))
+        if (!title.isNullOrEmpty()) Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.padding(top = XtraTheme.space.groupLabel).focusRequester(focus))
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
