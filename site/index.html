@@ -20,8 +20,8 @@
 <link rel="stylesheet" href="{{a:tokens.css}}">
 <link rel="stylesheet" href="{{a:style.css}}">
 <script type="application/json" id="language-data">{{languages}}</script>
-<script type="module" src="{{a:light.js}}"></script>
 <script type="module" src="{{a:app.js}}"></script>
+<script type="module" src="{{a:light.js}}"></script>
 </head>
 <body>
 <canvas class="light" aria-hidden="true"></canvas>
@@ -44,7 +44,7 @@
 <div class="top-bar">
 <div class="brand"><img class="mark" src="{{a:img/mark.svg}}" width="40" height="40" alt="" aria-hidden="true"><span class="brand-name t-title-medium">{{t:hero.brand}}</span></div>
 <nav class="index" aria-label="{{t:nav.label}}">
-<ul class="index-list t-label-small" id="index-list">
+<ul class="index-list t-label-small" role="list" id="index-list">
 <li><a href="#no-ads" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-cookie12"></use></svg><span>{{t:nav.noads}}</span></a></li>
 <li><a href="#following" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-clover4"></use></svg><span>{{t:nav.following}}</span></a></li>
 <li><a href="#chat" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-cookie7"></use></svg><span>{{t:nav.chat}}</span></a></li>
@@ -55,7 +55,7 @@
 <li class="index-language"><a href="#languages" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-softburst"></use></svg><span>{{language-name}}</span></a></li>
 </ul>
 <div class="index-languages t-label-small">{{picker}}</div>
-<button class="index-button t-title-medium" type="button" aria-expanded="false" aria-controls="index-list" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-cookie12"></use></svg><span class="index-now">{{t:nav.noads}}</span></button>
+<button class="index-button t-title-medium" type="button" aria-expanded="false" aria-controls="index-list" data-focusable><svg class="shape" aria-hidden="true"><use href="#shape-cookie12"></use></svg><span class="visually-hidden">{{t:nav.label}} </span><span class="index-now">{{t:nav.noads}}</span></button>
 </nav>
 <a class="edge-button t-label-small" href="https://github.com/AndrianLeah/xtra-tv">{{t:hero.github}}</a>
 </div>
@@ -81,7 +81,7 @@
 <img class="tv-glow" src="{{a:img/glow-ad-break.webp}}" loading="lazy" alt="" aria-hidden="true">
 <img class="tv-screen" src="{{a:img/tv-ad-break-1328.webp}}" srcset="{{a:img/tv-ad-break-1328.webp}} 1x, {{a:img/tv-ad-break-1920.webp}} 2x" width="1328" height="747" loading="lazy" alt="{{t:alt.tv.ad-break}}">
 </figure>
-<ol class="facts">
+<ol class="facts" role="list">
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>1</span></span><p class="t-body-large">{{t:noads.step.1}}</p></li>
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>2</span></span><p class="t-body-large">{{t:noads.step.2}}</p></li>
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>3</span></span><p class="t-body-large">{{t:noads.step.3}}</p></li>
@@ -194,7 +194,7 @@
 <div class="heading heading-left">
 <h2 class="t-section" id="tv-title">{{t:tv.title}}</h2>
 </div>
-<ul class="details">
+<ul class="details" role="list">
 <li class="detail">
 <h3 class="detail-title t-headline-large"><svg class="shape" aria-hidden="true"><use href="#shape-cookie12"></use></svg><span>{{t:tv.detail.phone.title}}</span></h3>
 <p class="t-body-medium">{{t:tv.detail.phone.text}}</p>
@@ -226,7 +226,7 @@
 <section class="install" id="install" data-scene="close" aria-labelledby="install-title">
 <div class="install-text">
 <h2 class="t-section" id="install-title">{{t:install.title}}</h2>
-<ol class="facts facts-install">
+<ol class="facts facts-install" role="list">
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>1</span></span><p class="t-body-large">{{t:install.step.1}}</p></li>
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>2</span></span><p class="t-body-large">{{t:install.step.2}}</p></li>
 <li class="fact"><span class="fact-number t-numeral" aria-hidden="true"><svg class="shape"><use href="#shape-cookie9"></use></svg><span>3</span></span><p class="t-body-large">{{t:install.step.3}}</p></li>

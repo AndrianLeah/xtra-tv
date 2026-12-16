@@ -105,12 +105,15 @@ function redirectRoot(languages) {
 }
 
 function wirePicker() {
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest?.("a[data-lang]");
-    if (!link) return;
-    remember(link.dataset.lang);
-    link.hash = location.hash;
-  });
+  // A middle click opens the language in a new tab: it is a choice too.
+  for (const type of ["click", "auxclick"]) {
+    document.addEventListener(type, (event) => {
+      const link = event.target.closest?.("a[data-lang]");
+      if (!link) return;
+      remember(link.dataset.lang);
+      link.hash = location.hash;
+    });
+  }
 }
 
 function wireSwitchers() {
@@ -250,8 +253,9 @@ function wireArrowKeys() {
       return { x: left, y: top, w: width, h: height };
     });
     const next = nextFocus(rects, current, event.key);
+    if (next === current) return; // nowhere to go: the arrow keeps its own meaning (scrolling)
     event.preventDefault();
-    if (next !== current) controls[next].focus();
+    controls[next].focus();
   });
 }
 

@@ -195,6 +195,15 @@ main {
   display: none;
 }
 
+/* Text for screen readers only: out of the layout, still in the accessibility tree. */
+.visually-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .shape {
   flex: none;
   fill: var(--md-sys-color-primary);
@@ -608,6 +617,11 @@ main {
 
 /* Wide: fixed at the top of the window, over the hero's top bar. */
 @media (min-width: 1320px) {
+  /* A link reached by the keyboard or a jump stays clear of the index: its offset, its height and a gap. */
+  .js {
+    scroll-padding-top: calc(var(--xtra-space-step-6) + var(--xtra-space-step-12) + var(--xtra-space-step-4));
+  }
+
   .js .index {
     position: fixed;
     top: var(--xtra-space-step-6);
