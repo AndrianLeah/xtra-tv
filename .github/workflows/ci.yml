@@ -24,3 +24,21 @@ jobs:
           packages: "platforms;android-37.1 build-tools;37.0.0"
       - name: Test and build
         run: ./gradlew testDebugUnitTest :core:twitch:test :core:chat:test :core:watch:test :app:assembleDebug --console=plain
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Python tests
+        run: python3 -I -m unittest discover -s site
+      - name: Node tests
+        run: node --test "site/tests/*.test.mjs"
+      - name: Build the site
+        run: python3 -I site/build.py --out build/site
+      - name: Check the site
+        run: python3 -I site/check.py build/site

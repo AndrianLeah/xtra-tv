@@ -1,0 +1,1195 @@
+/* Xtra TV's landing page, as design/landing.figcraft draws it.
+   Every value comes from tokens.css, exported from the design file. The few sizes of the file's frames that have
+   no token (the beams' height, where Download APK sits under the crossing) are written below as steps of its
+   spacing scale; Desktop and Mobile switch at 900 px, as the tokens do, and the index at 1320 px. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url(fonts/bricolage-grotesque-bold.woff2) format("woff2");
+  font-weight: 700 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rethink Sans";
+  src: url(fonts/rethink-sans-medium.woff2) format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rethink Sans";
+  src: url(fonts/rethink-sans-semibold.woff2) format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rethink Sans";
+  src: url(fonts/rethink-sans-bold.woff2) format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --step: var(--xtra-space-step-1);
+  --content-max: var(--xtra-size-content);
+  --page-max: calc(var(--xtra-size-content) + 2 * var(--xtra-space-gutter));
+  --measure: calc(var(--step) * 160);
+  --measure-hero: calc(var(--step) * 155);
+  --tabs-max: calc(var(--step) * 321);
+  --tv-hero: calc(var(--step) * 240);
+
+  /* The hero: Download APK sits at 472, where the beams cross. */
+  --hero-title-gap: var(--xtra-space-step-12);
+  --hero-text: calc(var(--step) * 80);
+  --hero-lead-gap: var(--xtra-space-step-5);
+  --hero-tv-gap: calc(var(--step) * 17.5);
+  --hero-bottom: calc(var(--step) * 15);
+
+  /* Install: 900 high; its steps, its note, then Download APK at 594, where the beams cross again. */
+  --install-height: calc(var(--step) * 225);
+  --install-top: calc(var(--step) * 37.5);
+  --install-text: calc(var(--step) * 93);
+  --install-steps-gap: calc(var(--step) * 15);
+
+  --action-height: calc(var(--step) * 19);
+  --action-padding: var(--xtra-space-step-10);
+  --control-height: calc(var(--step) * 13);
+  --index-button-height: calc(var(--step) * 15);
+  --index-now-shape: calc(var(--step) * 7.5);
+  --index-shape-narrow: calc(var(--step) * 5.5);
+  --fact-size: var(--xtra-space-step-12);
+  --fact-gap: var(--xtra-space-step-5);
+  --detail-shape: var(--xtra-space-step-6);
+
+  /* The focus, as on the TV: a violet ring 3 wide, 4 away from the control. */
+  --ring-gap: var(--xtra-space-step-1);
+  --ring: calc(var(--step) * 1.75);
+
+  /* A TV keeps the Lit TV's corner, scaled with it from its 1328 frame. */
+  --tv-corner-hero: calc(var(--md-sys-shape-corner-large-increased) * 960 / 1328);
+  --tv-corner-full: var(--md-sys-shape-corner-extra-large);
+  --tv-corner-side: calc(var(--md-sys-shape-corner-large-increased) * 836 / 1328);
+  --tv-corner-small: calc(var(--md-sys-shape-corner-medium) * 421 / 1328);
+}
+
+@media (max-width: 899.98px) {
+  :root {
+    --content-max: none;
+    --page-max: none;
+    --measure: none;
+    --measure-hero: calc(100% - var(--xtra-space-step-5));
+
+    /* The hero: Download APK sits at 372, where the beams cross. */
+    --hero-title-gap: calc(var(--step) * 11.5);
+    --hero-text: calc(var(--step) * 55.5);
+    --hero-lead-gap: var(--xtra-space-step-6);
+    --hero-tv-gap: calc(var(--step) * 12.5);
+    --hero-bottom: calc(var(--step) * 14.25);
+
+    /* Install: 920 high; its steps, its note, then Download APK at 644. */
+    --install-height: calc(var(--step) * 230);
+    --install-top: var(--xtra-space-step-24);
+    --install-text: calc(var(--step) * 118);
+    --install-steps-gap: calc(var(--step) * 19.5);
+
+    --action-height: var(--xtra-space-step-16);
+    --action-padding: var(--xtra-space-step-8);
+    --fact-size: var(--xtra-space-step-10);
+    --fact-gap: var(--xtra-space-step-4);
+    --detail-shape: calc(var(--step) * 5.5);
+
+    --tv-corner-hero: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
+    --tv-corner-full: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
+    --tv-corner-side: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
+    --tv-corner-small: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
+  }
+}
+
+/* ---------------------------------------------------------------- the page */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  color-scheme: dark;
+  background: var(--md-sys-color-background);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* The body lets the light show through: the page's black is the root's. */
+body {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-plain);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-synthesis: none;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--md-sys-color-on-surface);
+}
+
+img,
+svg,
+canvas {
+  display: block;
+}
+
+img {
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+main {
+  overflow-x: clip;
+}
+
+.symbols {
+  display: none;
+}
+
+/* Text for screen readers only: out of the layout, still in the accessibility tree. */
+.visually-hidden {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.shape {
+  flex: none;
+  fill: var(--md-sys-color-primary);
+}
+
+.short {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- type roles */
+
+.t-hero,
+.t-section,
+.t-display-large,
+.t-headline-large,
+.t-numeral {
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+}
+
+.t-title-medium,
+.t-label-large,
+.t-label-medium,
+.t-label-small {
+  font-family: var(--md-ref-typeface-plain), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-strong);
+}
+
+.t-body-large,
+.t-body-medium,
+.t-body-small {
+  font-family: var(--md-ref-typeface-plain), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-plain);
+}
+
+.t-hero {
+  font-size: var(--xtra-typescale-hero-size);
+  line-height: var(--xtra-typescale-hero-line-height);
+  letter-spacing: var(--xtra-typescale-hero-tracking);
+}
+
+.t-section {
+  font-size: var(--xtra-typescale-section-size);
+  line-height: var(--xtra-typescale-section-line-height);
+  letter-spacing: var(--xtra-typescale-section-tracking);
+}
+
+.t-display-large {
+  font-size: var(--md-sys-typescale-display-large-size);
+  line-height: var(--md-sys-typescale-display-large-line-height);
+  letter-spacing: var(--md-sys-typescale-display-large-tracking);
+}
+
+.t-headline-large {
+  font-size: var(--md-sys-typescale-headline-large-size);
+  line-height: var(--md-sys-typescale-headline-large-line-height);
+  letter-spacing: var(--md-sys-typescale-headline-large-tracking);
+}
+
+.t-numeral {
+  font-size: var(--xtra-typescale-numeral-size);
+  line-height: var(--xtra-typescale-numeral-line-height);
+}
+
+.t-title-medium {
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+}
+
+.t-body-large {
+  font-size: var(--md-sys-typescale-body-large-size);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+}
+
+.t-body-medium {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+.t-body-small {
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.t-label-large {
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+}
+
+.t-label-medium {
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+}
+
+.t-label-small {
+  font-size: var(--md-sys-typescale-label-small-size);
+  line-height: var(--md-sys-typescale-label-small-line-height);
+}
+
+/* Headlines break as their language does: long German, Polish, Dutch, Russian, Ukrainian and Turkish words
+   hyphenate, Japanese and Chinese break between phrases where the browser can, Korean keeps its words whole. */
+:is(h1, h2, h3):is(:lang(de), :lang(pl), :lang(nl), :lang(ru), :lang(uk), :lang(tr)) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+:is(h1, h2, h3):is(:lang(ja), :lang(zh-CN), :lang(zh-TW)) {
+  word-break: auto-phrase;
+}
+
+:is(h1, h2, h3):lang(ko) {
+  word-break: keep-all;
+}
+
+/* ---------------------------------------------------------------- controls */
+
+:focus-visible {
+  outline: thin solid transparent;
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--md-sys-color-background),
+    0 0 0 var(--ring) var(--md-sys-color-primary);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--action-height);
+  padding: 0 var(--action-padding);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.action:hover {
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+.edge-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--xtra-space-step-12);
+  padding: 0 var(--xtra-space-step-6);
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface);
+}
+
+.edge-button:hover {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xtra-space-step-2);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xtra-space-step-3);
+  min-height: var(--control-height);
+  padding: 0 var(--xtra-space-step-6);
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pill .shape {
+  display: none;
+  width: var(--xtra-space-step-5);
+  height: var(--xtra-space-step-5);
+}
+
+.pill:hover,
+.pill[aria-selected="true"] {
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.pill[aria-selected="true"] {
+  padding-left: var(--xtra-space-step-4);
+}
+
+.pill[aria-selected="true"] .shape {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- the TV: a screen and the light it gives */
+
+.tv {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--tv-corner-full);
+}
+
+.tv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tv-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  background: var(--md-sys-color-background);
+}
+
+/* The glow reaches 200 past a 1328 × 747 TV on every side, and adds its light to what is behind. */
+.tv-glow {
+  position: absolute;
+  left: -15.0602%;
+  top: -26.7738%;
+  width: 130.1205%;
+  height: 153.5475%;
+  max-width: none;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tv-hero {
+  width: min(100%, var(--tv-hero));
+  border-radius: var(--tv-corner-hero);
+}
+
+.tv-side {
+  border-radius: var(--tv-corner-side);
+}
+
+.tv-small {
+  border-radius: var(--tv-corner-small);
+}
+
+.tv-wide {
+  border-radius: var(--md-sys-shape-corner-none);
+}
+
+.tv-wide::after {
+  content: none;
+}
+
+/* ---------------------------------------------------------------- the hero */
+
+/* Clipped sideways only: the TV's glow fades out below the hero, as the beams do, instead of ending on its edge. */
+.hero {
+  position: relative;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--xtra-space-step-6) var(--xtra-space-gutter) var(--hero-bottom);
+  text-align: center;
+}
+
+.hero > * {
+  position: relative;
+}
+
+/* The beams, drawn by light.js on one canvas the size of the window, behind the page: each scene rides with its
+   section and crosses on its Download button. Black until the script has drawn. */
+.light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.light.lit {
+  opacity: 1;
+}
+
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xtra-space-step-4);
+  width: 100%;
+  max-width: var(--content-max);
+  min-height: var(--xtra-space-step-12);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+  color: var(--md-sys-color-on-surface);
+}
+
+.mark {
+  width: var(--xtra-space-step-10);
+  height: var(--xtra-space-step-10);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.mark-small {
+  width: var(--xtra-space-step-7);
+  height: var(--xtra-space-step-7);
+}
+
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--hero-text);
+  margin-top: var(--hero-title-gap);
+}
+
+.hero-lead {
+  max-width: var(--measure-hero);
+  margin-top: var(--hero-lead-gap);
+}
+
+.note {
+  margin-top: var(--xtra-space-step-3);
+}
+
+.hero .action {
+  margin-top: var(--xtra-space-step-8);
+}
+
+.hero .tv-hero {
+  margin-top: var(--hero-tv-gap);
+}
+
+/* ---------------------------------------------------------------- the index */
+
+.index-list {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-1);
+  padding: var(--xtra-space-step-1);
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-background);
+}
+
+.index-list a {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-2);
+  min-height: var(--xtra-space-step-10);
+  padding: 0 var(--xtra-space-step-4);
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.index-list .shape {
+  display: none;
+  width: var(--xtra-space-step-4);
+  height: var(--xtra-space-step-4);
+}
+
+.index-list a:hover,
+.index-list a[aria-current="true"] {
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.index-list a[aria-current="true"] {
+  padding-left: var(--xtra-space-step-3);
+}
+
+.index-list a[aria-current="true"] .shape {
+  display: block;
+}
+
+.index-languages,
+.index-button {
+  display: none;
+}
+
+.index-languages ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--xtra-space-step-1) var(--xtra-space-step-3);
+}
+
+.index-button {
+  align-items: center;
+  gap: var(--xtra-space-step-3);
+  min-height: var(--index-button-height);
+  padding: var(--xtra-space-step-2) var(--xtra-space-step-6) var(--xtra-space-step-2) var(--xtra-space-step-4);
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+}
+
+.index-button .shape {
+  width: var(--index-now-shape);
+  height: var(--index-now-shape);
+}
+
+.index-button[aria-expanded="true"] {
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+/* Wide: fixed at the top of the window, over the hero's top bar. */
+@media (min-width: 1320px) {
+  /* A link reached by the keyboard or a jump stays clear of the index: its offset, its height and a gap. */
+  .js {
+    scroll-padding-top: calc(var(--xtra-space-step-6) + var(--xtra-space-step-12) + var(--xtra-space-step-4));
+  }
+
+  .js .index {
+    position: fixed;
+    top: var(--xtra-space-step-6);
+    left: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--xtra-space-step-12);
+    pointer-events: none;
+  }
+
+  .js .index-list {
+    pointer-events: auto;
+  }
+}
+
+/* Narrow: a button at the bottom right that opens the list above it. */
+@media (max-width: 1319.98px) {
+  .js .index {
+    position: fixed;
+    right: var(--xtra-space-gutter);
+    bottom: var(--xtra-space-step-6);
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--xtra-space-step-3);
+  }
+
+  .js .index-list {
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--md-ref-typeface-plain), sans-serif;
+    font-size: var(--md-sys-typescale-title-medium-size);
+    line-height: var(--md-sys-typescale-title-medium-line-height);
+  }
+
+  .js .index-list a {
+    gap: var(--xtra-space-step-3);
+    min-height: var(--control-height);
+    padding: 0 var(--xtra-space-step-6) 0 var(--xtra-space-step-4);
+    border: thin solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  .js .index-list .shape {
+    width: var(--index-shape-narrow);
+    height: var(--index-shape-narrow);
+  }
+
+  /* The open list shows the picker itself, so the link to the footer's picker is the wide index's only. */
+  .js .index-language {
+    display: none;
+  }
+
+  .js .index:has([aria-expanded="true"]) .index-list,
+  .js .index:has([aria-expanded="true"]) .index-languages {
+    display: flex;
+  }
+
+  .js .index-button {
+    display: flex;
+  }
+
+  /* While the hero is in view the button waits. */
+  .js .index-button[hidden] {
+    display: none;
+  }
+
+  /* Without JavaScript the index is a plain list of links under the top bar. */
+  .no-js .index {
+    order: 1;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .no-js .index-list {
+    flex-wrap: wrap;
+    justify-content: center;
+    border: 0;
+    background: none;
+  }
+}
+
+/* ---------------------------------------------------------------- sections */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-section-gap);
+  padding: var(--xtra-space-section-y) var(--xtra-space-gutter);
+}
+
+.section > * {
+  width: 100%;
+  max-width: var(--content-max);
+}
+
+.section-full {
+  padding-inline: 0;
+}
+
+.section-full > .heading,
+.section-full > .caption {
+  width: calc(100% - 2 * var(--xtra-space-gutter));
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xtra-space-step-7);
+}
+
+.heading-centre {
+  align-items: center;
+  text-align: center;
+}
+
+.heading .lead,
+.caption-centre {
+  max-width: var(--measure);
+}
+
+.heading-side {
+  gap: var(--xtra-space-step-6);
+}
+
+.caption-centre {
+  text-align: center;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xtra-space-step-12);
+}
+
+.facts-install {
+  gap: var(--xtra-space-step-16);
+}
+
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fact-gap);
+}
+
+.fact-number {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--fact-size);
+  height: var(--fact-size);
+  color: var(--md-sys-color-on-primary);
+}
+
+.fact-number .shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fact-number span {
+  position: relative;
+}
+
+/* Following and People: the text beside the TV. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(min-content, 420fr) minmax(0, 836fr);
+  column-gap: var(--xtra-space-step-18);
+}
+
+.split-following {
+  grid-template-rows: auto auto auto;
+}
+
+.split-following > .heading {
+  grid-area: 1 / 1;
+}
+
+.split-following > .pills {
+  grid-area: 2 / 1;
+  margin-top: var(--xtra-space-step-10);
+}
+
+.split-following > .panel {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  pointer-events: none;
+}
+
+.split-following .panel > * {
+  pointer-events: auto;
+}
+
+.split-following .panel > .tv {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+.split-following .panel > .caption {
+  grid-column: 1;
+  grid-row: 3;
+  margin-top: var(--xtra-space-step-10);
+}
+
+.split-people {
+  grid-template-columns: minmax(0, 836fr) minmax(min-content, 420fr);
+  grid-template-rows: 1fr auto auto 1fr;
+}
+
+.split-people > .tv {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+.split-people > .heading {
+  grid-area: 2 / 2;
+}
+
+.split-people > .caption {
+  grid-area: 3 / 2;
+  margin-top: var(--xtra-space-step-7);
+}
+
+/* The chat: one large screen, and four small ones that pick it. */
+.chat-switch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-section-gap);
+}
+
+.section-full > .chat-switch {
+  max-width: var(--page-max);
+}
+
+.chat-switch > .panel {
+  width: 100%;
+}
+
+.screen-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xtra-space-step-6) var(--xtra-space-step-7);
+  width: calc(100% - 2 * var(--xtra-space-gutter));
+  max-width: var(--tabs-max);
+}
+
+.screen-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+  padding: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.screen-tab:focus-visible {
+  box-shadow: none;
+}
+
+.screen-tab-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-background);
+}
+
+.screen-tab-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: thin solid var(--md-sys-color-outline-variant);
+  border-radius: inherit;
+}
+
+.screen-tab-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.screen-tab:focus-visible .screen-tab-thumb {
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--md-sys-color-background),
+    0 0 0 var(--ring) var(--md-sys-color-primary);
+}
+
+.screen-tab-name {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-2);
+}
+
+.screen-tab .shape {
+  display: none;
+  width: var(--xtra-space-step-4);
+  height: var(--xtra-space-step-4);
+}
+
+.screen-tab[aria-selected="true"] {
+  color: var(--md-sys-color-on-surface);
+}
+
+.screen-tab[aria-selected="true"] .shape {
+  display: block;
+}
+
+/* Points: three screens in a row. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xtra-space-step-8);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xtra-space-step-4);
+}
+
+/* And for the TV: the facts as a quiet list. */
+.details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xtra-space-step-14) var(--xtra-space-step-8);
+  align-items: start;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xtra-space-step-3);
+  padding: var(--xtra-space-step-7) 0 var(--xtra-space-step-2);
+  border-top: thin solid var(--md-sys-color-outline-variant);
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+}
+
+.detail-title .shape {
+  width: var(--detail-shape);
+  height: var(--detail-shape);
+}
+
+.languages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xtra-space-step-1) var(--xtra-space-step-3);
+}
+
+.detail-link {
+  color: var(--md-sys-color-on-surface);
+}
+
+.detail-link:hover,
+.footer a:hover {
+  text-decoration: underline;
+}
+
+/* Install: the beams come back and cross on Download APK. */
+.install {
+  position: relative;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--install-height);
+  padding: var(--install-top) var(--xtra-space-gutter) var(--hero-bottom);
+  text-align: center;
+}
+
+.install > * {
+  position: relative;
+}
+
+.install-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--install-steps-gap);
+  width: 100%;
+  max-width: var(--content-max);
+  min-height: var(--install-text);
+}
+
+.install .facts {
+  width: 100%;
+  text-align: start;
+}
+
+/* Then the hero's order and spacing (R21): the note, then Download APK, where the beams cross again. */
+.install .note {
+  margin-top: var(--hero-lead-gap);
+}
+
+.install .action {
+  margin-top: var(--xtra-space-step-8);
+}
+
+/* ---------------------------------------------------------------- the footer */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+  padding: var(--xtra-space-step-10) var(--xtra-space-gutter) var(--xtra-space-step-14);
+  border-top: thin solid var(--md-sys-color-outline-variant);
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xtra-space-step-5);
+  width: 100%;
+  max-width: var(--content-max);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+}
+
+.footer-links,
+.footer-languages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xtra-space-step-2) var(--xtra-space-step-6);
+}
+
+.footer-languages {
+  width: 100%;
+  max-width: var(--content-max);
+}
+
+/* ---------------------------------------------------------------- without JavaScript */
+
+.no-js [role="tablist"],
+.no-js .index-button {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- Mobile */
+
+@media (max-width: 899.98px) {
+  .short {
+    display: inline;
+  }
+
+  .long,
+  .brand-name {
+    display: none;
+  }
+
+  .heading,
+  .heading-side {
+    align-items: center;
+    gap: var(--xtra-space-step-5);
+    text-align: center;
+  }
+
+  .heading-side .t-display-large {
+    font-size: var(--xtra-typescale-section-size);
+    line-height: var(--xtra-typescale-section-line-height);
+    letter-spacing: var(--xtra-typescale-section-tracking);
+  }
+
+  .facts,
+  .facts-install {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xtra-space-step-5);
+  }
+
+  .split,
+  .split-following > .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--xtra-space-section-gap);
+  }
+
+  .split-following > .pills,
+  .split-following .panel > .caption,
+  .split-people > .caption {
+    margin-top: 0;
+  }
+
+  .pills {
+    justify-content: center;
+  }
+
+  .split .caption {
+    text-align: center;
+  }
+
+  .screen-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xtra-space-step-6) var(--xtra-space-step-5);
+  }
+
+  .screen-tab {
+    gap: var(--xtra-space-step-3);
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xtra-space-step-12);
+  }
+
+  .details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xtra-space-step-5);
+  }
+
+  .footer {
+    padding-bottom: var(--xtra-space-step-30);
+  }
+
+  .footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ---------------------------------------------------------------- CJK headlines */
+
+/* Japanese, Korean and Chinese fall back to system fonts whose glyphs fill the em: the display and headline roles'
+   tight line heights, drawn for Bricolage, would let their lines touch. Last, so it wins over Mobile's heading-side. */
+:is(.t-hero, .t-section, .t-display-large, .t-headline-large):is(:lang(ja), :lang(ko), :lang(zh-CN), :lang(zh-TW)) {
+  line-height: 1.2;
+}
+
+/* The 404 page: black, one headline, one line and the way home. */
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xtra-space-step-6);
+  min-height: 100vh;
+  padding: var(--xtra-space-step-8) var(--xtra-space-gutter);
+  text-align: center;
+}
