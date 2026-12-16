@@ -125,6 +125,22 @@ class FollowingScreenTest {
         assertEquals("the arrows go through them", "big" to listOf("big", "huge"), opened)
     }
 
+    /**
+     * Pair 04: the shape's top at 228 (the file draws 227, 13 above content-top), and the title and body block's centre
+     * 24 above the shape's centre (the file draws it ~22 above), not centred on it.
+     */
+    @Test
+    fun thePopularHeaderStandsAgainstTheShapeAsTheFileDrawsIt() {
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(listOf(stream("big"))), null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        val shape = compose.onNodeWithTag("popular-shape").getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("None of your followed channels is live").getUnclippedBoundsInRoot()
+        val body = compose.onNodeWithText("Meanwhile, here is who is on now.").getUnclippedBoundsInRoot()
+        assertEquals(228.px.value, shape.top.value, 0.51f)
+        val shapeCentre = (shape.top.value + shape.bottom.value) / 2
+        assertEquals(shapeCentre - 24.px.value, (title.top.value + body.bottom.value) / 2, 0.51f)
+    }
+
     @Test
     fun withNothingToShowTheWayToSearchStays() {
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}) } } }

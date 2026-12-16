@@ -49,7 +49,7 @@ class XtraSpace {
     val navEnd = 116.px
     val titleCount = 20.px
     val titleBadge = 36.px
-    val titleTabs = 20.px
+    val titleTabs = 24.px
     val titleField = 56.px
     val contentTop = 240.px
     val resultsTop = 114.px
@@ -91,6 +91,7 @@ class XtraSpace {
     val panelX = 28.px
     val panelTop = 64.px
     val panelTitle = 20.px
+    val infoLines = 12.px
     val whoTop = 192.px
     val whoGap = 68.px
     val tileTop = 44.px
@@ -100,6 +101,11 @@ class XtraSpace {
     val stateTitle = 48.px
     val stateBody = 16.px
     val stateActions = 48.px
+    val endedBottom = 16.px
+    val popularShapeLift = 12.px
+    val popularTextLift = 24.px
+    val zapMarginStart = 104.px
+    val zapMarginEnd = 100.px
     val chipX = 12.px
     val chipY = 4.px
     val chipGap = 8.px

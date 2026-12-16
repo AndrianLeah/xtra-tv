@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -210,10 +211,11 @@ internal fun ClipControls(
 
 /** Mockup "Clip — ended": Replay (focused) or Back. */
 @Composable
-private fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: () -> Unit) {
+internal fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: () -> Unit) {
     val focus = remember { FocusRequester() }
     val clip = playback?.clip
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+    // The block sits a little above the middle, as the file draws it.
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = XtraTheme.space.endedBottom), contentAlignment = Alignment.Center) {
         StateMessage(
             title = stringResource(R.string.clip_ended_title),
             body = listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),

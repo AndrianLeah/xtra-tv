@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -175,7 +176,8 @@ fun PlayerScreen(
             if (ad == AdState.Waiting && playing && beside) SkippingAd()
         }
         if (chatShown && playing) {
-            val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd)
+            // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
+            val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
             val density = LocalDensity.current
             var cardsHeight by remember { mutableStateOf<Dp?>(null) }
             ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else null)
@@ -216,7 +218,7 @@ fun PlayerScreen(
             )
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
-        if (ad == AdState.Waiting && playing && !beside) SkippingAd()
+        if (ad == AdState.Waiting && playing && !beside) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chip sits at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
         val chat = if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0
@@ -230,12 +232,12 @@ fun PlayerScreen(
         // At the video's top left: the chat never covers it, nor does it cover the chat.
         PointsClaimed(claimedPoints, Modifier.absoluteOffset(frame.x.px + space.pointsLeft, maxOf(frame.y.px + space.pointsTop, space.pointsLeft)))
         if (state is PlayerState.Playing) when (ui.panel) {
-            Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
+            Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                 viewModel.selectQuality(it)
                 send(UiEvent.Back)
             }
-            Panel.Info -> InfoPanel((state as PlayerState.Playing).info, onChannel, Modifier.align(Alignment.CenterEnd))
-            Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd))
+            Panel.Info -> InfoPanel((state as PlayerState.Playing).info, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
+            Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
             Panel.None -> Unit
         }
     }

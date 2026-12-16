@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -38,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.tileGlow
 import io.github.andrianleah.xtratv.core.designsystem.shapesOf
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 
@@ -121,7 +121,7 @@ private fun Tile(name: String, note: String?, onClick: () -> Unit, modifier: Mod
     val shape = MaterialTheme.shapes.extraExtraLarge
     Column(
         modifier.size(size.tileWidth, size.tileHeight)
-            .then(if (focused) Modifier.shadow(size.cardGlow / 2, shape, ambientColor = colors.inversePrimary, spotColor = colors.inversePrimary) else Modifier)
+            .then(if (focused) Modifier.tileGlow(colors.primaryContainer, colors.inversePrimary, shape) else Modifier)
             .background(if (focused) colors.primaryContainer else Color.Transparent, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(top = XtraTheme.space.tileTop),

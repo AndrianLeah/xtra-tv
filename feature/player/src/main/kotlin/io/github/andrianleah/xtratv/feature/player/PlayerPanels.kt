@@ -6,7 +6,8 @@ import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import androidx.annotation.OptIn
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +37,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+
+/** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
+internal const val CHAT_LAYER = 1f
+internal const val COVER_LAYER = 2f
 
 // The side panels opened from the controls pill: quality, stream info, chat position.
 @OptIn(UnstableApi::class)
@@ -78,20 +83,23 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
     val focus = remember { FocusRequester() }
     // With the stream known, focus sits on the Channel button; without it, on the panel itself.
-    SidePanel(stringResource(R.string.player_info), if (info == null) modifier.focusRequester(focus).focusable() else modifier) {
+    SidePanel(stringResource(R.string.player_info), if (info == null) modifier.focusRequester(focus).focusable() else modifier, text = true) {
         if (info == null) return@SidePanel
         val colors = MaterialTheme.colorScheme
-        Text(info.title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
-        info.category?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
-        Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        if (started != null) {
-            Text(
-                stringResource(R.string.player_live_for, formatUptime(started, Instant.ofEpochMilli(now)), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
+        // The lines of the file's Info panel: 12 between them, 8 to the button under them.
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.infoLines)) {
+            Text(info.title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+            info.category?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+            Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            if (started != null) {
+                Text(
+                    stringResource(R.string.player_live_for, formatUptime(started, Instant.ofEpochMilli(now)), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            }
         }
-        PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.padding(top = XtraTheme.space.groupLabel).focusRequester(focus))
+        PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.focusRequester(focus))
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

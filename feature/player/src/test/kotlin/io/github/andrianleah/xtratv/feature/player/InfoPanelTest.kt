@@ -5,6 +5,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,5 +36,27 @@ class InfoPanelTest {
         compose.waitForIdle()
         compose.onNodeWithText("Channel").assertIsFocused().performClick()
         assertEquals("luna", opened)
+    }
+
+    /**
+     * Pair 33: the first line sits 8 under the panel's title (the file draws 7), the meta lines 12 under each other's
+     * line (44 apart), and the Channel button 8 after the last line (the file draws 14 from the line's box).
+     */
+    @Test
+    fun theLinesStandWhereTheFileDrawsThem() {
+        val info = LiveStream("1", "luna", "Luna", null, "Cozy farm", "Chess", 4_200, "2026-12-15T10:00:00Z", null)
+        compose.setContent { XtraTvTheme { InfoPanel(info, onChannel = {}, modifier = Modifier) } }
+        compose.waitForIdle()
+        val header = compose.onNodeWithText("Info").getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Cozy farm").getUnclippedBoundsInRoot()
+        val category = compose.onNodeWithText("Chess").getUnclippedBoundsInRoot()
+        val viewers = compose.onNodeWithText("viewers", substring = true).getUnclippedBoundsInRoot()
+        val live = compose.onNodeWithText("Live for", substring = true).getUnclippedBoundsInRoot()
+        val channel = compose.onNodeWithText("Channel").getUnclippedBoundsInRoot()
+        assertEquals("title to first line", 8.px.value, (title.top - header.bottom).value, 0.6f)
+        assertEquals("first line to category", 12.px.value, (category.top - title.bottom).value, 0.6f)
+        assertEquals("category to viewers", 12.px.value, (viewers.top - category.bottom).value, 0.6f)
+        assertEquals("viewers to uptime", 12.px.value, (live.top - viewers.bottom).value, 0.6f)
+        assertEquals("last line to the button", 8.px.value, (channel.top - live.bottom).value, 0.6f)
     }
 }

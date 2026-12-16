@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.DialogCard
@@ -24,7 +25,7 @@ internal fun ResumePrompt(savedMs: Long, details: VideoDetails?, onResume: () ->
     DialogCard(
         stringResource(R.string.vod_resume_title, formatDuration(savedMs / 1_000)),
         body = {
-            Text(about, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(about, Modifier.testTag("resume-about"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
         actions = {
             PillButton(stringResource(R.string.vod_resume), onResume, Modifier.focusRequester(focus))
