@@ -113,7 +113,7 @@ internal fun LiveBar(
             Spacer(Modifier.width(20.px))
             PillButton(
                 stringResource(R.string.live_back_to_live), onBackToLive, Modifier.focusRequester(backFocus),
-                unfocusedColor = XtraColors.ButtonOnSurface, size = PillButtonSize.Compact,
+                size = PillButtonSize.Compact,
             )
         } else {
             // At least the mockup's slot; wider for a longer mark ("IN DIRETTA"), the bar giving way.

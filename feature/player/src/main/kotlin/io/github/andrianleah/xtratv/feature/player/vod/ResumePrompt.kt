@@ -43,8 +43,8 @@ internal fun ResumePrompt(savedMs: Long, details: VideoDetails?, onResume: () ->
                 style = XtraType.body(26), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Row(Modifier.padding(top = 20.px), horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                PillButton(stringResource(R.string.vod_resume), onResume, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
-                PillButton(stringResource(R.string.vod_start_over), onStartOver, unfocusedColor = XtraColors.ButtonOnSurface)
+                PillButton(stringResource(R.string.vod_resume), onResume, Modifier.focusRequester(focus))
+                PillButton(stringResource(R.string.vod_start_over), onStartOver)
             }
         }
     }

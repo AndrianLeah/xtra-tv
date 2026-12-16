@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
@@ -33,8 +32,8 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
             listOfNotNull(video?.title, video?.lengthSeconds?.let { formatDuration(it.toLong()) }).joinToString(" · "),
             top = 250,
         ) {
-            PillButton(stringResource(R.string.vod_back_to, video?.channelName ?: login), onLeave, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
-            PillButton(stringResource(R.string.vod_watch_again), onWatchAgain, unfocusedColor = XtraColors.ButtonOnSurface)
+            PillButton(stringResource(R.string.vod_back_to, video?.channelName ?: login), onLeave, Modifier.focusRequester(focus))
+            PillButton(stringResource(R.string.vod_watch_again), onWatchAgain)
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -46,7 +45,7 @@ internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> U
     val focus = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         StateMessage(icon, title, body, top = 250) {
-            PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
+            PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus))
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

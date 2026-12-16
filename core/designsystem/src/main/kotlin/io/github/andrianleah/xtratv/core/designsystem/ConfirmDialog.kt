@@ -57,8 +57,8 @@ fun ConfirmDialog(title: String, message: String, action: String, onConfirm: () 
                 Text(message, style = XtraType.body(26), color = XtraColors.ChipText)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
-                PillButton(stringResource(R.string.designsystem_cancel), onCancel, Modifier.focusRequester(cancel), unfocusedColor = XtraColors.ButtonOnSurface)
-                PillButton(action, onConfirm, unfocusedColor = XtraColors.ButtonOnSurface)
+                PillButton(stringResource(R.string.designsystem_cancel), onCancel, Modifier.focusRequester(cancel))
+                PillButton(action, onConfirm)
             }
         }
     }
