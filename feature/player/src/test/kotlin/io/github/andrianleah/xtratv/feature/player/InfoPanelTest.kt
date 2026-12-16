@@ -38,6 +38,20 @@ class InfoPanelTest {
         assertEquals("luna", opened)
     }
 
+    /** A past broadcast's Info panel is the same panel: the same gaps. */
+    @Test
+    fun theOnDemandPanelHasTheSameGaps() {
+        compose.setContent { XtraTvTheme { io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel("Cozy farm", "Chess", "luna", {}, Modifier) } }
+        compose.waitForIdle()
+        val header = compose.onNodeWithText("Info").getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("Cozy farm").getUnclippedBoundsInRoot()
+        val meta = compose.onNodeWithText("Chess").getUnclippedBoundsInRoot()
+        val channel = compose.onNodeWithText("Channel").getUnclippedBoundsInRoot()
+        assertEquals(8.px.value, (title.top - header.bottom).value, 0.6f)
+        assertEquals(12.px.value, (meta.top - title.bottom).value, 0.6f)
+        assertEquals(8.px.value, (channel.top - meta.bottom).value, 0.6f)
+    }
+
     /**
      * Pair 33: the first line sits 8 under the panel's title (the file draws 7), the meta lines 12 under each other's
      * line (44 apart), and the Channel button 8 after the last line (the file draws 14 from the line's box).

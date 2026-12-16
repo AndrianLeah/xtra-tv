@@ -52,6 +52,17 @@ class PlayerControlsTest {
         assertEquals(81.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
     }
 
+    /** The ad chips stand on the title row's top at every chat width. */
+    @Test
+    fun theAdChipsFollowTheTitleRow() {
+        val chips = mutableMapOf<Int, Float>()
+        compose.setContent { XtraTvTheme { for (width in listOf(384, 480, 576)) chips[width] = titleRowTop(width).value } }
+        compose.waitForIdle()
+        for (width in listOf(384, 480, 576)) assertEquals("width $width", badgeTopFor(width), chips.getValue(width), 1f)
+    }
+
+    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 35.px.value; 480 -> 44.px.value; else -> 62.px.value }
+
     /** The normal chat keeps the row at 44 where frames 29, 35, 40 and 41 draw it. */
     @Test
     fun theNormalChatKeepsTheTitleRowAtTheFilesTop() {
