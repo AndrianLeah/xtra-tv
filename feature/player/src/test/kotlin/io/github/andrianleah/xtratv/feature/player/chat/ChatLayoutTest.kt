@@ -38,9 +38,9 @@ class ChatLayoutTest {
         assertEquals(26, ChatTextSize.Large.px)
         assertEquals(40, EmoteSize.Large.px)
         assertEquals(24, LineSpacing.Relaxed.px)
-        assertEquals(Color(0xFF121214), rowBackground(seq = 1, alternate = true))
-        assertEquals(Color.Transparent, rowBackground(seq = 2, alternate = true))
-        assertEquals(Color.Transparent, rowBackground(seq = 1, alternate = false))
+        assertEquals(true, shadedRow(seq = 1, alternate = true))
+        assertEquals(false, shadedRow(seq = 2, alternate = true))
+        assertEquals(false, shadedRow(seq = 1, alternate = false))
     }
 
     @Test

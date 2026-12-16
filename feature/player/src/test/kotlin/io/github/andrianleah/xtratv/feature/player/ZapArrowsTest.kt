@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -18,7 +19,9 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import androidx.compose.ui.test.assertCountEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +123,39 @@ class ZapArrowsTest {
         compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, login = "luna") } }
         compose.waitForIdle()
         compose.onNodeWithText("Back").assertIsFocused()
+    }
+
+    /** The neighbours say what they stream and to how many, as the cards say viewers (1.2K): "category · viewers". */
+    @Test
+    fun neighboursShowCategoryAndViewers() {
+        val chatting = ZapEntry("zoe", "Zoe", null, category = "Just Chatting", viewers = 1_234)
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, ZapArrowsState(anna, chatting), login = "luna") } }
+        compose.onNodeWithText("Just Chatting · 1.2K viewers", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Zoe", useUnmergedTree = true).assertExists()
+        // Anna has neither: her card has no second line.
+        compose.onAllNodesWithText("viewers", substring = true, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** The neighbour is 420 x 132, the picture 88, as the design file draws it; the name is a title and the line under it a small body. */
+    @Test
+    fun aNeighbourIsTheDesignsCard() {
+        val chatting = ZapEntry("zoe", "Zoe", null, category = "Just Chatting", viewers = 1_234)
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, ZapArrowsState(null, chatting), login = "luna") } }
+        val card = compose.onNodeWithContentDescription("Next stream: Zoe").fetchSemanticsNode().boundsInRoot
+        assertEquals(420f, card.width, 1f)
+        assertEquals(132f, card.height, 1f)
+        val name = compose.onNodeWithText("Zoe", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val meta = compose.onNodeWithText("Just Chatting · 1.2K viewers", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(name.left, meta.left, 1f)
+        assertTrue("the second line is under the name", meta.top >= name.bottom - 1f)
+    }
+
+    /** The arrows are 88 high with a 64 picture and a 30 chevron (the design file's ZapArrow). */
+    @Test
+    fun anArrowIs88High() {
+        controls(anna, zoe)
+        val arrow = compose.onNodeWithContentDescription("Next stream: Zoe").fetchSemanticsNode().boundsInRoot
+        assertEquals(88f, arrow.height, 1f)
     }
 
     @Test

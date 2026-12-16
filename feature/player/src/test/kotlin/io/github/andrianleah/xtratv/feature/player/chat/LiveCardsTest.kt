@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -140,6 +141,21 @@ class LiveCardsTest {
         seen("Outcome 8")
         notSeen("Outcome 7")
         seen("6 more")
+    }
+
+    /** Ten outcomes, nobody won: the four with most points as a group of 84 high rows, 8 apart, then "6 more". */
+    @Test
+    fun predictionShowsFourLargestThenMore() {
+        val outcomes = (1..10).map { PredictionOutcome("$it", "Outcome $it", 1_000L * it, it, if (it % 2 == 0) "PINK" else "BLUE") }
+        showPrediction(prediction.copy(outcomes = outcomes))
+        listOf("Outcome 10", "Outcome 9", "Outcome 8", "Outcome 7", "6 more").forEach(::seen)
+        listOf("Outcome 6", "Outcome 1").forEach(::notSeen)
+        val rows = compose.onAllNodesWithTag("prediction-outcome").fetchSemanticsNodes().map { it.boundsInRoot }
+        assertEquals(4, rows.size)
+        rows.forEach { assertEquals(84f, it.height, 1f) }
+        rows.zipWithNext().forEach { (a, b) -> assertEquals("rows are 8 apart", 8f, b.top - a.bottom, 1f) }
+        val more = compose.onNodeWithText("6 more").fetchSemanticsNode().boundsInRoot
+        assertTrue("under the last row", more.top >= rows.last().bottom)
     }
 
     @Test

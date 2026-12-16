@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -36,7 +36,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -44,7 +44,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
@@ -57,7 +57,6 @@ import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
 import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import androidx.compose.runtime.mutableLongStateOf
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import kotlinx.coroutines.delay
 
 internal val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
@@ -152,7 +151,7 @@ fun PlayerScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { event ->
                 // Back first, before the focus system: left to it, the first Back only clears focus from a panel row.
                 if (event.key == Key.Back) {
@@ -178,13 +177,13 @@ fun PlayerScreen(
         if (chatShown && playing) {
             val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd)
             val density = LocalDensity.current
-            var cardsHeight by remember { mutableStateOf(0.dp) }
-            ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else 0.dp)
+            var cardsHeight by remember { mutableStateOf<Dp?>(null) }
+            ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else null)
             LiveCards(
                 poll, prediction, collapsedCards, buttons = ui.controlsVisible && ui.panel == Panel.None,
                 onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
                 modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
-                    .padding(start = 32.px, end = 32.px, top = 32.px, bottom = 16.px),
+                    .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap),
             )
         }
         when (val current = state) {
@@ -219,16 +218,17 @@ fun PlayerScreen(
         }
         if (ad == AdState.Waiting && playing && !beside) SkippingAd()
         // The chip sits at the video's top right: past the chat column when it is on the right.
-        val chipEnd = (if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0) + if (beside) 60 else 116
+        val space = XtraTheme.space
+        val chat = if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = if (beside) 38.px else 72.px, end = chipEnd.px),
-            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.px),
+            Modifier.align(Alignment.TopEnd).padding(top = if (beside) space.playerTitleTop else space.playerBadgeTop, end = chat.px + if (beside) space.playerMargin else space.page),
+            horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
             AdFreeChip(ad, ui.controlsVisible, Modifier)
             AdBreakChip(adSkippedBehindS, Modifier)
         }
         // At the video's top left: the chat never covers it, nor does it cover the chat.
-        PointsClaimed(claimedPoints, Modifier.absoluteOffset((frame.x + 40).px, (frame.y + 28).coerceAtLeast(40).px))
+        PointsClaimed(claimedPoints, Modifier.absoluteOffset(frame.x.px + space.pointsLeft, maxOf(frame.y.px + space.pointsTop, space.pointsLeft)))
         if (state is PlayerState.Playing) when (ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
                 viewModel.selectQuality(it)
@@ -257,6 +257,6 @@ private fun Video(viewModel: PlayerViewModel) {
 @Composable
 internal fun Opening() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(color = AccentTones.shape, modifier = Modifier.size(72.px))
+        LoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(XtraTheme.size.loadingSmall))
     }
 }

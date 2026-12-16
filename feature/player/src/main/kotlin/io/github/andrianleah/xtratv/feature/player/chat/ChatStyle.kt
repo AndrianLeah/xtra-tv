@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
-import androidx.compose.ui.graphics.Color
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.isKnownBot
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -48,5 +47,5 @@ data class ChatStyle(
     }
 }
 
-/** Odd lines get `#121214` when rows alternate; [seq] counts lines, so a line keeps its colour as new ones arrive. */
-fun rowBackground(seq: Long, alternate: Boolean): Color = if (alternate && seq % 2 == 1L) Color(0xFF121214) else Color.Transparent
+/** Whether a line has the shaded row (`surface-container-low`): odd lines when rows alternate; [seq] counts lines, so a line keeps its colour as new ones arrive. */
+fun shadedRow(seq: Long, alternate: Boolean): Boolean = alternate && seq % 2 == 1L

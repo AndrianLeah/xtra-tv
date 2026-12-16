@@ -5,17 +5,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,16 +23,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
@@ -41,16 +42,13 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 internal data class ZapArrowsState(val previous: ZapEntry? = null, val next: ZapEntry? = null, val onZap: (ZapDirection) -> Unit = {})
 
 /**
- * An arrow on each side that leads somewhere, halfway up the screen: [left] and [right] are where they start and end.
- * A stream changes only when one is pressed (mockups "Player — arrows with the controls", "Player — stream ended, arrows").
+ * An arrow on each side that leads somewhere, halfway up the screen: [start] and [end] are how far in from the screen's
+ * edges they stand. A stream changes only when one is pressed (mockups "Player — arrows with the controls", "Player — stream ended, arrows").
  */
 @Composable
-internal fun BoxScope.ZapArrows(state: ZapArrowsState, left: Int, right: Int) {
-    val top = (1080 - HEIGHT) / 2
-    state.previous?.let { Arrow(it, ZapDirection.Previous, state.onZap, Modifier.absoluteOffset(left.px, top.px)) }
-    state.next?.let {
-        Arrow(it, ZapDirection.Next, state.onZap, Modifier.align(Alignment.TopEnd).padding(top = top.px, end = (1920 - right).px))
-    }
+internal fun BoxScope.ZapArrows(state: ZapArrowsState, start: Dp, end: Dp) {
+    state.previous?.let { Arrow(it, ZapDirection.Previous, state.onZap, Modifier.align(Alignment.CenterStart).absoluteOffset(x = start)) }
+    state.next?.let { Arrow(it, ZapDirection.Next, state.onZap, Modifier.align(Alignment.CenterEnd).padding(end = end)) }
 }
 
 @Composable
@@ -58,59 +56,69 @@ private fun Arrow(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val previous = direction == ZapDirection.Previous
+    val colors = MaterialTheme.colorScheme
+    val space = XtraTheme.space
     val description = stringResource(if (previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
     val chevron: @Composable () -> Unit = {
-        Box(Modifier.size(11.px, 18.px), contentAlignment = Alignment.Center) {
-            Icon(
-                painterResource(DesignR.drawable.ic_chevron), contentDescription = null, tint = if (focused) XtraColors.OnLight else XtraColors.Meta,
-                modifier = Modifier.requiredSize(36.px).scale(if (previous) -1f else 1f, 1f),
-            )
-        }
+        Icon(
+            painterResource(DesignR.drawable.ic_chevron), contentDescription = null, tint = if (focused) colors.inverseOnSurface else colors.onSurface,
+            modifier = Modifier.size(XtraTheme.size.iconMedium).scale(if (previous) -1f else 1f, 1f),
+        )
     }
-    val avatar: @Composable () -> Unit = { Avatar(entry.displayName, entry.avatarUrl, size = 56, brand = brandColor(null), key = entry.login) }
+    val avatar: @Composable () -> Unit = { Avatar(entry.displayName, entry.avatarUrl, size = XtraTheme.size.pictureSmall, brand = brandColor(null), key = entry.login) }
     val name: @Composable () -> Unit = {
         Text(
-            entry.displayName, style = XtraType.label(24), color = if (focused) XtraColors.OnLight else XtraColors.Text,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.px),
+            entry.displayName, style = MaterialTheme.typography.titleSmall, color = if (focused) colors.inverseOnSurface else colors.onSurface,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = XtraTheme.size.zapName),
         )
     }
     Row(
         modifier
-            .height(HEIGHT.px)
-            .background(if (focused) XtraColors.Text else XtraColors.Toolbar, CircleShape)
+            .height(XtraTheme.size.zapHeight)
+            .background(if (focused) colors.inverseSurface else colors.surfaceContainerLow, CircleShape)
             .semantics { contentDescription = description }
             .clickable(interactionSource = interaction, indication = null, onClick = { onZap(direction) })
-            .padding(start = if (previous) 16.px else 26.px, end = if (previous) 26.px else 16.px),
-        horizontalArrangement = Arrangement.spacedBy(14.px),
+            .padding(start = if (previous) space.zapEdge else space.zapEnd, end = if (previous) space.zapEnd else space.zapEdge),
+        horizontalArrangement = Arrangement.spacedBy(space.iconLabel),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (previous) { chevron(); avatar(); name() } else { name(); avatar(); chevron() }
+        // The chevron sits close to its picture; the picture and the name a label's gap apart.
+        if (previous) {
+            Row(horizontalArrangement = Arrangement.spacedBy(space.zapGap), verticalAlignment = Alignment.CenterVertically) { chevron(); avatar() }
+            name()
+        } else {
+            name()
+            Row(horizontalArrangement = Arrangement.spacedBy(space.zapGap), verticalAlignment = Alignment.CenterVertically) { avatar(); chevron() }
+        }
     }
 }
 
-private const val HEIGHT = 76
-
-/** One of the two streams to go on with when this one has ended: their picture in its shape, larger, and their name. */
+/**
+ * One of the two streams to go on with when this one has ended: their picture in its shape, their name and, under it, what
+ * they stream and to how many ("Just Chatting · 1.2K viewers", as far as it is known).
+ */
 @Composable
 internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection) -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val locale = LocalConfiguration.current.locales[0]
     val description = stringResource(if (direction == ZapDirection.Previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
+    val meta = listOfNotNull(entry.category, entry.viewers?.let { stringResource(R.string.player_viewers, formatViewers(it, locale)) }).joinToString(" · ")
     Row(
         modifier
-            .height(132.px)
-            .widthIn(min = 380.px)
-            .background(if (focused) XtraColors.Text else XtraColors.GroupRow, CircleShape)
+            .size(XtraTheme.size.neighbourWidth, XtraTheme.size.neighbourHeight)
+            .background(if (focused) colors.primaryContainer else colors.surfaceContainer, CircleShape)
             .semantics { contentDescription = description }
             .clickable(interactionSource = interaction, indication = null, onClick = { onZap(direction) })
-            .padding(start = 20.px, end = 48.px),
-        horizontalArrangement = Arrangement.spacedBy(24.px),
+            .padding(horizontal = XtraTheme.space.neighbourX),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(entry.displayName, entry.avatarUrl, size = 96, brand = brandColor(null), key = entry.login)
-        Text(
-            entry.displayName, style = XtraType.label(32), color = if (focused) XtraColors.OnLight else XtraColors.Text,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.px),
-        )
+        Avatar(entry.displayName, entry.avatarUrl, size = XtraTheme.size.pictureMedium, brand = brandColor(null), key = entry.login)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
+            Text(entry.displayName, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
@@ -39,24 +38,20 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import androidx.compose.ui.unit.Dp
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
-import io.github.andrianleah.xtratv.core.watch.PredictionOutcome
-import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.feature.player.R
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.core.designsystem.accentOver
 
 // The channel's poll and prediction, read-only, at the top of the chat column.
 
@@ -81,7 +76,7 @@ internal fun LiveCards(
     if (poll == null && prediction == null) return
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
-    Column(modifier.testTag("live-cards"), verticalArrangement = Arrangement.spacedBy(16.px)) {
+    Column(modifier.testTag("live-cards"), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.liveCardGap)) {
         if (poll != null) PollCard(poll, now, Modifier, poll.id in collapsed, buttons, { collapsed.toggle(poll.id) }, onClosePoll)
         if (prediction != null) {
             PredictionCard(prediction, now, Modifier, prediction.id in collapsed, buttons, { collapsed.toggle(prediction.id) }, onClosePrediction)
@@ -105,7 +100,7 @@ internal fun PollCard(
     val left = poll.endsAtMs?.takeIf { poll.status == PollStatus.Active }?.let { formatDuration((it - nowMs) / 1_000) }
     val over = if (poll.status != PollStatus.Active) stringResource(R.string.poll_ended) else null
     val leader = poll.choices.maxByOrNull { it.votes }
-    Card(
+    LiveCard(
         kind = stringResource(R.string.poll), status = over ?: left?.let { stringResource(R.string.poll_time_left, it) }, shortStatus = over ?: left,
         good = false, title = poll.title, leader = leader?.let { "${it.title} ${percent(it.votes, total)}" }, leaderGood = false,
         modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
@@ -113,74 +108,22 @@ internal fun PollCard(
         Options {
             poll.choices.forEachIndexed { index, choice ->
                 val leads = choice.id == leader?.id && total > 0
+                val colors = MaterialTheme.colorScheme
                 Share(
-                    share(choice.votes, total), if (leads) AccentTones.shape else PollShare, height = if (poll.choices.size > 3) 58 else 68,
-                    index == 0, index == poll.choices.lastIndex, onShare = if (leads) AccentTones.onShape else null,
+                    share(choice.votes, total), if (leads) colors.primary else XtraTheme.colors.pollShare,
+                    height = if (poll.choices.size > 3) XtraTheme.size.pollOptionCompact else XtraTheme.size.pollOption,
+                    index == 0, index == poll.choices.lastIndex, onShare = if (leads) colors.onPrimary else null,
                 ) { color ->
-                    Text(choice.title, Modifier.weight(1f), style = XtraType.label(24), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(percent(choice.votes, total), style = XtraType.display(28), color = color, maxLines = 1)
+                    Text(choice.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(percent(choice.votes, total), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 1)
                 }
             }
         }
         Text(
             pluralStringResource(R.plurals.poll_votes, total.quantity(), NumberFormat.getIntegerInstance(locale).format(total)),
-            style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1,
+            style = MaterialTheme.typography.bodySmall, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1,
         )
     }
-}
-
-/** Mockups "Player — prediction in the chat, locked" and "…, resolved". */
-@Composable
-internal fun PredictionCard(
-    prediction: Prediction,
-    nowMs: Long,
-    modifier: Modifier,
-    collapsed: Boolean,
-    buttons: Boolean,
-    onCollapse: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val total = prediction.outcomes.sumOf { it.points }
-    val left = prediction.locksAtMs?.takeIf { prediction.status == PredictionStatus.Active }?.let { formatDuration((it - nowMs) / 1_000) }
-    val winner = prediction.outcomes.find { it.id == prediction.winningOutcomeId }?.takeIf { prediction.status == PredictionStatus.Resolved }
-    val locked = if (prediction.status == PredictionStatus.Locked) stringResource(R.string.prediction_locked) else null
-    val wins = winner?.let { stringResource(R.string.prediction_wins, it.title) }
-    val leader = prediction.outcomes.maxByOrNull { it.points }
-    Card(
-        kind = stringResource(R.string.prediction), status = wins ?: locked ?: left?.let { stringResource(R.string.prediction_closes_in, it) },
-        shortStatus = if (wins != null) null else locked ?: left, good = wins != null, title = prediction.title,
-        leader = wins ?: leader?.let { "${it.title} ${percent(it.points, total)}" }, leaderGood = wins != null,
-        modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
-    ) {
-        val outcomes = shownOutcomes(prediction.outcomes, winner)
-        Options { outcomes.forEachIndexed { index, outcome ->
-            val lost = winner != null && outcome.id != winner.id
-            Share(share(outcome.points, total), if (outcome.color.equals("PINK", ignoreCase = true)) PinkShare else BlueShare, height = 80, index == 0, index == outcomes.lastIndex, Modifier.alpha(if (lost) 0.45f else 1f)) {
-                Column(Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-                        Text(outcome.title, Modifier.weight(1f, fill = false), style = XtraType.label(22), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (outcome.id == winner?.id) {
-                            Icon(painterResource(DesignR.drawable.ic_check), stringResource(R.string.prediction_winner), tint = XtraColors.Text, modifier = Modifier.size(24.px))
-                        }
-                    }
-                    val points = pluralStringResource(R.plurals.prediction_points, outcome.points.quantity(), formatViewers(outcome.points.quantity(), locale))
-                    val people = pluralStringResource(R.plurals.prediction_people, outcome.users, NumberFormat.getIntegerInstance(locale).format(outcome.users))
-                    Text("$points · $people", style = XtraType.body(20), color = XtraColors.ChipText, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Text(percent(outcome.points, total), style = XtraType.display(28), color = XtraColors.Text, maxLines = 1)
-            }
-        } }
-        val more = prediction.outcomes.size - outcomes.size
-        if (more > 0) Text(pluralStringResource(R.plurals.prediction_more, more, more), style = XtraType.body(20), color = XtraColors.Meta, maxLines = 1)
-    }
-}
-
-/** Twitch allows ten outcomes, which would fill the chat: the [MAX_OUTCOMES] with most points, the winner always among them. */
-private fun shownOutcomes(all: List<PredictionOutcome>, winner: PredictionOutcome?): List<PredictionOutcome> {
-    if (all.size <= MAX_OUTCOMES) return all
-    val byPoints = all.sortedByDescending { it.points }
-    return (listOfNotNull(winner) + byPoints.filter { it.id != winner?.id }).take(MAX_OUTCOMES)
 }
 
 /**
@@ -188,7 +131,7 @@ private fun shownOutcomes(all: List<PredictionOutcome>, winner: PredictionOutcom
  * buttons stay in the same place either way, so collapsing keeps the focus.
  */
 @Composable
-private fun Card(
+internal fun LiveCard(
     kind: String,
     status: String?,
     shortStatus: String?,
@@ -203,38 +146,40 @@ private fun Card(
     onClose: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier.fillMaxWidth().background(XtraColors.Chip, RoundedCornerShape(40.px))) {
-        val buttonsWidth = if (buttons) 100 else 0
+    val colors = MaterialTheme.colorScheme
+    val space = XtraTheme.space
+    val meta = XtraTheme.colors.onSurfaceMeta
+    Box(modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.extraLarge)) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.px, end = 24.px, top = 16.px, bottom = if (collapsed) 16.px else 24.px),
-            verticalArrangement = Arrangement.spacedBy(10.px),
+            Modifier.fillMaxWidth().padding(start = space.liveCard, end = space.liveCard, top = if (collapsed) space.liveCardGap else space.liveCard, bottom = if (collapsed) space.liveCardGap else space.liveCard),
+            verticalArrangement = Arrangement.spacedBy(space.liveCardGap),
         ) {
-            Row(
-                Modifier.fillMaxWidth().height(40.px).padding(end = buttonsWidth.px),
-                horizontalArrangement = Arrangement.spacedBy(7.px), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val second = if (collapsed) leader else status
-                Text(if (second != null) "$kind ·" else kind, style = XtraType.label(20), color = XtraColors.Meta, maxLines = 1)
-                if (collapsed) {
-                    Text(
-                        leader.orEmpty(), Modifier.weight(1f), style = XtraType.bold(22), color = if (leaderGood) XtraColors.AdFreeDot else XtraColors.Text,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (!buttons && shortStatus != null) Text(shortStatus, style = XtraType.label(20), color = XtraColors.Meta, maxLines = 1)
-                } else if (status != null) {
-                    Text(
-                        status, Modifier.weight(1f), style = XtraType.label(20), color = if (good) XtraColors.AdFreeDot else XtraColors.Meta,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(space.liveCardHead)) {
+                Row(
+                    Modifier.fillMaxWidth().height(XtraTheme.size.liveCardButton).then(if (buttons) Modifier.padding(end = XtraTheme.size.liveCardButton * 2 + space.group * 2) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(space.cardLines), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val second = if (collapsed) leader else status
+                    Text(if (second != null) "$kind ·" else kind, style = MaterialTheme.typography.labelMedium, color = meta, maxLines = 1)
+                    if (collapsed) {
+                        Text(
+                            leader.orEmpty(), Modifier.weight(1f), style = XtraTheme.type.chat(ChatTextSize.Medium.px).copy(fontWeight = FontWeight.Bold),
+                            color = if (leaderGood) XtraTheme.colors.adFree else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!buttons && shortStatus != null) Text(shortStatus, style = MaterialTheme.typography.labelMedium, color = meta, maxLines = 1)
+                    } else if (status != null) {
+                        Text(
+                            status, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = if (good) XtraTheme.colors.adFree else meta,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
+                if (!collapsed) Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
-            if (!collapsed) {
-                Text(title, style = XtraType.bold(24), color = XtraColors.Text, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                content()
-            }
+            if (!collapsed) content()
         }
         if (buttons) {
-            Row(Modifier.align(Alignment.TopEnd).padding(top = 16.px, end = 22.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
+            Row(Modifier.align(Alignment.TopEnd).padding(top = space.liveCardGap, end = space.liveCard), horizontalArrangement = Arrangement.spacedBy(space.group)) {
                 CardButton(
                     DesignR.drawable.ic_chevron, stringResource(if (collapsed) R.string.card_expand else R.string.card_collapse, kind),
                     Modifier.rotate(if (collapsed) 90f else -90f), onCollapse,
@@ -249,37 +194,45 @@ private fun Card(
 private fun CardButton(icon: Int, description: String, iconModifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.size(40.px).background(if (focused) XtraColors.Text else ButtonOnCard, CircleShape)
+        Modifier.size(XtraTheme.size.liveCardButton).background(if (focused) colors.inverseSurface else colors.surfaceContainerHighest, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), description, tint = if (focused) XtraColors.OnLight else XtraColors.ChipText, modifier = iconModifier.size(24.px))
+        Icon(painterResource(icon), description, tint = if (focused) colors.inverseOnSurface else colors.onSecondaryContainer, modifier = iconModifier.size(XtraTheme.size.iconSmall))
     }
 }
 
 /** The options, close together as one group. */
 @Composable
-private fun Options(content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.px)) { content() }
+internal fun Options(content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group)) { content() }
 
 /**
- * One option of the group: its share filled behind what [content] says, in the colour it is given. On a light share,
- * [onShare] is the colour over it: what lies across the share's end changes colour there, so all of it reads.
+ * One option of the group: its share filled behind what [content] says, in the colour it is given: round at the
+ * group's ends (`large`), tight between (`extra-small`). On a light share, [onShare] is the colour over it: what lies
+ * across the share's end changes colour there, so all of it reads.
  */
 @Composable
-private fun Share(
+internal fun Share(
     share: Float,
     color: Color,
-    height: Int,
+    height: Dp,
     first: Boolean,
     last: Boolean,
     modifier: Modifier = Modifier,
     onShare: Color? = null,
     content: @Composable RowScope.(Color) -> Unit,
 ) {
-    Box(modifier.fillMaxWidth().height(height.px).clip(RoundedCornerShape(topStart = ends(first), topEnd = ends(first), bottomStart = ends(last), bottomEnd = ends(last))).background(XtraColors.ButtonOnSurface)) {
+    val colors = MaterialTheme.colorScheme
+    val shapes = MaterialTheme.shapes
+    val shape = shapes.large.copy(
+        topStart = if (first) shapes.large.topStart else shapes.extraSmall.topStart, topEnd = if (first) shapes.large.topEnd else shapes.extraSmall.topEnd,
+        bottomStart = if (last) shapes.large.bottomStart else shapes.extraSmall.bottomStart, bottomEnd = if (last) shapes.large.bottomEnd else shapes.extraSmall.bottomEnd,
+    )
+    Box(modifier.fillMaxWidth().height(height).clip(shape).background(colors.surfaceContainerHighest)) {
         Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(color))
-        ShareRow(Modifier) { content(XtraColors.Text) }
+        ShareRow(Modifier) { content(colors.onSurface) }
         if (onShare != null) {
             // The same words once more, only where the share is; said once to a screen reader.
             ShareRow(
@@ -292,21 +245,13 @@ private fun Share(
 
 @Composable
 private fun ShareRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Row(
-    modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.px),
-    horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically, content = content,
+    modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = XtraTheme.space.optionX),
+    horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically, content = content,
 )
 
-private fun ends(end: Boolean) = if (end) 26.px else 8.px
+internal fun share(part: Long, total: Long): Float = if (total > 0) (part.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-private fun share(part: Long, total: Long): Float = if (total > 0) (part.toFloat() / total).coerceIn(0f, 1f) else 0f
-
-private fun percent(part: Long, total: Long): String = "${(share(part, total) * 100).roundToInt()}%"
+internal fun percent(part: Long, total: Long): String = "${(share(part, total) * 100).roundToInt()}%"
 
 /** As the quantity of a plural, and for [formatViewers]. */
-private fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
-
-private const val MAX_OUTCOMES = 4
-private val PollShare = accentOver(0.45f)
-private val BlueShare = Color(0xFF2450A8)
-private val PinkShare = Color(0xFF9C2462)
-private val ButtonOnCard = Color(0xFF2E2E33)
+internal fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()

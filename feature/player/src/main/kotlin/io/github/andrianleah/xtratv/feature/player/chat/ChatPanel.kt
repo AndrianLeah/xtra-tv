@@ -6,7 +6,6 @@ import java.time.Instant
 import io.github.andrianleah.xtratv.feature.player.R
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -20,9 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -45,14 +44,15 @@ import coil3.request.ImageRequest
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.Emote
 import io.github.andrianleah.xtratv.core.chat.Part
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.accentOver
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.pxSp
 
 /** Only the newest lines play animated emotes; older ones show the first frame (2 GB RAM). */
 private const val ANIMATED_LINES = 25
+
+/** The badge beside the text: 24 px at the default 22. */
+private const val BADGE_PER_TEXT = 1.1f
 
 /** Whether emotes on the line [lineFromNewest] lines up from the bottom move: never when switched off. */
 internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedOn && lineFromNewest < ANIMATED_LINES
@@ -63,13 +63,14 @@ internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedO
  * the top; the lines stay below it.
  */
 @Composable
-fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp = 0.dp) {
+fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp? = null) {
+    val colors = MaterialTheme.colorScheme
     val background = when (style.position) {
-        ChatPosition.Beside -> Color.Black
-        ChatPosition.OverSeeThrough -> Color.Black.copy(alpha = style.background.alpha)
-        ChatPosition.OverSolid -> XtraColors.Toolbar
+        ChatPosition.Beside -> colors.background
+        ChatPosition.OverSeeThrough -> colors.background.copy(alpha = style.background.alpha)
+        ChatPosition.OverSolid -> colors.surfaceContainerLow
     }
-    val vertical = if (style.position == ChatPosition.Beside) 40 else 48
+    val vertical = if (style.position == ChatPosition.Beside) XtraTheme.space.chatY else XtraTheme.space.chatYOver
     val shown = remember(lines, style) { lines.filter(style::shows) }
     val list = rememberLazyListState()
     // New lines go in before the first item of this reversed, keyed list, and a keyed list keeps its old first item
@@ -78,11 +79,11 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
     Box(modifier.width(style.width.px.px).fillMaxSize().background(background)) {
         // The hairline sits on the column's edge next to the video.
         if (style.position == ChatPosition.Beside) {
-            Box(Modifier.align(if (style.side == ChatSide.Left) Alignment.TopEnd else Alignment.TopStart).width(1.px).fillMaxSize().background(XtraColors.Divider))
+            Box(Modifier.align(if (style.side == ChatSide.Left) Alignment.TopEnd else Alignment.TopStart).width(XtraTheme.size.hairline).fillMaxSize().background(colors.outlineVariant))
         }
         LazyColumn(
             state = list,
-            modifier = Modifier.fillMaxSize().padding(start = 32.px, end = 32.px, top = maxOf(vertical.px, taken), bottom = vertical.px).testTag("chat-lines"),
+            modifier = Modifier.fillMaxSize().padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = maxOf(vertical, taken ?: vertical), bottom = vertical).testTag("chat-lines"),
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(style.lineSpacing.px.px, Alignment.Bottom),
             userScrollEnabled = false,
@@ -91,7 +92,7 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
             items(newestFirst.size, key = { newestFirst[it].id }) { index ->
                 val line = newestFirst[index]
                 val animate = emoteAnimates(style.animatedEmotes, index)
-                val row = if (style.alternateRows) Modifier.background(rowBackground(line.seq, true), RoundedCornerShape(8.px)) else Modifier
+                val row = if (style.alternateRows && shadedRow(line.seq, true)) Modifier.background(colors.surfaceContainerLow, MaterialTheme.shapes.extraSmall) else Modifier
                 if (line.notice != null) NoticeLine(line, style, animate) else MessageLine(line, style, animate, row)
             }
         }
@@ -101,14 +102,15 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
 @Composable
 private fun NoticeLine(line: ChatLine, style: ChatStyle, animate: Boolean) {
     val notice = line.notice ?: return
+    val notices = XtraTheme.colors
     Column(
-        Modifier.fillMaxWidth().background(accentOver(0.2f), RoundedCornerShape(18.px)).padding(horizontal = 18.px, vertical = 14.px),
-        verticalArrangement = Arrangement.spacedBy(4.px),
+        Modifier.fillMaxWidth().background(notices.noticeContainer, MaterialTheme.shapes.medium).padding(horizontal = XtraTheme.space.noticeX, vertical = XtraTheme.space.noticeY),
+        verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines),
     ) {
-        if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraType.bold(style.textSize.px), color = Color(0xFFE6D6FF))
+        if (notice.systemText.isNotBlank()) Text(notice.systemText, style = XtraTheme.type.chat(style.textSize.px).copy(fontWeight = FontWeight.Bold), color = notices.onNotice)
         if (line.parts.isNotEmpty()) {
             val text = remember(line.id, line.parts) { buildAnnotatedString { appendParts(line.parts, actionColor = null) } }
-            Text(text, inlineContent = emoteContent(line.id, line.parts, animate, style.emoteSize.px), style = XtraType.body(style.textSize.px - 2), color = Color(0xFFB9A6D9))
+            Text(text, inlineContent = emoteContent(line.id, line.parts, animate, style.emoteSize.px), style = XtraTheme.type.chat(style.textSize.px - 2), color = notices.onNoticeVariant)
         }
     }
 }
@@ -117,29 +119,34 @@ private fun NoticeLine(line: ChatLine, style: ChatStyle, animate: Boolean) {
 @Composable
 private fun MessageLine(line: ChatLine, style: ChatStyle, animate: Boolean, modifier: Modifier) {
     val deletedLabel = stringResource(R.string.chat_message_deleted)
-    val nameColor = if (style.nameColours == NameColours.White) XtraColors.Text else Color(line.nameColor)
-    val text = remember(line, style.time, style.badges, nameColor, deletedLabel) {
+    val colors = MaterialTheme.colorScheme
+    val quiet = colors.outline
+    val nameColor = if (style.nameColours == NameColours.White) colors.onSurface else Color(line.nameColor)
+    val text = remember(line, style.time, style.badges, nameColor, quiet, deletedLabel) {
         buildAnnotatedString {
-            sentTime(line.sentAt, style.time)?.let { withStyle(SpanStyle(color = XtraColors.Tertiary)) { append(it); append(" ") } }
+            sentTime(line.sentAt, style.time)?.let { withStyle(SpanStyle(color = quiet)) { append(it); append(" ") } }
             if (style.badges) line.badges.forEachIndexed { i, _ -> appendInlineContent("badge$i", " "); append(" ") }
             withStyle(SpanStyle(color = nameColor, fontWeight = FontWeight.Bold)) { append(line.name) }
             append(" ")
             if (line.deleted) {
-                withStyle(SpanStyle(color = XtraColors.Tertiary, fontStyle = FontStyle.Italic)) { append(deletedLabel) }
+                withStyle(SpanStyle(color = quiet, fontStyle = FontStyle.Italic)) { append(deletedLabel) }
             } else {
                 appendParts(line.parts, actionColor = if (line.action) nameColor else null)
             }
         }
     }
-    val badges = remember(line.id, style.badges) {
+    // A badge is as tall as the text it sits in, a tenth more (24 at the default 22), so it follows the size the person chose.
+    val badgePx = style.textSize.px * BADGE_PER_TEXT
+    val badgeShape = MaterialTheme.shapes.extraSmall
+    val badges = remember(line.id, style.badges, badgePx, badgeShape) {
         if (!style.badges) emptyMap() else line.badges.withIndex().associate { (i, url) ->
-            "badge$i" to InlineTextContent(Placeholder(24.pxSp, 24.pxSp, PlaceholderVerticalAlign.Center)) {
-                AsyncImage(url, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.px)))
+            "badge$i" to InlineTextContent(Placeholder(badgePx.pxSp, badgePx.pxSp, PlaceholderVerticalAlign.Center)) {
+                AsyncImage(url, contentDescription = null, modifier = Modifier.testTag("chat-badge").fillMaxSize().clip(badgeShape))
             }
         }
     }
     val emotes = if (line.deleted) emptyMap() else emoteContent(line.id, line.parts, animate, style.emoteSize.px)
-    Text(text, modifier, inlineContent = badges + emotes, style = XtraType.body(style.textSize.px), color = Color(0xFFE4E4E8))
+    Text(text, modifier, inlineContent = badges + emotes, style = XtraTheme.type.chat(style.textSize.px), color = colors.onSurface)
 }
 
 /** "14:05" or "14:05:32" in the TV's time zone, or null when message times are off. */

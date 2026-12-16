@@ -3,12 +3,9 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,18 +70,4 @@ fun StateMessage(
 @Composable
 fun StateIcon(icon: Int) {
     Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(XtraTheme.size.iconState))
-}
-
-/** What the screens call until they move to the one above: an icon in the shape, [top] where the shape starts, [buttons] in a row. */
-@Composable
-fun StateMessage(icon: Int, title: String, body: String, modifier: Modifier = Modifier, top: Int = 250, buttons: @Composable RowScope.() -> Unit = {}) {
-    StateMessage(
-        title,
-        body,
-        modifier.padding(top = top.px),
-        content = {
-            Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(XtraTheme.size.iconState))
-        },
-        action = { Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel), content = buttons) },
-    )
 }

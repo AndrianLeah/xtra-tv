@@ -125,6 +125,27 @@ class XtraSpace {
     val barGapTight = 10.px
     val toolbar = 12.px
     val seekGap = 16.px
+    val chatX = 32.px
+    val chatY = 40.px
+    val chatYOver = 48.px
+    val noticeX = 16.px
+    val noticeY = 12.px
+    val liveCard = 24.px
+    val liveCardGap = 16.px
+    val liveCardHead = 8.px
+    val optionX = 24.px
+    val zapEdge = 12.px
+    val zapEnd = 24.px
+    val zapGap = 8.px
+    val neighbourX = 24.px
+    val neighbourGap = 28.px
+    val neighbourRow = 100.px
+    val liveCardTop = 28.px
+    val pointsLeft = 40.px
+    val pointsTop = 28.px
+    val pointsInset = 72.px
+    val pointsLabelStart = 96.px
+    val pointsLabelEnd = 68.px
 }
 
 /** xtra.size: `xtra.size.control/large` is `controlLarge`. */
@@ -204,6 +225,17 @@ class XtraSize {
     val barEndOver = 100.px
     val previewWidth = 320.px
     val previewHeight = 180.px
+    val pointsPill = 92.px
+    val liveCardButton = 40.px
+    val pollOption = 70.px
+    val pollOptionCompact = 56.px
+    val predictionOutcome = 84.px
+    val zapName = 260.px
+}
+
+/** xtra.opacity: `xtra.opacity.lost` is `lost`. */
+class XtraOpacity {
+    val lost = 0.45f
 }
 
 /** xtra.typescale: the four styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */
@@ -227,6 +259,7 @@ object XtraTheme {
     val colors = XtraColorRoles()
     val space = XtraSpace()
     val size = XtraSize()
+    val opacity = XtraOpacity()
     val type = XtraTypeRoles()
 
     /** `xtra.color.focus.*`: the tones a focused item takes from [brand]. */
