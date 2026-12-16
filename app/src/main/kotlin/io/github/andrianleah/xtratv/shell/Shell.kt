@@ -26,6 +26,7 @@ import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
@@ -45,7 +46,7 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
  * [person] is who is watching, for the top bar, and [people] everyone on the TV: the person's place in that list is their colour; each [startAgain] (back after half an hour away) runs the start rule
  * again with nothing left behind. The screens are in [language], "Who's watching?" in [deviceLanguage]: it is for everyone.
- * Over all of it, at first, the [Opening] Android already shows while the app starts; [onOpened]: it is leaving, so the
+ * All of it wears [XtraTvTheme]. Over all of it, at first, the [Opening] Android already shows while the app starts; [onOpened]: it is leaving, so the
  * window behind the screens can be black again.
  */
 @Composable
@@ -83,15 +84,17 @@ fun Shell(
     val device by deviceLanguage.collectAsStateWithLifecycle()
     var opened by remember { mutableStateOf(false) }
     val openingGone = remember { MutableStateFlow(false) }
-    Box {
-        WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
-            CompositionLocalProvider(LocalTopNav provides topNav) {
-                NavHost(navController = navController, startDestination = start) {
-                    entries.forEach { entry -> with(entry) { register(navController) } }
+    XtraTvTheme {
+        Box {
+            WithLanguage(if (shown?.destination?.hasRoute<WhoRoute>() == true) device else chosen) {
+                CompositionLocalProvider(LocalTopNav provides topNav) {
+                    NavHost(navController = navController, startDestination = start) {
+                        entries.forEach { entry -> with(entry) { register(navController) } }
+                    }
                 }
             }
+            Opening(leaving = opened, onGone = { openingGone.value = true })
         }
-        Opening(leaving = opened, onGone = { openingGone.value = true })
     }
     // The app's first frame has no screen, and the start rule may go straight through "Who's watching?": the opening
     // leaves once a screen has stayed for a few frames.
