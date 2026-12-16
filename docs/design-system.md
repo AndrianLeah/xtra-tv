@@ -16,7 +16,7 @@ The key colours every scheme is made from, the same in the app and on the landin
 | `md.ref.palette.primary-key` | #7A3CFA | the icon's violet |
 | `md.ref.palette.tertiary-key` | #E637B6 | the icon's magenta: channel points only, never beside LIVE |
 
-The app's roles come from a key through `focusTones()` (container, shape, on-shape, text), not through Material's HCT tones. The landing's page scheme uses the key itself for its actions and focus.
+The app's primary and tertiary roles come from a key through `focusTones()` (container, shape, on-shape, text), not through Material's HCT tones; the other roles are fixed values. The landing's page scheme uses the key itself for its actions and focus.
 
 ## md.sys.color (dark)
 
@@ -37,8 +37,8 @@ The app's roles come from a key through `focusTones()` (container, shape, on-sha
 | `on-tertiary-container` | #FCE7F6 |  |
 | `error` | #FF5A6E | a failed download |
 | `on-error` | #111113 |  |
-| `error-container` | #3B171E | mix(error, surface-container-low, 0.84), as focusTones() does |
-| `on-error-container` | #FFE9EC | mix(error, white, 0.88) |
+| `error-container` | #3B171E | a fixed value in Theme.kt, a dark red tint of `error`; `focusTones()` does not make it |
+| `on-error-container` | #FFE9EC | a fixed value in Theme.kt, a light red tint of `error` |
 | `background` | #000000 | pure black: an OLED |
 | `on-background` | #EDEDF0 |  |
 | `surface` | #000000 |  |
@@ -93,8 +93,8 @@ Modes: Accent (= primary roles), Highlight (= tertiary roles), and each invented
 
 | Token | Value |
 |---|---|
-| `xtra.color.focus.brand` | brandColor() / XtraColors.Several / Accent |
-| `xtra.color.focus.container` | focusTones(brand).container = mix(brand, #121214, 0.84) |
+| `xtra.color.focus.brand` | `brandColor()` / `XtraTheme.colors.people` / Accent |
+| `xtra.color.focus.container` | focusTones(brand).container = mix(brand, #121214, 0.84): #121214 is the surface every approved tone was made on, kept inside `focusTones()` |
 | `xtra.color.focus.shape` | focusTones(brand).shape = mix(brand, white, 0.25), lifted further toward white until it has 3:1 against surface-container-low |
 | `xtra.color.focus.on-shape` | focusTones(brand).onShape = mix(brand, black, 0.82) |
 | `xtra.color.focus.text` | focusTones(brand).text = mix(brand, white, 0.88) |
@@ -110,7 +110,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `display-small` | Bricolage Grotesque | Bold | 56 / 68 | -1.2 px | dialog titles, Nobody you follow is live |
 | `headline-large` | Bricolage Grotesque | Bold | 48 / 58 | -1 px | the channel's name over a past broadcast or clip |
 | `headline-medium` | Bricolage Grotesque | Bold | 44 / 52 | -1 px | side panel titles |
-| `headline-small` | Bricolage Grotesque | Bold | 36 / 44 | -0.8 px | Popular right now, the channel's name in the live player, poll percentages |
+| `headline-small` | Bricolage Grotesque | Bold | 36 / 44 | -0.8 px | Popular right now, the channel's name in the live player, poll percentages, Following's live count from 100 up (three digits do not fit `numeral`'s 44 in the shape) |
 | `title-large` | Rethink Sans | SemiBold | 34 / 44 | +0 px | a person's name on Who's watching? |
 | `title-medium` | Rethink Sans | SemiBold | 28 / 36 | +0 px | row and section titles, a neighbour's name |
 | `title-small` | Rethink Sans | SemiBold | 24 / 32 | +0 px | card names, poll titles, Channel points |
@@ -123,7 +123,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `xtra.typescale.initial` | Bricolage Grotesque | Bold | 0.46 × the picture / auto | +0 | the initial in a picture or a step's number: one rule instead of a size per picture |
 | `xtra.typescale.numeral` | Bricolage Grotesque | Bold | 44 / 52 | +0 | a count in a shape, the points, a download's percentage |
 | `xtra.typescale.search` | Rethink Sans | Medium | 34 / 44 | +0 | the search field's text and its hint |
-| `xtra.typescale.chat` | Rethink Sans | Medium / Bold names | the chat text size / auto | +0 | the chat, at the size the person chose (Small … Extra large): unchanged |
+| `xtra.typescale.chat` | Rethink Sans | Medium / Bold names | the chat text size / auto | +0 | the chat, at the size the person chose (Small … Extra large): unchanged; a chat badge is 1.1 × that size (24 at the default 22), so it follows the person's choice |
 
 ## md.sys.shape.corner
 

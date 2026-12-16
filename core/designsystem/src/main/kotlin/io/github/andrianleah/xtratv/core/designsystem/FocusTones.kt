@@ -57,6 +57,6 @@ private val TwitchDefaults = setOf("9146FF", "9147FF")
 
 /** A streamer's `RRGGBB` colour; the app's accent when they chose none or it does not parse. */
 fun brandColor(hex: String?): Color {
-    val value = hex?.removePrefix("#")?.takeIf { it.length == 6 && it.uppercase() !in TwitchDefaults }?.toLongOrNull(16) ?: return XtraColors.Accent
+    val value = hex?.removePrefix("#")?.takeIf { it.length == 6 && it.uppercase() !in TwitchDefaults }?.toLongOrNull(16) ?: return XtraTheme.palette.primaryKey
     return Color(0xFF000000 or value)
 }

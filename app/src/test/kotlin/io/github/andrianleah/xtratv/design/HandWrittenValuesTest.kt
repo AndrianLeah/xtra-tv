@@ -11,7 +11,6 @@ class HandWrittenValuesTest {
     fun colours() {
         assertEquals(listOf("Color(0xFF34343A)"), found("val c = Color(0xFF34343A)"))
         assertEquals(listOf("Color.White"), found("val c = Color.White"))
-        assertEquals(listOf("XtraColors"), found("tint = XtraColors.Text"))
     }
 
     @Test
@@ -23,7 +22,6 @@ class HandWrittenValuesTest {
 
     @Test
     fun textStyles() {
-        assertEquals(listOf("XtraType"), found("style = XtraType.body(22)"))
         assertEquals(listOf("TextStyle("), found("val s = TextStyle(color = c)"))
         assertEquals(listOf("fontSize ="), found("fontSize = size"))
     }
@@ -33,6 +31,15 @@ class HandWrittenValuesTest {
         assertEquals(listOf("RoundedCornerShape("), found("clip(RoundedCornerShape(24.px))").filter { it.startsWith("Rounded") })
         assertEquals(listOf(".copy(alpha = 0.85f"), found("c.copy(alpha = 0.85f)"))
         assertEquals(listOf(".alpha(0.45f)"), found("Modifier.alpha(0.45f)"))
+    }
+
+    @Test
+    fun aSpaceStepIsNeverARole() {
+        assertEquals(listOf("space.step("), found("Modifier.padding(space.step(3))"))
+        assertEquals(listOf("space.step("), found("Modifier.padding(XtraTheme.space.step(3))"))
+        assertEquals(emptyList<String>(), found("Modifier.padding(XtraTheme.space.page)"))
+        // core/designsystem is not scanned (DesignSystemTest), and defines the function: its declaration is no call.
+        assertEquals(emptyList<String>(), found("fun step(n: Int): Dp = size"))
     }
 
     @Test
@@ -68,7 +75,7 @@ class HandWrittenValuesTest {
                /* nested Color.Red */ */
             val s = "116.px and Color(0xFF000000)"
             val t = ${"\"\"\""}
-                XtraColors.Text
+                Color.White
             ${"\"\"\""}
             val q = '"'
             val ok = 1
@@ -91,7 +98,7 @@ private val handWritten = listOf(
     Regex("""\bColor\.(?!Transparent\b)[A-Z]\w*"""), // Color.White
     Regex("""\b\d[\d_]*(?:\.\d+)?f?\.(?:px|pxSp|dp|sp)\b"""), // 116.px, 12f.px, 1.5.dp
     Regex("""\)\.(?:px|pxSp|dp|sp)\b"""), // (start + 56).px
-    Regex("""\bXtra(?:Type|Colors)\b"""), // the old tokens
+    Regex("""\bspace\.step\("""), // a step is never a role: space.step(3), XtraTheme.space.step(3)
     Regex("""\bTextStyle\("""),
     Regex("""\bfontSize\s*="""),
     Regex("""\bRoundedCornerShape\("""),

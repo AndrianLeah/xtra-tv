@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import org.junit.Assert.assertEquals
@@ -71,5 +72,13 @@ class CategoryScreenTest {
         compose.runOnIdle { state.value = CategoryState.Unreachable }
         compose.waitForIdle()
         compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+    }
+
+    /** The message sits `state-top` under content-top: y 240 + 8, with no tabs above it. */
+    @Test
+    fun theMessageSitsUnderTheContentTop() {
+        compose.setContent { TvMode { XtraTvTheme { CategoryContent("Minecraft", CategoryState.NobodyLive, null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        assertEquals(248.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
     }
 }
