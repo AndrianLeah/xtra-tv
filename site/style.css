@@ -1164,3 +1164,11 @@ main {
     align-items: flex-start;
   }
 }
+
+/* ---------------------------------------------------------------- CJK headlines */
+
+/* Japanese, Korean and Chinese fall back to system fonts whose glyphs fill the em: the display and headline roles'
+   tight line heights, drawn for Bricolage, would let their lines touch. Last, so it wins over Mobile's heading-side. */
+:is(.t-hero, .t-section, .t-display-large, .t-headline-large):is(:lang(ja), :lang(ko), :lang(zh-CN), :lang(zh-TW)) {
+  line-height: 1.2;
+}

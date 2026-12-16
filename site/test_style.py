@@ -155,6 +155,20 @@ class StyleTest(unittest.TestCase):
         for prop, value in (("hyphens", "auto"), ("word-break", "auto-phrase"), ("word-break", "keep-all")):
             self.assertIn("h1, h2, h3", selectors(prop, value))
 
+    def test_cjk_headlines_get_room_between_lines(self):
+        """R17: the system CJK fonts fill the em, so their display and headline roles get a line height of 1.2,
+        written after every rule that sets those roles' line height (the Mobile heading-side one included)."""
+        found = declarations((SITE / "style.css").read_text(encoding="utf-8"))
+        roles = (".t-hero", ".t-section", ".t-display-large", ".t-headline-large")
+        cjk = [i for i, (sel, prop, value) in enumerate(found) if prop == "line-height" and value == "1.2"
+               and all(f":lang({code})" in sel for code in ("ja", "ko", "zh-CN", "zh-TW"))]
+        self.assertEqual(1, len(cjk), "one CJK line-height rule")
+        selector = found[cjk[0]][0]
+        self.assertTrue(all(role in selector for role in roles), selector)
+        role_rules = [i for i, (sel, prop, _) in enumerate(found)
+                      if prop == "line-height" and any(role in sel for role in roles) and i != cjk[0]]
+        self.assertGreater(cjk[0], max(role_rules), "the CJK rule must come after the roles' own line heights")
+
     def test_own_properties_are_declared_in_root(self):
         style = (SITE / "style.css").read_text(encoding="utf-8")
         self.assertEqual([], [f"{sel} {{ {prop} }}" for sel, prop, _ in declarations(style)
