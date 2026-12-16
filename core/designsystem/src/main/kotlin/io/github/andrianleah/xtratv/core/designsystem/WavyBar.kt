@@ -23,7 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
  * A bar whose done part is a wave while what it measures goes on ([moving]) and a straight line when it does not
  * (docs, "Material 3 Expressive", rule 2); what is left is always straight. The wave itself stands still unless it is
  * [flowing]: over a video it would take the eye from it, and half a core of the Shield. [thumb]: an
- * upright bar between the two, with the size of `wave/thumb-*`; focus thickens the stroke.
+ * upright bar between the two, with the size of `wave/thumb-*`; focus thickens the stroke and grows the thumb (`wave/thumb-focused-*`).
  */
 @Composable
 fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifier, thumb: Boolean = false, focused: Boolean = false, flowing: Boolean = false) {
@@ -35,7 +35,7 @@ fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifie
         modifier.drawWithContent {
             drawContent()
             if (thumb) {
-                val bar = Size(size.waveThumbWidth.toPx(), size.waveThumbHeight.toPx())
+                val bar = if (focused) Size(size.waveThumbFocusedWidth.toPx(), size.waveThumbFocusedHeight.toPx()) else Size(size.waveThumbWidth.toPx(), size.waveThumbHeight.toPx())
                 drawRoundRect(
                     thumbColor, Offset(this.size.width * fraction().coerceIn(0f, 1f) - bar.width / 2, (this.size.height - bar.height) / 2), bar,
                     CornerRadius(bar.width / 2),

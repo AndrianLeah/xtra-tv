@@ -34,6 +34,7 @@ import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.tileGlow
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
@@ -95,7 +96,8 @@ private fun Arrow(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection
 
 /**
  * One of the two streams to go on with when this one has ended: their picture in its shape, their name and, under it, what
- * they stream and to how many ("Just Chatting · 1.2K viewers", as far as it is known).
+ * they stream and to how many ("Just Chatting · 1.2K", the count as the cards write it, as far as it is known). Focused, it
+ * has the cards' glow around its container (frame 49). At least `neighbour/width` wide, it grows with the name up to `neighbour/max-width`.
  */
 @Composable
 internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection) -> Unit, modifier: Modifier = Modifier) {
@@ -104,10 +106,12 @@ internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDire
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
     val description = stringResource(if (direction == ZapDirection.Previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
-    val meta = listOfNotNull(entry.category, entry.viewers?.let { stringResource(R.string.player_viewers, formatViewers(it, locale)) }).joinToString(" · ")
+    val meta = listOfNotNull(entry.category, entry.viewers?.let { formatViewers(it, locale) }).joinToString(" · ")
     Row(
         modifier
-            .size(XtraTheme.size.neighbourWidth, XtraTheme.size.neighbourHeight)
+            .widthIn(min = XtraTheme.size.neighbourWidth, max = XtraTheme.size.neighbourMaxWidth)
+            .height(XtraTheme.size.neighbourHeight)
+            .then(if (focused) Modifier.tileGlow(colors.primaryContainer, colors.inversePrimary, CircleShape) else Modifier)
             .background(if (focused) colors.primaryContainer else colors.surfaceContainer, CircleShape)
             .semantics { contentDescription = description }
             .clickable(interactionSource = interaction, indication = null, onClick = { onZap(direction) })
@@ -116,7 +120,7 @@ internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDire
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(entry.displayName, entry.avatarUrl, size = XtraTheme.size.pictureMedium, brand = brandColor(null), key = entry.login)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
             Text(entry.displayName, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

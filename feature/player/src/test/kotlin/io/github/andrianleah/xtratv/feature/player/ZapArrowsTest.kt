@@ -125,15 +125,15 @@ class ZapArrowsTest {
         compose.onNodeWithText("Back").assertIsFocused()
     }
 
-    /** The neighbours say what they stream and to how many, as the cards say viewers (1.2K): "category · viewers". */
+    /** The neighbours say what they stream and to how many, as the cards say viewers (1.2K): "category · 1.2K", no word (frame 49). */
     @Test
     fun neighboursShowCategoryAndViewers() {
         val chatting = ZapEntry("zoe", "Zoe", null, category = "Just Chatting", viewers = 1_234)
         compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, ZapArrowsState(anna, chatting), login = "luna") } }
-        compose.onNodeWithText("Just Chatting · 1.2K viewers", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Just Chatting · 1.2K", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Zoe", useUnmergedTree = true).assertExists()
-        // Anna has neither: her card has no second line.
-        compose.onAllNodesWithText("viewers", substring = true, useUnmergedTree = true).assertCountEquals(1)
+        // The count is a number as the cards write it, not "1.2K viewers"; Anna has neither category nor count: no second line.
+        compose.onAllNodesWithText("viewers", substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
     /** The neighbour is 420 x 132, the picture 88, as the design file draws it; the name is a title and the line under it a small body. */
@@ -145,9 +145,33 @@ class ZapArrowsTest {
         assertEquals(420f, card.width, 1f)
         assertEquals(132f, card.height, 1f)
         val name = compose.onNodeWithText("Zoe", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val meta = compose.onNodeWithText("Just Chatting · 1.2K viewers", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val meta = compose.onNodeWithText("Just Chatting · 1.2K", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(name.left, meta.left, 1f)
         assertTrue("the second line is under the name", meta.top >= name.bottom - 1f)
+    }
+
+    private fun neighbourWidth(name: String): Float {
+        val long = ZapEntry("zoe", name, null, category = "Just Chatting", viewers = 1_234)
+        compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", {}, ZapArrowsState(null, long), login = "luna") } }
+        return compose.onNodeWithContentDescription("Next stream: $name").fetchSemanticsNode().boundsInRoot.width
+    }
+
+    /** The pill is 420 wide at least and grows with its text up to 584, then the text ends in an ellipsis. */
+    @Test
+    fun aNeighbourGrowsWithItsNameUpToTheMaximum() {
+        assertEquals(420f, neighbourWidth("Zoe"), 1f)
+    }
+
+    @Test
+    fun aLongNameWidensTheNeighbour() {
+        val width = neighbourWidth("Z".repeat(300))
+        assertTrue("wider than 420: $width", width > 421f)
+        assertTrue("not wider than 584: $width", width <= 585f)
+    }
+
+    @Test
+    fun aVeryLongNameStopsAtTheMaximum() {
+        assertEquals(584f, neighbourWidth("Z".repeat(2_000)), 1f)
     }
 
     /** The arrows are 88 high with a 64 picture and a 30 chevron (the design file's ZapArrow). */
