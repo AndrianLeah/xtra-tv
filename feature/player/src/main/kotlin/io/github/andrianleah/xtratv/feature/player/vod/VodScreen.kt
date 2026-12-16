@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -120,7 +120,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { event ->
                 if (event.key == Key.Back) {
                     if (event.type == KeyEventType.KeyUp) send(UiEvent.Back)

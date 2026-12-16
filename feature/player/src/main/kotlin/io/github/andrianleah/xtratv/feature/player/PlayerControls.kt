@@ -37,7 +37,6 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.mockupPx
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -116,7 +115,7 @@ internal fun Controls(
         val barLeft = left.px + margin
         val barRight = videoRight.px - margin
         // The arrows stand at the same margins as the bar.
-        ZapArrows(zap, left = barLeft.mockupPx, right = barRight.mockupPx)
+        ZapArrows(zap, start = barLeft, end = chatEdge.px + margin)
         LiveBar(
             position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },

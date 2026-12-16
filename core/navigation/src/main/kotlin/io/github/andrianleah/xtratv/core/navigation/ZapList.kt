@@ -7,9 +7,9 @@ import kotlinx.serialization.json.Json
 /** Which way an arrow leads in a [ZapList]. */
 enum class ZapDirection { Previous, Next }
 
-/** One stream of a [ZapList]: what an arrow shows. */
+/** One stream of a [ZapList]: what an arrow shows, and what a neighbour says under its name ([category], [viewers] as they were). */
 @Serializable
-data class ZapEntry(val login: String, val displayName: String, val avatarUrl: String?)
+data class ZapEntry(val login: String, val displayName: String, val avatarUrl: String?, val category: String? = null, val viewers: Int? = null)
 
 /**
  * The list a stream was opened from (Following, Browse → Live, a category), as it was then: the player's arrows lead
@@ -35,7 +35,7 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
         fun decode(text: String?): ZapList? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
 
         fun of(streams: List<LiveStream>, opened: String): ZapList =
-            ZapList(streams.map { ZapEntry(it.login, it.displayName, it.avatarUrl) }, opened)
+            ZapList(streams.map { ZapEntry(it.login, it.displayName, it.avatarUrl, it.category, it.viewers) }, opened)
     }
 }
 

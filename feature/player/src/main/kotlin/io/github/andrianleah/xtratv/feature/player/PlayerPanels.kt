@@ -1,17 +1,11 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import androidx.annotation.OptIn
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,26 +15,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
-import io.github.andrianleah.xtratv.core.designsystem.ChosenMark
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.groupRowShape
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
@@ -64,40 +48,26 @@ internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPla
     val focus = remember { FocusRequester() }
     SidePanel(stringResource(R.string.player_quality), modifier) {
         QualityRow(
-            stringResource(R.string.player_quality_auto),
-            playing?.let { stringResource(R.string.player_quality_now, it) },
-            selected == null, first = true, last = qualities.isEmpty(),
+            stringResource(R.string.player_quality_auto), playing?.let { stringResource(R.string.player_quality_now, it) },
+            chosen = selected == null, first = true, last = qualities.isEmpty(),
             Modifier.then(if (selected == null) Modifier.focusRequester(focus) else Modifier),
         ) { onPick(null) }
         qualities.forEachIndexed { index, quality ->
             val label = labels[index] + if (index == 0) " · " + stringResource(R.string.player_quality_source) else ""
-            QualityRow(label, null, quality == selected, first = false, last = index == qualities.lastIndex, Modifier.then(if (quality == selected) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
+            val chosen = quality == selected
+            QualityRow(label, null, chosen, first = false, last = index == qualities.lastIndex, Modifier.then(if (chosen) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 
-/** One of a group's rows: round at its ends, a pill in the accent with focus, a check in a shape when chosen. */
+/** One row of the quality group: the design's panel row, the chosen one with its check, [now] (what plays under Auto) at the end. */
 @Composable
-internal fun QualityRow(label: String, detail: String?, checked: Boolean, first: Boolean, last: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-    Row(
-        modifier
-            .fillMaxWidth()
-            .height(80.px)
-            .background(if (focused) AccentTones.container else XtraColors.GroupRow, groupRowShape(first, last, outside = 40f, round))
-            .semantics { selected = checked }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 30.px),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.px),
-    ) {
-        Text(label, style = XtraType.label(26), color = if (focused) AccentTones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (detail != null) Text(detail, style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1)
-        if (checked) ChosenMark()
-    }
+private fun QualityRow(label: String, now: String?, chosen: Boolean, first: Boolean, last: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    GroupRow(
+        label, onClick, modifier, value = now, trailing = if (chosen) RowTrailing.Chosen else RowTrailing.None,
+        panel = true, first = first, last = last, selected = chosen,
+    )
 }
 
 @Composable
@@ -110,17 +80,18 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
     // With the stream known, focus sits on the Channel button; without it, on the panel itself.
     SidePanel(stringResource(R.string.player_info), if (info == null) modifier.focusRequester(focus).focusable() else modifier) {
         if (info == null) return@SidePanel
-        Text(info.title, style = XtraType.body(26), color = XtraColors.Text)
-        info.category?.let { Text(it, style = XtraType.body(24), color = XtraColors.Secondary) }
-        Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = XtraType.body(24), color = XtraColors.Secondary)
+        val colors = MaterialTheme.colorScheme
+        Text(info.title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
+        info.category?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         if (started != null) {
             Text(
                 stringResource(R.string.player_live_for, formatUptime(started, Instant.ofEpochMilli(now)), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
-                style = XtraType.body(24),
-                color = XtraColors.Secondary,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
             )
         }
-        PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.padding(top = 12.px).focusRequester(focus))
+        PillButton(stringResource(R.string.player_channel), { onChannel(info.login) }, Modifier.padding(top = XtraTheme.space.groupLabel).focusRequester(focus))
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

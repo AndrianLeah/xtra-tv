@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -35,24 +34,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
-import io.github.andrianleah.xtratv.core.designsystem.HighlightTones
 import io.github.andrianleah.xtratv.core.designsystem.OverlayChip
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
+import io.github.andrianleah.xtratv.core.designsystem.StateMessage
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
 import io.github.andrianleah.xtratv.core.designsystem.ownShape
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.player.AdState
 import kotlinx.coroutines.delay
@@ -61,14 +55,15 @@ import kotlinx.coroutines.delay
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player — skipping an ad"). Never an ad frame. */
 @Composable
 internal fun SkippingAd() {
-    Column(Modifier.fillMaxSize().background(Color.Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(240.px).background(AccentTones.container, CircleShape), contentAlignment = Alignment.Center) {
-            LoadingIndicator(color = AccentTones.shape, modifier = Modifier.size(190.px))
-        }
-        Text(stringResource(R.string.player_skipping_title), style = XtraType.display(60), color = XtraColors.Text, modifier = Modifier.padding(top = 44.px))
-        Text(
-            stringResource(R.string.player_skipping_body), style = XtraType.body(26), color = XtraColors.Secondary, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 14.px),
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
+        StateMessage(
+            stringResource(R.string.player_skipping_title), stringResource(R.string.player_skipping_body), shape = CircleShape,
+            content = {
+                Box(Modifier.fillMaxSize().background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(color = colors.primary, modifier = Modifier.size(XtraTheme.size.loadingLarge))
+                }
+            },
         )
     }
 }
@@ -88,7 +83,7 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
     OverlayChip(
         if (quality != null) stringResource(R.string.player_ad_free, quality) else stringResource(R.string.player_ad_free_plain),
         modifier,
-        dotColor = XtraColors.AdFreeDot,
+        dotColor = XtraTheme.colors.adFree,
     )
 }
 
@@ -96,7 +91,7 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
 @Composable
 internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
     if (seconds == null) return
-    OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraColors.AdFreeDot)
+    OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraTheme.colors.adFree)
 }
 
 /**
@@ -113,12 +108,20 @@ internal fun PointsClaimed(points: Int?, modifier: Modifier) {
         exit = fadeOut(),
     ) {
         val all = stringResource(R.string.points_claimed, last)
+        val colors = MaterialTheme.colorScheme
         Box(Modifier.testTag("points-claimed").clearAndSetSemantics { contentDescription = all }, contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.padding(start = 70.px).height(84.px).background(XtraColors.Toolbar, CircleShape).padding(start = 90.px, end = 36.px), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.points_label), style = XtraType.label(26), color = XtraColors.Text, maxLines = 1)
+            Box(
+                Modifier.padding(start = XtraTheme.space.pointsInset).testTag("points-pill").height(XtraTheme.size.pointsPill)
+                    .background(colors.surfaceContainerLow, CircleShape).padding(start = XtraTheme.space.pointsLabelStart, end = XtraTheme.space.pointsLabelEnd),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.points_label), style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1)
             }
-            Box(Modifier.size(148.px).clip(MaterialShapes.SoftBurst.toShape()).background(HighlightTones.shape), contentAlignment = Alignment.Center) {
-                Text("+$last", style = XtraType.display(if (last < 100) 44 else 36), color = HighlightTones.onShape, maxLines = 1)
+            Box(
+                Modifier.testTag("points-burst").size(XtraTheme.size.shapeBurst).clip(MaterialShapes.SoftBurst.toShape()).background(colors.tertiary),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("+$last", style = XtraTheme.type.numeral, color = colors.onTertiary, maxLines = 1)
             }
         }
     }
@@ -131,30 +134,33 @@ internal fun PointsClaimed(points: Int?, modifier: Modifier) {
 @Composable
 internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArrowsState = ZapArrowsState(), login: String? = null) {
     val focus = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().background(Color.Black), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(
-            Modifier.size(220.px).clip(if (login != null) ownShape(login) else MaterialShapes.Puffy.toShape()).background(XtraColors.ButtonOnSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (login != null) {
-                Text(login.take(1).uppercase(), style = XtraType.display(100), color = XtraColors.Meta)
-            } else {
-                Icon(painterResource(DesignR.drawable.ic_info), contentDescription = null, tint = XtraColors.Meta, modifier = Modifier.size(92.px))
-            }
-        }
-        Text(title, style = XtraType.display(60), color = XtraColors.Text, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 40.px))
-        Text(body, style = XtraType.body(28), color = XtraColors.Secondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.px))
-        if (zap.previous != null || zap.next != null) {
-            Row(Modifier.padding(top = 48.px), horizontalArrangement = Arrangement.spacedBy(40.px)) {
-                // The next one first in line for the focus, as the list goes on.
-                zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }
-                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, Modifier.focusRequester(focus)) }
-            }
-        }
-        val alone = zap.previous == null && zap.next == null
-        PillButton(
-            stringResource(R.string.vod_back), onLeave, Modifier.padding(top = 44.px).then(if (alone) Modifier.focusRequester(focus) else Modifier),
-            size = if (alone) PillButtonSize.Large else PillButtonSize.Regular,
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
+        StateMessage(
+            title, body, shape = if (login != null) ownShape(login) else MaterialShapes.Puffy.toShape(),
+            content = {
+                if (login != null) {
+                    Text(login.take(1).uppercase(), style = XtraTheme.type.initial(XtraTheme.size.shapeState), color = XtraTheme.colors.onSurfaceMeta)
+                } else {
+                    StateIcon(DesignR.drawable.ic_info)
+                }
+            },
+            action = {
+                val alone = zap.previous == null && zap.next == null
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(XtraTheme.space.stateActions)) {
+                    if (!alone) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourRow)) {
+                            // The next one first in line for the focus, as the list goes on.
+                            zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }
+                            zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, Modifier.focusRequester(focus)) }
+                        }
+                    }
+                    PillButton(
+                        stringResource(R.string.vod_back), onLeave, if (alone) Modifier.focusRequester(focus) else Modifier,
+                        size = if (alone) PillButtonSize.Large else PillButtonSize.Regular,
+                    )
+                }
+            },
         )
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

@@ -14,7 +14,7 @@ class DesignSystemTest {
 
     /** The modules that still write values by hand. */
     private val pending = setOf(
-        "feature/player", "feature/signin", "feature/update",
+        "feature/signin", "feature/update",
     )
 
     /** Module path (`app`, `core/settings`) to its findings as `path:line what`. */

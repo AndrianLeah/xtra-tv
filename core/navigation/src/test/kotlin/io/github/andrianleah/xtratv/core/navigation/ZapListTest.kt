@@ -11,8 +11,8 @@ class ZapListTest {
 
     @Test
     fun previousAndNextAroundTheCurrent() {
-        assertEquals(ZapEntry("a", "A", "https://cdn/a.png"), abc.previous())
-        assertEquals(ZapEntry("c", "C", "https://cdn/c.png"), abc.next())
+        assertEquals(ZapEntry("a", "A", "https://cdn/a.png", "cat", 10), abc.previous())
+        assertEquals(ZapEntry("c", "C", "https://cdn/c.png", "cat", 10), abc.next())
     }
 
     @Test

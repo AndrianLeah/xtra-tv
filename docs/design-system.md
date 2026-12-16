@@ -232,6 +232,27 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.bar-gap-tight` | 10 | the same beside the chat, where the bar runs to the LIVE mark |
 | `xtra.space.toolbar` | 12 | the dark toolbar's padding around the controls |
 | `xtra.space.seek-gap` | 16 | the seek preview to the time over the thumb, that time to the thumb, and the preview to the video's edge |
+| `xtra.space.chat-x` | 32 | the chat column's side padding |
+| `xtra.space.chat-y` | 40 | the chat column's top and bottom padding beside the video |
+| `xtra.space.chat-y-over` | 48 | the same over the video |
+| `xtra.space.notice-x` | 16 | a sub or raid notice's horizontal padding |
+| `xtra.space.notice-y` | 12 | its vertical padding |
+| `xtra.space.live-card` | 24 | the poll and prediction cards' padding |
+| `xtra.space.live-card-gap` | 16 | between a card's head, its options and its vote count |
+| `xtra.space.live-card-head` | 8 | a card's kind and status to its question |
+| `xtra.space.option-x` | 24 | a poll option's or an outcome's horizontal padding |
+| `xtra.space.zap-edge` | 12 | an arrow's padding on the side of its chevron |
+| `xtra.space.zap-end` | 24 | an arrow's padding on the side of its name |
+| `xtra.space.zap-gap` | 8 | an arrow's chevron to its picture |
+| `xtra.space.neighbour-x` | 24 | a neighbour's padding before its picture |
+| `xtra.space.neighbour-gap` | 28 | a neighbour's picture to its name |
+| `xtra.space.neighbour-row` | 100 | between the two neighbours |
+| `xtra.space.live-card-top` | 28 | the cards' top in the chat column (the file's 28) |
+| `xtra.space.points-left` | 40 | the points burst's distance from the video's left edge, and the least it keeps from the screen's top |
+| `xtra.space.points-top` | 28 | the burst's distance from the video's top edge |
+| `xtra.space.points-inset` | 72 | the points burst's left edge to the start of the pill |
+| `xtra.space.points-label-start` | 96 | the pill's start to "Channel points" (the burst covers the first part) |
+| `xtra.space.points-label-end` | 68 | "Channel points" to the pill's end |
 
 ## xtra.size
 
@@ -312,6 +333,18 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.bar/end-over` | 100 | over the video: the total or the LIVE mark after the bar |
 | `xtra.size.preview/width` | 320 | the seek preview |
 | `xtra.size.preview/height` | 180 | the seek preview |
+| `xtra.size.points-pill` | 92 | the points burst's pill |
+| `xtra.size.live-card-button` | 40 | a poll or prediction card's collapse and close buttons, and their row |
+| `xtra.size.poll-option` | 70 | a poll option |
+| `xtra.size.poll-option-compact` | 56 | a poll option when the poll has more than three (the chat has little height) |
+| `xtra.size.prediction-outcome` | 84 | an outcome of a prediction |
+| `xtra.size.zap-name` | 260 | the widest an arrow's name runs before it is cut |
+
+## xtra.opacity
+
+| Token | Value | Used for |
+|---|---|---|
+| `xtra.opacity.lost` | 0.45 | a prediction's outcome that lost |
 
 ## md.sys.motion and md.sys.state
 

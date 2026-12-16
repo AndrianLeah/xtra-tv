@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -39,6 +40,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
@@ -211,16 +213,18 @@ internal fun ClipControls(
 private fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: () -> Unit) {
     val focus = remember { FocusRequester() }
     val clip = playback?.clip
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
         StateMessage(
-            DesignR.drawable.ic_replay,
-            stringResource(R.string.clip_ended_title),
-            listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
-            top = 250,
-        ) {
-            PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus))
-            PillButton(stringResource(R.string.vod_back), onLeave)
-        }
+            title = stringResource(R.string.clip_ended_title),
+            body = listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
+            content = { StateIcon(DesignR.drawable.ic_replay) },
+            action = {
+                Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel)) {
+                    PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus))
+                    PillButton(stringResource(R.string.vod_back), onLeave)
+                }
+            },
+        )
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
