@@ -179,6 +179,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.chip-x` | 12 | a chip's horizontal padding |
 | `xtra.space.chip-y` | 4 | a chip's vertical padding |
 | `xtra.space.chip-gap` | 8 | inside a chip: the dot to its text |
+| `xtra.space.overlay-chip-x` | 20 | the overlay chip's horizontal padding (the ad skipped) |
+| `xtra.space.overlay-chip-y` | 12 | the overlay chip's vertical padding |
 | `xtra.space.button-compact` | 28 | a compact button's horizontal padding |
 | `xtra.space.button-regular` | 44 | a regular button's horizontal padding |
 | `xtra.space.button-large` | 64 | a large button's horizontal padding |
@@ -199,7 +201,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.tab` | 72 |  |
 | `xtra.size.hairline` | 1 | a divider's line (the side panel's edge): the one value off the 4 px grid |
 | `xtra.size.focus-ring` | 4 | the ring of a focused tab, the frame of focused box art |
-| `xtra.size.dot` | 8 | a status dot in a chip |
+| `xtra.size.dot` | 10 | a status dot in a chip, as the design file draws it |
+| `xtra.size.live-badge` | 38 | the LIVE badge's height |
 | `xtra.size.nav-item` | 68 | an item of the top navigation |
 | `xtra.size.row` | 88 | a settings row |
 | `xtra.size.row-panel` | 80 | a row in a side panel |
@@ -230,7 +233,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.card/width` | 398 |  |
 | `xtra.size.card/preview` | 224 |  |
 | `xtra.size.card/stream` | 344 | room for a Japanese title |
-| `xtra.size.card/video` | 299 |  |
+| `xtra.size.card/video` | 302 | 224 preview, 16, then the name and the meta lines (32 + 4 + 26) |
 | `xtra.size.card/glow` | 56 | the blur of a focused card's glow |
 | `xtra.size.card/watched` | 8 | the watched bar along a past broadcast's preview |
 | `xtra.size.card/skeleton-line` | 24 | a line of a card that is still loading |
