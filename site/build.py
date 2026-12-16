@@ -171,6 +171,10 @@ class Page:
         """The languages as JSON, safe inside a `<script type="application/json">`."""
         return json.dumps(self.languages, ensure_ascii=False).replace("<", "\\u003c")
 
+    def p_language_name(self, _) -> str:
+        """The page's own language, in its own name."""
+        return html.escape(self.language["name"])
+
     def p_language_names(self, _) -> str:
         items = "".join(
             f'<li lang="{lang["code"]}">{html.escape(lang["name"])}</li>' for lang in self.languages

@@ -643,6 +643,11 @@ main {
     height: var(--index-shape-narrow);
   }
 
+  /* The open list shows the picker itself, so the link to the footer's picker is the wide index's only. */
+  .js .index-language {
+    display: none;
+  }
+
   .js .index:has([aria-expanded="true"]) .index-list,
   .js .index:has([aria-expanded="true"]) .index-languages {
     display: flex;

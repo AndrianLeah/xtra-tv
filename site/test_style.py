@@ -151,8 +151,9 @@ class PageTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         build.build(SITE, Path(tmp.name), ["en"])
+        cls.html = (Path(tmp.name) / "index.html").read_text(encoding="utf-8")
         cls.page = Page()
-        cls.page.feed((Path(tmp.name) / "index.html").read_text(encoding="utf-8"))
+        cls.page.feed(cls.html)
 
     def tags(self, tag, **attrs):
         """The tag's attributes where each given attribute matches; `class` matches one of the element's classes."""
@@ -177,12 +178,19 @@ class PageTest(unittest.TestCase):
         self.assertTrue(self.tags("nav", **{"class": "index"}))
         self.assertEqual(1, len(self.tags("button", **{"class": "index-button", "aria-expanded": "false"})))
         index = {a["href"] for a in self.tags("a") if "data-focusable" in a and a.get("href", "").startswith("#")}
-        self.assertEqual({f"#{s}" for s in SECTIONS[1:]}, index)
+        self.assertEqual({f"#{s}" for s in SECTIONS[1:]} | {"#languages"}, index)
         tabs = self.tags("button", role="tab")
         self.assertEqual(6, len(tabs))
         self.assertTrue(all("data-focusable" in t and t.get("aria-controls") in self.page.ids for t in tabs))
         self.assertEqual(6, len(self.tags("div", role="tabpanel")))
         self.assertEqual(2, len([d for t, d in self.page.tags if "data-switch" in d]))
+
+    def test_the_wide_index_ends_with_a_link_to_the_language_picker(self):
+        """R14: the page's own language, last in the index, links to the footer's picker."""
+        self.assertIn("languages", self.page.ids)
+        self.assertEqual(1, len(self.tags("li", **{"class": "index-language"})))
+        self.assertRegex(self.html, r'<li class="index-language"><a href="#languages" data-focusable>.*?<span>English</span></a></li>\s*</ul>')
+        self.assertRegex(self.html, r'id="languages"[^>]*><ul><li><a href="\./" data-lang="en">English</a>')
 
 
 if __name__ == "__main__":

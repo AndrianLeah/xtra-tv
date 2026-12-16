@@ -166,6 +166,13 @@ class BuildTests(SiteCase):
             self.built_page(),
         )
 
+    def test_language_name_placeholder_gives_the_page_own_language(self):
+        write(self.site / "languages.json", json.dumps(LANGUAGES[:1] + [{"code": "it", "name": "<It>", "dir": "it"}]))
+        self.template(HEAD + "</head><body><a>{{language-name}}</a></body></html>")
+        self.build()
+        self.assertIn("<a>English</a>", self.built_page())
+        self.assertIn("<a>&lt;It&gt;</a>", self.built_page("it/index.html"))
+
     def test_sitemap_and_robots(self):
         self.build()
         sitemap = (self.out / "sitemap.xml").read_text()
