@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -130,7 +133,8 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
     ) {
-        Column(Modifier.weight(1f)) {
+        TitleValueTrailing(Modifier.weight(1f), XtraTheme.space.iconLabel) {
+        Column(Modifier.layoutId(RowPart.Title)) {
             Text(
                 title, style = MaterialTheme.typography.titleMedium, color = if (focused) colors.onPrimaryContainer else colors.onSurface,
                 maxLines = if (panel) 2 else 1, overflow = TextOverflow.Ellipsis,
@@ -140,8 +144,12 @@ fun GroupRow(
             }
         }
         if (value != null) {
-            Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, modifier = Modifier.testTag("row-value"))
+            Text(
+                value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.layoutId(RowPart.Value).testTag("row-value"),
+            )
         }
+        Box(Modifier.layoutId(RowPart.Trailing)) {
         when (trailing) {
             RowTrailing.None -> Unit
             RowTrailing.Chevron -> Icon(
@@ -150,6 +158,36 @@ fun GroupRow(
             )
             is RowTrailing.Switch -> RowSwitch(trailing.on)
             RowTrailing.Chosen -> ChosenMark()
+        }
+        }
+        }
+    }
+}
+
+private enum class RowPart { Title, Value, Trailing }
+
+/**
+ * The row's inside: the trailing mark at the end, the title next to it at its natural width (it breaks between words
+ * only when the row is too narrow for it, never inside one) and the value in what is left, at the end, on one line.
+ */
+@Composable
+private fun TitleValueTrailing(modifier: Modifier, gap: Dp, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val total = constraints.maxWidth
+        val trailing = measurables.firstOrNull { it.layoutId == RowPart.Trailing }?.measure(Constraints(maxWidth = total))
+        val trailingWidth = trailing?.takeIf { it.width > 0 }?.let { it.width + gapPx } ?: 0
+        val titleMeasurable = measurables.first { it.layoutId == RowPart.Title }
+        val room = (total - trailingWidth).coerceAtLeast(0)
+        val titleWidth = titleMeasurable.maxIntrinsicWidth(Constraints.Infinity).coerceAtMost(room)
+        val title = titleMeasurable.measure(Constraints(maxWidth = titleWidth))
+        val valueRoom = (room - title.width - gapPx).coerceAtLeast(0)
+        val value = measurables.firstOrNull { it.layoutId == RowPart.Value }?.measure(Constraints(maxWidth = valueRoom))
+        val height = maxOf(title.height, value?.height ?: 0, trailing?.height ?: 0)
+        layout(total, height) {
+            title.placeRelative(0, (height - title.height) / 2)
+            trailing?.placeRelative(total - trailing.width, (height - trailing.height) / 2)
+            value?.placeRelative(total - trailingWidth - value.width, (height - value.height) / 2)
         }
     }
 }
