@@ -10,6 +10,10 @@ class HiltConventionPlugin : Plugin<Project> {
         dependencies {
             add("implementation", libs.findLibrary("hilt-android").get())
             add("ksp", libs.findLibrary("hilt-compiler").get())
+            // Hilt reads Kotlin metadata with the kotlin-metadata-jvm it ships, which can be older
+            // than the compiler ("Provided Metadata instance has version 2.5.0, while maximum
+            // supported version is 2.4.0"). Kotlin's own version keeps the reader in step.
+            add("ksp", libs.findLibrary("kotlin-metadata-jvm").get())
         }
     }
 }
