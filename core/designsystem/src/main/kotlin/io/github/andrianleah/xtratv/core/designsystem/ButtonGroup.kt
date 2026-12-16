@@ -58,10 +58,10 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
         buttons.forEachIndexed { index, button ->
             val here = focused == index
-            val grow by animateFloatAsState(
+            val widen by animateFloatAsState(
                 when {
-                    here -> GROW / 2
-                    focused >= 0 && buttons.size > 1 -> -GROW / 2 / (buttons.size - 1)
+                    here -> 1f
+                    focused >= 0 && buttons.size > 1 -> -1f / (buttons.size - 1)
                     else -> 0f
                 },
                 MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
@@ -69,7 +69,7 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
             val round by animateFloatAsState(if (here) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
             val size = if (button.large) PillButtonSize.Large else PillButtonSize.Regular
             val content = pillContent(here)
-            val padding = if (button.large || button.label != null) size.padding else XtraTheme.space.step(7)
+            val padding = if (button.large) XtraTheme.space.groupMemberLarge else XtraTheme.space.groupMember
             Row(
                 button.modifier
                     .onFocusChanged { if (it.isFocused) focused = index else if (focused == index) focused = -1 }
@@ -79,7 +79,7 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
                         if (button.large) MaterialTheme.shapes.largeIncreased else groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside),
                     )
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
-                    .padding(horizontal = (padding + grow.px).coerceAtLeast(0.dp)),
+                    .padding(horizontal = (padding + XtraTheme.space.groupGrow / 2 * widen).coerceAtLeast(0.dp)),
                 horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -94,9 +94,6 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** How much wider the button with focus is. */
-private const val GROW = 28f
 
 /** The corners of a button in a row of them: [outside] at the group's ends, tight between; all [outside] as [round] goes to 1. */
 internal fun groupShape(first: Boolean, last: Boolean, outside: Float, round: Float, inside: Float = GROUP_INSIDE): Shape {

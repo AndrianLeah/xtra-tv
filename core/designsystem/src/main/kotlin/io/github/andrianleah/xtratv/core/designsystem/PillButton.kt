@@ -27,9 +27,9 @@ import androidx.compose.ui.unit.Dp
  * live bar); Large for a page's main action. The heights are the three `xtra.size.control` tokens.
  */
 enum class PillButtonSize(internal val height: Dp, internal val padding: Dp) {
-    Compact(height = XtraTheme.size.controlCompact, padding = XtraTheme.space.step(7)),
-    Regular(height = XtraTheme.size.controlRegular, padding = XtraTheme.space.step(10)),
-    Large(height = XtraTheme.size.controlLarge, padding = XtraTheme.space.step(16)),
+    Compact(height = XtraTheme.size.controlCompact, padding = XtraTheme.space.buttonCompact),
+    Regular(height = XtraTheme.size.controlRegular, padding = XtraTheme.space.buttonRegular),
+    Large(height = XtraTheme.size.controlLarge, padding = XtraTheme.space.buttonLarge),
 }
 
 /** What a button sits on at rest: `secondary-container`, and `inverse-surface` (the light pill) when it has focus. */

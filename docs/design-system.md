@@ -176,6 +176,12 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.state-actions` | 48 | a message's body to its buttons or neighbours |
 | `xtra.space.chip-x` | 12 | a chip's horizontal padding |
 | `xtra.space.chip-y` | 4 | a chip's vertical padding |
+| `xtra.space.button-compact` | 28 | a compact button's horizontal padding |
+| `xtra.space.button-regular` | 44 | a regular button's horizontal padding |
+| `xtra.space.button-large` | 64 | a large button's horizontal padding |
+| `xtra.space.group-member` | 28 | a button group's member, with a label or an icon only: its horizontal padding |
+| `xtra.space.group-member-large` | 68 | a button group's large member (Pause): its horizontal padding |
+| `xtra.space.group-grow` | 28 | how much wider the focused member of a group gets |
 
 ## xtra.size
 
