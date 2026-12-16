@@ -131,23 +131,30 @@ def dependencies(path: Path, target: str) -> list[str]:
     return [p for p in found if p]
 
 
-def page_files(out: Path, page: str, references: list[Reference], count_lazy: bool) -> dict[str, Path]:
-    """The files the page loads (with what its CSS and JS load), by site-relative path."""
+def page_files(out: Path, page: str, references: list[Reference], count_lazy: bool, missing: list[str] | None = None) -> dict[str, Path]:
+    """The files the page loads (with what its CSS and JS load), by site-relative path.
+
+    A file its CSS or JS points at that is not there goes to `missing` as "<file> points at <target>".
+    """
     files: dict[str, Path] = {}
-    queue = []
+    queue: list[tuple[str, str | None]] = []
     for ref in references:
         if not ref.loaded or (ref.hidden and ref.lazy) or (ref.lazy and not count_lazy):
             continue
         target = resolve(ref.url, page)
         if target:
-            queue.append(target)
+            queue.append((target, None))
     while queue:
-        target = queue.pop()
+        target, via = queue.pop()
         path = find_file(out, target)
-        if path is None or target in files:
+        if path is None:
+            if via is not None and missing is not None:
+                missing.append(f"{via} points at {target}, which is missing")
+            continue
+        if target in files:
             continue
         files[target] = path
-        queue.extend(dependencies(path, target))
+        queue.extend((dep, target) for dep in dependencies(path, target))
     return files
 
 
@@ -177,12 +184,19 @@ def check_links(out: Path, page: str, references: list[Reference]) -> list[str]:
     return problems
 
 
+def check_dependencies(out: Path, page: str, references: list[Reference]) -> list[str]:
+    missing: list[str] = []
+    page_files(out, page, references, True, missing)
+    return [f"{page}: {problem}" for problem in sorted(set(missing))]
+
+
 def check_page(out: Path, page: str) -> list[str]:
     parser = PageParser()
     parser.feed((out / page).read_text(encoding="utf-8"))
     parser.close()
     problems = [f"{page}: {problem}" for problem in parser.problems]
     problems += check_links(out, page, parser.references)
+    problems += check_dependencies(out, page, parser.references)
     problems += check_budget(out, page, parser.references)
     return problems
 
@@ -207,6 +221,10 @@ def check_strings(site: Path) -> list[str]:
 def check(out: Path, site: Path) -> list[str]:
     """The problems found in the built site `out`, using `site` for the strings."""
     problems = check_strings(site)
+    if not out.is_dir():
+        return problems + [f"{out} is not a folder: nothing was built"]
+    if not any(out.rglob("*.html")):
+        return problems + [f"{out} has no page"]
     for path in sorted(out.rglob("*.html")):
         problems += check_page(out, path.relative_to(out).as_posix())
     return problems

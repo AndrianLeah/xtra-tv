@@ -86,9 +86,12 @@ class Assets:
         folder = posixpath.dirname(logical)
 
         def replace(match: re.Match) -> str:
-            target = posixpath.normpath(posixpath.join(folder, match.group(group)))
+            url = match.group(group)
+            if suffix == ".css" and (url.startswith(("#", "/")) or re.match(r"[a-z][a-z0-9+.-]*:", url, re.I)):
+                return match.group(0)  # a data: URI, another site, a fragment: not a file of the site
+            target = posixpath.normpath(posixpath.join(folder, url))
             if target not in self.logical:
-                return match.group(0)
+                raise ValueError(f"{logical} points at {url}, which is not an asset of the site")
             new = posixpath.relpath(self.hashed(target), folder or ".")
             if keep_dot and not new.startswith("."):
                 new = "./" + new
@@ -215,6 +218,14 @@ def add_base(template: str) -> str:
     return template.replace("<head>", f'<head>\n<base href="{BASE_PATH}">', 1)
 
 
+def check_out(site: Path, out: Path) -> None:
+    """Refuses an `out` the build would delete: the repository, the site, or a folder holding either (or a `.git`)."""
+    site, out = site.resolve(), out.resolve()
+    repo = site.parent
+    if out in (site, repo) or ".git" in out.parts or site.is_relative_to(out) or (out / ".git").exists() or (out / "site").exists():
+        raise ValueError(f"refusing to build into {out}: it is, or holds, the site or the repository")
+
+
 def build(site: Path, out: Path, codes: list[str] | None = None) -> dict[str, str]:
     """Builds the languages in `codes` (default: every one with an `i18n/<code>.json`).
 
@@ -226,6 +237,7 @@ def build(site: Path, out: Path, codes: list[str] | None = None) -> dict[str, st
     assets = Assets(site)
     manifest = assets.manifest()
 
+    check_out(site, out)
     if out.exists():
         shutil.rmtree(out)
     for logical, data in assets.content.items():
@@ -243,7 +255,8 @@ def build(site: Path, out: Path, codes: list[str] | None = None) -> dict[str, st
     not_found = (site / "404.html").read_text(encoding="utf-8")
     write(out / "404.html", Page(english, strings, manifest, languages, codes).render(add_base(not_found)))
 
-    shutil.copyfile(site / "robots.txt", out / "robots.txt")
+    robots = (site / "robots.txt").read_text(encoding="utf-8").replace("{{base-url}}", BASE_URL)
+    write(out / "robots.txt", robots)
     write(out / "sitemap.xml", sitemap(languages))
     return manifest
 

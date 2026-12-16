@@ -182,6 +182,46 @@ class BuildTests(SiteCase):
         self.assertTrue((self.out / "robots.txt").is_file())
 
 
+    def test_css_url_to_a_missing_file_fails_the_build(self):
+        write(self.site / "style.css", "a{background:url(fonts/gone.woff2)}")
+        with self.assertRaises(ValueError) as caught:
+            self.build()
+        self.assertIn("fonts/gone.woff2", str(caught.exception))
+
+    def test_css_url_that_is_not_a_file_of_the_site_is_left_alone(self):
+        write(self.site / "style.css", "a{b:url(data:image/png;base64,AAAA)}c{d:url(#frag)}e{f:url(https://x.test/a.png)}")
+        manifest = self.build()
+        text = (self.out / manifest["style.css"]).read_text()
+        self.assertIn("url(data:image/png;base64,AAAA)", text)
+        self.assertIn("url(https://x.test/a.png)", text)
+
+    def test_js_import_of_a_missing_file_fails_the_build(self):
+        write(self.site / "a.js", 'import "./gone.js";')
+        with self.assertRaises(ValueError) as caught:
+            self.build()
+        self.assertIn("gone.js", str(caught.exception))
+
+    def test_build_refuses_an_out_that_holds_the_site_or_the_repository(self):
+        repo = self.site.parent
+        for out in (self.site, repo, repo.parent):
+            with self.assertRaises(ValueError, msg=str(out)):
+                build.build(self.site, out)
+        (repo / ".git").mkdir()
+        with self.assertRaises(ValueError):
+            build.build(self.site, repo / ".git")
+        holder = repo / "holder"
+        (holder / ".git").mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            build.build(self.site, holder)
+        self.assertTrue((holder / ".git").is_dir())
+        self.assertTrue((self.site / "index.html").is_file())
+
+    def test_robots_gets_the_base_url(self):
+        write(self.site / "robots.txt", "Sitemap: {{base-url}}sitemap.xml\n")
+        self.build()
+        self.assertEqual((self.out / "robots.txt").read_text(), f"Sitemap: {build.BASE_URL}sitemap.xml\n")
+
+
 class RealNotFoundTests(unittest.TestCase):
     """The shipped 404.html, built with the real site's assets."""
 
@@ -200,6 +240,29 @@ class RealNotFoundTests(unittest.TestCase):
             self.assertEqual(
                 [p for p in check.check_page(out, "404.html")], []
             )
+
+
+class RealIndexTests(unittest.TestCase):
+    SITE = Path(build.__file__).resolve().parent
+
+    def setUp(self):
+        self.template = (self.SITE / "index.html").read_text(encoding="utf-8")
+        self.css = (self.SITE / "style.css").read_text(encoding="utf-8")
+
+    def test_app_runs_before_the_light_so_the_redirect_does_not_wait_for_it(self):
+        self.assertLess(self.template.index("{{a:app.js}}"), self.template.index("{{a:light.js}}"))
+
+    def test_lists_keep_their_role_where_the_style_removes_the_bullets(self):
+        for opening in ('<ol class="facts" role="list">', '<ol class="facts facts-install" role="list">',
+                        '<ul class="details" role="list">', '<ul class="index-list t-label-small" role="list"'):
+            self.assertIn(opening, self.template)
+        self.assertEqual(self.template.count("<ol "), 2)
+
+    def test_the_index_button_is_named_by_the_nav_label_then_the_section(self):
+        self.assertRegex(self.template, r'class="visually-hidden">\{\{t:nav\.label\}\} </span><span class="index-now">')
+
+    def test_wide_pages_scroll_clear_of_the_fixed_index(self):
+        self.assertRegex(self.css, r"min-width: 1320px\) \{\s*/\*[^*]*\*/\s*\.js \{\s*scroll-padding-top: calc\(")
 
 
 class CheckTests(SiteCase):
@@ -228,6 +291,31 @@ class CheckTests(SiteCase):
         self.build()
         self.strings("it", {"meta.title": " "})
         self.assertProblem(self.problems(), "empty")
+
+    def test_check_css_url_to_a_missing_file(self):
+        manifest = self.build()
+        (self.out / manifest["fonts/a.woff2"]).unlink()
+        self.assertProblem(self.problems(), "points at")
+        self.assertProblem(self.problems(), "a.")
+
+    def test_check_js_import_of_a_missing_file(self):
+        write(self.site / "a.js", 'import "./b.js";')
+        write(self.site / "b.js", "export const x = 1;")
+        self.template(HEAD + '<script type="module" src="{{a:a.js}}"></script></head><body></body></html>')
+        manifest = self.build(["en"])
+        (self.out / manifest["b.js"]).unlink()
+        self.assertProblem(self.problems(), "points at")
+
+    def test_check_a_missing_folder_or_one_with_no_page_is_a_problem(self):
+        self.assertProblem(check.check(self.out / "nowhere", self.site), "not a folder")
+        self.out.mkdir()
+        self.assertProblem(check.check(self.out, self.site), "no page")
+
+    def test_check_exits_non_zero_for_a_missing_folder(self):
+        argv = sys.argv
+        self.addCleanup(setattr, sys, "argv", argv)
+        sys.argv = ["check.py", str(self.out / "nowhere")]
+        self.assertEqual(check.main(), 1)
 
     def test_check_broken_link(self):
         self.assertProblem(self.broken('<a href="missing.html">x</a>'), "missing.html")
