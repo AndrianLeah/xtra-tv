@@ -177,15 +177,17 @@ const MOBILE = {
 };
 
 // Shades as [cx, cy, rx, ry, depth]: soft dark ellipses where the text must read, measured from the design's crossing.
+// The hero's (R19) keep its lead and note at 4.5:1 or more in every language, over the headline's lower half, the lead
+// and the note, and stop above Download APK, so the beams still cross on it.
 function shadesFor(name, w, s) {
   const x = w / 2;
   if (w >= 900) {
     return name === "hero"
-      ? [[x, 270, 640, 180, 0.55], [x, 430, 330, 30, 0.6]]
+      ? [[x, 351, 672, 187, 0.65], [x, 359, 553, 70, 0.78], [x, 427, 386, 57, 0.91]]
       : [[x, 330, 700, 220, 0.65], [x, 626, 330, 30, 0.6]];
   }
   return name === "hero"
-    ? [[x, 200, 230 * s, 130, 0.6], [x, 328, 190 * s, 22, 0.6]]
+    ? [[x, 226, 318 * s, 160, 0.72], [x, 250, 287 * s, 107, 0.76], [x, 331, 117 * s, 47, 0.81]]
     : [[x, 330, 260 * s, 260, 0.7], [x, 660, 190 * s, 26, 0.6]];
 }
 
