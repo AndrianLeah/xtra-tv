@@ -4,7 +4,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onAllNodesWithTag
+import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -37,6 +41,16 @@ class WhoScreenTest {
         compose.onNodeWithText("Andrian").assertIsDisplayed()
         compose.onNodeWithText("Mia").assertIsDisplayed()
         compose.onNodeWithText("Add").assertIsDisplayed()
+    }
+
+    /** The file's PersonTile: 360 x 440 with a picture of 260 in its box (the focused person's, the others are drawn at 220). */
+    @Test
+    fun tilesHaveTheDesignsSizes() {
+        show(listOf(a, b))
+        compose.waitForIdle()
+        compose.onNodeWithTag("person-a").assertWidthIsEqualTo(360.px).assertHeightIsEqualTo(440.px)
+        compose.onNodeWithTag("add").assertWidthIsEqualTo(360.px).assertHeightIsEqualTo(440.px)
+        compose.onAllNodesWithTag("picture", useUnmergedTree = true)[0].assertWidthIsEqualTo(260.px)
     }
 
     @Test

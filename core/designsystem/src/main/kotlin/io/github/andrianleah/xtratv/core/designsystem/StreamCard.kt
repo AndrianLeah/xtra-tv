@@ -86,6 +86,11 @@ fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, mod
 fun Avatar(displayName: String, avatarUrl: String?, size: Dp, brand: Color, modifier: Modifier = Modifier, key: String = displayName, shaped: Float = 1f) =
     Avatar(displayName, avatarUrl, (size.value * 2).roundToInt(), brand, shapeIndex(key), modifier, shaped)
 
+/** The same, in the shape [shape] (an index of `shapesOf`) and a size from `xtra.size`. */
+@Composable
+fun Avatar(displayName: String, avatarUrl: String?, size: Dp, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) =
+    Avatar(displayName, avatarUrl, (size.value * 2).roundToInt(), brand, shape, modifier, shaped)
+
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) {
     val tones = remember(brand) { XtraTheme.focus(brand) }
