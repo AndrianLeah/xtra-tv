@@ -165,4 +165,12 @@ class FollowingScreenTest {
         compose.waitForIdle()
         assertEquals(before.value, compose.onNodeWithText("Following").getUnclippedBoundsInRoot().top.value, 0.5f)
     }
+
+    /** The message starts `state-top` under content-top: y 240 + 8. */
+    @Test
+    fun theMessageSitsUnderContentTop() {
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.Unreachable(5), null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        assertEquals(248.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
 }

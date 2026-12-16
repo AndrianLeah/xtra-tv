@@ -147,4 +147,18 @@ class ChannelScreenTest {
         assertEquals(372.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(84.px.value, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().top.value, 1f)
     }
+
+    /** The message starts `state-top` under content-top (unknown channel) or `state-list` (an empty list under the tabs). */
+    @Test
+    fun theMessagesSitUnderTheirTokens() {
+        val state = androidx.compose.runtime.mutableStateOf(ChannelState("luna", HeaderState.Unknown))
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        assertEquals(248.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+        compose.runOnIdle { state.value = ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Empty) }
+        compose.waitForIdle()
+        assertEquals(392.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
 }

@@ -154,6 +154,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.title-top` | 84 | a page title's top |
 | `xtra.space.nav-top` | 92 | the top navigation's top |
 | `xtra.space.nav-end` | 116 | the top navigation's right margin: the page margin |
+| `xtra.space.title-count` | 20 | Following's title to the live count (the file draws 18) |
+| `xtra.space.title-badge` | 36 | the channel's name to its LIVE badge |
 | `xtra.space.title-tabs` | 20 | a page title to its tabs (Browse): the tabs sit above content-top |
 | `xtra.space.title-field` | 56 | a page title to the search field: the field sits above content-top |
 | `xtra.space.content-top` | 240 | where a page's content starts under the title |
@@ -162,7 +164,16 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.video-row` | 40 | between rows of video cards (a channel's past broadcasts and clips) |
 | `xtra.space.category-column` | 36 | between box art across |
 | `xtra.space.category-row` | 40 | between rows of box art |
-| `xtra.space.results-top` | 116 | the search results' first label under content-top (the field is above it) |
+| `xtra.space.results-top` | 114 | the search results' first label under content-top (y 354 in the file; the field is above it) |
+| `xtra.space.results-label` | 6 | a results label to its row (the file's 6, off the grid) |
+| `xtra.space.results-group` | 36 | the channels' row to the Categories label |
+| `xtra.space.results-categories` | 12 | the Categories label to its row |
+| `xtra.space.results-gap` | 16 | between the channel results, across and down |
+| `xtra.space.results-category-column` | 32 | between the category results across |
+| `xtra.space.results-category-row` | 24 | between rows of category results |
+| `xtra.space.result-x` | 12 | a channel result's horizontal padding |
+| `xtra.space.result-y` | 24 | a channel result's vertical padding |
+| `xtra.space.result-gap` | 12 | between a channel result's picture, name and status |
 | `xtra.space.tabs-top` | 28 | the channel page's tabs under content-top |
 | `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
 | `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a category, a channel that did not load) |
