@@ -19,11 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -32,9 +29,13 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -55,16 +56,10 @@ sealed interface RowTrailing {
     data object Chosen : RowTrailing
 }
 
-/** Where a row sits in its group, found once the group is laid out. */
-@Stable
-private class RowPlace {
-    var first by mutableStateOf(true)
-    var last by mutableStateOf(true)
-}
-
 /**
  * Rows that go together (mockup "Settings — Chat, Emotes focused"): round at the group's ends (`extra-large`), tight
- * between (`small`), the [label] over them in the accent.
+ * between (`small`), the [label] over them in the accent. A row does not find its place in the group: each [GroupRow]
+ * is told by its caller (`first`, `last`), which is also what a lazy list does, one item at a time.
  */
 @Composable
 fun RowGroup(label: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -82,7 +77,10 @@ fun RowGroup(label: String?, modifier: Modifier = Modifier, content: @Composable
 /**
  * One row of a [RowGroup]: [title] with an optional [detail] under it, a [value] and the [trailing] mark at the end.
  * [panel] is for the player's side panels: 80 high and 28 in from the sides instead of 88 and 36. The row with focus
- * turns into a pill in `primary-container`; OK presses it.
+ * turns into a pill in `primary-container`; OK presses it. [first] and [last] say whether the row begins and ends its
+ * group (round ends; a lone row is round at both, a middle row passes both false). [selected] is for a row that is one of
+ * several options: false for the ones not chosen; a [RowTrailing.Chosen] row is selected itself. A switch row says its
+ * state; the localized "on" / "off" is the caller's, through [modifier].
  */
 @Composable
 fun GroupRow(
@@ -93,12 +91,14 @@ fun GroupRow(
     value: String? = null,
     trailing: RowTrailing = RowTrailing.None,
     panel: Boolean = false,
+    first: Boolean = true,
+    last: Boolean = true,
+    selected: Boolean? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-    val place = remember { RowPlace() }
     val outside = MaterialTheme.shapes.extraLarge.topStart
     val inside = MaterialTheme.shapes.small.topStart
     val container = when {
@@ -110,17 +110,20 @@ fun GroupRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (panel) XtraTheme.size.rowPanel else XtraTheme.size.row)
-            .onPlaced {
-                val parent = it.parentLayoutCoordinates ?: return@onPlaced
-                place.first = it.positionInParent().y <= 0f
-                place.last = it.positionInParent().y + it.size.height >= parent.size.height
-            }
             .drawBehind {
                 val end = outside.toPx(size, this)
                 val between = lerp(inside.toPx(size, this), end, round.coerceIn(0f, 1f))
-                val top = CornerRadius(if (place.first) end else between)
-                val bottom = CornerRadius(if (place.last) end else between)
+                val top = CornerRadius(if (first) end else between)
+                val bottom = CornerRadius(if (last) end else between)
                 drawOutline(Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom)), container)
+            }
+            .semantics {
+                val chosen = if (trailing == RowTrailing.Chosen) true else selected
+                if (chosen != null) this.selected = chosen
+                if (trailing is RowTrailing.Switch) {
+                    role = Role.Switch
+                    toggleableState = if (trailing.on) ToggleableState.On else ToggleableState.Off
+                }
             }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = if (panel) XtraTheme.space.panelX else XtraTheme.space.rowX),
