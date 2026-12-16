@@ -54,9 +54,9 @@ import kotlinx.coroutines.delay
 // What covers or marks the video: the ad wait, the ad-free chip, and the end of a stream.
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player — skipping an ad"). Never an ad frame. */
 @Composable
-internal fun SkippingAd() {
+internal fun SkippingAd(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
         StateMessage(
             stringResource(R.string.player_skipping_title), stringResource(R.string.player_skipping_body), shape = CircleShape,
             content = {

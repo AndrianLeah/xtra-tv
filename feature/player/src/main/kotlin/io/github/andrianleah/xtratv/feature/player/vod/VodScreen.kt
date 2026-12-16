@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import io.github.andrianleah.xtratv.feature.player.CHAT_LAYER
+import io.github.andrianleah.xtratv.feature.player.COVER_LAYER
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.MaterialTheme
@@ -139,7 +142,8 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
             .focusable(),
     ) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) { VideoSurface(viewModel.mediaPlayer) }
-        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd))
+        // Above the controls' bottom scrim; the panels stay above the chat.
+        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
         when (val current = state) {
             VodState.Opening -> Opening()
             is VodState.Resume -> ResumePrompt(current.savedMs, details, viewModel::resume, viewModel::startOver)
@@ -169,12 +173,12 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
         }
         if (playing) {
             when (ui.panel) {
-                Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd)) {
+                Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                     viewModel.selectQuality(it)
                     send(UiEvent.Back)
                 }
-                Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
-                Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd))
+                Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
+                Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.None -> Unit
             }
         }

@@ -18,10 +18,11 @@ import androidx.compose.ui.focus.focusProperties
 
 /**
  * A panel on the right edge over the video (mockup "Quality sheet"), `panel/width` wide. Arrow keys stay inside it: the
- * controls under an open panel must not take focus (Back closes the panel).
+ * controls under an open panel must not take focus (Back closes the panel). [text]: the content is lines of text, not
+ * rows: the first one follows the title at the group's gap, without the rows' `panel/title` space (Info).
  */
 @Composable
-fun SidePanel(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun SidePanel(title: String, modifier: Modifier = Modifier, text: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
             .width(XtraTheme.size.panelWidth)
@@ -35,7 +36,7 @@ fun SidePanel(title: String, modifier: Modifier = Modifier, content: @Composable
             .focusGroup(),
         verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(bottom = XtraTheme.space.panelTitle))
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, modifier = if (text) Modifier else Modifier.padding(bottom = XtraTheme.space.panelTitle))
         content()
     }
 }

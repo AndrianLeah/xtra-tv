@@ -156,7 +156,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.nav-end` | 116 | the top navigation's right margin: the page margin |
 | `xtra.space.title-count` | 20 | Following's title to the live count (the file draws 18) |
 | `xtra.space.title-badge` | 36 | the channel's name to its LIVE badge |
-| `xtra.space.title-tabs` | 20 | a page title to its tabs (Browse): the tabs sit above content-top |
+| `xtra.space.title-tabs` | 24 | a page title to its tabs (Browse): the tabs sit above content-top (the file draws 25) |
 | `xtra.space.title-field` | 56 | a page title to the search field: the field sits above content-top |
 | `xtra.space.content-top` | 240 | where a page's content starts under the title |
 | `xtra.space.grid-column` | 32 | between cards across |
@@ -178,8 +178,13 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
 | `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a category, a channel that did not load) |
 | `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
+| `xtra.space.ended-bottom` | 16 | a clip's ended message: the block stands this much above the middle of the screen, half of it (the file draws it 7 above) |
+| `xtra.space.popular-shape-lift` | 12 | Following, nobody live: the heading's shape above content-top (the file draws 13) |
+| `xtra.space.popular-text-lift` | 24 | the same: its title and line above the shape's centre (the file draws 22) |
 | `xtra.space.state-field` | 136 | the same under the search field |
 | `xtra.space.state-list` | 152 | the same under the channel page's tabs |
+| `xtra.space.zap-margin-start` | 104 | the previous-stream arrow's distance from the screen's left edge with the chat hidden (the file draws 106) |
+| `xtra.space.zap-margin-end` | 100 | the next-stream arrow's distance from the right edge, the same (the file draws 98) |
 | `xtra.space.card-text` | 16 | preview to text, picture to text |
 | `xtra.space.card-lines` | 4 | between a card's lines |
 | `xtra.space.preview-inset` | 12 | a chip's distance from the edges of a preview |
@@ -197,7 +202,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.group-top` | 24 | between a group's last row and the next group's label |
 | `xtra.space.panel-x` | 28 | a side panel's horizontal padding |
 | `xtra.space.panel-top` | 64 | a side panel's top padding |
-| `xtra.space.panel-title` | 20 | a side panel's title to its first row |
+| `xtra.space.panel-title` | 20 | a side panel's title to its first row (Info has lines of text, not rows: the group's gap only, the file draws 7) |
+| `xtra.space.info-lines` | 12 | between the lines of the Info panel (44 from line to line) |
 | `xtra.space.who-top` | 192 | Who's watching?: the title's top (the file draws 190) |
 | `xtra.space.who-gap` | 68 | Who's watching?: the title to the tiles |
 | `xtra.space.tile-top` | 44 | a person's tile top to the focused picture (the file draws 45) |
@@ -321,7 +327,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.card/preview` | 224 |  |
 | `xtra.size.card/stream` | 344 | room for a Japanese title |
 | `xtra.size.card/video` | 302 | 224 preview, 16, then the name and the meta lines (32 + 4 + 26) |
-| `xtra.size.card/glow` | 56 | the blur of a focused card's glow |
+| `xtra.size.card/glow` | 56 | the blur of a focused card's glow, and of a focused person's tile |
 | `xtra.size.card/watched` | 8 | the watched bar along a past broadcast's preview |
 | `xtra.size.card/skeleton-line` | 24 | a line of a card that is still loading |
 | `xtra.size.result` | 210 | a channel in the search results |

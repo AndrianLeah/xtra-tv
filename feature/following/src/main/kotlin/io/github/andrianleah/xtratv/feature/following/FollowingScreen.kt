@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -160,11 +162,15 @@ private fun PopularInstead(popular: List<LiveStream>, lastOpened: String?, onOpe
     val space = XtraTheme.space
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = space.page)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(space.stateActions), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(XtraTheme.size.shapeState).clip(MaterialShapes.Cookie12Sided.toShape()).background(colors.primary), contentAlignment = Alignment.Center) {
+            // The shape stands above content-top and the text block above the shape's centre, as the file draws them.
+            Row(
+                Modifier.offset(y = -space.popularShapeLift),
+                horizontalArrangement = Arrangement.spacedBy(space.stateActions), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.testTag("popular-shape").size(XtraTheme.size.shapeState).clip(MaterialShapes.Cookie12Sided.toShape()).background(colors.primary), contentAlignment = Alignment.Center) {
                     Icon(painterResource(DesignR.drawable.ic_following), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(XtraTheme.size.iconState))
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(space.stateBody)) {
+                Column(Modifier.offset(y = -space.popularTextLift), verticalArrangement = Arrangement.spacedBy(space.stateBody)) {
                     Text(stringResource(R.string.following_none_title), style = MaterialTheme.typography.displaySmall, color = colors.onSurface, maxLines = 2)
                     Text(stringResource(R.string.following_none_popular), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
                 }

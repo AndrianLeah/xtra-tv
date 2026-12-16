@@ -42,6 +42,8 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
 import java.time.Instant
@@ -93,9 +95,16 @@ internal fun Controls(
     val chatEdge = 1920 - videoRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
-            // Mockup "Player · chat beside video": the title in the black bar above the video.
+            // Mockup "Player · chat beside video": the title in the black bar above the video: at the file's top beside the
+            // normal chat, centred in the bar beside the narrow and the wide one (frames 73 and 74).
+            val band = videoTop(chatWidth)
+            val titleRow = if (chatWidth == ChatWidth.Normal.px) {
+                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop)
+            } else {
+                Modifier.absoluteOffset(x = left.px + space.playerMargin).height(band.px)
+            }
             Row(
-                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop).width(videoWidth.px - space.page),
+                titleRow.width(videoWidth.px - space.page),
                 horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
@@ -114,8 +123,9 @@ internal fun Controls(
         val margin = if (beside) space.playerMargin else space.page
         val barLeft = left.px + margin
         val barRight = videoRight.px - margin
-        // The arrows stand at the same margins as the bar.
-        ZapArrows(zap, start = barLeft, end = chatEdge.px + margin)
+        // The arrows stand at the same margins as the bar; with the chat hidden, at the file's own.
+        val full = layout == ControlsLayout.Full
+        ZapArrows(zap, start = if (full) space.zapMarginStart else barLeft, end = if (full) space.zapMarginEnd else chatEdge.px + margin)
         LiveBar(
             position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },

@@ -158,6 +158,17 @@ class ZapArrowsTest {
         assertEquals(88f, arrow.height, 1f)
     }
 
+    /** Pair 34/36, chat hidden: the left arrow starts at 104 from the edge (the file draws 106), the right one ends 100 from it. */
+    @Test
+    fun theArrowsStandAtTheFilesMarginsWithTheChatHidden() {
+        controls(anna, zoe, ControlsLayout.Full)
+        compose.waitForIdle()
+        val previous = compose.onNodeWithContentDescription("Previous stream: Anna").fetchSemanticsNode().boundsInRoot
+        val next = compose.onNodeWithContentDescription("Next stream: Zoe").fetchSemanticsNode().boundsInRoot
+        assertEquals(104f, previous.left, 1f)
+        assertEquals(1920f - 100f, next.right, 1f)
+    }
+
     @Test
     @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
     fun italianCopy() {

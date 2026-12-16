@@ -119,12 +119,12 @@ class BrowseScreenTest {
         compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
     }
 
-    /** The tabs sit 20 px under the title (y 180) and the first row of cards at y 300, as the design file draws them. */
+    /** The tabs sit 24 px under the title (y 184; the file draws 186) and the first row of cards at y 300, as the design file draws them. */
     @Test
     fun tabsAndGridSitWhereTheDesignFileDrawsThem() {
         show(BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream("a"), stream("b"))), TabState.Loading))
         compose.waitForIdle()
-        assertEquals(180.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(184.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(116.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().left.value, 1f)
         assertEquals(300.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
     }
@@ -135,5 +135,15 @@ class BrowseScreenTest {
         show(BrowseState(BrowseTab.Live, TabState.Empty, TabState.Loading))
         compose.waitForIdle()
         assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** Pair 06/07/08: the tab group's pill top at the file's 186: 24 under the title (the file draws 25). */
+    @Test
+    fun theTabsStandUnderTheTitleAsTheFileDrawsThem() {
+        show(BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream("a"))), TabState.Loading))
+        compose.waitForIdle()
+        val title = compose.onNodeWithText("Browse").getUnclippedBoundsInRoot()
+        val tab = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
+        assertEquals(24.px.value, (tab.top - title.bottom).value, 0.01f)
     }
 }
