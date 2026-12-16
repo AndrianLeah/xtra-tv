@@ -119,6 +119,8 @@ class XtraSize {
     val categoryHeight = 240.px
     val panelWidth = 479.px
     val dialogWidth = 880.px
+    val messageTitle = 1600.px
+    val messageBody = 1300.px
     val zapHeight = 88.px
     val neighbourHeight = 132.px
     val neighbourWidth = 420.px

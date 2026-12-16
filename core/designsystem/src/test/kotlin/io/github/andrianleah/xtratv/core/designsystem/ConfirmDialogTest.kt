@@ -11,6 +11,8 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
@@ -45,6 +47,13 @@ class ConfirmDialogTest {
     fun cancelHasTheFocus() {
         show()
         compose.onNodeWithText("Cancel").assertIsFocused()
+    }
+
+    /** It draws the one dialog card. */
+    @Test
+    fun itIsTheOneDialogCard() {
+        show()
+        compose.onNodeWithTag("dialog-card").assertWidthIsEqualTo(880.px)
     }
 
     @Test
