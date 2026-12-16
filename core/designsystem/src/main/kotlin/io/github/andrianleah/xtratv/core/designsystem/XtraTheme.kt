@@ -1,0 +1,150 @@
+package io.github.andrianleah.xtratv.core.designsystem
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+
+/*
+ * What Material 3 has no token for. Every name is the one of docs/design-system.md in camelCase (`xtra.space.nav-end` is
+ * `XtraTheme.space.navEnd`); `TokensTest` keeps these values equal to the docs.
+ */
+
+/** md.ref.palette: the key colours the app's roles are made from. */
+data class XtraPalette(val primaryKey: Color, val tertiaryKey: Color)
+
+/** xtra.color: one colour per row of the docs. */
+class XtraColorRoles {
+    val onSurfaceMeta = Color(0xFFA8A8B0)
+    val live = Color(0xFFE5484D)
+    val liveText = Color(0xFFFF6B81)
+    val viewerDot = Color(0xFFFF4D6A)
+    val adFree = Color(0xFF7EE2A8)
+    val onVideo = Color(0xFFFFFFFF)
+    val previewScrim = Color(0xA6000000)
+    val track = Color(0x40FFFFFF)
+    val noticeContainer = Color(0xFF271A42)
+    val onNotice = Color(0xFFE6D6FF)
+    val onNoticeVariant = Color(0xFFB9A6D9)
+    val pollShare = Color(0xFF402477)
+    val predictionBlue = Color(0xFF2450A8)
+    val predictionPink = Color(0xFF9C2462)
+    val chosenContainer = Color(0xFF29223A)
+    val markBackground = Color(0xFF1B0F40)
+
+    /** `xtra.color.people/0..4`: where things are told apart by colour and have none of their own. */
+    val people = listOf(Color(0xFFFFC85A), Color(0xFF8FD3B6), Color(0xFFFF9E80), Color(0xFF7CC4FF), Color(0xFFFF90B3))
+    val highlight = Color(0xFFE637B6)
+}
+
+/** xtra.space: the 4 px grid and the named gaps. */
+class XtraSpace {
+    /** `xtra.space.step/n`: n × 4 px. */
+    fun step(n: Int): Dp = (n * 4).px
+
+    val page = 116.px
+    val titleTop = 84.px
+    val navTop = 92.px
+    val navEnd = 116.px
+    val contentTop = 240.px
+    val gridColumn = 32.px
+    val gridRow = 28.px
+    val categoryColumn = 36.px
+    val categoryRow = 40.px
+    val cardText = 16.px
+    val cardLines = 4.px
+    val focusInset = 16.px
+    val group = 8.px
+    val iconLabel = 16.px
+    val navPadding = 8.px
+    val rowX = 36.px
+    val sectionX = 16.px
+    val groupLabel = 12.px
+    val panelX = 28.px
+    val panelTop = 64.px
+    val dialog = 56.px
+    val dialogGap = 28.px
+    val stateTitle = 48.px
+    val stateBody = 16.px
+    val stateActions = 48.px
+    val chipX = 12.px
+    val chipY = 4.px
+}
+
+/** xtra.size: `xtra.size.control/large` is `controlLarge`. */
+class XtraSize {
+    val controlCompact = 48.px
+    val controlRegular = 80.px
+    val controlLarge = 104.px
+    val tab = 72.px
+    val navItem = 68.px
+    val row = 88.px
+    val rowPanel = 80.px
+    val switchWidth = 84.px
+    val switchHeight = 48.px
+    val switchThumbOn = 36.px
+    val switchThumbOff = 28.px
+    val iconSmall = 24.px
+    val iconMedium = 30.px
+    val iconLarge = 52.px
+    val iconDialog = 60.px
+    val iconState = 110.px
+    val pictureNav = 44.px
+    val pictureCard = 56.px
+    val pictureSmall = 64.px
+    val pictureMedium = 88.px
+    val pictureLarge = 112.px
+    val pictureXLarge = 176.px
+    val picturePerson = 220.px
+    val picturePersonFocused = 260.px
+    val shapeState = 260.px
+    val shapeDialog = 136.px
+    val shapeCount = 84.px
+    val shapeBurst = 160.px
+    val shapeChosen = 44.px
+    val loadingSmall = 72.px
+    val loadingLarge = 176.px
+    val cardWidth = 398.px
+    val cardPreview = 224.px
+    val cardStream = 344.px
+    val cardVideo = 299.px
+    val categoryWidth = 180.px
+    val categoryHeight = 240.px
+    val panelWidth = 479.px
+    val dialogWidth = 880.px
+    val zapHeight = 88.px
+    val neighbourHeight = 132.px
+    val neighbourWidth = 420.px
+    val tileWidth = 360.px
+    val tileHeight = 440.px
+    val waveStroke = 8.px
+    val waveStrokeFocused = 10.px
+    val waveLength = 80.px
+    val waveThumbWidth = 10.px
+    val waveThumbHeight = 48.px
+}
+
+/** xtra.typescale: the three styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */
+class XtraTypeRoles {
+    /** The initial in a picture or a step's number: 0.46 × the picture, one rule instead of a size per picture. */
+    fun initial(picture: Dp): TextStyle =
+        TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = (picture.value * 0.46f).sp, lineHeightStyle = Tight)
+
+    /** A count in a shape, the points, a download's percentage. */
+    val numeral = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 44.pxSp, lineHeight = 52.pxSp, lineHeightStyle = Tight)
+
+    /** The chat, at the size the person chose. */
+    fun chat(px: Int): TextStyle = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.Medium, fontSize = px.pxSp)
+}
+
+object XtraTheme {
+    val palette = XtraPalette(primaryKey = Color(0xFF7A3CFA), tertiaryKey = Color(0xFFE637B6))
+    val colors = XtraColorRoles()
+    val space = XtraSpace()
+    val size = XtraSize()
+    val type = XtraTypeRoles()
+
+    /** `xtra.color.focus.*`: the tones a focused item takes from [brand]. */
+    fun focus(brand: Color): FocusTones = focusTones(brand)
+}

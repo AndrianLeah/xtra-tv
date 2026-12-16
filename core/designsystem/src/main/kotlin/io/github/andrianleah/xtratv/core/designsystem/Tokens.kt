@@ -67,7 +67,7 @@ val Rethink = FontFamily(
     Font(R.font.rethink_sans_bold, FontWeight.Bold),
 )
 
-private val Tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+internal val Tight = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 /** Display: Bricolage Grotesque Bold. Body: Rethink Sans Medium. Label: Rethink Sans SemiBold. Sizes in mockup px. */
 object XtraType {
