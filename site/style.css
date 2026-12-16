@@ -666,6 +666,11 @@ main {
     display: flex;
   }
 
+  /* While the hero is in view the button waits. */
+  .js .index-button[hidden] {
+    display: none;
+  }
+
   /* Without JavaScript the index is a plain list of links under the top bar. */
   .no-js .index {
     order: 1;
