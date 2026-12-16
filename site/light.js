@@ -535,7 +535,10 @@ function start() {
     measure();
     choose();
     if (painter.kind === "gl") {
-      // A first draw, dark, so the GPU has the shader ready before the entrance's clock starts.
+      // A first draw, dark and at the window's size, so the GPU has the shader and the canvas ready before the
+      // entrance's clock starts.
+      const step = view.width >= 900 ? 2 : 1;
+      painter.resize(Math.ceil(view.width / step), Math.ceil(view.height / step));
       painter.draw([shaderScene(sceneFor("hero", view.width, { d: 1 }))]);
       const hero = view.scenes.find((s) => s.name === "hero");
       const id = decodeURIComponent(location.hash.slice(1));
@@ -566,8 +569,26 @@ function start() {
     });
   };
 
-  // After the page's first paint: the light never holds it up.
-  requestAnimationFrame(() => setTimeout(init));
+  afterFirstPaint(init);
+}
+
+/** Runs `run` once the page has painted its first text or picture: the light never holds the page up. */
+function afterFirstPaint(run) {
+  const later = () => setTimeout(run);
+  try {
+    if (PerformanceObserver.supportedEntryTypes.includes("paint")) {
+      const observer = new PerformanceObserver((list) => {
+        if (!list.getEntriesByName("first-contentful-paint").length) return;
+        observer.disconnect();
+        later();
+      });
+      observer.observe({ type: "paint", buffered: true });
+      return;
+    }
+  } catch {
+    // No paint timing: after the first frame instead.
+  }
+  requestAnimationFrame(later);
 }
 
 if (typeof document !== "undefined") start();
