@@ -46,15 +46,15 @@ internal fun BoxScope.BottomScrim() {
     )
 }
 
-/** The channel's picture, name, [title] and [meta] over the video between [left] and [right] (mockup px): `PlayerInfo`, large. */
+/** The channel's picture, name, [title] and [meta] over the video between [left] and [right] (mockup px): `PlayerInfo`, large; the picture is [pictureSize] (112 for a past broadcast or a clip, 88 for the live player). */
 @Composable
-internal fun OverInfo(left: Int, right: Int, name: String, avatarUrl: String?, brand: Color, title: String?, meta: String, key: String) {
+internal fun OverInfo(left: Int, right: Int, name: String, avatarUrl: String?, brand: Color, title: String?, meta: String, key: String, pictureSize: Dp = XtraTheme.size.pictureLarge) {
     val space = XtraTheme.space
     val width = right - left
     PlayerInfo(
         name, meta, title, picture = { size -> Avatar(name, avatarUrl, size, brand, key = key) },
         modifier = Modifier.absoluteOffset(left.px + space.playerInfoOverX, space.playerInfoOverTop).width(width.px - space.playerInfoOverX - space.page),
-        large = true,
+        large = true, pictureSize = pictureSize,
     )
 }
 
