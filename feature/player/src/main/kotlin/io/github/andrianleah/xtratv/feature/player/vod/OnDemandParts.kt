@@ -1,7 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -130,10 +132,13 @@ private fun Modifier.centredOn(x: Dp, y: Dp) = layout { measurable, constraints 
 @Composable
 internal fun OnDemandInfoPanel(title: String?, meta: String, login: String, onChannel: (login: String) -> Unit, modifier: Modifier) {
     val focus = remember { FocusRequester() }
-    SidePanel(stringResource(R.string.player_info), modifier) {
-        if (!title.isNullOrEmpty()) Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.padding(top = XtraTheme.space.groupLabel).focusRequester(focus))
+    SidePanel(stringResource(R.string.player_info), modifier, text = true) {
+        // The same lines as the live Info panel: 12 between them, 8 to the button.
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.infoLines)) {
+            if (!title.isNullOrEmpty()) Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.focusRequester(focus))
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

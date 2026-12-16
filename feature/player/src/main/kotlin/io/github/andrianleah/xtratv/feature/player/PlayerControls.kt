@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
@@ -154,6 +155,16 @@ internal fun Controls(
         val behind = live.position is LivePosition.Behind
         LaunchedEffect(panel, behind) { if (panel == Panel.None) runCatching { (if (behind) barFocus else first).requestFocus() } }
     }
+}
+
+/**
+ * The top of the title row in the band above the video beside the chat: the file's 44 beside the normal chat, the badge
+ * centred in the band beside the others. The ad chips follow it.
+ */
+@Composable
+internal fun titleRowTop(chatWidth: Int): Dp {
+    val band = videoTop(chatWidth)
+    return if (chatWidth == ChatWidth.Normal.px) XtraTheme.space.playerTitleTop else (band.px - XtraTheme.size.liveBadge) / 2
 }
 
 /** What the live bar shows and does; the default is a stream that is live with no recording to rewind into. */
