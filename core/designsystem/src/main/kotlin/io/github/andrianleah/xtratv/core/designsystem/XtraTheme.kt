@@ -70,6 +70,12 @@ class XtraSpace {
     val stateActions = 48.px
     val chipX = 12.px
     val chipY = 4.px
+    val buttonCompact = 28.px
+    val buttonRegular = 44.px
+    val buttonLarge = 64.px
+    val groupMember = 28.px
+    val groupMemberLarge = 68.px
+    val groupGrow = 28.px
 }
 
 /** xtra.size: `xtra.size.control/large` is `controlLarge`. */

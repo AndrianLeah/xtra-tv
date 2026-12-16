@@ -1,7 +1,10 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,30 +94,50 @@ class ButtonGroupTest {
         assertEquals(12f, out.single().layoutInput.style.fontSize.value, 0f)
     }
 
-    /** "Ukryj czat", "1080p60" and the info button side by side, with and without focus, never overlap. */
+    /**
+     * "Ukryj czat", "1080p60" and the info button in the narrowest room the group gets in the player: beside the widest chat
+     * column (576 px) the video is 1344 px wide and the group lies between its 56 px margins, 1232 px. Whichever member has
+     * focus, the members stay apart and inside the group and no label is cut.
+     */
     @Test
     fun aLongPolishLabelDoesNotOverlap() {
+        val requests = List(3) { FocusRequester() }
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
             XtraTvTheme {
-                ButtonGroup(
-                    listOf(
-                        GroupButton(R.drawable.ic_chat, "Ukryj czat", "Chat", Modifier.focusRequester(first).testTag("a")) {},
-                        GroupButton(R.drawable.ic_quality, "1080p60", "Quality", Modifier.testTag("b")) {},
-                        GroupButton(R.drawable.ic_info, null, "Info", Modifier.testTag("c")) {},
-                    ),
-                )
+                Box(Modifier.width(1232.px)) {
+                    ButtonGroup(
+                        listOf(
+                            GroupButton(R.drawable.ic_chat, "Ukryj czat", "Chat", Modifier.focusRequester(requests[0]).testTag("a")) {},
+                            GroupButton(R.drawable.ic_quality, "1080p60", "Quality", Modifier.focusRequester(requests[1]).testTag("b")) {},
+                            GroupButton(R.drawable.ic_info, null, "Info", Modifier.focusRequester(requests[2]).testTag("c")) {},
+                        ),
+                        Modifier.testTag("group").align(Alignment.CenterEnd),
+                    )
+                }
             }
         }
-        fun assertApart() {
+        fun assertFits(state: String) {
+            val group = compose.onNodeWithTag("group").fetchSemanticsNode().boundsInRoot
             val bounds = listOf("a", "b", "c").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
-            bounds.zipWithNext().forEach { (left, right) -> assertTrue("$left vs $right", left.right <= right.left) }
+            bounds.zipWithNext().forEach { (left, right) -> assertTrue("$state: $left vs $right", left.right <= right.left) }
+            bounds.forEach { assertTrue("$state: $it in $group", it.left >= group.left && it.right <= group.right) }
+            listOf("Ukryj czat", "1080p60").forEach { label ->
+                val out = mutableListOf<TextLayoutResult>()
+                compose.onNodeWithText(label).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
+                assertEquals("$state: $label is on one line", 1, out.single().lineCount)
+                val laid = out.single()
+                assertEquals("$state: $label is shown whole", label.length, laid.getLineEnd(0, visibleEnd = true))
+                assertFalse("$state: $label is cut", laid.didOverflowHeight || laid.size.width > laid.layoutInput.constraints.maxWidth)
+            }
         }
-        assertApart()
-        compose.runOnIdle { first.requestFocus() }
-        compose.waitForIdle()
-        assertApart()
+        assertFits("at rest")
+        requests.forEachIndexed { index, request ->
+            compose.runOnIdle { request.requestFocus() }
+            compose.waitForIdle()
+            assertFits("focus on ${"abc"[index]}")
+        }
     }
 
     @Test
