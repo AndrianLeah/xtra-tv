@@ -38,13 +38,19 @@ class PlayerInfoTest {
 
     private val meta = "Grand Theft Auto V · Juegos de rol y aventura · 12,8 mil espectadores"
     private var typography = androidx.compose.material3.Typography()
-    private var onSurfaceVariant = Color.Unspecified
 
     private fun styleOf(text: String): TextStyle =
         compose.onNodeWithText(text).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
             val out = mutableListOf<TextLayoutResult>()
             it(out)
             out.single().layoutInput.style
+        }
+
+    private fun layoutOf(text: String): TextLayoutResult =
+        compose.onNodeWithText(text).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
+            val out = mutableListOf<TextLayoutResult>()
+            it(out)
+            out.single()
         }
 
     private fun picture(): @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size -> Box(Modifier.size(size).testTag("picture")) }
@@ -59,7 +65,7 @@ class PlayerInfoTest {
             XtraTvTheme {
                 Box(Modifier.fillMaxSize()) {
                     Row(Modifier.width(1920.px - 480.px).padding(start = 48.px, end = 56.px), verticalAlignment = Alignment.CenterVertically) {
-                        PlayerInfo("Streamer", meta, null, picture(), Modifier.weight(1f))
+                        PlayerInfo("Streamer", meta, null, picture(), Modifier.weight(1f).testTag("info"))
                         ButtonGroup(
                             listOf(
                                 GroupButton(null, "Ocultar chat", "chat") {},
@@ -77,12 +83,21 @@ class PlayerInfoTest {
         assertTrue("meta ends at ${info.right}, buttons start at ${buttons.left}", info.right <= buttons.left)
         assertTrue("meta ends at ${info.right}", info.right <= 1312.px)
         assertTrue("the buttons stay inside the video, ending at ${buttons.right}", buttons.right <= 1920.px - 480.px - 56.px)
-        // It is cut with an ellipsis, not wrapped under the name.
-        assertEquals(1, compose.onNodeWithText(meta).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!.let {
-            val out = mutableListOf<TextLayoutResult>()
-            it(out)
-            out.single().lineCount
-        })
+        // The block itself fills the room up to the buttons and no further, and the meta stays on one line.
+        val block = compose.onNodeWithTag("info").getBoundsInRoot()
+        assertTrue("the block ends at ${block.right}, buttons start at ${buttons.left}", block.right <= buttons.left)
+        assertEquals(1, layoutOf(meta).lineCount)
+    }
+
+    /** The test font is far narrower than Rethink Sans, so a room that is too small for it is the way to see a cut. */
+    @Test
+    fun aLineThatDoesNotFitIsCutAtTheEndOfItsRoom() {
+        compose.setContent { XtraTvTheme { Box(Modifier.width(140.px).testTag("room")) { PlayerInfo("Streamer", meta, null, picture()) } } }
+        val room = compose.onNodeWithTag("room").getBoundsInRoot()
+        val layout = layoutOf(meta)
+        assertEquals(1, layout.lineCount)
+        assertTrue("the meta does not run past its room", !layout.didOverflowWidth)
+        assertTrue("the meta ends at ${compose.onNodeWithText(meta).getBoundsInRoot().right}", compose.onNodeWithText(meta).getBoundsInRoot().right <= room.right)
     }
 
     @Test
@@ -90,7 +105,6 @@ class PlayerInfoTest {
         compose.setContent {
             XtraTvTheme {
                 typography = MaterialTheme.typography
-                onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
                 Box(Modifier.width(1000.px)) { PlayerInfo("Streamer", "Just Chatting · 980", null, picture(), badge = { Box(Modifier.size(60.px, 30.px).testTag("badge")) }) }
             }
         }
@@ -102,7 +116,7 @@ class PlayerInfoTest {
         assertEquals("name to meta", XtraTheme.space.cardLines, meta.top - name.bottom)
         assertEquals(typography.headlineSmall.fontSize, styleOf("Streamer").fontSize)
         assertEquals(typography.bodySmall.fontSize, styleOf("Just Chatting · 980").fontSize)
-        assertEquals(onSurfaceVariant, styleOf("Just Chatting · 980").color)
+        assertEquals(XtraTheme.colors.onSurfaceMeta, styleOf("Just Chatting · 980").color)
         assertTrue("the badge is above the name", compose.onNodeWithTag("badge").getBoundsInRoot().bottom <= name.top)
     }
 

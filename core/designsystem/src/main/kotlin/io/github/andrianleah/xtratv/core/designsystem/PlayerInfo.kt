@@ -37,7 +37,7 @@ fun PlayerInfo(
             if (!title.isNullOrEmpty()) {
                 Text(title, style = typography.bodyMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(meta, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(meta, style = typography.bodySmall, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
