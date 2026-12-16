@@ -87,6 +87,29 @@ class ControlsAndBarsTest {
         assertOneGroupWithALargePause()
     }
 
+    /** Over the video the pill (the buttons and its 12 px) ends inside the screen at 1072, as frames 55 and 63 draw it. */
+    @Test
+    fun theVodPillOverTheVideoEndsInsideTheScreen() {
+        vodControls(beside = false)
+        val buttons = listOf("Pause", "Chat", "Quality", "Info").map(::button)
+        buttons.forEach { assertTrue("every control is inside the 1080 px", it.bottom.value * 2 <= 1080f) }
+        assertEquals("the pill ends at 1072", 1072f, button("Pause").bottom.value * 2 + 12f, 0.5f)
+    }
+
+    @Test
+    fun theClipPillOverTheVideoEndsInsideTheScreen() {
+        compose.setContent {
+            XtraTvTheme {
+                io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
+                    null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, panel = Panel.None, onOpen = {},
+                )
+            }
+        }
+        assertTrue(button("Info").bottom.value * 2 <= 1080f)
+        assertEquals("the pill ends at 1072", 1072f, button("Pause").bottom.value * 2 + 12f, 0.5f)
+    }
+
     /** A clip: Pause (large) and Info in the one group, the bar over the video as a VOD's. */
     @Test
     fun aClipHasPauseAndInfoInTheGroupAndTheSameBar() {

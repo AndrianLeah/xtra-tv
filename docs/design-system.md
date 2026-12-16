@@ -2,7 +2,7 @@
 
 One system for the app and its landing page: Material 3's own tokens, filled with Xtra TV's values, and an `xtra.*` extension only where Material has no token. The decisions behind it are in `docs/superpowers/specs/2026-12-15-design-system-m3-design.md`.
 
-- **Where it lives:** `design/xtra-tv.figcraft` (the app) and `design/landing.figcraft` (the landing): variables and text styles with the names below, on each file's Foundations page. In code, `core/designsystem`: `XtraTvTheme` fills `MaterialTheme` (every `md.sys.color` role, `Typography` with the 15 roles, `Shapes` with the corner steps, `MotionScheme.expressive()`); what Material lacks is `XtraTheme` (`colors`, `focus(brand)`, `space`, `size`, `type`). On the landing, every token is a CSS custom property of the same name (`--md-sys-color-primary`).
+- **Where it lives:** `design/xtra-tv.figcraft` (the app) and `design/landing.figcraft` (the landing): variables and text styles with the names below, on each file's Foundations page. In code, `core/designsystem`: `XtraTvTheme` fills `MaterialTheme` (every `md.sys.color` role, `Typography` with the 15 roles, `Shapes` with the corner steps, `MotionScheme.expressive()`); what Material lacks is `XtraTheme` (`colors`, `palette`, `opacity`, `focus(brand)`, `space`, `size`, `type`). On the landing, the plan is for every token to be a CSS custom property of the same name (`--md-sys-color-primary`).
 - **Names match one to one:** kebab-case in FigCraft and CSS, camelCase in Kotlin (`surface-container-high` → `surfaceContainerHigh`, `xtra.space.nav-end` → `XtraTheme.space.navEnd`).
 - **The rule:** nothing outside `core/designsystem` writes a colour, a size, a radius or a text style by hand; `DesignSystemTest` checks it. A value that has no token yet gets one here first.
 - **Units:** the app is drawn at 1920 × 1080; `N.px` is half a dp, so a token's px value is the mockup's.
@@ -51,7 +51,7 @@ The app's primary and tertiary roles come from a key through `focusTones()` (con
 | `surface-container-highest` | #2E2E33 | the grey large shapes (messages, offline), poll options, buttons on a card |
 | `surface-variant` | #1C1C20 | = surface-container (M3 needs it) |
 | `on-surface` | #EDEDF0 | text |
-| `on-surface-variant` | #8E8E96 | secondary text (Theme.kt already maps it) |
+| `on-surface-variant` | #8E8E96 | secondary text |
 | `outline` | #6E6E76 | tertiary text: categories, viewers, the chat's time |
 | `outline-variant` | #1C1C20 | dividers |
 | `inverse-surface` | #EDEDF0 | the light pill of what has focus |
@@ -78,14 +78,13 @@ The app's primary and tertiary roles come from a key through `focusTones()` (con
 | `xtra.color.poll-share` | #402477 | a poll option's share behind the leader |
 | `xtra.color.prediction-blue` | #2450A8 | the first outcome of a prediction |
 | `xtra.color.prediction-pink` | #9C2462 | the second outcome |
-| `xtra.color.chosen-container` | #29223A | the chosen row (Source); the code draws only the check today |
+| `xtra.color.chosen-container` | #29223A | the chosen row (Source): its container, with the check |
 | `xtra.color.mark-background` | #1B0F40 | XtraMark's tile |
 | `xtra.color.people/0` | #FFC85A | people without a picture, settings sections |
 | `xtra.color.people/1` | #8FD3B6 |  |
 | `xtra.color.people/2` | #FF9E80 |  |
 | `xtra.color.people/3` | #7CC4FF |  |
 | `xtra.color.people/4` | #FF90B3 |  |
-| `xtra.color.highlight` | #E637B6 | the icon's magenta, seed of tertiary |
 
 ## xtra.color.focus (one mode per brand)
 
@@ -235,7 +234,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.player-info-over-x` | 108 | over the video: where the channel's picture starts (the bar starts after it, at 236) |
 | `xtra.space.player-info-over-top` | 680 | over the video: the info's top |
 | `xtra.space.player-band` | 972 | beside the chat: the top of the band, a large button high, in which the info and the buttons are centred |
-| `xtra.space.player-controls-over` | 960 | over the video: the controls' top |
+| `xtra.space.player-controls-over` | 960 | over the video, live: the controls' top |
+| `xtra.space.player-toolbar-over` | 944 | over the video, past broadcast and clip: the controls' pill's top (12 + 104 + 12 ends at 1072) |
 | `xtra.space.player-bar-beside` | 932 | beside the chat: the top of the bar's row (`size.bar/height` high) |
 | `xtra.space.player-bar-over` | 864 | over the video: the same |
 | `xtra.space.bar-gap` | 20 | the bar to the time that follows it, and that time to the button |
@@ -339,7 +339,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.message/body` | 1300 | the widest a message's body runs before it wraps |
 | `xtra.size.zap/height` | 88 | an arrow between live streams |
 | `xtra.size.neighbour/height` | 132 |  |
-| `xtra.size.neighbour/width` | 420 |  |
+| `xtra.size.neighbour/width` | 420 | the least: it grows with the name |
+| `xtra.size.neighbour/max-width` | 584 | the most: the text column holds 420, then the name ends in an ellipsis |
 | `xtra.size.tile/width` | 360 | a person on Who's watching? |
 | `xtra.size.tile/height` | 440 |  |
 | `xtra.size.wave/stroke` | 8 |  |
@@ -347,6 +348,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/length` | 80 | the wave is still, lower and longer |
 | `xtra.size.wave/thumb-width` | 10 |  |
 | `xtra.size.wave/thumb-height` | 48 |  |
+| `xtra.size.wave/thumb-focused-width` | 14 | the thumb when the bar has the focus |
+| `xtra.size.wave/thumb-focused-height` | 56 |  |
 | `xtra.size.wave/height` | 28 | the room a wave has |
 | `xtra.size.wave/gap` | 16 | between the wave and what is left of the bar |
 | `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |

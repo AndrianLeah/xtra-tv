@@ -28,9 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 class WavyBarTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun draw(moving: Boolean, fraction: Float = 0.5f, thumb: Boolean = false): Bitmap {
+    private fun draw(moving: Boolean, fraction: Float = 0.5f, thumb: Boolean = false, focused: Boolean = false): Bitmap {
         compose.mainClock.autoAdvance = false
-        compose.setContent { XtraTvTheme { Box(Modifier.background(Color.Black).padding(20.px)) { WavyBar({ fraction }, moving, Modifier.size(1000.px, 64.px), thumb = thumb) } } }
+        compose.setContent { XtraTvTheme { Box(Modifier.background(Color.Black).padding(20.px)) { WavyBar({ fraction }, moving, Modifier.size(1000.px, 64.px), thumb = thumb, focused = focused) } } }
         compose.mainClock.advanceTimeBy(2_000)
         return compose.onRoot().captureToImage().asAndroidBitmap()
     }
@@ -74,5 +74,18 @@ class WavyBarTest {
         val along = (0 until bitmap.height).filter { bitmap.getPixel(x, it).isThumb() }
         assertEquals("wide", 10, across.last() - across.first() + 1)
         assertEquals("high", 48, along.last() - along.first() + 1)
+    }
+
+    /** Focused, the thumb grows from 10 × 48 to 14 × 56 (the stroke thickens too), so the focus shows on the thumb as well. */
+    @Test
+    fun theFocusedThumbIsFourteenByFiftySix() {
+        val bitmap = draw(moving = false, thumb = true, focused = true)
+        fun Int.isThumb() = maxOf(abs(android.graphics.Color.red(this) - 0xEF), abs(android.graphics.Color.green(this) - 0xE8), abs(android.graphics.Color.blue(this) - 0xFE)) < 64
+        val middle = bitmap.height / 2
+        val across = (0 until bitmap.width).filter { bitmap.getPixel(it, middle).isThumb() }
+        val x = across.first() + 7
+        val along = (0 until bitmap.height).filter { bitmap.getPixel(x, it).isThumb() }
+        assertEquals("wide", 14, across.last() - across.first() + 1)
+        assertEquals("high", 56, along.last() - along.first() + 1)
     }
 }

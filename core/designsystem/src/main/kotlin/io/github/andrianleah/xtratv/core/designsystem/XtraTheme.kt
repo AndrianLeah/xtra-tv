@@ -35,7 +35,6 @@ class XtraColorRoles {
 
     /** `xtra.color.people/0..4`: where things are told apart by colour and have none of their own. */
     val people = listOf(Color(0xFFFFC85A), Color(0xFF8FD3B6), Color(0xFFFF9E80), Color(0xFF7CC4FF), Color(0xFFFF90B3))
-    val highlight = Color(0xFFE637B6)
 }
 
 /** xtra.space: the 4 px grid and the named gaps. */
@@ -129,6 +128,7 @@ class XtraSpace {
     val playerInfoOverTop = 680.px
     val playerBand = 972.px
     val playerControlsOver = 960.px
+    val playerToolbarOver = 944.px
     val playerBarBeside = 932.px
     val playerBarOver = 864.px
     val barGap = 20.px
@@ -232,6 +232,7 @@ class XtraSize {
     val zapHeight = 88.px
     val neighbourHeight = 132.px
     val neighbourWidth = 420.px
+    val neighbourMaxWidth = 584.px
     val tileWidth = 360.px
     val tileHeight = 440.px
     val waveStroke = 8.px
@@ -239,6 +240,8 @@ class XtraSize {
     val waveLength = 80.px
     val waveThumbWidth = 10.px
     val waveThumbHeight = 48.px
+    val waveThumbFocusedWidth = 14.px
+    val waveThumbFocusedHeight = 56.px
     val waveHeight = 28.px
     val waveGap = 16.px
     val waveGapThumb = 24.px
