@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,36 +20,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 
-/** Mockup component "Button"'s Size: Regular in dialogs and panels; Compact where a row has less room (the live bar); Large for a page's main action. */
-enum class PillButtonSize(internal val height: Int, internal val padding: Int, internal val label: Int) {
-    Regular(height = 76, padding = 44, label = 26),
-    Compact(height = 48, padding = 28, label = 22),
-    Large(height = 104, padding = 64, label = 28),
+/**
+ * Mockup component "Button", Size: Regular in dialogs and panels and in a group; Compact where a row has less room (the
+ * live bar); Large for a page's main action. The heights are the three `xtra.size.control` tokens.
+ */
+enum class PillButtonSize(internal val height: Dp, internal val padding: Dp) {
+    Compact(height = XtraTheme.size.controlCompact, padding = XtraTheme.space.step(7)),
+    Regular(height = XtraTheme.size.controlRegular, padding = XtraTheme.space.step(10)),
+    Large(height = XtraTheme.size.controlLarge, padding = XtraTheme.space.step(16)),
 }
 
-/** A rounded text button (mockup "New code", "Try again"): light when focused, dark otherwise. */
+/** What a button sits on at rest: `secondary-container`, and `inverse-surface` (the light pill) when it has focus. */
+@Composable
+internal fun pillContainer(focused: Boolean): Color =
+    if (focused) MaterialTheme.colorScheme.inverseSurface else MaterialTheme.colorScheme.secondaryContainer
+
+/** The label and icon on it: `on-secondary-container` at rest, `inverse-on-surface` on the light pill. */
+@Composable
+internal fun pillContent(focused: Boolean): Color =
+    if (focused) MaterialTheme.colorScheme.inverseOnSurface else MaterialTheme.colorScheme.onSecondaryContainer
+
+/** The app's only button (mockup "New code", "Try again"): a pill, light when it has focus, tonal otherwise. */
 @Composable
 fun PillButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    unfocusedColor: Color = XtraColors.Toolbar,
-    size: PillButtonSize = PillButtonSize.Regular,
     icon: Int? = null,
+    size: PillButtonSize = PillButtonSize.Regular,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val content = pillContent(focused)
     Row(
         modifier
-            .height(size.height.px)
-            .background(if (focused) XtraColors.Text else unfocusedColor, RoundedCornerShape((size.height / 2).px))
+            .height(size.height)
+            .background(pillContainer(focused), CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = size.padding.px),
-        horizontalArrangement = Arrangement.spacedBy(14.px, Alignment.CenterHorizontally),
+            .padding(horizontal = size.padding),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = if (focused) XtraColors.OnLight else XtraColors.Text, modifier = Modifier.size(32.px))
-        Text(text, style = XtraType.label(size.label), color = if (focused) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(XtraTheme.size.iconMedium))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
     }
 }

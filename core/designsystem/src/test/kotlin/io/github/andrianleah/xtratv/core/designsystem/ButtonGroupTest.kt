@@ -1,6 +1,14 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -57,6 +65,55 @@ class ButtonGroupTest {
         val after = listOf("group", "a", "b").map(::width)
         assertTrue("$before → $after", after[1] > before[1] && after[2] < before[2])
         assertEquals("the group", before[0].toFloat(), after[0].toFloat(), 3f)
+    }
+
+    /** A member at rest is Regular (80 px) in `secondary-container`, its label in `on-secondary-container` (the old ChipText). */
+    @Test
+    fun aMemberAtRestHasTheButtonsSizeAndColours() {
+        var rest = Color.Unspecified
+        var onRest = Color.Unspecified
+        var light = Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                rest = MaterialTheme.colorScheme.secondaryContainer
+                onRest = MaterialTheme.colorScheme.onSecondaryContainer
+                light = MaterialTheme.colorScheme.inverseSurface
+                ButtonGroup(listOf(GroupButton(R.drawable.ic_quality, "1080p60", "Quality", Modifier.testTag("b")) {}))
+            }
+        }
+        compose.onNodeWithTag("b").assertHeightIsEqualTo(80.px)
+        val image = compose.onNodeWithTag("b").captureToImage().toPixelMap()
+        assertEquals(rest, image[20, image.height / 2])
+        val out = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("1080p60").fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
+        assertEquals(onRest, out.single().layoutInput.style.color)
+        assertEquals(12f, out.single().layoutInput.style.fontSize.value, 0f)
+    }
+
+    /** "Ukryj czat", "1080p60" and the info button side by side, with and without focus, never overlap. */
+    @Test
+    fun aLongPolishLabelDoesNotOverlap() {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                ButtonGroup(
+                    listOf(
+                        GroupButton(R.drawable.ic_chat, "Ukryj czat", "Chat", Modifier.focusRequester(first).testTag("a")) {},
+                        GroupButton(R.drawable.ic_quality, "1080p60", "Quality", Modifier.testTag("b")) {},
+                        GroupButton(R.drawable.ic_info, null, "Info", Modifier.testTag("c")) {},
+                    ),
+                )
+            }
+        }
+        fun assertApart() {
+            val bounds = listOf("a", "b", "c").map { compose.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+            bounds.zipWithNext().forEach { (left, right) -> assertTrue("$left vs $right", left.right <= right.left) }
+        }
+        assertApart()
+        compose.runOnIdle { first.requestFocus() }
+        compose.waitForIdle()
+        assertApart()
     }
 
     @Test

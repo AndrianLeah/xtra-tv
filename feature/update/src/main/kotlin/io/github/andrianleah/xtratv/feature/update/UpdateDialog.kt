@@ -128,7 +128,7 @@ internal fun UpdateDialogContent(
                         Note(stringResource(R.string.update_downloading, megabytes(ui.bytes, locale), megabytes(ui.total, locale)), XtraColors.Meta)
                         Text(percent(ui.bytes, ui.total), style = XtraType.display(40), color = XtraColors.Text, modifier = Modifier.padding(top = 14.px))
                     }
-                    PillButton(stringResource(DesignR.string.designsystem_cancel), onLater, Modifier.padding(top = 28.px), unfocusedColor = XtraColors.ButtonOnSurface)
+                    PillButton(stringResource(DesignR.string.designsystem_cancel), onLater, Modifier.padding(top = 28.px))
                 }
                 is UpdateUi.DownloadFailed -> {
                     Progress(ui.bytes, ui.total, moving = false)
@@ -178,7 +178,6 @@ private fun Buttons(primary: Pair<String, () -> Unit>?, secondary: Pair<String, 
         PillButton(
             secondary.first, secondary.second,
             if (primary == null) Modifier.focusRequester(first) else Modifier,
-            unfocusedColor = XtraColors.ButtonOnSurface,
         )
     }
 }

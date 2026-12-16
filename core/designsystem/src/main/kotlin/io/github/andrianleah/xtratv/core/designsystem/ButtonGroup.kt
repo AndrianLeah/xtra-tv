@@ -27,7 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 
 /** Round outside, tight inside (docs, "Material 3 Expressive", rule 4). In px, as everywhere. */
 internal const val GROUP_INSIDE = 14f
@@ -49,7 +52,10 @@ class GroupButton(
 @Composable
 fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
     var focused by remember { mutableIntStateOf(-1) }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
+    val density = LocalDensity.current
+    // md.sys.shape.corner.medium, in the px the shapes below are given in (two to a dp).
+    val inside = with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
         buttons.forEachIndexed { index, button ->
             val here = focused == index
             val grow by animateFloatAsState(
@@ -61,27 +67,29 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
                 MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
             )
             val round by animateFloatAsState(if (here) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-            val height = if (button.large) 104 else 80
+            val size = if (button.large) PillButtonSize.Large else PillButtonSize.Regular
+            val content = pillContent(here)
+            val padding = if (button.large || button.label != null) size.padding else XtraTheme.space.step(7)
             Row(
                 button.modifier
                     .onFocusChanged { if (it.isFocused) focused = index else if (focused == index) focused = -1 }
-                    .height(height.px)
+                    .height(size.height)
                     .background(
-                        if (here) XtraColors.Text else XtraColors.GroupButton,
-                        if (button.large) RoundedCornerShape(34.px) else groupShape(index == 0, index == buttons.lastIndex, height / 2f, round),
+                        pillContainer(here),
+                        if (button.large) MaterialTheme.shapes.largeIncreased else groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside),
                     )
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
-                    .padding(horizontal = ((if (button.large) 68 else if (button.label != null) 30 else 27) + grow).coerceAtLeast(0f).px),
-                horizontalArrangement = Arrangement.spacedBy(14.px),
+                    .padding(horizontal = (padding + grow.px).coerceAtLeast(0.dp)),
+                horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (button.icon != null) {
                     Icon(
-                        painterResource(button.icon), contentDescription = button.description, tint = if (here) XtraColors.OnLight else XtraColors.ChipText,
-                        modifier = Modifier.size(if (button.large) 52.px else 30.px),
+                        painterResource(button.icon), contentDescription = button.description, tint = content,
+                        modifier = Modifier.size(if (button.large) XtraTheme.size.iconLarge else XtraTheme.size.iconMedium),
                     )
                 }
-                if (button.label != null) Text(button.label, style = XtraType.label(24), color = if (here) XtraColors.OnLight else XtraColors.Text, maxLines = 1)
+                if (button.label != null) Text(button.label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
             }
         }
     }
@@ -91,8 +99,8 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
 private const val GROW = 28f
 
 /** The corners of a button in a row of them: [outside] at the group's ends, tight between; all [outside] as [round] goes to 1. */
-internal fun groupShape(first: Boolean, last: Boolean, outside: Float, round: Float): Shape {
-    fun corner(end: Boolean) = (if (end) outside else GROUP_INSIDE + (outside - GROUP_INSIDE) * round).coerceIn(0f, outside).px
+internal fun groupShape(first: Boolean, last: Boolean, outside: Float, round: Float, inside: Float = GROUP_INSIDE): Shape {
+    fun corner(end: Boolean) = (if (end) outside else inside + (outside - inside) * round).coerceIn(0f, outside).px
     return RoundedCornerShape(topStart = corner(first), bottomStart = corner(first), topEnd = corner(last), bottomEnd = corner(last))
 }
 

@@ -109,7 +109,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             val remove = remember { FocusRequester() }
             PillButton(
                 stringResource(R.string.signin_remove), onRemove, Modifier.absoluteOffset(116.px, if (problem) 996.px else 912.px).focusRequester(remove),
-                unfocusedColor = XtraColors.ButtonOnSurface, size = PillButtonSize.Compact,
+                size = PillButtonSize.Compact,
             )
             // The only thing to press while the code shows, so it has the focus.
             LaunchedEffect(problem) { if (!problem) runCatching { remove.requestFocus() } }

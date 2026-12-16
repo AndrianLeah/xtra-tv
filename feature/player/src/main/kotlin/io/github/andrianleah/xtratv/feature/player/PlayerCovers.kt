@@ -154,7 +154,7 @@ internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArr
         val alone = zap.previous == null && zap.next == null
         PillButton(
             stringResource(R.string.vod_back), onLeave, Modifier.padding(top = 44.px).then(if (alone) Modifier.focusRequester(focus) else Modifier),
-            unfocusedColor = XtraColors.ButtonOnSurface, size = if (alone) PillButtonSize.Large else PillButtonSize.Regular,
+            size = if (alone) PillButtonSize.Large else PillButtonSize.Regular,
         )
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }

@@ -39,7 +39,6 @@ import androidx.media3.ui.PlayerView
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
@@ -218,8 +217,8 @@ private fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: ()
             listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
             top = 250,
         ) {
-            PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus), unfocusedColor = XtraColors.ButtonOnSurface)
-            PillButton(stringResource(R.string.vod_back), onLeave, unfocusedColor = XtraColors.ButtonOnSurface)
+            PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus))
+            PillButton(stringResource(R.string.vod_back), onLeave)
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
