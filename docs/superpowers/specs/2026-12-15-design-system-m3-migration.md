@@ -396,21 +396,21 @@ What someone would see change between the design file today ("Ora") and the prop
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **31 · Player: Chat panel, scrolled to the bottom**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - Settings rows become groups: round at the group's ends, tight inside, a violet pill with focus, the larger switch with a check (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **32 · Player: Chat panel, top**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - Settings rows become groups: round at the group's ends, tight inside, a violet pill with focus, the larger switch with a check (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **33 · Player: Info panel**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Buttons are 80 px tall (76 before), with 24 px labels in the softer grey at rest.
   - The channel's name under the video becomes 36 px (34).
@@ -419,7 +419,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **34 · Player: arrows with the controls, chat hidden, next focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The arrows to the next streams become the taller ones (88 px) with the streamer's picture in its shape (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
@@ -428,7 +428,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **35 · Player: chat beside video (default)**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -436,13 +436,13 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **36 · Player: chat hidden, controls shown**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **37 · Player: chat over video, see-through**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -450,7 +450,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **38 · Player: chat over video, solid**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -458,7 +458,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **39 · Player: live bar: Behind after a rewind, chat hidden, Back to live focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
@@ -466,7 +466,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
   - 20 px bold labels (LIVE) become SemiBold.
 - **40 · Player: live bar: Behind after an ad break, chat beside, chip, bar focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
@@ -477,7 +477,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **41 · Player: live bar: Live, chat beside, bar focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
@@ -490,7 +490,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Sub notices have slightly tighter corners (16 instead of 18).
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **43 · Player: poll collapsed with the controls: Close focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The arrows to the next streams become the taller ones (88 px) with the streamer's picture in its shape (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
@@ -504,7 +504,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Sub notices have slightly tighter corners (16 instead of 18).
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **45 · Player: poll with the controls: Collapse focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The arrows to the next streams become the taller ones (88 px) with the streamer's picture in its shape (described; not drawn here).
   - The poll becomes the approved poll card: taller options, the leader filled with violet, percentages larger (described; not drawn here).
@@ -547,7 +547,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Buttons in a group: inner corners 16 instead of 14, icon and label 2 px further apart.
   - 64 px titles take the display tracking (−1.5 px), like the page titles.
 - **50 · Player: ad-free copy playing**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -565,17 +565,17 @@ What someone would see change between the design file today ("Ora") and the prop
   - Buttons in a group: inner corners 16 instead of 14, icon and label 2 px further apart.
 - **54 · VOD: chat hidden, controls hidden**: no visible change.
 - **55 · VOD: chat hidden: controls, seek bar focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
 - **56 · VOD: chat hidden: paused, Play focused**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
 - **57 · VOD: chat hidden: seeking**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
@@ -584,7 +584,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Sub notices have slightly tighter corners (16 instead of 18).
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **59 · VOD: chat replay beside (default), controls shown**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
@@ -604,7 +604,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Text at 26 px becomes 24 px.
   - 26 px labels and titles become 24 px.
 - **63 · Clip: playing, controls**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The seek bar becomes the wavy bar: a still wave while it plays, a straight line when paused or seeking, thumb 10 × 48 (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
@@ -625,7 +625,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Sub notices have slightly tighter corners (16 instead of 18).
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **70 · Chat: on the left**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -633,7 +633,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **71 · Chat: see-through background Light (50 %)**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - Lines at 22 px become 20 px.
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -644,7 +644,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - Sub notices have slightly tighter corners (16 instead of 18).
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **73 · Chat: width Narrow**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
@@ -652,7 +652,7 @@ What someone would see change between the design file today ("Ora") and the prop
   - 20 px bold labels (LIVE) become SemiBold.
   - Chat messages are a touch brighter (#E4E4E8 → the text colour #EDEDF0).
 - **74 · Chat: width Wide**:
-  - The controls become the button group of the approved player: Hide chat, quality and info side by side, the focused one light and wider (described; not drawn here).
+  - The controls become the button group of the approved player: Chat, quality and info side by side, the focused one light and wider (described; not drawn here).
   - The channel's picture under the video takes the streamer's shape and the 88 px size (described; not drawn here).
   - The channel's name under the video becomes 36 px (34).
   - The LIVE badge is 4 px narrower, with rounder corners (12) and a SemiBold label.
