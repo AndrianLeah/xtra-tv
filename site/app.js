@@ -171,13 +171,34 @@ function wireIndex() {
   );
   for (const section of sectionLinks.keys()) spy.observe(section);
 
-  // The narrow button waits until the hero has scrolled away.
+  // The narrow button waits until the hero has scrolled away, and steps aside while it would sit on a Download button.
   const hero = document.getElementById("top");
+  const downloads = [...document.querySelectorAll("#install [data-download]")];
+  let heroVisible = false;
+  let frame = 0;
+  const place = () => {
+    frame = 0;
+    let covers = false;
+    if (!heroVisible && downloads.length) {
+      button.hidden = false;
+      const here = button.getBoundingClientRect();
+      covers = downloads.some((link) => {
+        const there = link.getBoundingClientRect();
+        return there.right > here.left && there.left < here.right && there.bottom > here.top && there.top < here.bottom;
+      });
+    }
+    button.hidden = heroVisible || covers;
+    if (button.hidden) setOpen(false);
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(place);
+  };
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", schedule);
   if (hero) {
     new IntersectionObserver((entries) => {
-      const visible = entries[entries.length - 1].isIntersecting;
-      button.hidden = visible;
-      if (visible) setOpen(false);
+      heroVisible = entries[entries.length - 1].isIntersecting;
+      place();
     }).observe(hero);
   }
 }
