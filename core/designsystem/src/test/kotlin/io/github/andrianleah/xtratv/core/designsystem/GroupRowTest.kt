@@ -12,7 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -92,9 +100,9 @@ class GroupRowTest {
                 row = MaterialTheme.colorScheme.surfaceContainer
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
                     RowGroup("Chat", Modifier.width(XtraTheme.size.panelWidth)) {
-                        GroupRow("a", {}, Modifier.testTag("a"))
-                        GroupRow("b", {}, Modifier.testTag("b"))
-                        GroupRow("c", {}, Modifier.testTag("c"))
+                        GroupRow("a", {}, Modifier.testTag("a"), last = false)
+                        GroupRow("b", {}, Modifier.testTag("b"), first = false, last = false)
+                        GroupRow("c", {}, Modifier.testTag("c"), first = false)
                     }
                 }
             }
@@ -109,5 +117,48 @@ class GroupRowTest {
         assertEquals("bottom of the middle", row, corner("b", bottom = true))
         assertEquals("top of the last", row, corner("c", bottom = false))
         assertNotEquals("bottom of the last", row, corner("c", bottom = true))
+    }
+
+    @Test
+    fun aLoneRowIsRoundAtBothEnds() {
+        var row = Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                row = MaterialTheme.colorScheme.surfaceContainer
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                    GroupRow("a", {}, Modifier.width(XtraTheme.size.panelWidth).testTag("a"))
+                }
+            }
+        }
+        val image = compose.onNodeWithTag("a").captureToImage().toPixelMap()
+        assertNotEquals(row, image[6, 6])
+        assertNotEquals(row, image[6, image.height - 1 - 6])
+    }
+
+    @Test
+    fun aRowSaysIfItIsTheChosenOne() {
+        compose.setContent {
+            XtraTvTheme {
+                RowGroup(null, Modifier.width(XtraTheme.size.panelWidth)) {
+                    GroupRow("a", {}, Modifier.testTag("a"), trailing = RowTrailing.Chosen, last = false)
+                    GroupRow("b", {}, Modifier.testTag("b"), selected = false, first = false)
+                }
+            }
+        }
+        compose.onNodeWithTag("a").assertIsSelected()
+        compose.onNodeWithTag("b").assertIsNotSelected()
+    }
+
+    @Test
+    fun aSwitchRowSaysItsState() {
+        var on by mutableStateOf(false)
+        compose.setContent {
+            XtraTvTheme { GroupRow("Chat", { on = !on }, Modifier.testTag("s").width(XtraTheme.size.panelWidth), trailing = RowTrailing.Switch(on)) }
+        }
+        compose.onNodeWithTag("s").assertIsOff()
+        compose.onNodeWithTag("s").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        compose.onNodeWithTag("s").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("s").assertIsOn()
     }
 }
