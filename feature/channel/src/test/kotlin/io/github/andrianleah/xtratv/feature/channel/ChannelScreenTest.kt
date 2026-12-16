@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.channel
 
+import org.junit.Assert.assertEquals
+import io.github.andrianleah.xtratv.core.designsystem.px
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -111,5 +115,36 @@ class ChannelScreenTest {
     fun unknownChannelSaysSo() {
         show(ChannelState("luna", HeaderState.Unknown))
         compose.onNodeWithText("No channel called “luna”").assertExists()
+    }
+
+    /** The empty, unknown and unreachable states are the one message: its shape is 260. */
+    @Test
+    fun everyEmptyAndFailedStateIsTheStateMessage() {
+        val state = androidx.compose.runtime.mutableStateOf(ChannelState("luna", HeaderState.Unknown))
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        listOf(
+            ChannelState("luna", HeaderState.Unknown),
+            ChannelState("luna", HeaderState.Unreachable),
+            ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Empty),
+            ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Unreachable),
+        ).forEach { next ->
+            compose.runOnIdle { state.value = next }
+            compose.waitForIdle()
+            compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+        }
+    }
+
+    /** The tabs sit 28 px under content-top and the first row of cards 32 px under them; the picture ends at content-top. */
+    @Test
+    fun theHeaderTabsAndListSitOnTheScaffold() {
+        show(ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Ready(listOf(video("1"), video("2")))))
+        compose.waitForIdle()
+        val tabs = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
+        assertEquals(268.px.value, tabs.top.value, 1f)
+        assertEquals(116.px.value, tabs.left.value, 1f)
+        assertEquals(372.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(84.px.value, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().top.value, 1f)
     }
 }

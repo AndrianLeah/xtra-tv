@@ -1,16 +1,15 @@
 package io.github.andrianleah.xtratv.feature.browse
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -20,14 +19,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.Tabs
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
@@ -66,47 +65,49 @@ internal fun BrowseContent(
     onRetry: () -> Unit,
 ) {
     val topNav = LocalTopNav.current
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        Text(stringResource(R.string.browse_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
-        if (topNav.items.isNotEmpty()) {
-            TopNavigation(
-                items = topNav.items, selected = BrowseRoute, onSelect = { topNav.navigate(it.route) },
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px),
-                person = topNav.person, onPerson = topNav.onPerson,
-            )
-        }
-        Tabs(
-            labels = listOf(stringResource(R.string.browse_live), stringResource(R.string.browse_categories)),
-            selected = state.tab.ordinal,
-            onSelect = { onTab(BrowseTab.entries[it]) },
-            modifier = Modifier.absoluteOffset(116.px, 180.px),
-        )
+    val space = XtraTheme.space
+    ScreenScaffold(
+        // The tabs sit above content-top, under the title: they are part of the title's block.
+        title = {
+            Column {
+                Text(stringResource(R.string.browse_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(space.titleTabs))
+                Tabs(
+                    labels = listOf(stringResource(R.string.browse_live), stringResource(R.string.browse_categories)),
+                    selected = state.tab.ordinal,
+                    onSelect = { onTab(BrowseTab.entries[it]) },
+                )
+            }
+        },
+        navigation = {
+            if (topNav.items.isNotEmpty()) {
+                TopNavigation(topNav.items, BrowseRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
+            }
+        },
+    ) {
         when (state.tab) {
-            BrowseTab.Live -> TabContent(state.live, onRetry) { StreamGrid(it, lastStream, top = GRID_TOP - 40.px) { stream -> onStream(stream, it) } }
-            BrowseTab.Categories -> TabContent(state.categories, onRetry) { CategoryGrid(it, lastCategory, onCategory, top = GRID_TOP) }
+            BrowseTab.Live -> TabContent(state.live, onRetry) { StreamGrid(it, lastStream, top = space.gridTabs) { stream -> onStream(stream, it) } }
+            BrowseTab.Categories -> TabContent(state.categories, onRetry) { CategoryGrid(it, lastCategory, onCategory, top = space.gridTabs) }
         }
     }
 }
 
-/** The grid starts at y 300 in both mockups (the stream grid adds its own 40 px above the first row). */
-private val GRID_TOP = 300.px
-
 @Composable
 private fun <T> TabContent(state: TabState<T>, onRetry: () -> Unit, ready: @Composable (List<T>) -> Unit) {
+    val message = Modifier.padding(top = XtraTheme.space.stateTabs)
     when (state) {
-        TabState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
+        TabState.Loading -> StreamGridSkeleton(top = XtraTheme.space.gridTabs)
         is TabState.Ready -> ready(state.items)
-        TabState.Empty -> StateMessage(DesignR.drawable.ic_browse, stringResource(R.string.browse_empty), "", top = 280)
+        TabState.Empty -> StateMessage(title = stringResource(R.string.browse_empty), body = "", modifier = message, content = { StateIcon(DesignR.drawable.ic_browse) })
         TabState.Unreachable -> {
             val focus = remember { FocusRequester() }
             StateMessage(
-                DesignR.drawable.ic_info,
-                stringResource(R.string.browse_unreachable_title),
-                stringResource(R.string.browse_unreachable_body),
-                top = 280,
-            ) {
-                PillButton(stringResource(R.string.browse_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large)
-            }
+                title = stringResource(R.string.browse_unreachable_title),
+                body = stringResource(R.string.browse_unreachable_body),
+                modifier = message,
+                content = { StateIcon(DesignR.drawable.ic_info) },
+                action = { PillButton(stringResource(R.string.browse_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+            )
             LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
         }
     }

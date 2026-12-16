@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import io.github.andrianleah.xtratv.core.designsystem.px
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -56,5 +59,17 @@ class CategoryScreenTest {
         compose.onNodeWithTag("card-c").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         compose.waitForIdle()
         assertEquals("c" to listOf("a", "b", "c"), opened)
+    }
+
+    /** The empty and the unreachable states are the one message: its shape is 260. */
+    @Test
+    fun everyEmptyAndFailedStateIsTheStateMessage() {
+        val state = androidx.compose.runtime.mutableStateOf<CategoryState>(CategoryState.NobodyLive)
+        compose.setContent { TvMode { XtraTvTheme { CategoryContent("Minecraft", state.value, null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+        compose.runOnIdle { state.value = CategoryState.Unreachable }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
     }
 }

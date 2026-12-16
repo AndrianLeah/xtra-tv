@@ -10,19 +10,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,6 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,13 +51,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
+import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
@@ -99,57 +99,67 @@ internal fun SearchContent(
     val opened = remember { FocusRequester() }
     val canReturn = state is SearchState.Results && lastOpened != null &&
         (state.results.channels.any { channelKey(it.login) == lastOpened } || state.results.categories.any { categoryKey(it.name) == lastOpened })
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        Text(stringResource(R.string.search_title), style = XtraType.display(64), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 84.px))
-        if (topNav.items.isNotEmpty()) {
-            TopNavigation(
-                topNav.items, SearchRoute, { topNav.navigate(it.route) }, Modifier.align(Alignment.TopEnd).padding(top = 92.px, end = 113.px),
-                person = topNav.person, onPerson = topNav.onPerson,
-            )
-        }
-        SearchField(
-            text, onText,
-            Modifier.absoluteOffset(116.px, 214.px).focusRequester(field).testTag("search-field")
-                // Down goes to the best match, not to whichever card sits under the middle of the wide field.
-                .focusProperties { if (state is SearchState.Results) down = firstResult },
-        )
-        Box(Modifier.padding(top = 354.px).fillMaxSize()) {
-            when (val current = state) {
-                SearchState.Idle, SearchState.Searching -> Unit
-                is SearchState.Results -> Results(current, onChannel, onCategory, firstResult, lastOpened.takeIf { canReturn }, opened)
-                is SearchState.NoResults -> StateMessage(
-                    DesignR.drawable.ic_search,
-                    stringResource(R.string.search_no_results, current.query),
-                    stringResource(R.string.search_no_results_body),
-                    top = 20,
+    val space = XtraTheme.space
+    ScreenScaffold(
+        // The field sits above content-top, under the title: it is part of the title's block.
+        title = {
+            Column {
+                Text(stringResource(R.string.search_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(space.titleField))
+                SearchField(
+                    text, onText,
+                    Modifier.fillMaxWidth().padding(end = space.page).focusRequester(field).testTag("search-field")
+                        // Down goes to the best match, not to whichever card sits under the middle of the wide field.
+                        .focusProperties { if (state is SearchState.Results) down = firstResult },
                 )
-                SearchState.Unreachable -> StateMessage(
-                    DesignR.drawable.ic_info,
-                    stringResource(R.string.search_unreachable_title),
-                    stringResource(R.string.search_unreachable_body),
-                    top = 20,
-                ) { PillButton(stringResource(R.string.search_retry), onRetry) }
             }
+        },
+        navigation = {
+            if (topNav.items.isNotEmpty()) {
+                TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
+            }
+        },
+    ) {
+        when (val current = state) {
+            SearchState.Idle, SearchState.Searching -> Unit
+            is SearchState.Results -> Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
+                Results(current, onChannel, onCategory, firstResult, lastOpened.takeIf { canReturn }, opened)
+            }
+            is SearchState.NoResults -> StateMessage(
+                title = stringResource(R.string.search_no_results, current.query),
+                body = stringResource(R.string.search_no_results_body),
+                modifier = Modifier.padding(top = space.stateField),
+                content = { StateIcon(DesignR.drawable.ic_search) },
+            )
+            SearchState.Unreachable -> StateMessage(
+                title = stringResource(R.string.search_unreachable_title),
+                body = stringResource(R.string.search_unreachable_body),
+                modifier = Modifier.padding(top = space.stateField),
+                content = { StateIcon(DesignR.drawable.ic_info) },
+                action = { PillButton(stringResource(R.string.search_retry), onRetry) },
+            )
         }
     }
     LaunchedEffect(Unit) { runCatching { if (canReturn) opened.requestFocus() else field.requestFocus() } }
 }
 
 /**
- * Mockup "Field": 1688×96, radius 48, light stroke when focused; OK opens the system keyboard. Up and Down leave the
- * field (to the top bar, to the results) whatever device sends them; Left and Right still move the cursor.
+ * Mockup "Field": the page's width, `field/height` high and round, a light ring when focused; OK opens the system keyboard.
+ * Up and Down leave the field (to the top bar, to the results) whatever device sends them; Left and Right still move the cursor.
  */
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val focusManager = LocalFocusManager.current
+    val colors = MaterialTheme.colorScheme
+    val space = XtraTheme.space
     BasicTextField(
         value = text,
         onValueChange = onText,
         singleLine = true,
-        textStyle = XtraType.body(30).copy(color = XtraColors.Text),
-        cursorBrush = SolidColor(XtraColors.Text),
+        textStyle = XtraTheme.type.search.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onText(text) }),
         interactionSource = interaction,
@@ -162,16 +172,16 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
         },
         decorationBox = { inner ->
             Row(
-                Modifier.width(1688.px).height(96.px)
-                    .background(Color(0xFF1E1E22), RoundedCornerShape(48.px))
-                    .then(if (focused) Modifier.border(2.px, XtraColors.Text, RoundedCornerShape(48.px)) else Modifier)
-                    .padding(horizontal = 36.px),
+                Modifier.fillMaxWidth().height(XtraTheme.size.fieldHeight)
+                    .background(colors.surfaceContainer, CircleShape)
+                    .then(if (focused) Modifier.border(XtraTheme.size.fieldStroke, colors.onSurface, CircleShape) else Modifier)
+                    .padding(horizontal = space.rowX),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(20.px),
+                horizontalArrangement = Arrangement.spacedBy(space.iconLabel),
             ) {
-                Icon(painterResource(DesignR.drawable.ic_search), contentDescription = null, tint = XtraColors.Meta, modifier = Modifier.size(34.px))
+                Icon(painterResource(DesignR.drawable.ic_search), contentDescription = null, tint = XtraTheme.colors.onSurfaceMeta, modifier = Modifier.size(XtraTheme.size.iconField))
                 Box {
-                    if (text.isEmpty()) Text(stringResource(R.string.search_hint), style = XtraType.body(30), color = XtraColors.Tertiary)
+                    if (text.isEmpty()) Text(stringResource(R.string.search_hint), style = XtraTheme.type.search, color = colors.outline)
                     inner()
                 }
             }
@@ -193,21 +203,24 @@ private fun Results(
     fun focus(isFirst: Boolean, key: String) = Modifier
         .then(if (isFirst) Modifier.focusRequester(first) else Modifier)
         .then(if (key == lastOpened) Modifier.focusRequester(opened) else Modifier)
+    val space = XtraTheme.space
+    val label = MaterialTheme.typography.labelLarge
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 116.px, end = 116.px, bottom = 80.px),
-        verticalArrangement = Arrangement.spacedBy(24.px),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom),
+        verticalArrangement = Arrangement.spacedBy(space.step(6)),
     ) {
         if (state.results.channels.isNotEmpty()) {
-            Text(stringResource(R.string.search_channels), style = XtraType.label(26), color = XtraColors.Secondary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
+            Text(stringResource(R.string.search_channels), style = label, color = labelColor)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.step(4)), verticalArrangement = Arrangement.spacedBy(space.step(4))) {
                 channels.forEachIndexed { i, channel ->
                     ChannelResultCard(channel, { onChannel(channel.login) }, focus(i == 0, channelKey(channel.login)))
                 }
             }
         }
         if (state.results.categories.isNotEmpty()) {
-            Text(stringResource(R.string.search_categories), style = XtraType.label(26), color = XtraColors.Secondary)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(32.px), verticalArrangement = Arrangement.spacedBy(24.px)) {
+            Text(stringResource(R.string.search_categories), style = label, color = labelColor)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.step(8)), verticalArrangement = Arrangement.spacedBy(space.step(6))) {
                 state.results.categories.forEachIndexed { i, category ->
                     CategoryCard(category, { onCategory(category) }, focus(i == 0 && channels.isEmpty(), categoryKey(category.name)))
                 }

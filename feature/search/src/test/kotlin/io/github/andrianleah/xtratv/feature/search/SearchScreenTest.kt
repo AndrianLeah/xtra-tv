@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import io.github.andrianleah.xtratv.core.designsystem.px
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -76,5 +81,32 @@ class SearchScreenTest {
         show()
         compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionUp) }
         compose.onNodeWithTag("search-field").assertIsNotFocused()
+    }
+
+    /** The empty and the unreachable states are the one message: its shape is 260. */
+    @Test
+    fun everyEmptyAndFailedStateIsTheStateMessage() {
+        val state = androidx.compose.runtime.mutableStateOf<SearchState>(SearchState.NoResults("zzz"))
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides nav) {
+                TvMode { XtraTvTheme { SearchContent(state.value, "zzz", null, {}, {}, {}, {}) } }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+        compose.runOnIdle { state.value = SearchState.Unreachable }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+    }
+
+    /** The field is 96 px high and spans the page between its margins, under the title. */
+    @Test
+    fun theFieldSitsUnderTheTitle() {
+        show()
+        val field = compose.onNodeWithTag("search-field").getUnclippedBoundsInRoot()
+        assertEquals(96.px.value, (field.bottom - field.top).value, 1f)
+        assertEquals(116.px.value, field.left.value, 1f)
+        assertEquals(1688.px.value, (field.right - field.left).value, 1f)
+        assertEquals(216.px.value, field.top.value, 1f)
     }
 }

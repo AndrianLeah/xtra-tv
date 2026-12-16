@@ -1,5 +1,11 @@
 package io.github.andrianleah.xtratv.feature.following
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import io.github.andrianleah.xtratv.core.designsystem.px
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -124,5 +130,39 @@ class FollowingScreenTest {
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}) } } }
         compose.waitForIdle()
         compose.onNodeWithText("Search").assertIsFocused()
+    }
+
+    /** The empty and the unreachable states are the one message: its shape is 260. */
+    @Test
+    fun everyEmptyAndFailedStateIsTheStateMessage() {
+        val state = androidx.compose.runtime.mutableStateOf<FollowingState>(FollowingState.NobodyLive(emptyList()))
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(state.value, null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+        compose.runOnIdle { state.value = FollowingState.Unreachable(5) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+    }
+
+    /** The title is where every page puts it, with or without the count; the first row of cards starts at content-top. */
+    @Test
+    fun theTitleAndTheFirstRowSitOnTheScaffold() {
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.Live(listOf(stream("a"), stream("b"))), null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        val title = compose.onNodeWithText("Following").getUnclippedBoundsInRoot()
+        assertEquals("title top", 84.px.value, title.top.value, 1f)
+        assertEquals("title left", 116.px.value, title.left.value, 1f)
+        assertEquals("first row", 240.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    @Test
+    fun theTitleDoesNotMoveWhenTheCountAppears() {
+        val state = androidx.compose.runtime.mutableStateOf<FollowingState>(FollowingState.Loading)
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(state.value, null, { _, _ -> }, {}) } } }
+        compose.waitForIdle()
+        val before = compose.onNodeWithText("Following").getUnclippedBoundsInRoot().top
+        compose.runOnIdle { state.value = FollowingState.Live(listOf(stream("a"))) }
+        compose.waitForIdle()
+        assertEquals(before.value, compose.onNodeWithText("Following").getUnclippedBoundsInRoot().top.value, 0.5f)
     }
 }

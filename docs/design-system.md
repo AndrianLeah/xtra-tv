@@ -122,6 +122,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `label-small` | Rethink Sans | SemiBold | 18 / 24 | +0 px | chips on a preview |
 | `xtra.typescale.initial` | Bricolage Grotesque | Bold | 0.46 × the picture / auto | +0 | the initial in a picture or a step's number: one rule instead of a size per picture |
 | `xtra.typescale.numeral` | Bricolage Grotesque | Bold | 44 / 52 | +0 | a count in a shape, the points, a download's percentage |
+| `xtra.typescale.search` | Rethink Sans | Medium | 34 / 44 | +0 | the search field's text and its hint |
 | `xtra.typescale.chat` | Rethink Sans | Medium / Bold names | the chat text size / auto | +0 | the chat, at the size the person chose (Small … Extra large): unchanged |
 
 ## md.sys.shape.corner
@@ -153,11 +154,21 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.title-top` | 84 | a page title's top |
 | `xtra.space.nav-top` | 92 | the top navigation's top |
 | `xtra.space.nav-end` | 116 | the top navigation's right margin: the page margin |
+| `xtra.space.title-tabs` | 20 | a page title to its tabs (Browse): the tabs sit above content-top |
+| `xtra.space.title-field` | 56 | a page title to the search field: the field sits above content-top |
 | `xtra.space.content-top` | 240 | where a page's content starts under the title |
 | `xtra.space.grid-column` | 32 | between cards across |
 | `xtra.space.grid-row` | 28 | between rows of cards |
+| `xtra.space.video-row` | 40 | between rows of video cards (a channel's past broadcasts and clips) |
 | `xtra.space.category-column` | 36 | between box art across |
 | `xtra.space.category-row` | 40 | between rows of box art |
+| `xtra.space.results-top` | 116 | the search results' first label under content-top (the field is above it) |
+| `xtra.space.tabs-top` | 28 | the channel page's tabs under content-top |
+| `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
+| `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a category, a channel that did not load) |
+| `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
+| `xtra.space.state-field` | 136 | the same under the search field |
+| `xtra.space.state-list` | 152 | the same under the channel page's tabs |
 | `xtra.space.card-text` | 16 | preview to text, picture to text |
 | `xtra.space.card-lines` | 4 | between a card's lines |
 | `xtra.space.preview-inset` | 12 | a chip's distance from the edges of a preview |
@@ -222,6 +233,9 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.icon/large` | 52 | the large button's icon |
 | `xtra.size.icon/dialog` | 60 | an icon in a dialog's shape |
 | `xtra.size.icon/state` | 110 | an icon in a message's shape |
+| `xtra.size.icon/field` | 36 | the search field's icon |
+| `xtra.size.field/height` | 96 | the search field |
+| `xtra.size.field/stroke` | 2 | the search field's ring when it has focus |
 | `xtra.size.picture/nav` | 44 | the person in the top bar |
 | `xtra.size.picture/card` | 56 | a stream card's picture, round and in the streamer's shape |
 | `xtra.size.picture/small` | 64 | zap arrows, steps, sections |
@@ -244,6 +258,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.card/glow` | 56 | the blur of a focused card's glow |
 | `xtra.size.card/watched` | 8 | the watched bar along a past broadcast's preview |
 | `xtra.size.card/skeleton-line` | 24 | a line of a card that is still loading |
+| `xtra.size.result` | 210 | a channel in the search results |
 | `xtra.size.category/width` | 180 |  |
 | `xtra.size.category/height` | 240 |  |
 | `xtra.size.panel/width` | 479 | a side panel |
