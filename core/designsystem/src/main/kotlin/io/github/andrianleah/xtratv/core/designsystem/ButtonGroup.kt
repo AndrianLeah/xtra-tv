@@ -114,7 +114,8 @@ private const val ROW_INSIDE = 10f
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ChosenMark(modifier: Modifier = Modifier) {
-    Box(modifier.size(44.px).clip(MaterialShapes.Cookie7Sided.toShape()).background(AccentTones.shape), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = AccentTones.onShape, modifier = Modifier.size(24.px))
+    val colors = MaterialTheme.colorScheme
+    Box(modifier.size(XtraTheme.size.shapeChosen).clip(MaterialShapes.Cookie7Sided.toShape()).background(colors.primary), contentAlignment = Alignment.Center) {
+        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(XtraTheme.size.iconSmall))
     }
 }
