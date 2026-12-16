@@ -448,9 +448,10 @@ main {
 
 /* ---------------------------------------------------------------- the hero */
 
+/* Clipped sideways only: the TV's glow fades out below the hero, as the beams do, instead of ending on its edge. */
 .hero {
   position: relative;
-  overflow: clip;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
   align-items: center;
