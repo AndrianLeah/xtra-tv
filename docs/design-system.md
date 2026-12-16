@@ -226,6 +226,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.category/height` | 240 |  |
 | `xtra.size.panel/width` | 479 | a side panel |
 | `xtra.size.dialog/width` | 880 | one dialog width |
+| `xtra.size.message/title` | 1600 | the widest a message's title runs before it wraps |
+| `xtra.size.message/body` | 1300 | the widest a message's body runs before it wraps |
 | `xtra.size.zap/height` | 88 | an arrow between live streams |
 | `xtra.size.neighbour/height` | 132 |  |
 | `xtra.size.neighbour/width` | 420 |  |
