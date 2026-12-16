@@ -18,7 +18,7 @@
   "download.label": "下载 APK",
   "download.note": "Android TV 8 或更高版本。已在 NVIDIA Shield 上测试。",
   "noads.title": "没有广告，没\u2060有\u2060中\u2060断。",
-  "noads.lead": "Twitch 开始插播广告时，Xtra TV 会继续播放该频道正在进行的录像。聊天仍是直播。",
+  "noads.lead": "Twitch 开始插播广告时，Xtra TV 会继续播放该频道正在进行的录像。聊天依然实时。",
   "noads.step.1": "Twitch 开始插播广告。",
   "noads.step.2": "播放器切换到该频道正在进行的录像，延后约 15 秒，继续播放。",
   "noads.step.3": "聊天仍是直播，想回来时，“返回直播”随时都在。",
