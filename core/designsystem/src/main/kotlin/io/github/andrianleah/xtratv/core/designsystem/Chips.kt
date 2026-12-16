@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -21,9 +21,9 @@ import androidx.compose.ui.res.stringResource
 fun LiveBadge(modifier: Modifier = Modifier) {
     Text(
         stringResource(R.string.designsystem_live),
-        style = XtraType.bold(20),
-        color = Color.White,
-        modifier = modifier.testTag("live-badge").background(XtraColors.Live, RoundedCornerShape(10.px)).padding(horizontal = 14.px, vertical = 6.px),
+        style = MaterialTheme.typography.labelMedium,
+        color = XtraTheme.colors.onVideo,
+        modifier = modifier.testTag("live-badge").background(XtraTheme.colors.live, MaterialTheme.shapes.small).padding(horizontal = XtraTheme.space.chipX, vertical = XtraTheme.space.chipY),
     )
 }
 
@@ -31,12 +31,12 @@ fun LiveBadge(modifier: Modifier = Modifier) {
 @Composable
 fun OverlayChip(text: String, modifier: Modifier = Modifier, dotColor: Color? = null) {
     Row(
-        modifier.background(XtraColors.Chip, CircleShape).padding(horizontal = 18.px, vertical = 10.px),
-        horizontalArrangement = Arrangement.spacedBy(10.px),
+        modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal = XtraTheme.space.chipX, vertical = XtraTheme.space.chipY),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.chipGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (dotColor != null) Box(Modifier.size(10.px).background(dotColor, CircleShape))
-        Text(text, style = XtraType.label(20), color = XtraColors.ChipText, maxLines = 1)
+        if (dotColor != null) Box(Modifier.size(XtraTheme.size.dot).background(dotColor, CircleShape))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1)
     }
 }
 
@@ -44,11 +44,11 @@ fun OverlayChip(text: String, modifier: Modifier = Modifier, dotColor: Color? = 
 @Composable
 fun PreviewChip(text: String, modifier: Modifier = Modifier, dot: Boolean = false) {
     Row(
-        modifier.background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(10.px)).padding(horizontal = 10.px, vertical = 4.px),
-        horizontalArrangement = Arrangement.spacedBy(8.px),
+        modifier.background(XtraTheme.colors.previewScrim, MaterialTheme.shapes.small).padding(horizontal = XtraTheme.space.chipX, vertical = XtraTheme.space.chipY),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.chipGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (dot) Box(Modifier.size(10.px).background(XtraColors.ViewerDot, CircleShape))
-        Text(text, style = XtraType.label(18), color = Color.White, maxLines = 1)
+        if (dot) Box(Modifier.size(XtraTheme.size.dot).background(XtraTheme.colors.viewerDot, CircleShape))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = XtraTheme.colors.onVideo, maxLines = 1)
     }
 }

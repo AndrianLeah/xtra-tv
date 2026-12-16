@@ -11,6 +11,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import org.junit.Assert.assertTrue
@@ -63,7 +68,42 @@ class StreamCardTest {
         val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
         val category = compose.onNodeWithText("Stardew Valley", useUnmergedTree = true)
         val height = category.fetchSemanticsNode().layoutInfo.height
-        assertTrue("its line has the height it wants: $height", height >= 28)
+        assertTrue("its line has the height it wants: $height", height >= 26)
         assertTrue(category.getUnclippedBoundsInRoot().bottom <= card.bottom)
+    }
+
+    /** The card is 398 × 344 px: room for a Japanese title (and the lines of the roles, 32 + 26 + 26 under a 224 preview). */
+    @Test
+    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+    fun theCardIs398By344() {
+        compose.setContent { XtraTvTheme { StreamCard(stream, viewers = "4.2K", uptime = "1:12:03", onClick = {}, modifier = Modifier.testTag("card")) } }
+        compose.onNodeWithTag("card").assertWidthIsEqualTo(398.px).assertHeightIsEqualTo(344.px)
+    }
+
+    /**
+     * The category stays whole inside the 344 px card: with a Japanese title, and with the worst title the card allows.
+     * The test font draws a glyph about a pixel wide, so the brief's title never wraps by itself: the second title is
+     * long enough to fill every line the card lets the title have. If the card gets shorter, or the title more lines,
+     * the category's bottom passes the card's.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
+    fun japaneseTitleKeepsTheCategoryWhole() {
+        val japanese = "配信者と一緒に遊ぼう！今日は新しいダンジョンに挑戦します"
+        var title by mutableStateOf(japanese)
+        compose.setContent {
+            XtraTvTheme { StreamCard(stream.copy(title = title, category = "原神", displayName = "配信者"), viewers = "4.2K", uptime = "1:12:03", onClick = {}, modifier = Modifier.testTag("card")) }
+        }
+        for (shown in listOf(japanese, japanese.repeat(40))) {
+            title = shown
+            compose.waitForIdle()
+            val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
+            val category = compose.onNodeWithText("原神", useUnmergedTree = true)
+            val line = category.fetchSemanticsNode().layoutInfo.height
+            assertTrue("the category's line is not cut: $line px", line >= 26)
+            val bottom = category.getUnclippedBoundsInRoot().bottom
+            assertTrue("the category ends at $bottom, inside the card's ${card.bottom} (${shown.length} characters)", bottom <= 344.px && bottom <= card.bottom)
+        }
     }
 }

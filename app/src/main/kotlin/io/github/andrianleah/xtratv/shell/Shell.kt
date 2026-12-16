@@ -43,7 +43,7 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
 
 /**
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
- * [person] is who is watching, for the top bar; each [startAgain] (back after half an hour away) runs the start rule
+ * [person] is who is watching, for the top bar, and [people] everyone on the TV: the person's place in that list is their colour; each [startAgain] (back after half an hour away) runs the start rule
  * again with nothing left behind. The screens are in [language], "Who's watching?" in [deviceLanguage]: it is for everyone.
  * Over all of it, at first, the [Opening] Android already shows while the app starts; [onOpened]: it is leaving, so the
  * window behind the screens can be black again.
@@ -54,6 +54,7 @@ fun Shell(
     start: Any,
     initialRoute: Any? = null,
     person: StateFlow<Person?> = MutableStateFlow(null),
+    people: StateFlow<List<Person>> = MutableStateFlow(emptyList()),
     startAgain: Flow<Unit> = emptyFlow(),
     language: StateFlow<Locale> = MutableStateFlow(Locale.getDefault()),
     deviceLanguage: StateFlow<Locale> = language,
@@ -62,10 +63,11 @@ fun Shell(
     val navController = rememberNavController()
     val items = remember(entries) { topNavigation(entries) }
     val watching by person.collectAsStateWithLifecycle()
-    val topNav = remember(items, watching) {
+    val everyone by people.collectAsStateWithLifecycle()
+    val topNav = remember(items, watching, everyone) {
         TopNav(
             items,
-            person = watching?.let { TopNavPerson(it.displayName ?: it.login.orEmpty(), it.pictureUrl) },
+            person = watching?.let { who -> TopNavPerson(who.displayName ?: who.login.orEmpty(), who.pictureUrl, everyone.indexOfFirst { it.id == who.id }.coerceAtLeast(0)) },
             onPerson = { navController.navigate(WhoRoute()) { launchSingleTop = true } },
         ) { route ->
             navController.navigate(route) {

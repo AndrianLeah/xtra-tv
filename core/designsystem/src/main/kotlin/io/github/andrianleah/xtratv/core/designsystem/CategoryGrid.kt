@@ -19,11 +19,12 @@ import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.model.Category
 
 /**
- * Categories as the 8-column grid of the mockup "Browse — categories": 180×240 box art, 35 px apart across and
- * 40 px down, from [top]. Focus goes once to [focusName]'s card (else the first) when the grid appears.
+ * Categories as the 8-column grid of the mockup "Browse — categories": 180×240 box art, `category-column` apart across and
+ * `category-row` down, from [top]. Focus goes once to [focusName]'s card (else the first) when the grid appears.
  */
 @Composable
 fun CategoryGrid(categories: List<Category>, focusName: String?, onOpen: (Category) -> Unit, top: Dp) {
+    val space = XtraTheme.space
     val grid = rememberLazyGridState()
     val focus = remember { FocusRequester() }
     val target = focusName?.takeIf { name -> categories.any { it.name == name } } ?: categories.first().name
@@ -35,9 +36,9 @@ fun CategoryGrid(categories: List<Category>, focusName: String?, onOpen: (Catego
     LazyVerticalGrid(
         columns = GridCells.Fixed(8),
         state = grid,
-        contentPadding = PaddingValues(start = 116.px, end = 116.px, bottom = 80.px),
-        horizontalArrangement = Arrangement.spacedBy(35.px),
-        verticalArrangement = Arrangement.spacedBy(40.px),
+        contentPadding = PaddingValues(start = space.page, end = space.page, bottom = space.gridBottom),
+        horizontalArrangement = Arrangement.spacedBy(space.categoryColumn),
+        verticalArrangement = Arrangement.spacedBy(space.categoryRow),
         modifier = Modifier.fillMaxSize().padding(top = top),
     ) {
         items(categories, key = { it.name }) { category ->

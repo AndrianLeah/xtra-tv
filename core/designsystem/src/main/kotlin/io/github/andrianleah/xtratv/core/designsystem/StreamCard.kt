@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,42 +31,44 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
  * A live channel in a grid (mockup component "Stream card"): a 16:9 preview with viewers and uptime, then avatar,
  * name, title and category. With focus it gains a container and a soft glow in the streamer's colour, which grow
  * around it with an expressive spring, and its picture turns from a circle into the streamer's own shape.
- * [viewers] and [uptime] come formatted from the caller.
+ * [viewers] and [uptime] come formatted from the caller. 398 × 344 px (`card/stream`: room for a Japanese title).
  */
 @Composable
 fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val brand = remember(stream.colorHex) { brandColor(stream.colorHex) }
-    val tones = remember(brand) { focusTones(brand) }
+    val tones = remember(brand) { XtraTheme.focus(brand) }
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     val progress by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
     Column(
         modifier
-            .size(398.px, HEIGHT.px)
+            .size(XtraTheme.size.cardWidth, XtraTheme.size.cardStream)
             .focusGlow(progress, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(16.px),
+        verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText),
     ) {
-        Box(Modifier.fillMaxWidth().size(398.px, 224.px).clip(RoundedCornerShape(24.px)).background(XtraColors.Surface)) {
+        Box(Modifier.size(XtraTheme.size.cardWidth, XtraTheme.size.cardPreview).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow)) {
             if (stream.previewUrl != null) {
                 AsyncImage(stream.previewUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
-            PreviewChip(viewers, Modifier.align(Alignment.BottomStart).padding(14.px), dot = true)
-            if (uptime.isNotEmpty()) PreviewChip(uptime, Modifier.align(Alignment.BottomEnd).padding(10.px, 14.px))
+            PreviewChip(viewers, Modifier.align(Alignment.BottomStart).padding(XtraTheme.space.previewInset), dot = true)
+            if (uptime.isNotEmpty()) PreviewChip(uptime, Modifier.align(Alignment.BottomEnd).padding(XtraTheme.space.previewInset))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
-            Avatar(stream.displayName, stream.avatarUrl, size = 56, brand = brand, key = stream.login, shaped = progress)
-            Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
-                Text(stream.displayName, style = XtraType.label(24), color = if (focused) tones.text else XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stream.title, style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                stream.category?.let { Text(it, style = XtraType.body(22), color = XtraColors.Tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText)) {
+            Avatar(stream.displayName, stream.avatarUrl, size = AVATAR, brand = brand, key = stream.login, shaped = progress)
+            Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
+                Text(stream.displayName, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stream.title, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                stream.category?.let { Text(it, style = typography.bodySmall, color = colors.outline, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
     }
 }
 
-/** The mockup's 327 and 17 more: the lines of a Japanese or Chinese name and title are taller, and cut the category. */
-internal const val HEIGHT = 344
+/** `xtra.size.picture/card` (56 px) in the px [Avatar] is given in. */
+private const val AVATAR = 56
 
 /**
  * A streamer's picture, [size] px wide, the initial in their colour until it loads. Round, it turns into the shape of
@@ -80,10 +81,10 @@ fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, mod
 
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) {
-    val tones = remember(brand) { focusTones(brand) }
+    val tones = remember(brand) { XtraTheme.focus(brand) }
     val outline = ownShape(shape, shaped)
     Box(modifier.size(size.px).clip(outline).background(tones.shape), contentAlignment = Alignment.Center) {
-        Text(displayName.take(1).uppercase(), style = XtraType.display(size * 32 / 68), color = tones.onShape)
+        Text(displayName.take(1).uppercase(), style = XtraTheme.type.initial(size.px), color = tones.onShape)
         if (avatarUrl != null) {
             AsyncImage(
                 avatarUrl, contentDescription = null, contentScale = ContentScale.Crop,
@@ -93,5 +94,5 @@ fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, sha
     }
 }
 
-/** The edge around a picture: 3 px on a card, up to 8 where it is the size of a page's. */
+/** The edge around a picture: 3 px on a card, up to 8 where it is the size of a page's. It is the picture's own outline, part of its shape's drawing, not a length of the page. */
 internal fun edge(size: Int): Float = (size / 22f).coerceIn(3f, 8f)

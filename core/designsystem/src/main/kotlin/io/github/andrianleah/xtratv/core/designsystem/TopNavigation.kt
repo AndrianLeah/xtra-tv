@@ -17,8 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,8 +44,8 @@ fun TopNavigation(
     onPerson: () -> Unit = {},
 ) {
     Row(
-        modifier.background(XtraColors.Toolbar, CircleShape).padding(8.px),
-        horizontalArrangement = Arrangement.spacedBy(6.px),
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.navPadding),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEach { item -> TopNavButton(item, item.route == selected) { onSelect(item) } }
@@ -57,49 +58,56 @@ private fun TopNavButton(item: TopNavItem, selected: Boolean, onClick: () -> Uni
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val label = stringResource(item.label)
+    val colors = MaterialTheme.colorScheme
+    val size = XtraTheme.size
     Row(
         Modifier
-            .height(68.px)
-            .background(if (focused) XtraColors.Text else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(34.px))
+            .height(size.navItem)
+            .background(if (focused) colors.inverseSurface else Color.Transparent, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(start = if (focused) 22.px else 19.px, end = if (focused) 26.px else 19.px),
-        horizontalArrangement = Arrangement.spacedBy(12.px),
+            // The icon sits in the middle of a square item, and keeps its place when the label comes.
+            .padding(start = (size.navItem - size.iconMedium) / 2, end = if (focused) XtraTheme.space.buttonCompact else (size.navItem - size.iconMedium) / 2),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint = when {
-            focused -> XtraColors.OnLight
-            selected -> XtraColors.Text
-            else -> XtraColors.Meta
+            focused -> colors.inverseOnSurface
+            selected -> colors.onSurface
+            else -> XtraTheme.colors.onSurfaceMeta
         }
-        Icon(painterResource(item.icon), contentDescription = label, tint = tint, modifier = Modifier.size(30.px))
-        if (focused) Text(label, style = XtraType.label(23), color = XtraColors.OnLight, maxLines = 1)
+        Icon(painterResource(item.icon), contentDescription = label, tint = tint, modifier = Modifier.size(size.iconMedium))
+        if (focused) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
     }
 }
 
 /**
  * Mockup "Following — the person's picture in the top bar": the person watching, after the items. Their picture in a
- * circle (the name's first letter until it loads, or without one); focused, a light pill with the picture and the name.
+ * circle in their own colour (the name's first letter until it loads, or without one); focused, a light pill with the
+ * picture and the name.
  */
 @Composable
 private fun PersonButton(person: TopNavPerson, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val size = XtraTheme.size
+    val own = XtraTheme.colors.people.let { it[person.colourIndex.mod(it.size)] }
     Row(
         Modifier
             .testTag("top-person")
-            .height(68.px)
-            .background(if (focused) XtraColors.Text else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(34.px))
+            .height(size.navItem)
+            .background(if (focused) colors.inverseSurface else Color.Transparent, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(start = 12.px, end = if (focused) 26.px else 12.px),
-        horizontalArrangement = Arrangement.spacedBy(12.px),
+            .padding(start = (size.navItem - size.pictureNav) / 2, end = if (focused) XtraTheme.space.buttonCompact else (size.navItem - size.pictureNav) / 2),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.px).clip(CircleShape).background(XtraColors.Accent), contentAlignment = Alignment.Center) {
-            Text(person.name.take(1).uppercase(), style = XtraType.display(22), color = XtraColors.Text)
+        Box(Modifier.size(size.pictureNav).clip(CircleShape).background(own), contentAlignment = Alignment.Center) {
+            Text(person.name.take(1).uppercase(), style = XtraTheme.type.initial(size.pictureNav), color = XtraTheme.focus(own).onShape)
             if (person.pictureUrl != null) {
                 AsyncImage(person.pictureUrl, contentDescription = person.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
-        if (focused) Text(person.name, style = XtraType.label(23), color = XtraColors.OnLight, maxLines = 1)
+        if (focused) Text(person.name, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
     }
 }

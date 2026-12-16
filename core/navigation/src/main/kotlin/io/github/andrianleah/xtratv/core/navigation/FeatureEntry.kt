@@ -37,7 +37,10 @@ data class TopNav(
     val navigate: (route: Any) -> Unit,
 )
 
-/** The person watching, as the top bar shows them: their picture, and their name when focused. */
-data class TopNavPerson(val name: String, val pictureUrl: String?)
+/**
+ * The person watching, as the top bar shows them: their picture, and their name when focused. [colourIndex] is their
+ * place in the TV's list of people: the picture takes the colour of that place (`people[colourIndex % 5]`), as on "Who's watching?".
+ */
+data class TopNavPerson(val name: String, val pictureUrl: String?, val colourIndex: Int)
 
 val LocalTopNav = staticCompositionLocalOf { TopNav(emptyList()) {} }

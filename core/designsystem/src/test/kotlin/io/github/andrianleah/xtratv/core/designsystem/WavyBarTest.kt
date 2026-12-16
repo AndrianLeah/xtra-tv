@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,9 +28,9 @@ import org.robolectric.annotation.GraphicsMode
 class WavyBarTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun draw(moving: Boolean, fraction: Float = 0.5f): Bitmap {
+    private fun draw(moving: Boolean, fraction: Float = 0.5f, thumb: Boolean = false): Bitmap {
         compose.mainClock.autoAdvance = false
-        compose.setContent { Box(Modifier.background(Color.Black).padding(20.px)) { WavyBar({ fraction }, moving, Modifier.size(1000.px, 32.px)) } }
+        compose.setContent { XtraTvTheme { Box(Modifier.background(Color.Black).padding(20.px)) { WavyBar({ fraction }, moving, Modifier.size(1000.px, 64.px), thumb = thumb) } } }
         compose.mainClock.advanceTimeBy(2_000)
         return compose.onRoot().captureToImage().asAndroidBitmap()
     }
@@ -59,5 +60,19 @@ class WavyBarTest {
         compose.mainClock.advanceTimeBy(700)
         val after = compose.onRoot().captureToImage().asAndroidBitmap()
         assertTrue("the same picture", before.sameAs(after))
+    }
+
+    /** The thumb is 10 × 48 px, in the colour of `on-primary-container`, with or without focus (the focus makes the stroke thicker, not the thumb). */
+    @Test
+    fun theThumbIsTenByFortyEight() {
+        val bitmap = draw(moving = false, thumb = true)
+        // Edges are anti-aliased: a pixel is the thumb's when it is close to it (an edge pixel is only partly covered).
+        fun Int.isThumb() = maxOf(abs(android.graphics.Color.red(this) - 0xEF), abs(android.graphics.Color.green(this) - 0xE8), abs(android.graphics.Color.blue(this) - 0xFE)) < 64
+        val middle = bitmap.height / 2
+        val across = (0 until bitmap.width).filter { bitmap.getPixel(it, middle).isThumb() }
+        val x = across.first() + 5
+        val along = (0 until bitmap.height).filter { bitmap.getPixel(x, it).isThumb() }
+        assertEquals("wide", 10, across.last() - across.first() + 1)
+        assertEquals("high", 48, along.last() - along.first() + 1)
     }
 }
