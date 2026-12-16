@@ -200,7 +200,12 @@ class PageTest(unittest.TestCase):
     def test_the_hooks_are_in_the_page(self):
         html = self.tags("html")[0]
         self.assertEqual("no-js", html.get("class"))
-        self.assertEqual({"hero", "close"}, {c.get("data-scene") for c in self.tags("canvas", **{"class": "light"})})
+        # R18: one canvas, fixed behind the page; each scene is anchored to its section and crosses on its Download.
+        canvases = self.tags("canvas", **{"class": "light"})
+        self.assertEqual(1, len(canvases))
+        self.assertEqual("true", canvases[0].get("aria-hidden"))
+        self.assertEqual({"top": "hero", "install": "close"},
+                         {a["id"]: a["data-scene"] for t, a in self.page.tags if "data-scene" in a})
         for prop in ("og:title", "og:description", "og:image", "og:url"):
             self.assertTrue(self.tags("meta", property=prop), prop)
         self.assertTrue(self.tags("meta", name="twitter:card", content="summary_large_image"))

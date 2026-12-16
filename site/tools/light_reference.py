@@ -1,9 +1,10 @@
 """Writes site/tests/light-reference.json: the page's light as Python computes it, for the JavaScript to match.
 
 Run `python -I site/tools/light_reference.py`. The beams come from design/opening/light.py; the per-pixel formula
-(flare, fade, fade_top, shades) and the scenes copy the landing's beams.py, without the dither. Points are at step
-centres (x = i * step + step / 2), 20 columns by 15 rows on a fixed grid of the picture, half of the columns moved
-to the next odd pixel.
+(flare, fade_top, shades) and the scenes copy the landing's beams.py, without the dither. Since R18 the page has no
+bottom fade (beams.py's `fade`): the beams run on past their section, so the reference has none either, and its points
+below beams.py's old fade show the light carrying on. Points are at step centres (x = i * step + step / 2), 20 columns
+by 15 rows on a fixed grid of the picture, half of the columns moved to the next odd pixel.
 """
 import importlib.util
 import json
@@ -38,23 +39,23 @@ def cross_beams(w, cx, cy, h_end, wa=46, wv=330, wm=300, pv=2.2, pm=1.1):
 
 
 def scene(name, w):
-    """(height, step, beams, flare, fade, fade_top, shades) as light.js's sceneFor gives them, at the design's values."""
+    """(height, step, beams, flare, fade_top, shades) as light.js's sceneFor gives them, at the design's values."""
     if w >= 900:
         if name == "hero":
-            return 900, 2, cross_beams(w, w / 2, 510, 1040), 0.2, (720, 900), None, \
+            return 900, 2, cross_beams(w, w / 2, 510, 1040), 0.2, None, \
                 [(w / 2, 270, 640, 180, .55), (w / 2, 430, 330, 30, .6)]
-        return 900, 2, cross_beams(w, w / 2, 560, 1040), 0.2, (740, 900), (0, 150), \
+        return 900, 2, cross_beams(w, w / 2, 560, 1040), 0.2, (0, 150), \
             [(w / 2, 330, 700, 220, .65), (w / 2, 626, 330, 30, .6)]
     s = min(2.3, max(0.82, w / 390))
     beams = dict(wa=18 * s, wv=150 * s, wm=136 * s)
     if name == "hero":
-        return 740, 1, cross_beams(w, w / 2, 404, 840, **beams), 0.2, (560, 740), None, \
+        return 740, 1, cross_beams(w, w / 2, 404, 840, **beams), 0.2, None, \
             [(w / 2, 200, 230 * s, 130, .6), (w / 2, 328, 190 * s, 22, .6)]
-    return 920, 1, cross_beams(w, w / 2, 600, 980, **beams), 0.2, (780, 920), (0, 110), \
+    return 920, 1, cross_beams(w, w / 2, 600, 980, **beams), 0.2, (0, 110), \
         [(w / 2, 330, 260 * s, 260, .7), (w / 2, 660, 190 * s, 26, .6)]
 
 
-def pixel(beams, flare, fade, fade_top, shades, x, y):
+def pixel(beams, flare, fade_top, shades, x, y):
     bs = [Beam(*b) for b in beams]
     e = [b.at(x, y) for b in bs]
     lit = [0.0, 0.0, 0.0]
@@ -64,8 +65,6 @@ def pixel(beams, flare, fade, fade_top, shades, x, y):
     for c in range(3):
         lit[c] += flare * e[0] * e[1] * WHITE[c]
     k = 1.0
-    t = min(1.0, max(0.0, (y - fade[0]) / (fade[1] - fade[0])))
-    k *= 1 - t * t * (3 - 2 * t)
     if fade_top:
         t = min(1.0, max(0.0, (y - fade_top[0]) / (fade_top[1] - fade_top[0])))
         k *= t * t * (3 - 2 * t)
@@ -78,7 +77,7 @@ def pixel(beams, flare, fade, fade_top, shades, x, y):
 def reference():
     out = {}
     for name, w in (("hero", 1440), ("hero", 390), ("close", 1440), ("close", 390)):
-        h, step, beams, flare, fade, fade_top, shades = scene(name, w)
+        h, step, beams, flare, fade_top, shades = scene(name, w)
         sw, sh = w // step, h // step
         points = []
         for r in range(ROWS):
@@ -87,7 +86,7 @@ def reference():
                 if c % 2:
                     i |= 1  # half of the points on odd columns: light.js interpolates some of those
                 x, y = i * step + step / 2, j * step + step / 2
-                points.append({"i": i, "j": j, "x": x, "y": y, "rgb": pixel(beams, flare, fade, fade_top, shades, x, y)})
+                points.append({"i": i, "j": j, "x": x, "y": y, "rgb": pixel(beams, flare, fade_top, shades, x, y)})
         out[f"{name}@{w}"] = {"name": name, "width": w, "height": h, "step": step, "points": points}
     return out
 

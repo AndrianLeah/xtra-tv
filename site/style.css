@@ -44,8 +44,7 @@
   --tabs-max: calc(var(--step) * 321);
   --tv-hero: calc(var(--step) * 240);
 
-  /* The hero: the beams' picture is 900 high; Download APK sits at 472, where they cross. */
-  --hero-light: calc(var(--step) * 225);
+  /* The hero: Download APK sits at 472, where the beams cross. */
   --hero-title-gap: var(--xtra-space-step-12);
   --hero-text: calc(var(--step) * 80);
   --hero-lead-gap: var(--xtra-space-step-5);
@@ -87,8 +86,7 @@
     --measure: none;
     --measure-hero: calc(100% - var(--xtra-space-step-5));
 
-    /* The hero: the beams' picture is the whole 740; Download APK sits at 372. */
-    --hero-light: 100%;
+    /* The hero: Download APK sits at 372, where the beams cross. */
     --hero-title-gap: calc(var(--step) * 11.5);
     --hero-text: calc(var(--step) * 55.5);
     --hero-lead-gap: var(--xtra-space-step-6);
@@ -133,9 +131,9 @@ html {
   text-size-adjust: 100%;
 }
 
+/* The body lets the light show through: the page's black is the root's. */
 body {
   margin: 0;
-  background: var(--md-sys-color-background);
   color: var(--md-sys-color-on-surface-variant);
   font-family: var(--md-ref-typeface-plain), sans-serif;
   font-weight: var(--md-ref-typeface-weight-plain);
@@ -464,21 +462,20 @@ main {
   position: relative;
 }
 
-/* The beams are drawn by light.js: black until the picture is there; the script fades it in. */
+/* The beams, drawn by light.js on one canvas the size of the window, behind the page: each scene rides with its
+   section and crosses on its Download button. Black until the script has drawn. */
 .light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   opacity: 0;
 }
 
 .light.lit {
   opacity: 1;
-}
-
-.hero > .light {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: var(--hero-light);
 }
 
 .top-bar {
@@ -1009,13 +1006,6 @@ main {
 
 .install > * {
   position: relative;
-}
-
-.install > .light {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
 .install-text {

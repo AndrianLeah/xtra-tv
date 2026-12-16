@@ -2,9 +2,20 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { renderLight, sceneFor, shouldRedraw } from "../light.js";
+import { entersOnLoad, entranceAt, progressFor, renderLight, sceneFor, swingState } from "../light.js";
 
 const reference = JSON.parse(readFileSync(new URL("./light-reference.json", import.meta.url), "utf8"));
+
+const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} against ${expected}`);
+
+/** The brightest channel of a picture's row. */
+function brightest(pixels, columns, row) {
+  let most = 0;
+  for (let i = 0; i < columns; i++) {
+    for (let c = 0; c < 3; c++) most = Math.max(most, pixels[(row * columns + i) * 4 + c]);
+  }
+  return most;
+}
 
 test("matches the Python light", () => {
   for (const [key, picture] of Object.entries(reference)) {
@@ -25,19 +36,121 @@ test("matches the Python light", () => {
   }
 });
 
-test("redraws only when the width changes", () => {
-  assert.equal(shouldRedraw(390, 390), false);
-  assert.equal(shouldRedraw(390, 391), true);
-});
-
 test("moves with the crossing and takes the height it is given", () => {
   const base = sceneFor("hero", 1440);
   const moved = sceneFor("hero", 1440, { crossY: 610, height: 800 });
   assert.equal(moved.height, 800);
-  assert.deepEqual(moved.fade, base.fade.map((y) => y + 100));
   assert.deepEqual(moved.shades.map((s) => s[1]), base.shades.map((s) => s[1] + 100));
   assert.deepEqual(sceneFor("close", 1440, { crossY: 520 }).fadeTop, [-40, 110]);
   assert.deepEqual(sceneFor("close", 1440).fadeTop, [0, 150]);
+});
+
+test("the beams run on past their section: no bottom fade", () => {
+  // The design's pictures went dark at their last row; now the light carries on and fades out on its own.
+  for (const [name, width, row] of [["hero", 1440, 900], ["hero", 390, 740], ["close", 1440, 900], ["close", 390, 920]]) {
+    const scene = sceneFor(name, width, { height: row + 400 });
+    assert.equal(scene.fade, undefined, `${name}@${width}`);
+    const pixels = renderLight(scene, { dither: false });
+    const columns = scene.width / scene.step;
+    const last = row / scene.step - 1;
+    assert.ok(brightest(pixels, columns, last) > 60, `${name}@${width}, row ${row}: ${brightest(pixels, columns, last)}`);
+    assert.ok(brightest(pixels, columns, last + 100 / scene.step) > 40, `${name}@${width}, row ${row + 100}`);
+  }
+});
+
+test("the swing is the app's opening light", () => {
+  assert.deepEqual(swingState(0), { swing: 0, light: 1, flare: 1, violet: 0, magenta: 0 });
+  assert.deepEqual(swingState(1), { swing: 1, light: 0, flare: 0, violet: 48, magenta: -44 });
+  const half = swingState(0.5);
+  assert.equal(half.swing, 0.375);
+  assert.equal(half.light, 0.75);
+  assert.equal(half.violet, 18);
+  assert.equal(half.magenta, -16.5);
+  // The crossing's flare goes out first, by a third of the way.
+  assert.equal(half.flare, 0);
+  near(swingState(0.2).flare, 0.4, "flare at 0.2");
+  assert.equal(swingState(1 / 3).flare, 0);
+  // Out of range is clamped.
+  assert.deepEqual(swingState(-1), swingState(0));
+  assert.deepEqual(swingState(2), swingState(1));
+});
+
+test("the beams swing open toward their own sides, each around its source", () => {
+  const length = (b) => Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]);
+  const angle = (b) => (Math.atan2(b.b[1] - b.a[1], b.b[0] - b.a[0]) * 180) / Math.PI;
+  for (const name of ["hero", "close"]) {
+    for (const width of [1440, 390]) {
+      const key = `${name}@${width}`;
+      const [violet, magenta] = sceneFor(name, width).beams;
+      const [violetOpen, magentaOpen] = sceneFor(name, width, { d: 1 }).beams;
+      assert.deepEqual(violetOpen.a, violet.a, key);
+      assert.deepEqual(magentaOpen.a, magenta.a, key);
+      assert.ok(violetOpen.b[0] < violet.b[0], `${key}: the violet beam goes left`);
+      assert.ok(magentaOpen.b[0] > magenta.b[0], `${key}: the magenta beam goes right`);
+      near(length(violetOpen), length(violet), `${key} violet length`);
+      near(length(magentaOpen), length(magenta), `${key} magenta length`);
+      near(angle(violetOpen) - angle(violet), 48, `${key} violet angle`);
+      near(angle(magentaOpen) - angle(magenta), -44, `${key} magenta angle`);
+    }
+  }
+  const crossed = sceneFor("hero", 1440);
+  assert.equal(crossed.light, 1);
+  assert.equal(crossed.flare, 0.2);
+  const half = sceneFor("hero", 1440, { d: 0.5 });
+  assert.equal(half.light, 0.75);
+  assert.equal(half.flare, 0);
+});
+
+test("apart and out, the light is gone", () => {
+  const scene = sceneFor("hero", 390, { d: 1 });
+  const pixels = renderLight(scene, { dither: false });
+  for (let row = 0; row < scene.height; row++) assert.equal(brightest(pixels, scene.width, row), 0, `row ${row}`);
+  const crossed = renderLight(sceneFor("hero", 390), { dither: false });
+  const half = renderLight(sceneFor("hero", 390, { d: 0.5 }), { dither: false });
+  const sum = (pixels) => pixels.reduce((total, v, n) => (n % 4 === 3 ? total : total + v), 0);
+  assert.ok(sum(half) < sum(crossed));
+  assert.ok(sum(half) > 0);
+});
+
+test("the progress: the hero opens as the page leaves the top, Install closes as its top nears the window's", () => {
+  const view = { viewHeight: 1000, installTop: 8000, maxScroll: 9000 }; // H = 600
+  assert.deepEqual(progressFor({ ...view, scrollY: 0 }), { hero: 0, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: -40 }), { hero: 0, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 300 }), { hero: 0.5, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 600 }), { hero: 1, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 4000 }), { hero: 1, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 7400 }), { hero: 1, close: 1 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 7550 }), { hero: 1, close: 0.75 });
+  assert.deepEqual(progressFor({ ...view, scrollY: 8000 }), { hero: 1, close: 0 });
+  // Past Install's top meeting the window's, its light stays crossed.
+  assert.deepEqual(progressFor({ ...view, scrollY: 8800 }), { hero: 1, close: 0 });
+  // A page that cannot scroll that far: S is its end.
+  assert.deepEqual(progressFor({ viewHeight: 1000, installTop: 8000, maxScroll: 7700, scrollY: 7400 }), { hero: 1, close: 0.5 });
+  assert.deepEqual(progressFor({ viewHeight: 1000, installTop: 8000, maxScroll: 7700, scrollY: 7700 }), { hero: 1, close: 0 });
+  // H follows the window: half the height, half the distance.
+  assert.deepEqual(progressFor({ viewHeight: 500, installTop: 8000, maxScroll: 9000, scrollY: 150 }), { hero: 0.5, close: 1 });
+});
+
+test("the entrance: from apart to crossed in 900 ms, and a scroll takes over where it passes it", () => {
+  assert.equal(entranceAt(0), 1);
+  assert.equal(entranceAt(450), 0.5);
+  assert.equal(entranceAt(900), 0);
+  assert.equal(entranceAt(2000), 0);
+  assert.equal(entranceAt(-10), 1);
+  const view = { viewHeight: 1000, installTop: 8000, maxScroll: 9000 };
+  assert.equal(progressFor({ ...view, scrollY: 0, entrance: 0.5 }).hero, 0.5);
+  assert.equal(progressFor({ ...view, scrollY: 60, entrance: 0.5 }).hero, 0.5);
+  assert.equal(progressFor({ ...view, scrollY: 420, entrance: 0.5 }).hero, 0.7);
+  assert.equal(progressFor({ ...view, scrollY: 0, entrance: 0 }).hero, 0);
+});
+
+test("the entrance plays only when the page opens at the top", () => {
+  assert.equal(entersOnLoad({ scrollY: 0 }), true);
+  assert.equal(entersOnLoad({ scrollY: 0, targetTop: 0, heroBottom: 1219 }), true, "#top");
+  assert.equal(entersOnLoad({ scrollY: 0, targetTop: 1219, heroBottom: 1219 }), false, "#no-ads");
+  assert.equal(entersOnLoad({ scrollY: 0, targetTop: 8035, heroBottom: 1219 }), false, "#install");
+  assert.equal(entersOnLoad({ scrollY: 1 }), false);
+  assert.equal(entersOnLoad({ scrollY: 300, targetTop: 0, heroBottom: 1219 }), false);
 });
 
 test("renders fast enough", { skip: Boolean(process.env.CI) }, () => {

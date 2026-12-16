@@ -1,12 +1,21 @@
-// The mark's two beams, drawn live: design/opening/light.py's light, placed as the landing's beams.py places it.
+// The mark's two beams, drawn live: design/opening/light.py's light, placed as the landing's beams.py places it, and
+// moved as the app's opening moves it (Opening.kt): they cross on each Download button and swing apart as the page
+// scrolls away from it.
+import { glPainter } from "./light-gl.js";
 import { dust22, dust6, rays21, rays5 } from "./light-noise.js";
 
 const VIOLET = "#5F22FF";
 const MAGENTA = "#E81FA6";
 const WHITE = lin("#FFE9FB");
 const LIT = "lit";
-const FADE_IN = 600; // ms; a duration is not a design token, so the script owns it
-const REDRAW_DELAY = 150;
+const FLARE = 0.2;
+// The opening's own light: how far each beam has swung aside when it is gone, in degrees (Opening.kt).
+const VIOLET_SWING = 48;
+const MAGENTA_SWING = -44;
+// Durations and distances of the motion, not design tokens: the script owns them.
+const OPENING = 900; // ms, `xtra.motion.opening`: the opening's linear tween, played backwards as the entrance
+const REACH = 0.6; // of the window's height: the scroll over which a light swings from crossed to gone
+const REDRAW_DELAY = 150; // ms, after the last resize
 
 function lin(hex) {
   return [1, 3, 5].map((i) => {
@@ -57,10 +66,14 @@ function expFast(x) {
 }
 
 // The noise tables, as light.py's noise1 (64 values) and noise2 (32 by 32, row after row); indices wrap with `& (n - 1)`.
+// The shader reads the same tables: table 0 is seed 5's, table 1 seed 21's.
 const NOISE = {
   5: [Float64Array.from(rays5), Float64Array.from(dust6)],
   21: [Float64Array.from(rays21), Float64Array.from(dust22)],
 };
+const TABLE_OF_SEED = { 5: 0, 21: 1 };
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 // light.py's Beam: enters at `a`, leaves at `b`, `wa` and `wb` wide there.
 class Beam {
@@ -137,7 +150,8 @@ function swing(a, b, degrees) {
   return [a[0] + dx * Math.cos(t) - dy * Math.sin(t), a[1] + dx * Math.sin(t) + dy * Math.cos(t)];
 }
 
-// Two beams from just outside the top corners of a `w` wide picture, crossing at (cx, cy).
+// Two beams from just outside the top corners of a `w` wide picture, crossing at (cx, cy); each turned `sv` and `sm`
+// degrees around its source.
 function crossBeams(w, cx, cy, hEnd, { wa = 46, wv = 330, wm = 300, pv = 2.2, pm = 1.1, sv = 0, sm = 0 } = {}) {
   const av = [-40, -60];
   const am = [w + 40, -60];
@@ -151,14 +165,15 @@ function crossBeams(w, cx, cy, hEnd, { wa = 46, wv = 330, wm = 300, pv = 2.2, pm
   ];
 }
 
-// The design's values: where the beams cross, how high the picture is, and where it goes dark.
+// The design's values: where the beams cross, how high the picture is, and where the Install light starts. There is
+// no bottom fade: past their section the beams run on and go out on their own.
 const DESKTOP = {
-  hero: { crossY: 510, height: 900, end: 1040, fade: [720, 900], fadeTop: null },
-  close: { crossY: 560, height: 900, end: 1040, fade: [740, 900], fadeTop: [0, 150] },
+  hero: { crossY: 510, height: 900, end: 1040, fadeTop: null },
+  close: { crossY: 560, height: 900, end: 1040, fadeTop: [0, 150] },
 };
 const MOBILE = {
-  hero: { crossY: 404, height: 740, end: 840, fade: [560, 740], fadeTop: null },
-  close: { crossY: 600, height: 920, end: 980, fade: [780, 920], fadeTop: [0, 110] },
+  hero: { crossY: 404, height: 740, end: 840, fadeTop: null },
+  close: { crossY: 600, height: 920, end: 980, fadeTop: [0, 110] },
 };
 
 // Shades as [cx, cy, rx, ry, depth]: soft dark ellipses where the text must read, measured from the design's crossing.
@@ -175,27 +190,70 @@ function shadesFor(name, w, s) {
 }
 
 /**
- * The scene for a canvas `width` wide. `crossY` moves the crossing (and with it every y of the scene) and `height`
- * sets the picture's height; without them the scene is the design's.
+ * The opening light at a progress `d` from 0 (crossed) to 1 (apart and out), as Opening.kt draws it: each beam's turn
+ * in degrees, the beams' light, and the crossing's flare, which goes out first.
  */
-export function sceneFor(name, width, { crossY, height } = {}) {
+export function swingState(d) {
+  d = clamp01(d);
+  const swing = d * d * (2 - d);
+  return {
+    swing,
+    light: 1 - d * d,
+    flare: Math.max(0, 1 - 3 * d),
+    violet: VIOLET_SWING * swing,
+    magenta: MAGENTA_SWING * swing + 0, // + 0: no -0 at rest
+  };
+}
+
+/**
+ * The scene for a canvas `width` wide, at a progress `d` (0, crossed, by default). `crossY` moves the crossing (and
+ * with it every y of the scene) and `height` sets the picture's height; without them the scene is the design's.
+ */
+export function sceneFor(name, width, { crossY, height, d = 0 } = {}) {
   const wide = width >= 900;
-  const d = (wide ? DESKTOP : MOBILE)[name];
+  const design = (wide ? DESKTOP : MOBILE)[name];
   const s = Math.min(2.3, Math.max(0.82, width / 390));
-  const dy = crossY === undefined ? 0 : crossY - d.crossY;
+  const dy = crossY === undefined ? 0 : crossY - design.crossY;
+  const state = swingState(d);
+  const turn = { sv: state.violet, sm: state.magenta };
   const beams = wide
-    ? crossBeams(width, width / 2, d.crossY + dy, d.end + dy)
-    : crossBeams(width, width / 2, d.crossY + dy, d.end + dy, { wa: 18 * s, wv: 150 * s, wm: 136 * s });
+    ? crossBeams(width, width / 2, design.crossY + dy, design.end + dy, turn)
+    : crossBeams(width, width / 2, design.crossY + dy, design.end + dy, { wa: 18 * s, wv: 150 * s, wm: 136 * s, ...turn });
   return {
     width,
-    height: height ?? d.height,
+    height: height ?? design.height,
     step: wide ? 2 : 1,
     beams,
-    flare: 0.2,
-    fade: d.fade.map((y) => y + dy),
-    fadeTop: d.fadeTop && d.fadeTop.map((y) => y + dy),
+    light: state.light,
+    flare: FLARE * state.flare,
+    fadeTop: design.fadeTop && design.fadeTop.map((y) => y + dy),
     shades: shadesFor(name, width, s).map(([cx, cy, rx, ry, depth]) => [cx, cy + dy, rx, ry, depth]),
   };
+}
+
+/**
+ * How far each light has swung open, from 0 (crossed) to 1 (gone), for a window `viewHeight` high scrolled to
+ * `scrollY`: the hero's opens as the page leaves the top; Install's closes as its top nears the window's, and stays
+ * crossed once they meet (or at the page's end, `maxScroll`, if they never do). During the entrance the hero's light is
+ * as open as the entrance or the scroll, whichever is more.
+ */
+export function progressFor({ scrollY, viewHeight, installTop, maxScroll, entrance = 0 }) {
+  const reach = REACH * viewHeight;
+  const meet = Math.min(installTop, maxScroll);
+  return {
+    hero: Math.max(entrance, clamp01(scrollY / reach)),
+    close: clamp01((meet - scrollY) / reach),
+  };
+}
+
+/** The entrance's progress `elapsed` ms after it starts: the opening backwards, from apart (1) to crossed (0). */
+export function entranceAt(elapsed) {
+  return clamp01(1 - elapsed / OPENING);
+}
+
+/** The entrance plays only when the page opens at the top: not scrolled, and no `#target` below the hero. */
+export function entersOnLoad({ scrollY, targetTop, heroBottom }) {
+  return scrollY <= 0 && (targetTop === undefined || targetTop < heroBottom);
 }
 
 const smoothstep = (a, b, y) => {
@@ -205,7 +263,8 @@ const smoothstep = (a, b, y) => {
 
 /** RGBA, `scene.width / step` by `scene.height / step`, each pixel computed at its step's centre. */
 export function renderLight(scene, { dither = true } = {}) {
-  const { step, flare, fade, fadeTop, shades } = scene;
+  const { step, flare, fadeTop, shades } = scene;
+  const light = scene.light ?? 1;
   const sw = Math.floor(scene.width / step);
   const sh = Math.floor(scene.height / step);
   const beams = scene.beams.map((b) => new Beam(b));
@@ -221,18 +280,17 @@ export function renderLight(scene, { dither = true } = {}) {
   const e1 = new Float64Array(sw);
   const alone0 = new Uint8Array(sw);
   const alone1 = new Uint8Array(sw);
-  const [c00, c01, c02] = b0.c;
-  const [c10, c11, c12] = b1.c;
+  const [c00, c01, c02] = b0.c.map((v) => v * light);
+  const [c10, c11, c12] = b1.c.map((v) => v * light);
   const [w0, w1, w2] = WHITE;
   const out = new Uint8ClampedArray(sw * sh * 4);
   let dithered = 0;
   for (let j = 0; j < sh; j++) {
     const y = j * step + step / 2;
-    let k = 1 - smoothstep(fade[0], fade[1], y);
-    if (fadeTop) k *= smoothstep(fadeTop[0], fadeTop[1], y);
+    const k = fadeTop ? smoothstep(fadeTop[0], fadeTop[1], y) : 1;
     let at = j * sw * 4;
     for (let n = 0; n < shades.length; n++) down[n] = shades[n][4] * Math.exp(-1.6 * ((y - shades[n][1]) / shades[n][3]) ** 2);
-    if (k <= 0) {
+    if (k <= 0 || (light <= 0 && flare <= 0)) {
       for (let i = 0; i < sw; i++, at += 4) out[at + 3] = 255;
       continue;
     }
@@ -272,64 +330,242 @@ export function renderLight(scene, { dither = true } = {}) {
   return out;
 }
 
-export function shouldRedraw(previousWidth, width) {
-  return previousWidth !== width;
+/** What the shader needs to draw `scene` with its top `top` px down the window: the beams as Beam sees them. */
+export function shaderScene(scene, top = 0) {
+  return {
+    step: scene.step,
+    top,
+    beams: scene.beams.map((b) => {
+      const beam = new Beam(b);
+      return {
+        a: [beam.ax, beam.ay],
+        u: [beam.ux, beam.uy],
+        shape: [beam.L, beam.wa, beam.wb, beam.power],
+        fade: [beam.fade, TABLE_OF_SEED[b.seed]],
+        colour: beam.c,
+      };
+    }),
+    light: scene.light,
+    flare: scene.flare,
+    fadeTop: scene.fadeTop,
+    shades: scene.shades,
+    white: WHITE,
+  };
 }
 
-/** Renders the canvas's scene, scales it up to the canvas's CSS size and fades it in. */
-export function drawLight(canvas) {
-  try {
-    const box = canvas.getBoundingClientRect();
-    const width = Math.round(box.width);
-    const height = Math.round(box.height);
-    if (!width || !height) return;
-    const options = { height };
-    const download = canvas.parentElement.querySelector("[data-download]");
-    if (download) {
-      const at = download.getBoundingClientRect();
-      options.crossY = Math.round(at.top + at.height / 2 - box.top);
+// ---------------------------------------------------------------- the page
+
+/** The CPU's light, for reduced motion and without WebGL: each scene drawn once per size, crossed, and moved. */
+function cpuPainter(canvas) {
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  const pictures = new Map();
+  // `rows`: how far down the scene the window can see while its light is on.
+  const picture = ({ name, width, crossY, rows }) => {
+    let made = pictures.get(name);
+    if (!made || made.width !== width || made.crossY !== crossY || made.rows < rows) {
+      const scene = sceneFor(name, width, { crossY, height: Math.ceil(rows) });
+      const sw = Math.floor(scene.width / scene.step);
+      const sh = Math.floor(scene.height / scene.step);
+      const image = document.createElement("canvas");
+      image.width = sw;
+      image.height = sh;
+      image.getContext("2d").putImageData(new ImageData(renderLight(scene), sw, sh), 0, 0);
+      made = { width, crossY, rows: scene.height, step: scene.step, image };
+      pictures.set(name, made);
     }
-    const scene = sceneFor(canvas.dataset.scene, width, options);
-    const sw = Math.floor(scene.width / scene.step);
-    const sh = Math.floor(scene.height / scene.step);
-    const small = document.createElement("canvas");
-    small.width = sw;
-    small.height = sh;
-    small.getContext("2d").putImageData(new ImageData(renderLight(scene), sw, sh), 0, 0);
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(small, 0, 0, width, height);
-    if (!canvas.classList.contains(LIT)) {
-      canvas.classList.add(LIT);
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!still && canvas.animate) canvas.animate({ opacity: [0, 1] }, { duration: FADE_IN, easing: "linear" });
-    }
-  } catch {
-    // No canvas, no light: the page stays black.
-  }
+    return made;
+  };
+  return {
+    kind: "cpu",
+    canvas,
+    resize(width, height) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    },
+    /** Makes the scenes' pictures ahead of their first frame. */
+    warm(scenes) {
+      scenes.forEach(picture);
+    },
+    /** `frames`: [{ name, width, crossY, rows, top, d }]. */
+    draw(frames) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.globalCompositeOperation = "lighter";
+      context.imageSmoothingEnabled = true;
+      for (const frame of frames) {
+        const made = picture(frame);
+        context.globalAlpha = 1 - frame.d * frame.d; // a fade, not a motion
+        context.drawImage(made.image, 0, frame.top / made.step);
+      }
+      context.globalAlpha = 1;
+    },
+  };
 }
 
 function start() {
-  const widths = new Map();
-  const draw = (canvas) => {
-    widths.set(canvas, Math.round(canvas.getBoundingClientRect().width));
-    drawLight(canvas);
+  let canvas = document.querySelector("canvas.light");
+  const sections = [...document.querySelectorAll("[data-scene]")];
+  if (!canvas || !sections.length) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let painter = null;
+  let view = null;
+  let frame = 0;
+  let last = "";
+  let entrance = null; // { from: the first frame's time, or undefined until then }
+
+  const fresh = () => {
+    const next = canvas.cloneNode(false);
+    next.classList.remove(LIT);
+    canvas.replaceWith(next);
+    canvas = next;
+    return next;
   };
-  const canvases = [...document.querySelectorAll("canvas.light")];
-  canvases.forEach(draw);
-  if (typeof ResizeObserver === "undefined") return;
-  let timer;
-  new ResizeObserver(() => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      for (const canvas of canvases) {
-        if (shouldRedraw(widths.get(canvas), Math.round(canvas.getBoundingClientRect().width))) draw(canvas);
+
+  const choose = () => {
+    painter = null;
+    if (!still.matches) {
+      try {
+        painter = glPainter(canvas, () => {
+          // A lost context: the light carries on from the CPU, crossed.
+          entrance = null;
+          painter = cpuPainter(fresh());
+          last = "";
+          schedule();
+          warm();
+        });
+      } catch {
+        painter = null;
       }
-    }, REDRAW_DELAY);
-  }).observe(document.documentElement);
+      // A canvas the GPU took and could not use stays the GPU's: the CPU draws on a new one.
+      if (!painter && !canvas.getContext("2d")) fresh();
+    }
+    if (!painter) {
+      entrance = null;
+      painter = cpuPainter(canvas);
+    }
+    last = "";
+  };
+
+  const measure = () => {
+    const root = document.documentElement;
+    const width = canvas.clientWidth || innerWidth;
+    const height = canvas.clientHeight || innerHeight;
+    view = {
+      width,
+      height,
+      page: root.scrollHeight,
+      maxScroll: Math.max(0, root.scrollHeight - innerHeight),
+      scenes: sections.map((section) => {
+        const box = section.getBoundingClientRect();
+        const download = section.querySelector("[data-download]");
+        const at = download && download.getBoundingClientRect();
+        return {
+          name: section.dataset.scene,
+          top: box.top + scrollY,
+          bottom: box.bottom + scrollY,
+          crossY: at ? Math.round(at.top + at.height / 2 - box.top) : undefined,
+        };
+      }),
+    };
+  };
+
+  const paint = (now) => {
+    frame = 0;
+    if (!painter || !view) return;
+    const { width, height } = view;
+    const install = view.scenes.find((s) => s.name === "close");
+    let opening = 0;
+    if (entrance) {
+      if (entrance.from === undefined) entrance.from = now;
+      opening = entranceAt(now - entrance.from);
+    }
+    const scroll = scrollY;
+    const progress = progressFor({
+      scrollY: scroll,
+      viewHeight: height,
+      installTop: install ? install.top : Infinity,
+      maxScroll: view.maxScroll,
+      entrance: opening,
+    });
+    // The scroll takes over once it is past the entrance, which then has nothing left to do.
+    if (entrance && (opening === 0 || progress.hero > opening)) entrance = null;
+    const step = width >= 900 ? 2 : 1;
+    const frames = [];
+    for (const scene of pictures()) {
+      const d = scene.name === "hero" ? progress.hero : progress.close;
+      if (d < 1) frames.push({ ...scene, top: scene.top - scroll, d });
+    }
+    const key = `${width}x${height}:${frames.map((f) => `${f.name},${f.crossY},${f.top},${f.d}`).join(";")}`;
+    if (key !== last) {
+      last = key;
+      painter.resize(Math.ceil(width / step), Math.ceil(height / step));
+      if (painter.kind === "gl") {
+        painter.draw(frames.map((f) => shaderScene(sceneFor(f.name, width, { crossY: f.crossY, d: f.d }), f.top)));
+      } else {
+        painter.draw(frames);
+      }
+      canvas.classList.add(LIT);
+    }
+    if (entrance) schedule();
+  };
+
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+
+  // Each scene, with `rows`: how far down it the window can see while its light is on, to the window's bottom at the
+  // last scroll before the hero's light is gone, or to the page's end for Install's.
+  const pictures = () =>
+    view.scenes.map((scene) => ({
+      name: scene.name,
+      width: view.width,
+      crossY: scene.crossY,
+      top: scene.top,
+      rows: scene.name === "hero" ? REACH * view.height + view.height - scene.top : view.page - scene.top,
+    }));
+
+  // Without the motion, the pictures are made once per size: the one not on screen yet waits for a quiet moment.
+  const warm = () => {
+    if (painter && painter.warm) (window.requestIdleCallback || setTimeout)(() => painter && painter.warm && painter.warm(pictures()));
+  };
+
+  const init = () => {
+    measure();
+    choose();
+    if (painter.kind === "gl") {
+      // A first draw, dark, so the GPU has the shader ready before the entrance's clock starts.
+      painter.draw([shaderScene(sceneFor("hero", view.width, { d: 1 }))]);
+      const hero = view.scenes.find((s) => s.name === "hero");
+      const id = decodeURIComponent(location.hash.slice(1));
+      const target = id && document.getElementById(id);
+      const targetTop = target ? target.getBoundingClientRect().top + scrollY : undefined;
+      if (hero && entersOnLoad({ scrollY, targetTop, heroBottom: hero.bottom })) entrance = {};
+    }
+    schedule();
+    warm();
+    addEventListener("scroll", schedule, { passive: true });
+    let timer;
+    const resized = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        measure();
+        schedule();
+        warm();
+      }, REDRAW_DELAY);
+    };
+    addEventListener("resize", resized);
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(resized).observe(document.documentElement);
+    document.fonts?.ready.then(resized);
+    still.addEventListener?.("change", () => {
+      canvas = fresh();
+      choose();
+      schedule();
+      warm();
+    });
+  };
+
+  // After the page's first paint: the light never holds it up.
+  requestAnimationFrame(() => setTimeout(init));
 }
 
 if (typeof document !== "undefined") start();
