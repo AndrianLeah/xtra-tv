@@ -1,10 +1,8 @@
 package io.github.andrianleah.xtratv.feature.search
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.absoluteOffset
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,12 +20,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -44,24 +42,34 @@ fun CategoryScreen(onOpen: (LiveStream, List<LiveStream>) -> Unit, lastWatched: 
 /** The page without its view model, so tests can drive it with any state. */
 @Composable
 internal fun CategoryContent(title: String, state: CategoryState, lastOpened: String?, onOpen: (LiveStream, List<LiveStream>) -> Unit, onRetry: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        Text(
-            title, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.absoluteOffset(116.px, 84.px).width(1688.px),
-        )
+    val space = XtraTheme.space
+    ScreenScaffold(
+        title = {
+            Text(
+                title, style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(end = space.page),
+            )
+        },
+        navigation = {},
+    ) {
         when (val current = state) {
             CategoryState.Loading -> StreamGridSkeleton()
             is CategoryState.Live -> StreamGrid(current.streams, lastOpened) { onOpen(it, current.streams) }
             CategoryState.NobodyLive -> StateMessage(
-                DesignR.drawable.ic_search, stringResource(R.string.category_none_title, title), "",
-                top = 250,
+                title = stringResource(R.string.category_none_title, title),
+                body = "",
+                modifier = Modifier.padding(top = space.stateTop),
+                content = { StateIcon(DesignR.drawable.ic_search) },
             )
             CategoryState.Unreachable -> {
                 val focus = remember { FocusRequester() }
                 StateMessage(
-                    DesignR.drawable.ic_info, stringResource(R.string.search_unreachable_title), stringResource(R.string.search_unreachable_body),
-                    top = 250,
-                ) { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) }
+                    title = stringResource(R.string.search_unreachable_title),
+                    body = stringResource(R.string.search_unreachable_body),
+                    modifier = Modifier.padding(top = space.stateTop),
+                    content = { StateIcon(DesignR.drawable.ic_info) },
+                    action = { PillButton(stringResource(R.string.search_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+                )
                 LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
             }
         }

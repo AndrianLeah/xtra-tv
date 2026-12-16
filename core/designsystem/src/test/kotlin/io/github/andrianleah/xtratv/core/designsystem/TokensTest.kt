@@ -111,9 +111,9 @@ class TokensTest {
     }
 
     @Test
-    fun theThreeXtraTypeStylesMatch() {
+    fun theFourXtraTypeStylesMatch() {
         val rows = rows("md.sys.typescale").filter { it.first().startsWith("xtra.typescale.") }.associateBy { it.first() }
-        assertEquals(3, rows.size)
+        assertEquals(4, rows.size)
         val initial = XtraTheme.type.initial(100.dp)
         assertEquals(46f, initial.fontSize.value, 0.001f)
         assertEquals(Bricolage, initial.fontFamily)
@@ -121,6 +121,11 @@ class TokensTest {
         assertEquals(44.pxSp, XtraTheme.type.numeral.fontSize)
         assertEquals(52.pxSp, XtraTheme.type.numeral.lineHeight)
         assertEquals(Bricolage, XtraTheme.type.numeral.fontFamily)
+        val search = XtraTheme.type.search
+        assertEquals(34.pxSp, search.fontSize)
+        assertEquals(44.pxSp, search.lineHeight)
+        assertEquals(Rethink, search.fontFamily)
+        assertEquals(FontWeight.Medium, search.fontWeight)
         val chat = XtraTheme.type.chat(26)
         assertEquals(26.pxSp, chat.fontSize)
         assertEquals(Rethink, chat.fontFamily)
@@ -154,7 +159,7 @@ class TokensTest {
     @Test
     fun everySpaceMatches() {
         val roles = rows("xtra.space (4 px grid)")
-        assertEquals(46, roles.size)
+        assertEquals(56, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.space, camel(token.removePrefix("xtra.space.")))) }
         val steps = File(root, "docs/design-system.md").readLines().first { it.startsWith("Steps: ") }
         Regex("`step/(\\d+)` = (\\d+)").findAll(steps).toList().also { assertEquals(14, it.size) }
@@ -164,7 +169,7 @@ class TokensTest {
     @Test
     fun everySizeMatches() {
         val roles = rows("xtra.size")
-        assertEquals(64, roles.size)
+        assertEquals(68, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.size, camel(token.removePrefix("xtra.size.")))) }
     }
 

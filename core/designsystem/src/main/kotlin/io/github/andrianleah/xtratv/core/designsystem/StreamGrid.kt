@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -26,18 +25,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.delay
 import java.time.Instant
 
 /**
  * Live streams as the 4-column grid of the mockups (Following, a category's streams): the cards of `card/stream`
- * `grid-column` apart across and `grid-row` down, the third row peeking; [top] is where the grid starts below the header. Focus goes once to [focusLogin]'s card (else the first) when the grid appears; refreshes
+ * `grid-column` apart across and `grid-row` down, the third row peeking; [top] is where the first row starts under the top of the box the grid is in
+ * (a screen's content, under `content-top`): the grid reaches `grid-top` above that for the focused card's container. Focus goes once to [focusLogin]'s card (else the first) when the grid appears; refreshes
  * never move it.
  */
 @Composable
-fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = XtraTheme.space.contentTop - XtraTheme.space.gridTop, onOpen: (LiveStream) -> Unit) {
+fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = 0.dp, onOpen: (LiveStream) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
@@ -57,7 +60,7 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = XtraThe
         contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
         horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
         verticalArrangement = Arrangement.spacedBy(space.gridRow),
-        modifier = Modifier.fillMaxSize().padding(top = top),
+        modifier = Modifier.fillMaxSize().viewportAt(top - space.gridTop),
     ) {
         items(streams, key = { it.login }) { stream ->
             StreamCard(
@@ -72,9 +75,16 @@ fun StreamGrid(streams: List<LiveStream>, focusLogin: String?, top: Dp = XtraThe
 }
 
 
+/** The grid's viewport starts [offset] under the box it is in, or above it when [offset] is negative; the grid keeps the box's bottom. */
+private fun Modifier.viewportAt(offset: Dp): Modifier = layout { measurable, constraints ->
+    val shift = offset.roundToPx()
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - shift).coerceAtLeast(0)))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, shift) }
+}
+
 /** Placeholder cards while the list loads: dark shapes only, no animation (OLED). */
 @Composable
-fun StreamGridSkeleton(top: Dp = XtraTheme.space.contentTop - XtraTheme.space.gridTop) {
+fun StreamGridSkeleton(top: Dp = 0.dp) {
     val space = XtraTheme.space
     val size = XtraTheme.size
     val colors = MaterialTheme.colorScheme
@@ -84,7 +94,7 @@ fun StreamGridSkeleton(top: Dp = XtraTheme.space.contentTop - XtraTheme.space.gr
         horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
         verticalArrangement = Arrangement.spacedBy(space.gridRow),
         userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize().padding(top = top),
+        modifier = Modifier.fillMaxSize().viewportAt(top - space.gridTop),
     ) {
         items(8) {
             Column(Modifier.height(size.cardStream), verticalArrangement = Arrangement.spacedBy(space.cardText)) {

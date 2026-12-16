@@ -69,6 +69,12 @@ fun StateMessage(
     }
 }
 
+/** The icon a message's shape holds: `icon/state` big, in the colour of the shape's label. */
+@Composable
+fun StateIcon(icon: Int) {
+    Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(XtraTheme.size.iconState))
+}
+
 /** What the screens call until they move to the one above: an icon in the shape, [top] where the shape starts, [buttons] in a row. */
 @Composable
 fun StateMessage(icon: Int, title: String, body: String, modifier: Modifier = Modifier, top: Int = 250, buttons: @Composable RowScope.() -> Unit = {}) {

@@ -47,9 +47,19 @@ class XtraSpace {
     val titleTop = 84.px
     val navTop = 92.px
     val navEnd = 116.px
+    val titleTabs = 20.px
+    val titleField = 56.px
     val contentTop = 240.px
+    val resultsTop = 116.px
+    val tabsTop = 28.px
+    val gridTabs = 60.px
+    val stateTop = 8.px
+    val stateTabs = 40.px
+    val stateField = 136.px
+    val stateList = 152.px
     val gridColumn = 32.px
     val gridRow = 28.px
+    val videoRow = 40.px
     val categoryColumn = 36.px
     val categoryRow = 40.px
     val cardText = 16.px
@@ -115,6 +125,9 @@ class XtraSize {
     val iconLarge = 52.px
     val iconDialog = 60.px
     val iconState = 110.px
+    val iconField = 36.px
+    val fieldHeight = 96.px
+    val fieldStroke = 2.px
     val pictureNav = 44.px
     val pictureCard = 56.px
     val pictureSmall = 64.px
@@ -137,6 +150,7 @@ class XtraSize {
     val cardGlow = 56.px
     val cardWatched = 8.px
     val cardSkeletonLine = 24.px
+    val result = 210.px
     val categoryWidth = 180.px
     val categoryHeight = 240.px
     val panelWidth = 479.px
@@ -159,7 +173,7 @@ class XtraSize {
     val waveSpeed = 32.px
 }
 
-/** xtra.typescale: the three styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */
+/** xtra.typescale: the four styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */
 class XtraTypeRoles {
     /** The initial in a picture or a step's number: 0.46 × the picture, one rule instead of a size per picture. */
     fun initial(picture: Dp): TextStyle =
@@ -167,6 +181,9 @@ class XtraTypeRoles {
 
     /** A count in a shape, the points, a download's percentage. */
     val numeral = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 44.pxSp, lineHeight = 52.pxSp, lineHeightStyle = Tight)
+
+    /** The search field's text and its hint. */
+    val search = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.Medium, fontSize = 34.pxSp, lineHeight = 44.pxSp, lineHeightStyle = Tight)
 
     /** The chat, at the size the person chose. */
     fun chat(px: Int): TextStyle = TextStyle(fontFamily = Rethink, fontWeight = FontWeight.Medium, fontSize = px.pxSp)

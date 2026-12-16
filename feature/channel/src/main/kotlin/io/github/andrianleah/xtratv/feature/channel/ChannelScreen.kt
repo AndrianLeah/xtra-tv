@@ -1,20 +1,20 @@
 package io.github.andrianleah.xtratv.feature.channel
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,17 +39,17 @@ import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.Tabs
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
@@ -92,21 +93,30 @@ internal fun ChannelContent(
     onClip: (Clip) -> Unit,
     onRetry: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        when (val header = state.header) {
-            HeaderState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
-            HeaderState.Unknown -> StateMessage(DesignR.drawable.ic_search, stringResource(R.string.channel_unknown, state.login), "", top = 250)
-            HeaderState.Unreachable -> Unreachable(onRetry)
-            is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry)
+    val space = XtraTheme.space
+    when (val header = state.header) {
+        HeaderState.Loading -> Bare { StreamGridSkeleton(top = listTop()) }
+        HeaderState.Unknown -> Bare {
+            StateMessage(
+                title = stringResource(R.string.channel_unknown, state.login), body = "",
+                modifier = Modifier.padding(top = space.stateTop), content = { StateIcon(DesignR.drawable.ic_search) },
+            )
         }
+        HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
+        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry)
     }
 }
 
-/** The first row of cards starts at y 372 (the grid adds 40 px above it for the focused card's container). */
-private val GRID_TOP = 372.px
+/** A page with no header yet or none to show (the channel is loading, unknown or did not load): no title, no navigation. */
+@Composable
+private fun Bare(content: @Composable BoxScope.() -> Unit) = ScreenScaffold(title = {}, navigation = {}, content = content)
+
+/** Where the first row of cards starts under content-top: under the tabs, a column's gap below them. */
+@Composable
+private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridColumn
 
 @Composable
-private fun BoxScope.Page(
+private fun Page(
     page: ChannelPage,
     state: ChannelState,
     lastOpened: String?,
@@ -121,87 +131,105 @@ private fun BoxScope.Page(
     val now = remember { Instant.now() }
     val watchFocus = remember { FocusRequester() }
     val tabsFocus = remember { FocusRequester() }
+    val space = XtraTheme.space
     // The list takes focus when it shows: at once on an offline channel or back from a video, and after picking a
     // tab; picking a period keeps focus on the period chips. A live channel starts on Watch live. Not saved with the
     // page: back from a video, the page is composed again and [lastOpened] decides.
     var listTakesFocus by remember(lastOpened) { mutableStateOf(page.live == null || lastOpened != null) }
     LaunchedEffect(Unit) { if (!listTakesFocus) runCatching { watchFocus.requestFocus() } }
 
-    Avatar(page.displayName, page.avatarUrl, size = 176, brand = brandColor(page.colorHex), modifier = Modifier.absoluteOffset(114.px, 62.px), key = state.login)
-    // One row with the button, which takes its width first: a long name or category is cut instead of going under it.
-    Row(Modifier.fillMaxWidth().padding(start = 324.px, end = 116.px), horizontalArrangement = Arrangement.spacedBy(40.px)) {
-        Row(Modifier.weight(1f).padding(top = 78.px), horizontalArrangement = Arrangement.spacedBy(24.px), verticalAlignment = Alignment.CenterVertically) {
-            Text(page.displayName, style = XtraType.display(64), color = XtraColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            page.live?.let { live ->
-                Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
-                    LiveBadge()
-                    val viewers = formatViewers(live.viewers, locale)
+    ScreenScaffold(
+        // The header is the page's title: the picture, then the name with what is live, the followers and the description.
+        title = {
+            val colors = MaterialTheme.colorScheme
+            // One row with the button, which takes its width first: a long name or category is cut instead of going under it.
+            Row(
+                Modifier.fillMaxWidth().padding(end = space.page).height(space.contentTop - space.titleTop),
+                horizontalArrangement = Arrangement.spacedBy(space.rowX),
+            ) {
+                // The picture's bottom meets content-top; it rises above the title's row.
+                Avatar(
+                    page.displayName, page.avatarUrl, size = XtraTheme.size.pictureXLarge, brand = brandColor(page.colorHex),
+                    modifier = Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true), key = state.login,
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.group)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(space.step(6)), verticalAlignment = Alignment.CenterVertically) {
+                        Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        page.live?.let { live ->
+                            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
+                                LiveBadge()
+                                val viewers = formatViewers(live.viewers, locale)
+                                Text(
+                                    live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
+                                    style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                    val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
+                    val lastLive = if (page.live == null) (state.videos as? ListState.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
                     Text(
-                        live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
-                        style = XtraType.body(24), color = XtraColors.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
+                        style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,
+                    )
+                    page.description?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (page.live != null) {
+                    PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
+                }
+            }
+        },
+        navigation = {},
+    ) {
+        Tabs(
+            labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips)),
+            selected = state.tab.ordinal,
+            onSelect = { listTakesFocus = true; onTab(ChannelTab.entries[it]) },
+            modifier = Modifier.padding(start = space.page, top = space.tabsTop),
+            selectedFocus = tabsFocus,
+        )
+        if (state.tab == ChannelTab.Clips) {
+            Tabs(
+                labels = listOf(stringResource(R.string.channel_last_week), stringResource(R.string.channel_last_month), stringResource(R.string.channel_all_time)),
+                selected = state.period.ordinal,
+                onSelect = { listTakesFocus = false; onPeriod(ClipPeriod.entries[it]) },
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = space.tabsTop, end = space.page),
+            )
+        }
+
+        when (state.tab) {
+            ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos ->
+                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus) { video, modifier ->
+                    VideoCard(
+                        title = video.title,
+                        meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
+                        previewUrl = video.previewUrl,
+                        duration = formatDuration(video.lengthSeconds.toLong()),
+                        age = ageText(video.createdAt, now),
+                        watched = state.watched[video.id],
+                        brandHex = page.colorHex,
+                        onClick = { onVideo(video) },
+                        modifier = modifier,
                     )
                 }
             }
-        }
-        if (page.live != null) {
-            PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.padding(top = 88.px).focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
-        }
-    }
-    val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
-    val lastLive = if (page.live == null) (state.videos as? ListState.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
-    Text(
-        if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
-        style = XtraType.body(26), color = XtraColors.Meta, modifier = Modifier.absoluteOffset(324.px, 164.px),
-    )
-    page.description?.let {
-        Text(it, style = XtraType.body(24), color = XtraColors.Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.absoluteOffset(324.px, 202.px).width(1120.px))
-    }
-    Tabs(
-        labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips)),
-        selected = state.tab.ordinal,
-        onSelect = { listTakesFocus = true; onTab(ChannelTab.entries[it]) },
-        modifier = Modifier.absoluteOffset(116.px, 262.px),
-        selectedFocus = tabsFocus,
-    )
-    if (state.tab == ChannelTab.Clips) {
-        Tabs(
-            labels = listOf(stringResource(R.string.channel_last_week), stringResource(R.string.channel_last_month), stringResource(R.string.channel_all_time)),
-            selected = state.period.ordinal,
-            onSelect = { listTakesFocus = false; onPeriod(ClipPeriod.entries[it]) },
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 262.px, end = 116.px),
-        )
-    }
-
-    when (state.tab) {
-        ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos ->
-            CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus) { video, modifier ->
-                VideoCard(
-                    title = video.title,
-                    meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
-                    previewUrl = video.previewUrl,
-                    duration = formatDuration(video.lengthSeconds.toLong()),
-                    age = ageText(video.createdAt, now),
-                    watched = state.watched[video.id],
-                    brandHex = page.colorHex,
-                    onClick = { onVideo(video) },
-                    modifier = modifier,
-                )
-            }
-        }
-        ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips ->
-            CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus) { clip, modifier ->
-                val views = formatViewers(clip.views, locale)
-                VideoCard(
-                    title = clip.title,
-                    meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
-                    previewUrl = clip.thumbnailUrl,
-                    duration = formatDuration(clip.durationSeconds.toLong()),
-                    age = null,
-                    watched = null,
-                    brandHex = page.colorHex,
-                    onClick = { onClip(clip) },
-                    modifier = modifier,
-                )
+            ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips ->
+                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus) { clip, modifier ->
+                    val views = formatViewers(clip.views, locale)
+                    VideoCard(
+                        title = clip.title,
+                        meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
+                        previewUrl = clip.thumbnailUrl,
+                        duration = formatDuration(clip.durationSeconds.toLong()),
+                        age = null,
+                        watched = null,
+                        brandHex = page.colorHex,
+                        onClick = { onClip(clip) },
+                        modifier = modifier,
+                    )
+                }
             }
         }
     }
@@ -218,32 +246,34 @@ private fun <T> TabList(
     ready: @Composable (List<T>) -> Unit,
 ) {
     when (state) {
-        ListState.Loading -> StreamGridSkeleton(top = GRID_TOP - 40.px)
+        ListState.Loading -> StreamGridSkeleton(top = listTop())
         is ListState.Ready -> ready(state.items)
         ListState.Empty -> {
-            StateMessage(emptyIcon, stringResource(emptyText), "", top = 390)
+            StateMessage(
+                title = stringResource(emptyText), body = "",
+                modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
+            )
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
             LaunchedEffect(Unit) { if (takeFocus) runCatching { tabsFocus.requestFocus() } }
         }
-        ListState.Unreachable -> Unreachable(onRetry, y = 470)
+        ListState.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
     }
 }
 
 @Composable
-private fun Unreachable(onRetry: () -> Unit, y: Int = 330) {
+private fun Unreachable(onRetry: () -> Unit, top: Dp) {
     val focus = remember { FocusRequester() }
     StateMessage(
-        DesignR.drawable.ic_info,
-        stringResource(R.string.channel_unreachable_title),
-        stringResource(R.string.channel_unreachable_body),
-        top = y - 80,
-    ) {
-        PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large)
-    }
+        title = stringResource(R.string.channel_unreachable_title),
+        body = stringResource(R.string.channel_unreachable_body),
+        modifier = Modifier.padding(top = top),
+        content = { StateIcon(DesignR.drawable.ic_info) },
+        action = { PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+    )
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 
-/** 4 columns of 398 px cards, 32 px apart across and 40 down (mockup: 430 and 339 apart). */
+/** 4 columns of 398 px cards, `grid-column` apart across and `video-row` down (mockup: 430 and 339 apart). */
 @Composable
 private fun <T> CardGrid(
     items: List<T>,
@@ -254,6 +284,7 @@ private fun <T> CardGrid(
 ) {
     val grid = rememberLazyGridState()
     val focus = remember { FocusRequester() }
+    val space = XtraTheme.space
     val target = focusKey?.takeIf { wanted -> items.any { key(it) == wanted } } ?: key(items.first())
     LaunchedEffect(takeFocus) {
         if (!takeFocus) return@LaunchedEffect
@@ -264,10 +295,10 @@ private fun <T> CardGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),
         state = grid,
-        contentPadding = PaddingValues(start = 116.px, end = 116.px, top = 40.px, bottom = 80.px),
-        horizontalArrangement = Arrangement.spacedBy(32.px),
-        verticalArrangement = Arrangement.spacedBy(40.px),
-        modifier = Modifier.fillMaxSize().padding(top = GRID_TOP - 40.px),
+        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
+        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
+        verticalArrangement = Arrangement.spacedBy(space.videoRow),
+        modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop),
     ) {
         items(items, key = key) { item ->
             val tag = key(item)

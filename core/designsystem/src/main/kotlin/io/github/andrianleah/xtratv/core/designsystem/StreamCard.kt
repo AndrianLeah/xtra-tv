@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.ui.unit.Dp
+import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +80,11 @@ private const val AVATAR = 56
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, modifier: Modifier = Modifier, key: String = displayName, shaped: Float = 1f) =
     Avatar(displayName, avatarUrl, size, brand, shapeIndex(key), modifier, shaped)
+
+/** The same, with a size from `xtra.size` (picture sizes). */
+@Composable
+fun Avatar(displayName: String, avatarUrl: String?, size: Dp, brand: Color, modifier: Modifier = Modifier, key: String = displayName, shaped: Float = 1f) =
+    Avatar(displayName, avatarUrl, (size.value * 2).roundToInt(), brand, shapeIndex(key), modifier, shaped)
 
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) {

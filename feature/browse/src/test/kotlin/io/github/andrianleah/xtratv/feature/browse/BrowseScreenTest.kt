@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.browse
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import io.github.andrianleah.xtratv.core.designsystem.px
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
@@ -99,5 +103,29 @@ class BrowseScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Try again").assertIsFocused().performClick()
         assertTrue(retried)
+    }
+
+    /** The empty and the unreachable states are the one message: its shape is 260. */
+    @Test
+    fun everyEmptyAndFailedStateIsTheStateMessage() {
+        val state = androidx.compose.runtime.mutableStateOf(BrowseState(BrowseTab.Live, TabState.Empty, TabState.Loading))
+        compose.setContent {
+            TvMode { XtraTvTheme { BrowseContent(state.value, lastStream = null, lastCategory = null, onTab = {}, onStream = { _, _ -> }, onCategory = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+        compose.runOnIdle { state.value = BrowseState(BrowseTab.Live, TabState.Unreachable, TabState.Loading) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
+    }
+
+    /** The tabs sit 20 px under the title (y 180) and the first row of cards at y 300, as the design file draws them. */
+    @Test
+    fun tabsAndGridSitWhereTheDesignFileDrawsThem() {
+        show(BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream("a"), stream("b"))), TabState.Loading))
+        compose.waitForIdle()
+        assertEquals(180.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(116.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().left.value, 1f)
+        assertEquals(300.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
     }
 }
