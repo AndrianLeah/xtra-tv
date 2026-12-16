@@ -145,6 +145,8 @@ Material's shapes (Cookie4/7/9/12, Clover4/8, Sunny, SoftBurst, Puffy) stay as t
 
 Steps: `step/1` = 4, `step/2` = 8, `step/3` = 12, `step/4` = 16, `step/5` = 20, `step/6` = 24, `step/7` = 28, `step/8` = 32, `step/10` = 40, `step/12` = 48, `step/14` = 56, `step/16` = 64, `step/20` = 80, `step/24` = 96.
 
+The landing also uses `step/18` = 72 and `step/30` = 120.
+
 | Role | px | Used for |
 |---|---|---|
 | `xtra.space.page` | 116 | the screen's margin: titles, grids, rows |
