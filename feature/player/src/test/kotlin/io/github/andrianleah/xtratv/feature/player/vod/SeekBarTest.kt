@@ -54,7 +54,7 @@ class SeekBarTest {
                     modifier = Modifier.focusRequester(focus),
                 )
             }
-            SideEffect { runCatching { focus.requestFocus() } }
+            SideEffect { focus.requestFocus() }
         }
         compose.waitForIdle()
 

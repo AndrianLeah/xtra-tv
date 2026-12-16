@@ -53,7 +53,7 @@ class UpdateInstaller(private val context: Context) : ApkInstaller {
             }
             InstallResult.Started
         } catch (e: Exception) {
-            if (sessionId >= 0) runCatching { installer.abandonSession(sessionId) }
+            if (sessionId >= 0) { val _ = runCatching { installer.abandonSession(sessionId) } }
             InstallResult.Failed(e.message ?: e.javaClass.simpleName)
         } finally {
             apk.delete()

@@ -119,7 +119,7 @@ class ChatPanelTest {
     /** The font size the line's text is laid out with, in sp: the setting's px, half of it. */
     private fun lineFontSize(): Float {
         val results = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("Luna", substring = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val _ = compose.onNodeWithText("Luna", substring = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         return results.single().layoutInput.style.fontSize.value
     }
 

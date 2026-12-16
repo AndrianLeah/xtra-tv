@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.AdState
@@ -18,6 +19,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -131,6 +133,22 @@ class VodViewModelTest {
 
         assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
         assertEquals("stop", player.calls.last())
+    }
+
+    @Test
+    fun savesThePositionEvenWhenTheViewModelIsAlreadyGoing() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+
+        // Leaving a screen can clear its view model before the screen's own stop runs.
+        vm.viewModelScope.cancel()
+        vm.stop()
+        runCurrent()
+
+        assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
     }
 
     /** Coming back (Home, then the app again) continues where it stopped, without asking again. */

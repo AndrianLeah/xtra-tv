@@ -5,7 +5,9 @@ import org.gradle.api.artifacts.VersionCatalog
 import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
+import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinProjectExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /** Values every module shares. */
 internal object XtraTvBuild {
@@ -23,6 +25,10 @@ internal val Project.libs: VersionCatalog
 internal fun Project.configureKotlin() {
     extensions.configure<KotlinProjectExtension> {
         jvmToolchain(XtraTvBuild.JVM)
+    }
+    // A warning fails the build, so a new Kotlin or library version is dealt with when it arrives, not left to pile up.
+    tasks.withType<KotlinCompilationTask<*>>().configureEach {
+        compilerOptions.allWarningsAsErrors.set(true)
     }
 }
 

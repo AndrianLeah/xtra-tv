@@ -89,7 +89,7 @@ class ButtonGroupTest {
         val image = compose.onNodeWithTag("b").captureToImage().toPixelMap()
         assertEquals(rest, image[20, image.height / 2])
         val out = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("1080p60").fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
+        val _ = compose.onNodeWithText("1080p60").fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
         assertEquals(onRest, out.single().layoutInput.style.color)
         assertEquals(12f, out.single().layoutInput.style.fontSize.value, 0f)
     }
@@ -125,7 +125,7 @@ class ButtonGroupTest {
             bounds.forEach { assertTrue("$state: $it in $group", it.left >= group.left && it.right <= group.right) }
             listOf("Ukryj czat", "1080p60").forEach { label ->
                 val out = mutableListOf<TextLayoutResult>()
-                compose.onNodeWithText(label).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
+                val _ = compose.onNodeWithText(label).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(out)
                 assertEquals("$state: $label is on one line", 1, out.single().lineCount)
                 val laid = out.single()
                 assertEquals("$state: $label is shown whole", label.length, laid.getLineEnd(0, visibleEnd = true))

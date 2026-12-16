@@ -41,7 +41,7 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
             },
         )
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /** A video that cannot play: subscribers only, or it failed. Back is the only way on. */
@@ -54,5 +54,5 @@ internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> U
             action = { PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus)) },
         )
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }

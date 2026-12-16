@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
@@ -108,7 +108,7 @@ private fun <T> TabContent(state: TabState<T>, onRetry: () -> Unit, ready: @Comp
                 content = { StateIcon(DesignR.drawable.ic_info) },
                 action = { PillButton(stringResource(R.string.browse_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
             )
-            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            LaunchedEffect(Unit) { focus.requestFocus() }
         }
     }
 }

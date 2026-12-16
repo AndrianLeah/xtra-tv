@@ -143,7 +143,7 @@ internal fun VodControls(
         } else {
             Box(Modifier.absoluteOffset(left.px, space.playerToolbarOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
         }
-        LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
+        LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
 

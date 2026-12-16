@@ -33,7 +33,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -163,8 +163,8 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     }
     // Hidden controls hand focus back to the screen, for OK and the D-pad; not once the video has stopped playing,
     // where the prompt or the end screen holds it.
-    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible && playing) runCatching { root.requestFocus() } }
-    LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
+    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible && playing) root.requestFocus() }
+    LaunchedEffect(Unit) { root.requestFocus() }
 }
 
 /** "Clip · clipped by kairo_tv · 8.1K views · 3 days ago". */
@@ -205,7 +205,7 @@ internal fun ClipControls(
         Box(Modifier.absoluteOffset(y = XtraTheme.space.playerToolbarOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             ControlsToolbar(listOf(playPause(paused, onPlayPause), GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }))
         }
-        LaunchedEffect(panel) { if (panel == Panel.None) runCatching { barFocus.requestFocus() } }
+        LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
 
@@ -228,7 +228,7 @@ internal fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: (
             },
         )
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 @OptIn(UnstableApi::class)

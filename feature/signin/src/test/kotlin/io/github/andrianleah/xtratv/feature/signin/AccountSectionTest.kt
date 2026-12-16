@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** Settings → Account (mockups 4 and 5): who is watching, Add person, At start, Sign out of one person. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class AccountSectionTest {
     private val a = Person("a", "1", "andrian", "Andrian", null)
     private val b = Person("b", "2", "mia", "Mia", null)

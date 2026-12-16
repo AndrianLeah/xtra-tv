@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -136,7 +136,7 @@ private fun Page(
     // tab; picking a period keeps focus on the period chips. A live channel starts on Watch live. Not saved with the
     // page: back from a video, the page is composed again and [lastOpened] decides.
     var listTakesFocus by remember(lastOpened) { mutableStateOf(page.live == null || lastOpened != null) }
-    LaunchedEffect(Unit) { if (!listTakesFocus) runCatching { watchFocus.requestFocus() } }
+    LaunchedEffect(Unit) { if (!listTakesFocus) watchFocus.requestFocus() }
 
     ScreenScaffold(
         // The header is the page's title: the picture, then the name with what is live, the followers and the description.
@@ -255,7 +255,7 @@ private fun <T> TabList(
                 modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
             )
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
-            LaunchedEffect(Unit) { if (takeFocus) runCatching { tabsFocus.requestFocus() } }
+            LaunchedEffect(Unit) { if (takeFocus) tabsFocus.requestFocus() }
         }
         ListState.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
     }
@@ -271,7 +271,7 @@ private fun Unreachable(onRetry: () -> Unit, top: Dp) {
         content = { StateIcon(DesignR.drawable.ic_info) },
         action = { PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
     )
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /** 4 columns of 398 px cards, `grid-column` apart across and `video-row` down (mockup: 430 and 339 apart). */
@@ -291,7 +291,7 @@ private fun <T> CardGrid(
         if (!takeFocus) return@LaunchedEffect
         grid.scrollToItem(items.indexOfFirst { key(it) == target }.coerceAtLeast(0))
         withFrameNanos { }
-        runCatching { focus.requestFocus() }
+        focus.requestFocus()
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(4),

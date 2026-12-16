@@ -39,7 +39,7 @@ class ChatConnectionTest {
     /** The fake server's sockets must close first, or MockWebServer waits for them on shutdown. */
     @After
     fun tearDown() {
-        fakes.forEach { runCatching { it.socket?.close(1000, null) } }
+        fakes.forEach { val _ = runCatching { it.socket?.close(1000, null) } }
         server.shutdown()
     }
 

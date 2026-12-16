@@ -22,7 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -138,7 +138,7 @@ internal fun UpdateDialogContent(
             }
         },
     )
-    LaunchedEffect(ui::class) { runCatching { first.requestFocus() } }
+    LaunchedEffect(ui::class) { first.requestFocus() }
 }
 
 @Composable

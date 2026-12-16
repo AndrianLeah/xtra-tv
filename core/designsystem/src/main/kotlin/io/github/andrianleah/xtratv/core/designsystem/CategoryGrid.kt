@@ -31,7 +31,7 @@ fun CategoryGrid(categories: List<Category>, focusName: String?, onOpen: (Catego
     LaunchedEffect(Unit) {
         grid.scrollToItem(categories.indexOfFirst { it.name == target }.coerceAtLeast(0))
         withFrameNanos { }
-        runCatching { focus.requestFocus() }
+        focus.requestFocus()
     }
     LazyVerticalGrid(
         columns = GridCells.Fixed(8),

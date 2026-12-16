@@ -41,7 +41,7 @@ class LivePlayerTest {
     }
 
     private fun errorInfo(exception: IOException, count: Int) = LoadErrorHandlingPolicy.LoadErrorInfo(
-        LoadEventInfo(0, DataSpec(Uri.EMPTY), 0),
+        LoadEventInfo.Builder(0, DataSpec(Uri.EMPTY), 0).build(),
         MediaLoadData(C.DATA_TYPE_MANIFEST),
         exception,
         count,

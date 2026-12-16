@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +66,8 @@ open class WatchSession(
     private val _prediction = MutableStateFlow<Prediction?>(null)
     val prediction: StateFlow<Prediction?> = _prediction.asStateFlow()
 
-    private var session: Job? = null
+    /** A child of [scope] that lives from [start] to [stop]: everything the session launches runs in it. */
+    private var session: CoroutineScope? = null
     private var listening: Job? = null
     private var chipTimer: Job? = null
     private var pollTimer: Job? = null
@@ -82,9 +84,9 @@ open class WatchSession(
     open fun start(chatShown: Boolean) {
         stop()
         chat = chatShown
-        val job = SupervisorJob(scope.coroutineContext[Job])
-        session = job
-        scope.launch(job) {
+        val session = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
+        this.session = session
+        session.launch {
             val person = people.current.value?.takeUnless { it.needsSignIn }
             val id = person?.twitchId
             val accessToken = if (id != null) runCatching { tokens.current()?.accessToken }.getOrNull() else null
@@ -117,10 +119,10 @@ open class WatchSession(
             _poll.value = null
             _prediction.value = null
         }
-        val job = session ?: return
+        val session = session ?: return
         if (!ready) return
         listen()
-        if (shown) scope.launch(job) { snapshot() }
+        if (shown) session.launch { snapshot() }
     }
 
     open fun stop() {
@@ -141,13 +143,13 @@ open class WatchSession(
     private fun listen() {
         listening?.cancel()
         listening = null
-        val job = session ?: return
+        val session = session ?: return
         val topics = buildSet {
             if (chat) addAll(listOf(HermesTopic.Polls, HermesTopic.Predictions))
             if (signedIn) add(HermesTopic.Points)
         }
         if (topics.isEmpty()) return
-        listening = scope.launch(job) { hermes.events(stream.userId, userId, token, topics).collect(::on) }
+        listening = session.launch { hermes.events(stream.userId, userId, token, topics).collect(::on) }
     }
 
     private suspend fun on(event: HermesEvent) {
@@ -161,8 +163,8 @@ open class WatchSession(
             is HermesEvent.PredictionUpdate ->
                 if (chat && (event.prediction.channelId ?: stream.userId) == stream.userId) show(event.prediction)
             HermesEvent.Reconnected -> {
-                session?.let { job -> scope.launch(job) { fallback() } }
-                if (chat) session?.let { job -> scope.launch(job) { snapshot() } }
+                session?.launch { fallback() }
+                if (chat) session?.launch { snapshot() }
             }
             is HermesEvent.PointsEarned -> Unit
         }
@@ -220,7 +222,7 @@ open class WatchSession(
         if (recent.size > MAX_RECENT) recent.remove(recent.first())
         _claimed.value = earned
         chipTimer?.cancel()
-        chipTimer = session?.let { job -> scope.launch(job) { delay(CHIP_MS); _claimed.value = null } }
+        chipTimer = session?.launch { delay(CHIP_MS); _claimed.value = null }
     }
 
     private suspend fun snapshot() {
@@ -260,7 +262,7 @@ open class WatchSession(
     }
 
     /** [block] once a finished card has stayed long enough. */
-    private fun later(block: () -> Unit): Job? = session?.let { job -> scope.launch(job) { delay(FINISHED_CARD_MS); block() } }
+    private fun later(block: () -> Unit): Job? = session?.launch { delay(FINISHED_CARD_MS); block() }
 
     private companion object {
         const val TICK_MS = 1_000L

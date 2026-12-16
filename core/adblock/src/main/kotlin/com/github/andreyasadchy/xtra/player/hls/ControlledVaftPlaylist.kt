@@ -690,7 +690,7 @@ class ControlledVaftPlaylist(
                         FragmentedMp4Clock.signature(prefix, clocks) ?: TransportStreamClock.signature(prefix) ?: "$count:" + MessageDigest.getInstance("SHA-256")
                             .digest(prefix).joinToString("") { "%02x".format(it) }
                     }
-                } finally { runCatching { source.close() } }
+                } finally { val _ = runCatching { source.close() } }
             }?.also { feed.fingerprints[key] = it }
         } catch (error: CancellationException) { throw error } catch (_: IOException) { null }
     }
@@ -708,7 +708,7 @@ class ControlledVaftPlaylist(
                 bytes.write(buffer, 0, size)
             }
             FragmentedMp4Clock.tracks(bytes.toByteArray())
-        } finally { runCatching { source.close() } }
+        } finally { val _ = runCatching { source.close() } }
     }
 
     private fun absolute(base: String, segment: HlsMediaPlaylist.Segment): HlsMediaPlaylist.Segment =
@@ -863,7 +863,7 @@ class ControlledVaftPlaylist(
                 .parse(source.uri ?: uri, ByteArrayInputStream(raw))
             if (parsed is HlsMediaPlaylist) rangesByPlaylist[parsed] = TwitchVaftDetector.adRanges(raw.toString(Charsets.UTF_8))
             parsed
-        } finally { runCatching { source.close() } }
+        } finally { val _ = runCatching { source.close() } }
     }
 
     companion object {

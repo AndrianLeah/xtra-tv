@@ -32,7 +32,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
@@ -185,8 +185,8 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     }
     // Hidden controls hand focus back to the screen, for OK and the D-pad; not once the video has stopped playing,
     // where the prompt or the end screen holds it.
-    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible && playing) runCatching { root.requestFocus() } }
-    LaunchedEffect(Unit) { runCatching { root.requestFocus() } }
+    LaunchedEffect(ui.controlsVisible, ui.panel) { if (!ui.controlsVisible && playing) root.requestFocus() }
+    LaunchedEffect(Unit) { root.requestFocus() }
 }
 
 @OptIn(UnstableApi::class)

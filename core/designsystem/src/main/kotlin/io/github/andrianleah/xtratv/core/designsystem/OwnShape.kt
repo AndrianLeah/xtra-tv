@@ -31,7 +31,7 @@ internal const val SHAPES = 7
 
 /** Works the shapes out ahead of time: the first card to take the focus would wait for all of them. Not on the main thread. */
 fun prepareShapes() {
-    Fill.size
+    val _ = Fill.size
 }
 
 /** Which shape belongs to [key], a login or a person's id. */
