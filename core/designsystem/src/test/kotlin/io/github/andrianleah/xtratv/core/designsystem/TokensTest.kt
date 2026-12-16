@@ -159,7 +159,7 @@ class TokensTest {
     @Test
     fun everySpaceMatches() {
         val roles = rows("xtra.space (4 px grid)")
-        assertEquals(103, roles.size)
+        assertEquals(122, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.space, camel(token.removePrefix("xtra.space.")))) }
         val steps = File(root, "docs/design-system.md").readLines().first { it.startsWith("Steps: ") }
         Regex("`step/(\\d+)` = (\\d+)").findAll(steps).toList().also { assertEquals(14, it.size) }
@@ -169,19 +169,19 @@ class TokensTest {
     @Test
     fun everySizeMatches() {
         val roles = rows("xtra.size")
-        assertEquals(81, roles.size)
+        assertEquals(88, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.size, camel(token.removePrefix("xtra.size.")))) }
     }
 
     @Test
     fun everyOpacityMatches() {
         val roles = rows("xtra.opacity")
-        assertEquals(1, roles.size)
+        assertEquals(4, roles.size)
         roles.forEach { (token, value) ->
             val getter = getters(XtraTheme.opacity)[camel(token.removePrefix("xtra.opacity."))] ?: error("no $token")
             assertEquals(token, value.toFloat(), getter.invoke(XtraTheme.opacity) as Float, 0f)
         }
-        assertEquals(setOf("lost"), getters(XtraTheme.opacity).keys)
+        assertEquals(setOf("lost", "codeFaded", "qrFaded", "personLost"), getters(XtraTheme.opacity).keys)
     }
 
     @Test

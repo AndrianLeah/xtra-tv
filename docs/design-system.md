@@ -198,6 +198,10 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.panel-x` | 28 | a side panel's horizontal padding |
 | `xtra.space.panel-top` | 64 | a side panel's top padding |
 | `xtra.space.panel-title` | 20 | a side panel's title to its first row |
+| `xtra.space.who-top` | 192 | Who's watching?: the title's top (the file draws 190) |
+| `xtra.space.who-gap` | 68 | Who's watching?: the title to the tiles |
+| `xtra.space.tile-top` | 44 | a person's tile top to the focused picture (the file draws 45) |
+| `xtra.space.tile-name` | 36 | a person's focused picture to the name |
 | `xtra.space.dialog` | 56 | a dialog's padding |
 | `xtra.space.dialog-gap` | 28 | between a dialog's head, body and buttons |
 | `xtra.space.state-title` | 48 | a message's shape to its title |
@@ -253,6 +257,21 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.points-inset` | 72 | the points burst's left edge to the start of the pill |
 | `xtra.space.points-label-start` | 96 | the pill's start to "Channel points" (the burst covers the first part) |
 | `xtra.space.points-label-end` | 68 | "Channel points" to the pill's end |
+| `xtra.space.signin-mark-top` | 96 | Sign in: the mark's top |
+| `xtra.space.signin-title-top` | 252 | Sign in: the title's top |
+| `xtra.space.signin-steps-top` | 384 | Sign in: the first step's top |
+| `xtra.space.signin-steps-gap` | 20 | Sign in: between the two steps (the file draws 18) |
+| `xtra.space.signin-step-label` | 24 | Sign in: a step's number to its text |
+| `xtra.space.signin-lines` | 4 | Sign in: between the two lines of the waiting text or of what went wrong |
+| `xtra.space.signin-code-top` | 580 | Sign in: the code boxes' top |
+| `xtra.space.signin-code-gap` | 40 | Sign in: between the two groups of the code (the file draws 42) |
+| `xtra.space.signin-status-top` | 800 | Sign in: the waiting line, or what went wrong |
+| `xtra.space.signin-status-gap` | 24 | Sign in: the loading shape to the waiting line |
+| `xtra.space.signin-action-top` | 900 | Sign in: the button after what went wrong |
+| `xtra.space.signin-remove-top` | 912 | Sign in: Remove from this TV while the code shows |
+| `xtra.space.signin-qr-x` | 1264 | Sign in: the QR column's start |
+| `xtra.space.signin-qr-top` | 290 | Sign in: the QR panel's top |
+| `xtra.space.signin-scan-gap` | 32 | Sign in: the QR panel to "Or scan with your phone" (the file draws 30) |
 
 ## xtra.size
 
@@ -339,12 +358,22 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.poll-option-compact` | 56 | a poll option when the poll has more than three (the chat has little height) |
 | `xtra.size.prediction-outcome` | 84 | an outcome of a prediction |
 | `xtra.size.zap-name` | 260 | the widest an arrow's name runs before it is cut |
+| `xtra.size.tile/name` | 320 | a person's name on Who's watching?, the widest before it is cut |
+| `xtra.size.mark` | 120 | the app's mark on Sign in |
+| `xtra.size.code/width` | 110 | a letter of the sign-in code |
+| `xtra.size.code/height` | 150 | a letter of the sign-in code |
+| `xtra.size.qr/panel` | 460 | the QR's white panel |
+| `xtra.size.qr/code` | 348 | the QR inside it |
+| `xtra.size.qr/column` | 540 | the width of the panel's column: room for the line under it |
 
 ## xtra.opacity
 
 | Token | Value | Used for |
 |---|---|---|
 | `xtra.opacity.lost` | 0.45 | a prediction's outcome that lost |
+| `xtra.opacity.code-faded` | 0.3 | the sign-in code once it expired or failed |
+| `xtra.opacity.qr-faded` | 0.12 | the QR while there is no code, or it expired |
+| `xtra.opacity.person-lost` | 0.45 | a person who must sign in again, on Who's watching? |
 
 ## md.sys.motion and md.sys.state
 

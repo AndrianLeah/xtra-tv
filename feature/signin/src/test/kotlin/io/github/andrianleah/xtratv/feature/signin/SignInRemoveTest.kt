@@ -1,6 +1,10 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.onNodeWithTag
+import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -26,5 +30,13 @@ class SignInRemoveTest {
     fun otherwiseThereIsNoRemove() {
         compose.setContent { XtraTvTheme { SignInContent(SignInState.Requesting, onNewCode = {}, onRetry = {}, onRemove = null) } }
         compose.onNodeWithText("Remove from this TV").assertDoesNotExist()
+    }
+
+    /** Mockup "Sign in — the code in boxes": a 460 panel for the QR, a 110 x 150 box for a letter, the code boxes 118 apart. */
+    @Test
+    fun theQrPanelAndTheCodeBoxesHaveTheDesignsSizes() {
+        compose.setContent { XtraTvTheme { SignInContent(SignInState.Requesting, onNewCode = {}, onRetry = {}, onRemove = null) } }
+        compose.onNodeWithTag("qr-panel").assertWidthIsEqualTo(460.px).assertHeightIsEqualTo(460.px)
+        compose.onNodeWithTag("code").assertHeightIsEqualTo(150.px).assertWidthIsEqualTo((8 * 110 + 6 * 8 + 40).px)
     }
 }

@@ -9,13 +9,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -31,7 +32,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,12 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import kotlinx.coroutines.delay
 
 /** Mockups "Sign in" and "Sign in · code expired": code and QR for twitch.tv/activate, no typing on the TV. */
@@ -83,14 +80,20 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
         else -> null
     }
     val faded = state is SignInState.Expired || state == SignInState.Failed
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        XtraMark(120.px, Modifier.absoluteOffset(116.px, 96.px))
-        Text(stringResource(R.string.signin_title), style = XtraType.display(84), color = XtraColors.Text, modifier = Modifier.absoluteOffset(116.px, 244.px))
-        Column(Modifier.absoluteOffset(116.px, 384.px), verticalArrangement = Arrangement.spacedBy(18.px)) {
-            Step(1, MaterialShapes.Cookie4Sided, stringResource(R.string.signin_step_open))
-            Step(2, MaterialShapes.Clover4Leaf, stringResource(R.string.signin_step_enter))
+    val space = XtraTheme.space
+    val size = XtraTheme.size
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        XtraMark(size.mark, Modifier.absoluteOffset(space.page, space.signinMarkTop))
+        Text(
+            stringResource(R.string.signin_title), style = MaterialTheme.typography.displayLarge, color = colors.onSurface,
+            modifier = Modifier.absoluteOffset(space.page, space.signinTitleTop),
+        )
+        Column(Modifier.absoluteOffset(space.page, space.signinStepsTop), verticalArrangement = Arrangement.spacedBy(space.signinStepsGap)) {
+            Step(MaterialShapes.Cookie4Sided, "1", stringResource(R.string.signin_step_open))
+            Step(MaterialShapes.Clover4Leaf, "2", stringResource(R.string.signin_step_enter))
         }
-        CodeBoxes(code?.userCode, Modifier.absoluteOffset(116.px, 572.px).alpha(if (faded) 0.3f else 1f))
+        CodeBoxes(code?.userCode, Modifier.absoluteOffset(space.page, space.signinCodeTop).alpha(if (faded) XtraTheme.opacity.codeFaded else 1f))
         val focus = remember { FocusRequester() }
         when (state) {
             SignInState.Requesting -> Waiting(stringResource(R.string.signin_requesting), null)
@@ -108,26 +111,29 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             val problem = state is SignInState.Expired || state == SignInState.Failed
             val remove = remember { FocusRequester() }
             PillButton(
-                stringResource(R.string.signin_remove), onRemove, Modifier.absoluteOffset(116.px, if (problem) 996.px else 912.px).focusRequester(remove),
+                stringResource(R.string.signin_remove), onRemove,
+                Modifier.absoluteOffset(space.page, if (problem) space.signinActionTop + size.controlRegular + space.iconLabel else space.signinRemoveTop).focusRequester(remove),
                 size = PillButtonSize.Compact,
             )
             // The only thing to press while the code shows, so it has the focus.
             LaunchedEffect(problem) { if (!problem) runCatching { remove.requestFocus() } }
         }
-        Box(
-            Modifier.absoluteOffset(1264.px, 250.px).size(540.px).alpha(if (faded || code == null) 0.12f else 1f)
-                .background(Color.White, RoundedCornerShape(72.px)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (code != null) QrCode(code.verificationUri, Modifier.size(400.px))
+        Column(Modifier.absoluteOffset(space.signinQrX, space.signinQrTop).width(size.qrColumn), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                Modifier.testTag("qr-panel").size(size.qrPanel).alpha(if (faded || code == null) XtraTheme.opacity.qrFaded else 1f)
+                    .background(XtraTheme.colors.onVideo, MaterialTheme.shapes.extraExtraLarge),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (code != null) QrCode(code.verificationUri, Modifier.size(size.qrCode))
+            }
+            Text(
+                stringResource(R.string.signin_scan),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = space.signinScanGap).width(size.qrColumn),
+            )
         }
-        Text(
-            stringResource(R.string.signin_scan),
-            style = XtraType.body(26),
-            color = XtraColors.Secondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.absoluteOffset(1264.px, 820.px).width(540.px),
-        )
     }
 }
 
@@ -137,19 +143,23 @@ private fun CodeBoxes(code: String?, modifier: Modifier) {
     val letters = (code ?: "········").filter { it != '-' }
     val half = (letters.length + 1) / 2
     val said = code?.let(::grouped)
+    val shapes = MaterialTheme.shapes
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier.testTag("code").clearAndSetSemantics { if (said != null) contentDescription = said },
-        horizontalArrangement = Arrangement.spacedBy(34.px),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.signinCodeGap),
     ) {
         letters.chunked(half).forEach { group ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.px)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group)) {
                 group.forEachIndexed { index, letter ->
-                    val left = if (index == 0) 40.px else 12.px
-                    val right = if (index == group.lastIndex) 40.px else 12.px
+                    // Round at the group's ends, tight inside (the docs' `small`).
+                    val start = if (index == 0) shapes.extraLarge.topStart else shapes.small.topStart
+                    val end = if (index == group.lastIndex) shapes.extraLarge.topStart else shapes.small.topStart
                     Box(
-                        Modifier.size(110.px, 150.px).background(AccentTones.container, RoundedCornerShape(topStart = left, bottomStart = left, topEnd = right, bottomEnd = right)),
+                        Modifier.size(XtraTheme.size.codeWidth, XtraTheme.size.codeHeight)
+                            .background(colors.primaryContainer, shapes.extraLarge.copy(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)),
                         contentAlignment = Alignment.Center,
-                    ) { Text(letter.toString(), style = XtraType.display(84), color = AccentTones.text, maxLines = 1) }
+                    ) { Text(letter.toString(), style = MaterialTheme.typography.displayLarge, color = colors.onPrimaryContainer, maxLines = 1) }
                 }
             }
         }
@@ -161,33 +171,39 @@ private fun grouped(code: String) = if (code.length == 8 && '-' !in code) code.t
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Step(number: Int, shape: RoundedPolygon, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(64.px).clip(shape.toShape()).background(AccentTones.container), contentAlignment = Alignment.Center) {
-            Text(number.toString(), style = XtraType.display(30), color = AccentTones.text)
+private fun Step(shape: RoundedPolygon, number: String, text: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.signinStepLabel), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(XtraTheme.size.pictureSmall).clip(shape.toShape()).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+            Text(number, style = XtraTheme.type.initial(XtraTheme.size.pictureSmall), color = colors.onPrimaryContainer)
         }
-        Text(text, style = XtraType.body(30), color = XtraColors.Text)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Waiting(line: String, detail: String?) {
-    Row(Modifier.absoluteOffset(116.px, 800.px), horizontalArrangement = Arrangement.spacedBy(22.px), verticalAlignment = Alignment.CenterVertically) {
-        LoadingIndicator(color = AccentTones.shape, modifier = Modifier.size(72.px))
-        Column(verticalArrangement = Arrangement.spacedBy(4.px)) {
-            Text(line, style = XtraType.body(26), color = XtraColors.Text)
-            if (detail != null) Text(detail, style = XtraType.body(22), color = XtraColors.Secondary)
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.absoluteOffset(XtraTheme.space.page, XtraTheme.space.signinStatusTop),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.signinStatusGap), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LoadingIndicator(color = colors.primary, modifier = Modifier.size(XtraTheme.size.loadingSmall))
+        Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.signinLines)) {
+            Text(line, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+            if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun Problem(title: String, body: String, action: String, onAction: () -> Unit, focus: FocusRequester) {
-    Column(Modifier.absoluteOffset(116.px, 800.px), verticalArrangement = Arrangement.spacedBy(4.px)) {
-        Text(title, style = XtraType.body(26), color = XtraColors.Text)
-        Text(body, style = XtraType.body(22), color = XtraColors.Secondary)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.absoluteOffset(XtraTheme.space.page, XtraTheme.space.signinStatusTop), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.signinLines)) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
     }
-    PillButton(action, onAction, Modifier.absoluteOffset(116.px, 900.px).focusRequester(focus))
+    PillButton(action, onAction, Modifier.absoluteOffset(XtraTheme.space.page, XtraTheme.space.signinActionTop).focusRequester(focus))
     LaunchedEffect(action) { focus.requestFocus() }
 }

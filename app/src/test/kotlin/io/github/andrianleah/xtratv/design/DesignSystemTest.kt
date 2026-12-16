@@ -13,9 +13,7 @@ class DesignSystemTest {
     private val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "settings.gradle.kts").exists() }
 
     /** The modules that still write values by hand. */
-    private val pending = setOf(
-        "feature/signin", "feature/update",
-    )
+    private val pending = emptySet<String>()
 
     /** Module path (`app`, `core/settings`) to its findings as `path:line what`. */
     private val findingsByModule: Map<String, List<String>> by lazy {

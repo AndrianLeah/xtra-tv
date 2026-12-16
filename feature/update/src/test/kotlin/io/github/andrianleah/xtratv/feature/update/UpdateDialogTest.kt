@@ -2,6 +2,12 @@ package io.github.andrianleah.xtratv.feature.update
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,15 +18,19 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.update.Version
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class UpdateDialogTest {
     @get:Rule val compose = createComposeRule()
@@ -31,6 +41,18 @@ class UpdateDialogTest {
                 UpdateDialogContent(ui, newer, Version(0, 3, 2), canOpenSettings = true, onUpdate = {}, onLater = {}, onRetry = {}, onOpenSettings = {})
             }
         }
+    }
+
+    /** The update is the one dialog: 880 wide, the corner cut at radius 48 (docs: xtra.size.dialog/width, extra-large-increased). */
+    @Test
+    fun updateDialogIsTheOneDialog() {
+        show(UpdateUi.Offer(newer, Version(0, 3, 2)))
+        compose.waitForIdle()
+        compose.onNodeWithTag("dialog-card").assertWidthIsEqualTo(880.px)
+        val container = androidx.compose.ui.graphics.Color(0xFF141416)
+        val image = compose.onNodeWithTag("dialog-card").captureToImage().toPixelMap()
+        assertNotEquals(container, image[10, 10].compositeOver(Color.Black))
+        assertEquals(container, image[24, 24].compositeOver(Color.Black))
     }
 
     /** Mockup "Update available". */

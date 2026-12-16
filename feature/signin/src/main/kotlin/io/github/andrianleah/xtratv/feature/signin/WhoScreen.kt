@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +36,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.accounts.Person
-import io.github.andrianleah.xtratv.core.designsystem.AccentTones
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
-import io.github.andrianleah.xtratv.core.designsystem.XtraColors
-import io.github.andrianleah.xtratv.core.designsystem.XtraType
-import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.shapesOf
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 
@@ -56,7 +52,7 @@ fun WhoScreen(onEnter: () -> Unit, onSignIn: (SignInRoute) -> Unit, viewModel: W
             null -> Unit
         }
     }
-    if (next != null) return Box(Modifier.fillMaxSize().background(XtraColors.Background))
+    if (next != null) return Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
     val people by viewModel.all.collectAsStateWithLifecycle()
     WhoContent(
         people,
@@ -81,10 +77,12 @@ fun WhoScreen(onEnter: () -> Unit, onSignIn: (SignInRoute) -> Unit, viewModel: W
 internal fun WhoContent(people: List<Person>, focusId: String?, canAdd: Boolean, onChoose: (String) -> Unit, onAdd: () -> Unit) {
     val first = remember { FocusRequester() }
     val shapes = remember(people) { shapesOf(people.map { it.id }) }
-    Box(Modifier.fillMaxSize().background(XtraColors.Background)) {
-        Column(Modifier.fillMaxWidth().padding(top = 190.px), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.who_title), style = XtraType.display(80), color = XtraColors.Text)
-            Row(Modifier.padding(top = 72.px), horizontalArrangement = Arrangement.spacedBy(20.px)) {
+    val colors = MaterialTheme.colorScheme
+    val picture = XtraTheme.size.picturePersonFocused
+    Box(Modifier.fillMaxSize().background(colors.background)) {
+        Column(Modifier.fillMaxWidth().padding(top = XtraTheme.space.whoTop), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(R.string.who_title), style = MaterialTheme.typography.displayLarge, color = colors.onSurface)
+            Row(Modifier.padding(top = XtraTheme.space.whoGap)) {
                 people.forEachIndexed { index, person ->
                     val name = person.name()
                     Tile(
@@ -92,15 +90,15 @@ internal fun WhoContent(people: List<Person>, focusId: String?, canAdd: Boolean,
                         modifier = Modifier.testTag("person-${person.id}").let { if (person.id == focusId) it.focusRequester(first) else it },
                     ) {
                         Avatar(
-                            name, person.pictureUrl, size = PICTURE, brand = XtraColors.Several[index % XtraColors.Several.size], shape = shapes.getValue(person.id),
-                            modifier = Modifier.alpha(if (person.needsSignIn) 0.45f else 1f),
+                            name, person.pictureUrl, size = picture, brand = XtraTheme.colors.people[index % XtraTheme.colors.people.size], shape = shapes.getValue(person.id),
+                            modifier = Modifier.alpha(if (person.needsSignIn) XtraTheme.opacity.personLost else 1f),
                         )
                     }
                 }
                 if (canAdd) {
                     Tile(stringResource(R.string.who_add), note = null, onAdd, Modifier.testTag("add").let { if (focusId == null) it.focusRequester(first) else it }) {
-                        Box(Modifier.size(PICTURE.px).background(XtraColors.ButtonOnSurface, CircleShape), contentAlignment = Alignment.Center) {
-                            Text("+", style = XtraType.display(96), color = XtraColors.ChipText)
+                        Box(Modifier.size(picture).background(colors.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("+", style = XtraTheme.type.initial(picture), color = colors.onSecondaryContainer)
                         }
                     }
                 }
@@ -115,23 +113,25 @@ internal fun WhoContent(people: List<Person>, focusId: String?, canAdd: Boolean,
 private fun Tile(name: String, note: String?, onClick: () -> Unit, modifier: Modifier, picture: @Composable () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val size by animateFloatAsState(if (focused) 1f else 0.82f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "picture")
-    val shape = RoundedCornerShape(72.px)
+    val size = XtraTheme.size
+    val colors = MaterialTheme.colorScheme
+    val grown by animateFloatAsState(
+        if (focused) 1f else size.picturePerson / size.picturePersonFocused, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "picture",
+    )
+    val shape = MaterialTheme.shapes.extraExtraLarge
     Column(
-        modifier.size(320.px, 430.px)
-            .then(if (focused) Modifier.shadow(28.px, shape, ambientColor = XtraColors.Accent, spotColor = XtraColors.Accent) else Modifier)
-            .background(if (focused) AccentTones.container else Color.Transparent, shape)
+        modifier.size(size.tileWidth, size.tileHeight)
+            .then(if (focused) Modifier.shadow(size.cardGlow / 2, shape, ambientColor = colors.inversePrimary, spotColor = colors.inversePrimary) else Modifier)
+            .background(if (focused) colors.primaryContainer else Color.Transparent, shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(top = 36.px),
+            .padding(top = XtraTheme.space.tileTop),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(PICTURE.px).scale(size), contentAlignment = Alignment.Center) { picture() }
+        Box(Modifier.testTag("picture").size(size.picturePersonFocused).scale(grown), contentAlignment = Alignment.Center) { picture() }
         Text(
-            name, style = XtraType.label(34), color = if (focused) AccentTones.text else XtraColors.Meta,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 22.px).width(280.px),
+            name, style = MaterialTheme.typography.titleLarge, color = if (focused) colors.onPrimaryContainer else XtraTheme.colors.onSurfaceMeta,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = XtraTheme.space.tileName).width(size.tileName),
         )
-        if (note != null) Text(note, style = XtraType.body(22), color = XtraColors.Secondary, maxLines = 1)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
     }
 }
-
-private const val PICTURE = 256

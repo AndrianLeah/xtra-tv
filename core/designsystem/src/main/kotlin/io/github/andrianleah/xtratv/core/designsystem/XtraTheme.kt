@@ -91,6 +91,10 @@ class XtraSpace {
     val panelX = 28.px
     val panelTop = 64.px
     val panelTitle = 20.px
+    val whoTop = 192.px
+    val whoGap = 68.px
+    val tileTop = 44.px
+    val tileName = 36.px
     val dialog = 56.px
     val dialogGap = 28.px
     val stateTitle = 48.px
@@ -146,6 +150,21 @@ class XtraSpace {
     val pointsInset = 72.px
     val pointsLabelStart = 96.px
     val pointsLabelEnd = 68.px
+    val signinMarkTop = 96.px
+    val signinTitleTop = 252.px
+    val signinStepsTop = 384.px
+    val signinStepsGap = 20.px
+    val signinStepLabel = 24.px
+    val signinLines = 4.px
+    val signinCodeTop = 580.px
+    val signinCodeGap = 40.px
+    val signinStatusTop = 800.px
+    val signinStatusGap = 24.px
+    val signinActionTop = 900.px
+    val signinRemoveTop = 912.px
+    val signinQrX = 1264.px
+    val signinQrTop = 290.px
+    val signinScanGap = 32.px
 }
 
 /** xtra.size: `xtra.size.control/large` is `controlLarge`. */
@@ -231,11 +250,21 @@ class XtraSize {
     val pollOptionCompact = 56.px
     val predictionOutcome = 84.px
     val zapName = 260.px
+    val tileName = 320.px
+    val mark = 120.px
+    val codeWidth = 110.px
+    val codeHeight = 150.px
+    val qrPanel = 460.px
+    val qrCode = 348.px
+    val qrColumn = 540.px
 }
 
 /** xtra.opacity: `xtra.opacity.lost` is `lost`. */
 class XtraOpacity {
     val lost = 0.45f
+    val codeFaded = 0.3f
+    val qrFaded = 0.12f
+    val personLost = 0.45f
 }
 
 /** xtra.typescale: the four styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */

@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.signin
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -18,7 +19,7 @@ fun qrMatrix(text: String, sizePx: Int): BitMatrix =
 
 /** Draws [text] as a QR code filling [modifier]'s square. */
 @Composable
-fun QrCode(text: String, modifier: Modifier = Modifier, color: Color = Color.Black) {
+fun QrCode(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.background) {
     val matrix = remember(text) { qrMatrix(text, 0) }
     Canvas(modifier) {
         val cell = size.minDimension / matrix.width
