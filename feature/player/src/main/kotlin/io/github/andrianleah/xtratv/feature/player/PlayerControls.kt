@@ -108,7 +108,7 @@ internal fun Controls(
         } else {
             BottomScrim()
             LiveBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
-            OverInfo(left, videoRight, shown.displayName, shown.avatarUrl, brand, shown.title, meta, key = login)
+            OverInfo(left, videoRight, shown.displayName, shown.avatarUrl, brand, shown.title, meta, key = login, pictureSize = XtraTheme.size.pictureMedium)
         }
         // Mockups "Player — live bar: …": the bar row above the controls, as on past broadcasts.
         val barFocus = remember { FocusRequester() }

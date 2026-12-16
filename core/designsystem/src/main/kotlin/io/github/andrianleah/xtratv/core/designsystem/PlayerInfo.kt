@@ -12,8 +12,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 
 /**
- * The streamer's [picture], [name], [meta] line and [title] over the video. Beside the chat (the default) the picture
- * is 88 and the name `headlineSmall`; [large], over the whole video, it is 112 and `headlineLarge`. The [title] is
+ * The streamer's [picture], [name], [meta] line and [title] over the video. The picture is [pictureSize] (88, `pictureMedium`, by default;
+ * 112, `pictureLarge`, for a past broadcast or a clip). The name is `headlineSmall` beside the chat; [large], over the video, `headlineLarge`. The [title] is
  * shown under the name when there is one; the optional [badge] stands above the name. [picture] draws itself at the
  * size it is given. Every line is cut with an ellipsis before it can run under what is beside the block.
  */
@@ -26,11 +26,12 @@ fun PlayerInfo(
     modifier: Modifier = Modifier,
     badge: @Composable (() -> Unit)? = null,
     large: Boolean = false,
+    pictureSize: Dp = XtraTheme.size.pictureMedium,
 ) {
     val typography = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText), verticalAlignment = Alignment.CenterVertically) {
-        picture(if (large) XtraTheme.size.pictureLarge else XtraTheme.size.pictureMedium)
+        picture(pictureSize)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
             badge?.invoke()
             Text(name, style = if (large) typography.headlineLarge else typography.headlineSmall, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

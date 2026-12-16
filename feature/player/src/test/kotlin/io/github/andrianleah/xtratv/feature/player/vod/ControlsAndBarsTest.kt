@@ -140,6 +140,20 @@ class ControlsAndBarsTest {
         assertEquals(236 / 2f, compose.onNodeWithText("LIRIK").getUnclippedBoundsInRoot().left.value, 0.5f)
     }
 
+    /** The live player over the video: an 88 px picture (the text starts 108 + 88 + 16 px in); past broadcasts and clips (the test above) 112. */
+    @Test
+    fun theLivePictureOverTheVideoIs88() {
+        compose.setContent {
+            XtraTvTheme {
+                io.github.andrianleah.xtratv.feature.player.Controls(
+                    io.github.andrianleah.xtratv.feature.player.watchedStream, "luna", emptyList(), null, Panel.None,
+                    io.github.andrianleah.xtratv.feature.player.ControlsLayout.Full, ChatSide.Right, chatWidth = 480, onOpen = {},
+                )
+            }
+        }
+        assertEquals((108 + 88 + 16) / 2f, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
+
     @Composable
     private fun Bars(beside: Boolean, paused: Boolean, target: Long?) {
         Box(Modifier.size(1920.px, 1080.px).background(Color.Black)) {

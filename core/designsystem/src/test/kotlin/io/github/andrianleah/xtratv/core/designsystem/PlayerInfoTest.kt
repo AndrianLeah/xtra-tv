@@ -125,7 +125,7 @@ class PlayerInfoTest {
         compose.setContent {
             XtraTvTheme {
                 typography = MaterialTheme.typography
-                Box(Modifier.width(1000.px)) { PlayerInfo("Streamer", "meta", "The title of the video", picture(), large = true) }
+                Box(Modifier.width(1000.px)) { PlayerInfo("Streamer", "meta", "The title of the video", picture(), large = true, pictureSize = XtraTheme.size.pictureLarge) }
             }
         }
         compose.onNodeWithTag("picture").assertWidthIsEqualTo(112.px)
