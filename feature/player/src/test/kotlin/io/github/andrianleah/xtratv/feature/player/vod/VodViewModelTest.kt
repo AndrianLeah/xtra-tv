@@ -167,6 +167,33 @@ class VodViewModelTest {
         assertEquals(VodState.Playing, vm.state.value)
     }
 
+    @Test
+    fun resumeAfterStopContinuesWhereItStopped() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        player.position = 5_000_000
+        vm.stop()
+        runCurrent()
+
+        vm.resumeAfterStop()
+        runCurrent()
+        assertEquals("vod:$url@5000000", player.vods().last())
+        assertEquals(VodState.Playing, vm.state.value)
+    }
+
+    @Test
+    fun resumeAfterStopWhileOpenDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        val before = player.vods().size
+
+        vm.resumeAfterStop()
+        runCurrent()
+        assertEquals(before, player.vods().size)
+    }
+
     /** The chat beside the video is the replay at the player's position; leaving closes it. */
     @Test
     fun theChatReplaysAtThePlayersPosition() = runTest(dispatcher) {

@@ -114,18 +114,12 @@ fun PlayerScreen(
         onDispose { view.keepScreenOn = false }
     }
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
-    var stopped by remember { mutableStateOf(false) }
+    // The view model knows it was stopped: the composition may be gone and back (Info → Channel → Back).
     LifecycleStartEffect(viewModel) {
-        // Also back from the channel's page (Info → Channel), where the follow may have changed.
+        // Also back from the channel's page, where the follow may have changed.
         viewModel.refreshFollow()
-        if (stopped) {
-            stopped = false
-            viewModel.open()
-        }
-        onStopOrDispose {
-            viewModel.stop()
-            stopped = true
-        }
+        viewModel.resume()
+        onStopOrDispose { viewModel.stop() }
     }
     BackHandler { send(UiEvent.Back) }
     LaunchedEffect(viewModel) { viewModel.autoZap.collect { onZap(it) } }

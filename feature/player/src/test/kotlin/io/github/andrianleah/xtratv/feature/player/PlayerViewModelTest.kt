@@ -227,6 +227,25 @@ class PlayerViewModelTest {
         assertEquals(0, resolver.calls)
     }
 
+    @Test
+    fun resumeAfterStopOpensAgain() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, ready)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(2, player.played.size)
+    }
+
+    @Test
+    fun resumeWhileOpenDoesNothing() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, ready)
+        runCurrent()
+        vm.resume()
+        runCurrent()
+        assertEquals(1, player.played.size)
+    }
+
     // Plan 7: ad breaks without interruption, and rewinding the live.
 
     private fun liveWith(

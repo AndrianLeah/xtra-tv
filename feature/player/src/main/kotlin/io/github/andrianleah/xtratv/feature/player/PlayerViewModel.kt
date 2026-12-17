@@ -248,6 +248,11 @@ class PlayerViewModel @Inject constructor(
         return PlayerRoute(neighbour.login, zap = list.movedTo(neighbour.login).encode(), arrivedFrom = direction.name)
     }
 
+    /** The screen is back (from Home, sleep, or another screen): reopens the stream if [stop] ran since the last [open]. */
+    fun resume() {
+        if (!active) open()
+    }
+
     fun stop() {
         if (!active) return
         active = false

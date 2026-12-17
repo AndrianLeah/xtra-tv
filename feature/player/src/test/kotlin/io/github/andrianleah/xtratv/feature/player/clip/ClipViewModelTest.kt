@@ -66,6 +66,27 @@ class ClipViewModelTest {
     }
 
     @Test
+    fun resumeAfterStopOpensAgain() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(player)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(listOf("clip:$url", "stop", "clip:$url"), player.calls)
+    }
+
+    @Test
+    fun resumeWhileOpenDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(player)
+        runCurrent()
+        vm.resume()
+        runCurrent()
+        assertEquals(listOf("clip:$url"), player.calls)
+    }
+
+    @Test
     fun endedOffersReplay() = runTest(dispatcher) {
         val player = FakePlayer().apply { duration = 30_000 }
         val vm = viewModel(player)

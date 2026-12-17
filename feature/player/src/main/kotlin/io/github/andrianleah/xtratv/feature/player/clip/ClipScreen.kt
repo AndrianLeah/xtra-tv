@@ -91,16 +91,9 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
-    var stopped by remember { mutableStateOf(false) }
     LifecycleStartEffect(viewModel) {
-        if (stopped) {
-            stopped = false
-            viewModel.open()
-        }
-        onStopOrDispose {
-            viewModel.stop()
-            stopped = true
-        }
+        viewModel.resume()
+        onStopOrDispose { viewModel.stop() }
     }
     BackHandler { send(UiEvent.Back) }
     LaunchedEffect(ui.controlsVisible) {

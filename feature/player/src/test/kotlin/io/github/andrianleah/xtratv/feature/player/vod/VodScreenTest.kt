@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -29,6 +30,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,7 +51,8 @@ class VodScreenTest {
         override val mediaPlayer = null
         override val paused = MutableStateFlow(false)
         override fun play(channel: String, masterUrl: String) = Unit
-        override fun playVod(url: String, startMs: Long) { position = startMs }
+        var vods = 0
+        override fun playVod(url: String, startMs: Long) { position = startMs; vods++ }
         override fun playClip(url: String) = Unit
         override fun playRecording(url: String, behindLiveMs: Long) = Unit
         override fun behindLiveMs() = 0L
@@ -93,5 +96,32 @@ class VodScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Back to Luna").assertIsFocused()
+    }
+
+    /** Info -> Channel takes the screen out of composition, Back brings it in again: the video plays again. */
+    @Test
+    fun backFromAnotherScreenPlaysAgain() {
+        val player = Player()
+        val details = VideoDetails(Video("1", "Day 2", 3_600, null, 18_000, null, "luna", "Luna"), "", null, null, null)
+        val vm = VodViewModel(
+            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+            VideoDetailsSource { details }, StoryboardSource { null },
+            object : ResumePositions {
+                override suspend fun get(videoId: String): Long? = null
+                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+            },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+        )
+        val shown = mutableStateOf(true)
+        compose.setContent {
+            XtraTvTheme { if (shown.value) VodScreen(onLeave = {}, onChannel = {}, viewModel = vm) }
+        }
+        compose.waitForIdle()
+        assertEquals(1, player.vods)
+        shown.value = false
+        compose.waitForIdle()
+        shown.value = true
+        compose.waitForIdle()
+        assertEquals(2, player.vods)
     }
 }
