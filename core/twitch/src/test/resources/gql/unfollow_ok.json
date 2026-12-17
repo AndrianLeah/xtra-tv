@@ -1,1 +1,1 @@
-{"data":{"unfollowUser":{"follow":{"user":{"id":"36029255"}},"error":null}}}
+{"data":{"unfollowUser":{"follow":{"disableNotifications":false,"user":{"id":"36029255","displayName":"Riot Games","login":"riotgames","self":{"canFollow":true,"follower":null,"__typename":"UserSelfConnection"},"__typename":"User"},"__typename":"Follow"},"__typename":"UnfollowUserPayload"}},"extensions":{"durationMilliseconds":37,"requestID":"01MA21RS35EN29YAHEFWFNC94V","operationName":"FollowButton_UnfollowUser"}}

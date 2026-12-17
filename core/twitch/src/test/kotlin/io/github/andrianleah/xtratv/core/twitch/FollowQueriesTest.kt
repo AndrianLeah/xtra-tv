@@ -18,7 +18,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.Assert.fail
 
-/** Fixtures are invented, shaped like Twitch's answers; no real network. */
+/**
+ * No real network. `follow_ok`, `unfollow_ok` and `follows_blank_cursor` are Twitch's real answers (following and
+ * unfollowing riotgames on 2026-12-17; the last with `hasNextPage` set to true); the rest are invented, shaped like them.
+ */
 class FollowQueriesTest {
     private val server = MockWebServer()
     private lateinit var follows: FollowQueries
@@ -96,6 +99,14 @@ class FollowQueriesTest {
         server.takeRequest()
     }
 
+    /** An answer that does not say the follow was made is not a follow. */
+    @Test
+    fun aFollowWithoutAFollowFails() = runTest {
+        answer("follow_empty.json")
+        assertFalse(follows.follow("36029255"))
+        server.takeRequest()
+    }
+
     @Test
     fun unfollowSendsTheInput() = runTest {
         answer("unfollow_ok.json")
@@ -104,13 +115,13 @@ class FollowQueriesTest {
         assertEquals("""{"input":{"targetID":"36029255"}}""", sent["variables"].toString())
     }
 
-    /** Twitch refused it: with `errors`, or with the mutation's own error. */
+    /** Twitch refused it with `errors`, or answered without the unfollow (its real answer has no `error` field). */
     @Test
     fun aFailedUnfollowFails() = runTest {
         answer("follow_errors.json")
         assertFalse(follows.unfollow("36029255"))
         server.takeRequest()
-        answer("unfollow_error.json")
+        answer("unfollow_empty.json")
         assertFalse(follows.unfollow("36029255"))
         server.takeRequest()
     }
@@ -123,6 +134,15 @@ class FollowQueriesTest {
         assertEquals(listOf("lunaplays", "quietone", "nevershown"), channels.map { it.login })
         assertEquals("""{"cursor":null}""", plainRequest("FollowedChannels")["variables"].toString())
         assertEquals("""{"cursor":"c2"}""", plainRequest("FollowedChannels")["variables"].toString())
+    }
+
+    /** Twitch gives the last channel an empty cursor: asking from "" again would never end. */
+    @Test
+    fun aBlankCursorEndsTheFollows() = runTest {
+        answer("follows_blank_cursor.json")
+        answer("follows_page2.json")
+        assertEquals(listOf("riotgames"), follows.followedChannels().map { it.login })
+        assertEquals(1, server.requestCount)
     }
 
     @Test

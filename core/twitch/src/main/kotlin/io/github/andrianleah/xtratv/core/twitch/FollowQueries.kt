@@ -32,7 +32,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             }
         })
         val answer = gqlJson.decodeFromString<MutationResponse>(text)
-        return answer.errors.isNullOrEmpty() && answer.data?.followUser?.error == null
+        // Done only when Twitch answers with the follow it made.
+        return answer.errors.isNullOrEmpty() && answer.data?.followUser?.let { it.follow != null && it.error == null } == true
     }
 
     override suspend fun unfollow(channelId: String): Boolean {
@@ -40,7 +41,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             putJsonObject("input") { put("targetID", channelId) }
         })
         val answer = gqlJson.decodeFromString<MutationResponse>(text)
-        return answer.errors.isNullOrEmpty() && answer.data?.unfollowUser?.error == null
+        // Twitch's answer has no `error` here: done when it answers with the mutation at all.
+        return answer.errors.isNullOrEmpty() && answer.data?.unfollowUser?.let { it.error == null } == true
     }
 
     override suspend fun followedChannels(): List<FollowedChannel> {
@@ -60,7 +62,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
                     lastLiveAt = node.lastBroadcast?.startedAt, viewers = node.stream?.viewersCount,
                 )
             }
-            cursor = follows.edges.lastOrNull()?.cursor
+            // The last channel's cursor is "": asking again from it would never end.
+            cursor = follows.edges.lastOrNull()?.cursor?.takeIf { it.isNotEmpty() }
         } while (follows.pageInfo?.hasNextPage == true && cursor != null)
         return channels
     }
@@ -102,7 +105,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
 
     @Serializable private class MutationResponse(val data: MutationData? = null, val errors: List<JsonElement>? = null)
     @Serializable private class MutationData(val followUser: MutationResult? = null, val unfollowUser: MutationResult? = null)
-    @Serializable private class MutationResult(val error: JsonElement? = null)
+    @Serializable private class MutationResult(val follow: JsonElement? = null, val error: JsonElement? = null)
 
     @Serializable private class FollowsResponse(val data: FollowsData? = null)
     @Serializable private class FollowsData(val currentUser: FollowsUser? = null)
