@@ -136,7 +136,7 @@ class ChannelViewModel @Inject constructor(
     private fun loadVideos() {
         _state.update { it.copy(videos = ListState.Loading) }
         viewModelScope.launch {
-            val result = list { videos.videos(login) }
+            val result = list { videos.videos(login, null).items }
             val shares = (result as? ListState.Ready)?.let { watched(it.items) } ?: emptyMap()
             _state.update { it.copy(videos = result, watched = shares) }
         }
@@ -147,7 +147,7 @@ class ChannelViewModel @Inject constructor(
         val period = _state.value.period
         _state.update { it.copy(clips = ListState.Loading) }
         clipsJob = viewModelScope.launch {
-            list { clips.clips(login, period) }.let { result -> _state.update { it.copy(clips = result) } }
+            list { clips.clips(login, period, null).items }.let { result -> _state.update { it.copy(clips = result) } }
         }
     }
 

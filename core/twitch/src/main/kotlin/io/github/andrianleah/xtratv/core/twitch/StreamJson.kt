@@ -30,10 +30,25 @@ internal class CasterJson(
 )
 
 @Serializable
-internal class NodeEdgesJson<T>(val edges: List<NodeEdgeJson<T>> = emptyList())
+internal class NodeEdgesJson<T>(val edges: List<NodeEdgeJson<T>> = emptyList(), val pageInfo: PageInfoJson? = null) {
+    /** The cursor of the page after this one, asked with [asked]; see [nextCursor]. */
+    fun next(asked: String?): String? = nextCursor(edges.lastOrNull()?.cursor, pageInfo?.hasNextPage == true, edges.isNotEmpty(), asked)
+}
 
 @Serializable
-internal class NodeEdgeJson<T>(val node: T? = null)
+internal class NodeEdgeJson<T>(val node: T? = null, val cursor: String? = null)
+
+@Serializable
+internal class PageInfoJson(val hasNextPage: Boolean? = null)
+
+/**
+ * The end-of-list rule for every Twitch list that comes in pages. The next page is asked with the last edge's cursor
+ * ([lastCursor]; clips give it on the last edge only, the others are `""`); there is none when Twitch says
+ * [hasNextPage] is false, the last edge has no cursor or a blank one, the page had no edges ([hasEdges] false), or the
+ * cursor is the one the page was [asked] with (a list that would never end).
+ */
+internal fun nextCursor(lastCursor: String?, hasNextPage: Boolean, hasEdges: Boolean, asked: String?): String? =
+    lastCursor?.takeIf { hasNextPage && hasEdges && it.isNotBlank() && it != asked }
 
 /** The stream of [caster] (the node's own broadcaster when null); null without a login. */
 internal fun StreamNodeJson.toLiveStream(caster: CasterJson? = broadcaster): LiveStream? {

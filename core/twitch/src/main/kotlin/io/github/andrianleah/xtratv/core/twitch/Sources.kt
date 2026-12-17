@@ -3,6 +3,9 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ChannelPage
@@ -81,9 +84,14 @@ fun interface PopularLiveSource {
     suspend fun popularLive(): List<LiveStream>
 }
 
-/** The most watched categories right now (Browse → Categories). */
+/** Browse → Live: live streams in an [order], of [languages] (none chosen: all), a page after [cursor] (null: the first). */
+fun interface LiveStreamsSource {
+    suspend fun liveStreams(order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream>
+}
+
+/** The most watched categories right now (Browse → Categories), a page after [cursor] (null: the first). */
 fun interface TopCategoriesSource {
-    suspend fun topCategories(): List<Category>
+    suspend fun topCategories(cursor: String?): Page<Category>
 }
 
 /** A channel's page; null when no channel has that login. */
@@ -91,14 +99,14 @@ fun interface ChannelSource {
     suspend fun channel(login: String): ChannelPage?
 }
 
-/** A channel's past broadcasts, newest first. */
+/** A channel's past broadcasts, newest first, a page after [cursor] (null: the first). */
 fun interface VideosSource {
-    suspend fun videos(login: String): List<Video>
+    suspend fun videos(login: String, cursor: String?): Page<Video>
 }
 
-/** A channel's most viewed clips of [period]. */
+/** A channel's most viewed clips of [period], a page after [cursor] (null: the first). */
 fun interface ClipsSource {
-    suspend fun clips(login: String, period: ClipPeriod): List<Clip>
+    suspend fun clips(login: String, period: ClipPeriod, cursor: String?): Page<Clip>
 }
 
 /** The id of a live channel's in-progress recording: its newest archive, only while that is still `RECORDING`. */

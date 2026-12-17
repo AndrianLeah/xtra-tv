@@ -6,7 +6,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
+import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,7 @@ data class BrowseState(
 /** Both tabs load once when Browse opens, so switching tabs is instant; only a failed tab loads again, on Retry. */
 @HiltViewModel
 class BrowseViewModel @Inject constructor(
-    private val popular: PopularLiveSource,
+    private val live: LiveStreamsSource,
     private val top: TopCategoriesSource,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -70,12 +71,12 @@ class BrowseViewModel @Inject constructor(
 
     private fun loadLive() {
         _state.update { it.copy(live = TabState.Loading) }
-        viewModelScope.launch { load { popular.popularLive() }.let { result -> _state.update { it.copy(live = result) } } }
+        viewModelScope.launch { load { live.liveStreams(StreamOrder.MostViewers, emptySet(), null).items }.let { result -> _state.update { it.copy(live = result) } } }
     }
 
     private fun loadCategories() {
         _state.update { it.copy(categories = TabState.Loading) }
-        viewModelScope.launch { load { top.topCategories() }.let { result -> _state.update { it.copy(categories = result) } } }
+        viewModelScope.launch { load { top.topCategories(null).items }.let { result -> _state.update { it.copy(categories = result) } } }
     }
 
     private suspend fun <T> load(block: suspend () -> List<T>): TabState<T> = try {

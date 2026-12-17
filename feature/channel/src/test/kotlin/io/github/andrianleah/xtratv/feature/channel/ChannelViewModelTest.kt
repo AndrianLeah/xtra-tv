@@ -7,6 +7,7 @@ import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -52,8 +53,8 @@ class ChannelViewModelTest {
 
     private fun viewModel(
         channel: ChannelSource = ChannelSource { page },
-        videos: VideosSource = VideosSource { listOf(video) },
-        clips: ClipsSource = ClipsSource { _, _ -> listOf(clip) },
+        videos: VideosSource = VideosSource { _, _ -> Page(listOf(video), null) },
+        clips: ClipsSource = ClipsSource { _, _, _ -> Page(listOf(clip), null) },
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
     ) = ChannelViewModel(channel, videos, clips, follows, positions, SavedStateHandle(mapOf("login" to "luna")))
@@ -64,7 +65,7 @@ class ChannelViewModelTest {
     @Test
     fun clipsLoadOnFirstVisitAndFollowThePeriod() = runTest(dispatcher) {
         val asked = mutableListOf<Pair<String, ClipPeriod>>()
-        val vm = viewModel(clips = ClipsSource { login, period -> asked += login to period; listOf(clip) })
+        val vm = viewModel(clips = ClipsSource { login, period, _ -> asked += login to period; Page(listOf(clip), null) })
         runCurrent()
         assertEquals(emptyList<Pair<String, ClipPeriod>>(), asked)
 
@@ -84,7 +85,7 @@ class ChannelViewModelTest {
     /** Review Focus 5: a channel without past broadcasts is not an error, and its clips still load. */
     @Test
     fun emptyTabIsNotAnError() = runTest(dispatcher) {
-        val vm = viewModel(videos = VideosSource { emptyList() })
+        val vm = viewModel(videos = VideosSource { _, _ -> Page(emptyList(), null) })
         runCurrent()
         assertEquals(HeaderState.Ready(page), vm.state.value.header)
         assertEquals(ListState.Empty, vm.state.value.videos)

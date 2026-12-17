@@ -31,6 +31,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodSource
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
@@ -94,6 +95,7 @@ object TwitchModule {
     @Provides fun followedChannels(q: FollowQueries): FollowedChannelsSource = q
     @Provides fun followedVideos(q: FollowQueries): FollowedVideosSource = q
     @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
+    @Provides fun liveStreams(q: BrowseQueries): LiveStreamsSource = q
     @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q

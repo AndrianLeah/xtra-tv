@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Video
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -22,27 +23,30 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         )
     }
 
-    override suspend fun videos(login: String): List<Video> {
-        val user = gqlJson.decodeFromString<UserResponse<VideosUser>>(gql.query(VIDEOS_QUERY, buildJsonObject { put("login", login) })).data?.user
-            ?: return emptyList()
+    override suspend fun videos(login: String, cursor: String?): Page<Video> {
+        val variables = buildJsonObject { put("login", login); cursor?.let { put("cursor", it) } }
+        val user = gqlJson.decodeFromString<UserResponse<VideosUser>>(gql.query(VIDEOS_QUERY, variables)).data?.user
+            ?: return Page(emptyList(), null)
         val channelLogin = user.login ?: login
-        return user.videos?.edges.orEmpty().mapNotNull { edge ->
+        val videos = user.videos?.edges.orEmpty().mapNotNull { edge ->
             val v = edge.node ?: return@mapNotNull null
             val id = v.id ?: return@mapNotNull null
             Video(id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL, channelLogin, user.displayName ?: channelLogin)
         }
+        return Page(videos, user.videos?.next(cursor))
     }
 
-    override suspend fun clips(login: String, period: ClipPeriod): List<Clip> {
-        val query = CLIPS_QUERY.replace("PERIOD", period.twitch)
-        val user = gqlJson.decodeFromString<UserResponse<ClipsUser>>(gql.query(query, buildJsonObject { put("login", login) })).data?.user
-            ?: return emptyList()
+    override suspend fun clips(login: String, period: ClipPeriod, cursor: String?): Page<Clip> {
+        val variables = buildJsonObject { put("login", login); put("period", period.twitch); cursor?.let { put("cursor", it) } }
+        val user = gqlJson.decodeFromString<UserResponse<ClipsUser>>(gql.query(CLIPS_QUERY, variables)).data?.user
+            ?: return Page(emptyList(), null)
         val channelLogin = user.login ?: login
-        return user.clips?.edges.orEmpty().mapNotNull { edge ->
+        val clips = user.clips?.edges.orEmpty().mapNotNull { edge ->
             val c = edge.node ?: return@mapNotNull null
             val slug = c.slug ?: return@mapNotNull null
             Clip(slug, c.title.orEmpty(), c.durationSeconds ?: 0, c.viewCount ?: 0, c.curator?.displayName, c.thumbnailURL, c.createdAt, channelLogin, user.displayName ?: channelLogin)
         }
+        return Page(clips, user.clips?.next(cursor))
     }
 
     override suspend fun recording(login: String): String? {
@@ -75,13 +79,14 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     companion object {
         const val CHANNEL_QUERY = "query Channel(\$login: String!) { user(login: \$login) { id login displayName description profileImageURL(width: 150) " +
             "primaryColorHex followers { totalCount } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
-        const val VIDEOS_QUERY = "query Videos(\$login: String!) { user(login: \$login) { login displayName videos(first: 40, type: ARCHIVE, sort: TIME) { " +
-            "edges { node { id title lengthSeconds createdAt viewCount previewThumbnailURL(width: 640, height: 360) } } } } }"
+        const val VIDEOS_QUERY = "query Videos(\$login: String!, \$cursor: Cursor) { user(login: \$login) { login displayName " +
+            "videos(first: 40, after: \$cursor, type: ARCHIVE, sort: TIME) { edges { cursor node { id title lengthSeconds createdAt viewCount " +
+            "previewThumbnailURL(width: 640, height: 360) } } pageInfo { hasNextPage } } } }"
         /** The newest archive and its status (`RECORDING` while the broadcast goes on), sent with the account's token. */
         const val RECORDING_QUERY = "query Recording(\$login: String!) { user(login: \$login) { videos(first: 1, type: ARCHIVE, sort: TIME) { " +
             "edges { node { id status } } } } }"
-        /** PERIOD is replaced by the GraphQL enum value. */
-        const val CLIPS_QUERY = "query Clips(\$login: String!) { user(login: \$login) { login displayName clips(first: 40, criteria: { period: PERIOD, sort: VIEWS_DESC }) { " +
-            "edges { node { slug title durationSeconds viewCount createdAt thumbnailURL curator { displayName } } } } } }"
+        const val CLIPS_QUERY = "query Clips(\$login: String!, \$period: ClipsPeriod, \$cursor: Cursor) { user(login: \$login) { login displayName " +
+            "clips(first: 40, after: \$cursor, criteria: { period: \$period, sort: VIEWS_DESC }) { edges { cursor node { slug title durationSeconds " +
+            "viewCount createdAt thumbnailURL curator { displayName } } } pageInfo { hasNextPage } } } }"
     }
 }

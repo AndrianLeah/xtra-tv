@@ -3,7 +3,8 @@ package io.github.andrianleah.xtratv.feature.browse
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,7 +32,7 @@ class BrowseViewModelTest {
     fun loadsBothTabsOnce() = runTest(dispatcher) {
         var popular = 0
         var top = 0
-        val vm = BrowseViewModel(PopularLiveSource { popular++; listOf(stream) }, TopCategoriesSource { top++; listOf(category) }, SavedStateHandle())
+        val vm = BrowseViewModel(LiveStreamsSource { _, _, _ -> popular++; Page(listOf(stream), null) }, TopCategoriesSource { top++; Page(listOf(category), null) }, SavedStateHandle())
         runCurrent()
         assertEquals(BrowseState(BrowseTab.Live, TabState.Ready(listOf(stream)), TabState.Ready(listOf(category))), vm.state.value)
 
@@ -50,8 +51,8 @@ class BrowseViewModelTest {
         var popular = 0
         var top = 0
         val vm = BrowseViewModel(
-            PopularLiveSource { popular++; if (popular == 1) throw IOException("offline") else listOf(stream) },
-            TopCategoriesSource { top++; listOf(category) },
+            LiveStreamsSource { _, _, _ -> popular++; if (popular == 1) throw IOException("offline") else Page(listOf(stream), null) },
+            TopCategoriesSource { top++; Page(listOf(category), null) },
             SavedStateHandle(),
         )
         runCurrent()
@@ -67,7 +68,7 @@ class BrowseViewModelTest {
 
     @Test
     fun nothingLiveIsEmpty() = runTest(dispatcher) {
-        val vm = BrowseViewModel(PopularLiveSource { emptyList() }, TopCategoriesSource { listOf(category) }, SavedStateHandle())
+        val vm = BrowseViewModel(LiveStreamsSource { _, _, _ -> Page(emptyList(), null) }, TopCategoriesSource { Page(listOf(category), null) }, SavedStateHandle())
         runCurrent()
         assertEquals(TabState.Empty, vm.state.value.live)
     }
