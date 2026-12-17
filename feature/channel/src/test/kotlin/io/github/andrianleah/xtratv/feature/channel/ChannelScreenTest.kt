@@ -276,6 +276,34 @@ class ChannelScreenTest {
         assertEquals(1, followed)
     }
 
+    /** While Twitch answers a press, another opens nothing and calls nothing: a quick double press on Follow never asks to unfollow. */
+    @Test
+    fun aPressWhileWorkingDoesNothing() {
+        val follow = androidx.compose.runtime.mutableStateOf(FollowState.Shown("1", followed = true, working = true))
+        var calls = 0
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(
+                        ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Ready(listOf(video("1")))), null,
+                        onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
+                        follow = follow.value, onFollow = { calls++ }, onUnfollow = { calls++ }, onRetryFollow = { calls++ },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Following").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+
+        compose.runOnIdle { follow.value = FollowState.Shown("1", followed = false, working = true) }
+        compose.onNodeWithText("Follow").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        assertEquals(0, calls)
+    }
+
     /** The real flow: confirming turns the state into not followed and working; the button still takes the focus back. */
     @Test
     fun focusReturnsToFollowAfterConfirmWhileWorking() {

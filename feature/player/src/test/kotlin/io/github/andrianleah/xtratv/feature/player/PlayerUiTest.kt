@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import io.github.andrianleah.xtratv.core.twitch.FollowState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,12 +37,9 @@ class PlayerUiTest {
         assertEquals(Panel.None, opened.on(UiEvent.Back).first.panel)
     }
 
-    /** The red heart asks before it unfollows; a failed one retries without asking; the grey one follows. */
+    /** The question before an unfollow keeps the controls on screen while it is open. */
     @Test
-    fun pressingTheRedHeartAsksFirst() {
-        assertEquals(FollowPress.Ask, FollowState.Shown("1", followed = true).pressed())
-        assertEquals(FollowPress.Follow, FollowState.Shown("1", followed = false).pressed())
-        assertEquals(FollowPress.Retry, FollowState.Shown("1", followed = true, failed = true).pressed())
+    fun theQuestionKeepsTheControls() {
         val asking = PlayerUi().on(UiEvent.Open(Panel.Unfollow)).first
         assertEquals(Panel.Unfollow, asking.panel)
         assertEquals(true, asking.controlsVisible)

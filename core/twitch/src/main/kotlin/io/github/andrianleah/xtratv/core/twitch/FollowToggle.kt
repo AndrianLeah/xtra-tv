@@ -20,6 +20,20 @@ sealed interface FollowState {
     ) : FollowState
 }
 
+/** What a press on the follow button does, on a channel page and in the player. */
+enum class FollowPress { Follow, Ask, Retry, Ignore }
+
+/**
+ * Ignored while Twitch answers (a quick second press never asks to unfollow); a failed one retries without asking; a
+ * followed one asks before it unfollows; else it follows.
+ */
+fun FollowState.Shown.pressed(): FollowPress = when {
+    working -> FollowPress.Ignore
+    failed -> FollowPress.Retry
+    followed -> FollowPress.Ask
+    else -> FollowPress.Follow
+}
+
 /**
  * The follow button of one channel: hidden until Twitch says whether the signed-in person follows it, then
  * shown at once as the person's press wants it, and back to what Twitch has when Twitch refuses.

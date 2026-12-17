@@ -1,18 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-
 enum class Panel { None, Quality, Info, Chat, /** The question before an unfollow, over the player. */ Unfollow }
-
-/** What pressing the heart does. */
-internal enum class FollowPress { Retry, Ask, Follow }
-
-/** A failed heart retries without asking, the red one asks before it unfollows, the grey one follows. */
-internal fun FollowState.Shown.pressed(): FollowPress = when {
-    failed -> FollowPress.Retry
-    followed -> FollowPress.Ask
-    else -> FollowPress.Follow
-}
 
 sealed interface UiEvent {
     /** OK on the remote. */

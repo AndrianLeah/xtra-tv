@@ -11,7 +11,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -55,21 +58,23 @@ class PlayerScreenTest {
     private val list = ZapList(listOf("anna", "luna", "zoe").map { ZapEntry(it, it, null) }, "luna")
 
     private val player = FakePlayer()
+    private var leaves = 0
 
     private fun show(
         store: MemorySettingsStore = MemorySettingsStore(),
         sessions: WatchSessions = quietSessions,
         answers: FakeResolver = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
+        follows: FakeFollows = FakeFollows(),
     ) {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
             StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, FakeFollows(),
+            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
-            XtraTvTheme { PlayerScreen(onLeave = {}, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel) }
+            XtraTvTheme { PlayerScreen(onLeave = { leaves++ }, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel) }
         }
         compose.waitForIdle()
     }
@@ -206,6 +211,61 @@ class PlayerScreenTest {
         assertTrue(compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top >= card.bottom)
         says(poll("p1", PollStatus.Archived))
         assertEquals(top, compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top)
+    }
+
+    /** The controls show, and the heart (described as [label]) has the focus. */
+    private fun onTheHeart(label: String) {
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription(label).requestFocus()
+        compose.waitForIdle()
+    }
+
+    private val followed = FollowStatus("42", own = false, followed = true)
+
+    /** A quick double press on the heart: one follow, and no question while Twitch answers it. */
+    @Test
+    fun aPressWhileTheHeartWorksOpensNothing() {
+        val follows = FakeFollows(answer = { awaitCancellation() })
+        show(follows = follows)
+        onTheHeart("Follow")
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Following").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        assertEquals(listOf("follow 42"), follows.asked.filterNot { it.startsWith("status") })
+    }
+
+    /** The red heart asks first; confirming unfollows and closes the question, and the player stays. */
+    @Test
+    fun theHeartAsksThenUnfollows() {
+        val follows = FakeFollows(followed)
+        show(follows = follows)
+        onTheHeart("Following")
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertExists()
+        compose.onNodeWithText("Cancel").assertIsFocused()
+        assertEquals(emptyList<String>(), follows.asked.filterNot { it.startsWith("status") })
+        press(Key.DirectionRight)
+        compose.onNodeWithText("Unfollow").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        assertEquals(listOf("unfollow 42"), follows.asked.filterNot { it.startsWith("status") })
+        assertEquals(0, leaves)
+    }
+
+    /** Back from the question closes it, unfollows nothing, and stays on the stream. */
+    @Test
+    fun backFromTheQuestionClosesIt() {
+        val follows = FakeFollows(followed)
+        show(follows = follows)
+        onTheHeart("Following")
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertExists()
+        press(Key.Back)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Following").assertExists()
+        assertEquals(emptyList<String>(), follows.asked.filterNot { it.startsWith("status") })
+        assertEquals(0, leaves)
     }
 
     /** With no arrow to go through, from the pill: Chat, Quality, Info, the heart, then the card. */

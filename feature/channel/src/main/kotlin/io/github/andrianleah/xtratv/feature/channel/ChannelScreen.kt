@@ -58,7 +58,9 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.twitch.FollowPress
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -214,10 +216,11 @@ private fun Page(
                             FollowButton(
                                 followed = follow.followed, working = follow.working, failed = follow.failed,
                                 onClick = {
-                                    when {
-                                        follow.failed -> onRetryFollow()
-                                        follow.followed -> asking = true
-                                        else -> onFollow()
+                                    when (follow.pressed()) {
+                                        FollowPress.Follow -> onFollow()
+                                        FollowPress.Ask -> asking = true
+                                        FollowPress.Retry -> onRetryFollow()
+                                        FollowPress.Ignore -> Unit
                                     }
                                 },
                                 modifier = Modifier.focusRequester(followFocus),

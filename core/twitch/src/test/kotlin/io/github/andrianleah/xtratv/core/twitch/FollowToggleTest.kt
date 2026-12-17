@@ -139,6 +139,17 @@ class FollowToggleTest {
         assertEquals(2, source.unfollows.size)
     }
 
+    /** Ignored while Twitch answers, so a quick second press never asks to unfollow; else retry, ask, or follow. */
+    @Test
+    fun whatAPressDoes() {
+        assertEquals(FollowPress.Ignore, shown(followed = true, working = true).pressed())
+        assertEquals(FollowPress.Ignore, shown(followed = false, working = true).pressed())
+        assertEquals(FollowPress.Retry, shown(followed = true, failed = true).pressed())
+        assertEquals(FollowPress.Retry, shown(followed = false, failed = true).pressed())
+        assertEquals(FollowPress.Ask, shown(followed = true).pressed())
+        assertEquals(FollowPress.Follow, shown(followed = false).pressed())
+    }
+
     /** The next status question waits for an answer of its own. */
     private fun nextStatus() = CompletableDeferred<FollowStatus?>().also { source.status = it }
 
