@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">直播</string>
+    <string name="category_videos">视频</string>
+    <string name="category_clips">剪辑</string>
+    <string name="category_viewers_channels">%1$s 位观众 · %2$s 个频道正在直播</string>
+    <string name="category_viewers">%1$s 位观众</string>
+    <string name="category_none_title">%1$s 分类中暂时没有人在直播</string>
+    <string name="category_none_in_languages">目前没有人用%2$s直播%1$s</string>
+    <string name="category_none_in_languages_body">可能有人在用其他语言直播。</string>
+    <string name="category_no_videos">还没有这类视频</string>
+    <string name="category_no_videos_in">还没有%1$s视频</string>
+    <string name="category_no_clips">这段时间没有剪辑</string>
+    <string name="category_no_clips_in">这段时间没有%1$s剪辑</string>
+    <string name="category_unfollow_body">该分类将从“浏览”的已关注分类中移除。</string>
+    <string name="category_card_meta">%1$s · %2$s 次观看</string>
+    <string name="category_more_failed_live">无法加载更多频道</string>
+    <string name="category_more_failed_videos">无法加载更多视频</string>
+    <string name="category_more_failed_clips">无法加载更多剪辑</string>
+    <string name="category_unreachable_title">无法连接 Twitch</string>
+    <string name="category_unreachable_body">请检查电视的网络连接。</string>
+    <string name="category_retry">重试</string>
+</resources>

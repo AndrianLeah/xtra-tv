@@ -92,16 +92,9 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
         onDispose { view.keepScreenOn = false }
     }
     // Leaving the screen (Home, sleep, another screen) saves the position and stops; coming back goes on from there.
-    var stopped by remember { mutableStateOf(false) }
     LifecycleStartEffect(viewModel) {
-        if (stopped) {
-            stopped = false
-            viewModel.reopen()
-        }
-        onStopOrDispose {
-            viewModel.stop()
-            stopped = true
-        }
+        viewModel.resumeAfterStop()
+        onStopOrDispose { viewModel.stop() }
     }
     BackHandler { send(UiEvent.Back) }
     LaunchedEffect(ui.controlsVisible) {

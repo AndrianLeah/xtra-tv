@@ -30,7 +30,31 @@
     <string name="designsystem_follow">Segui</string>
     <string name="designsystem_following">Seguito</string>
     <string name="designsystem_follow_retry">Riprova</string>
+    <string name="designsystem_more_retry">Riprova</string>
     <string name="designsystem_unfollow_title">Non seguire più %1$s?</string>
     <string name="designsystem_unfollow_body">Esce dai tuoi Seguiti. Se lo segui di nuovo, la data riparte da quel giorno.</string>
     <string name="designsystem_unfollow">Non seguire più</string>
+    <string name="designsystem_order">Ordine</string>
+    <string name="designsystem_language">Lingua</string>
+    <string name="designsystem_type">Tipo</string>
+    <string name="designsystem_period">Periodo</string>
+    <string name="designsystem_order_and_language">Ordine e lingua</string>
+    <string name="designsystem_all_languages">Tutte le lingue</string>
+    <string name="designsystem_language_other">Altra</string>
+    <string name="designsystem_order_most_viewers">Più spettatori</string>
+    <string name="designsystem_order_recently_started">Iniziate da poco</string>
+    <string name="designsystem_order_recommended">Consigliate</string>
+    <string name="designsystem_type_archive">Dirette passate</string>
+    <string name="designsystem_type_highlight">Momenti salienti</string>
+    <string name="designsystem_type_upload">Caricamenti</string>
+    <string name="designsystem_video_newest">Più recenti</string>
+    <string name="designsystem_video_most_viewed">Più visti</string>
+    <string name="designsystem_period_day">Ultime 24 ore</string>
+    <string name="designsystem_period_week">Ultima settimana</string>
+    <string name="designsystem_period_month">Ultimo mese</string>
+    <string name="designsystem_period_all">Sempre</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d lingua</item>
+        <item quantity="other">%1$d lingue</item>
+    </plurals>
 </resources>

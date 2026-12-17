@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">No se puede conectar con Twitch</string>
     <string name="search_unreachable_body">Comprueba la conexión de red de la TV.</string>
     <string name="search_retry">Reintentar</string>
-    <string name="category_none_title">Nadie está en directo en %1$s ahora mismo</string>
 </resources>

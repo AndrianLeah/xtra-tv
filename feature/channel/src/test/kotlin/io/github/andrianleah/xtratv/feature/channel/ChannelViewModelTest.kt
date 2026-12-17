@@ -7,10 +7,13 @@ import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,8 +55,8 @@ class ChannelViewModelTest {
 
     private fun viewModel(
         channel: ChannelSource = ChannelSource { page },
-        videos: VideosSource = VideosSource { listOf(video) },
-        clips: ClipsSource = ClipsSource { _, _ -> listOf(clip) },
+        videos: VideosSource = VideosSource { _, _ -> Page(listOf(video), null) },
+        clips: ClipsSource = ClipsSource { _, _, _ -> Page(listOf(clip), null) },
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
     ) = ChannelViewModel(channel, videos, clips, follows, positions, SavedStateHandle(mapOf("login" to "luna")))
@@ -64,14 +67,14 @@ class ChannelViewModelTest {
     @Test
     fun clipsLoadOnFirstVisitAndFollowThePeriod() = runTest(dispatcher) {
         val asked = mutableListOf<Pair<String, ClipPeriod>>()
-        val vm = viewModel(clips = ClipsSource { login, period -> asked += login to period; listOf(clip) })
+        val vm = viewModel(clips = ClipsSource { login, period, _ -> asked += login to period; Page(listOf(clip), null) })
         runCurrent()
         assertEquals(emptyList<Pair<String, ClipPeriod>>(), asked)
 
         vm.select(ChannelTab.Clips)
         runCurrent()
         assertEquals(listOf("luna" to ClipPeriod.LastWeek), asked)
-        assertEquals(ListState.Ready(listOf(clip)), vm.state.value.clips)
+        assertEquals(Paged.Ready(listOf(clip), More.End), vm.state.value.clips)
 
         vm.select(ChannelTab.Videos)
         vm.select(ChannelTab.Clips)
@@ -84,14 +87,14 @@ class ChannelViewModelTest {
     /** Review Focus 5: a channel without past broadcasts is not an error, and its clips still load. */
     @Test
     fun emptyTabIsNotAnError() = runTest(dispatcher) {
-        val vm = viewModel(videos = VideosSource { emptyList() })
+        val vm = viewModel(videos = VideosSource { _, _ -> Page(emptyList(), null) })
         runCurrent()
         assertEquals(HeaderState.Ready(page), vm.state.value.header)
-        assertEquals(ListState.Empty, vm.state.value.videos)
+        assertEquals(Paged.Empty, vm.state.value.videos)
 
         vm.select(ChannelTab.Clips)
         runCurrent()
-        assertEquals(ListState.Ready(listOf(clip)), vm.state.value.clips)
+        assertEquals(Paged.Ready(listOf(clip), More.End), vm.state.value.clips)
     }
 
     @Test
@@ -173,5 +176,89 @@ class ChannelViewModelTest {
         runCurrent()
         assertEquals(HeaderState.Ready(page), vm.state.value.header)
         assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
+    }
+
+    private fun video(id: String) = video.copy(id = id)
+
+    @Test
+    fun moreAppendsVideos() = runTest(dispatcher) {
+        val cursors = mutableListOf<String?>()
+        val vm = viewModel(videos = VideosSource { _, cursor ->
+            cursors += cursor
+            if (cursor == null) Page(listOf(video("1"), video("2")), "c2") else Page(listOf(video("2"), video("3")), null)
+        })
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.Idle), vm.state.value.videos)
+
+        vm.more()
+        runCurrent()
+        assertEquals(listOf(null, "c2"), cursors)
+        assertEquals(Paged.Ready(listOf(video("1"), video("2"), video("3")), More.End), vm.state.value.videos)
+    }
+
+    /** The clips shown are those of the period chosen last: a next page asks in it, and a new period starts over. */
+    @Test
+    fun aNewPeriodStartsClipsOver() = runTest(dispatcher) {
+        val asked = mutableListOf<Pair<ClipPeriod, String?>>()
+        val vm = viewModel(clips = ClipsSource { _, period, cursor ->
+            asked += period to cursor
+            Page(listOf(clip.copy(slug = "$period-${cursor ?: 1}")), "next")
+        })
+        vm.select(ChannelTab.Clips)
+        runCurrent()
+        vm.more()
+        runCurrent()
+        vm.selectPeriod(ClipPeriod.LastMonth)
+        runCurrent()
+        assertEquals(listOf(ClipPeriod.LastWeek to null, ClipPeriod.LastWeek to "next", ClipPeriod.LastMonth to null), asked)
+        assertEquals(listOf("LastMonth-1"), (vm.state.value.clips as Paged.Ready).items.map { it.slug })
+    }
+
+    @Test
+    fun aFailedNextPageKeepsTheVideos() = runTest(dispatcher) {
+        var fail = true
+        val vm = viewModel(videos = VideosSource { _, cursor ->
+            if (cursor == null) Page(listOf(video("1")), "c2") else if (fail) throw IOException("offline") else Page(listOf(video("2")), null)
+        })
+        runCurrent()
+        vm.more()
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(video("1")), More.Failed), vm.state.value.videos)
+
+        fail = false
+        vm.retryMore()
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.End), vm.state.value.videos)
+    }
+
+    /** Try again under a failed next page asks that list only, not the header or Follow. */
+    @Test
+    fun retryingTheNextPageDoesNotAskTheHeaderAgain() = runTest(dispatcher) {
+        var headers = 0
+        var fail = true
+        val vm = viewModel(
+            channel = ChannelSource { headers++; page },
+            videos = VideosSource { _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else if (fail) throw IOException("x") else Page(listOf(video("2")), null) },
+        )
+        runCurrent()
+        vm.more()
+        runCurrent()
+        fail = false
+        vm.retryMore()
+        runCurrent()
+        assertEquals(1, headers)
+    }
+
+    /** The bars of videos a next page brings are asked too. */
+    @Test
+    fun nextPageVideosGetTheirWatchedShare() = runTest(dispatcher) {
+        val vm = viewModel(
+            videos = VideosSource { _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else Page(listOf(video("2")), null) },
+            positions = Positions(mapOf("2" to 1_800_000L)),
+        )
+        runCurrent()
+        vm.more()
+        runCurrent()
+        assertEquals(0.5f, vm.state.value.watched["2"]!!, 0.001f)
     }
 }

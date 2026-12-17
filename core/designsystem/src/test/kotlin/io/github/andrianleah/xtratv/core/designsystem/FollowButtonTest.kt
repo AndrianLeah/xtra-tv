@@ -334,6 +334,15 @@ class FollowButtonTest {
         assertEquals(listOf("cancel", "unfollow"), answers)
     }
 
+    /** A category's unfollow says what leaving means for a category, in the same dialog. */
+    @Test
+    fun unfollowCanSayAnotherBody() {
+        show { UnfollowDialog("Chess", onConfirm = {}, onCancel = {}, body = "It leaves your Followed categories.") }
+        compose.onNodeWithText("Unfollow Chess?").assertIsDisplayed()
+        compose.onNodeWithText("It leaves your Followed categories.").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").assertIsFocused()
+    }
+
     private companion object {
         /** Frames enough for the hearts to leave the round one, short of their fading (about 160 ms). */
         const val FLYING = 10

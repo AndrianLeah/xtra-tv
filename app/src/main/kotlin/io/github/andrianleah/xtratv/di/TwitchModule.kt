@@ -11,7 +11,10 @@ import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
-import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
+import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
+import io.github.andrianleah.xtratv.core.twitch.CategoryQueries
+import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackQueries
@@ -31,6 +34,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodSource
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
@@ -86,7 +90,10 @@ object TwitchModule {
     @Provides fun search(gql: GqlClient): SearchSource = gql
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun identity(gql: GqlClient): IdentitySource = gql
-    @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
+    @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)
+    @Provides fun categorySource(q: CategoryQueries): CategorySource = q
+    @Provides fun categoryFollowSource(q: CategoryQueries): CategoryFollowSource = q
+    @Provides fun followedCategories(q: CategoryQueries): FollowedCategoriesSource = q
     @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)
     @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)
     @Provides @Singleton fun followQueries(gql: GqlClient): FollowQueries = FollowQueries(gql)
@@ -94,6 +101,7 @@ object TwitchModule {
     @Provides fun followedChannels(q: FollowQueries): FollowedChannelsSource = q
     @Provides fun followedVideos(q: FollowQueries): FollowedVideosSource = q
     @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
+    @Provides fun liveStreams(q: BrowseQueries): LiveStreamsSource = q
     @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q

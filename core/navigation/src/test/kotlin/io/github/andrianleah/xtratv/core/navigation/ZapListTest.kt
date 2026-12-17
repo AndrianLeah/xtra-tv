@@ -52,4 +52,23 @@ class ZapListTest {
         assertNull(ZapList.decode("not json"))
         assertNull(ZapList.decode("{\"entries\":[]}"))
     }
+
+    @Test
+    fun aLongListKeeps50OnEachSide() {
+        val all = (0 until 300).map { stream("s$it") }
+        val zap = ZapList.of(all, opened = "s120")
+        assertEquals(101, zap.entries.size)
+        assertEquals("s70", zap.entries.first().login)
+        assertEquals("s170", zap.entries.last().login)
+        assertEquals("s119", zap.previous()?.login)
+        assertEquals("s121", zap.next()?.login)
+    }
+
+    @Test
+    fun aListNearItsEdgeKeepsWhatIsThere() {
+        val all = (0 until 300).map { stream("s$it") }
+        val zap = ZapList.of(all, opened = "s10")
+        assertEquals("s0", zap.entries.first().login)
+        assertEquals("s60", zap.entries.last().login)
+    }
 }

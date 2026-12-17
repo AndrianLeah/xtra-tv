@@ -122,6 +122,8 @@ class XtraSpace {
     val tabX = 40.px
     val gridTop = 40.px
     val gridBottom = 80.px
+    val moreTop = 60.px
+    val moreButton = 24.px
     val playerMargin = 56.px
     val playerTitleTop = 44.px
     val playerTitleGap = 16.px
@@ -209,6 +211,7 @@ class XtraSize {
     val pictureMedium = 88.px
     val pictureLarge = 112.px
     val pictureXLarge = 176.px
+    val headerBoxArtWidth = 132.px
     val picturePerson = 220.px
     val picturePersonFocused = 260.px
     val shapeState = 260.px

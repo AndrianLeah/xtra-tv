@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Each language in its own name: the same whatever the app is shown in. -->
+<resources>
+    <string name="designsystem_language_ar" translatable="false">العربية</string>
+    <string name="designsystem_language_asl" translatable="false">American Sign Language</string>
+    <string name="designsystem_language_bg" translatable="false">Български</string>
+    <string name="designsystem_language_ca" translatable="false">Català</string>
+    <string name="designsystem_language_cs" translatable="false">Čeština</string>
+    <string name="designsystem_language_da" translatable="false">Dansk</string>
+    <string name="designsystem_language_de" translatable="false">Deutsch</string>
+    <string name="designsystem_language_el" translatable="false">Ελληνικά</string>
+    <string name="designsystem_language_en" translatable="false">English</string>
+    <string name="designsystem_language_es" translatable="false">Español</string>
+    <string name="designsystem_language_fi" translatable="false">Suomi</string>
+    <string name="designsystem_language_fr" translatable="false">Français</string>
+    <string name="designsystem_language_hi" translatable="false">हिन्दी</string>
+    <string name="designsystem_language_hu" translatable="false">Magyar</string>
+    <string name="designsystem_language_id" translatable="false">Bahasa Indonesia</string>
+    <string name="designsystem_language_it" translatable="false">Italiano</string>
+    <string name="designsystem_language_ja" translatable="false">日本語</string>
+    <string name="designsystem_language_ko" translatable="false">한국어</string>
+    <string name="designsystem_language_ms" translatable="false">Bahasa Melayu</string>
+    <string name="designsystem_language_nl" translatable="false">Nederlands</string>
+    <string name="designsystem_language_no" translatable="false">Norsk</string>
+    <string name="designsystem_language_pl" translatable="false">Polski</string>
+    <string name="designsystem_language_pt" translatable="false">Português</string>
+    <string name="designsystem_language_ro" translatable="false">Română</string>
+    <string name="designsystem_language_ru" translatable="false">Русский</string>
+    <string name="designsystem_language_sk" translatable="false">Slovenčina</string>
+    <string name="designsystem_language_sv" translatable="false">Svenska</string>
+    <string name="designsystem_language_th" translatable="false">ไทย</string>
+    <string name="designsystem_language_tl" translatable="false">Tagalog</string>
+    <string name="designsystem_language_tr" translatable="false">Türkçe</string>
+    <string name="designsystem_language_uk" translatable="false">Українська</string>
+    <string name="designsystem_language_vi" translatable="false">Tiếng Việt</string>
+    <string name="designsystem_language_zh" translatable="false">中文</string>
+    <string name="designsystem_language_zh_hk" translatable="false">中文（香港）</string>
+</resources>

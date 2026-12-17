@@ -134,9 +134,9 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `extra-small` | 8 | inner corners of poll options, emotes, chat badges |
 | `small` | 12 | chips, a group's inner corners (rows, code boxes) |
 | `medium` | 16 | a button group's inner corners, notices |
-| `large` | 24 | cards, previews, box art, a poll option's ends |
+| `large` | 24 | cards, previews, box art, a poll option's ends, a group of rows' ends |
 | `large-increased` | 32 | the large button (Pause) |
-| `extra-large` | 40 | a group's ends, the focused card, live cards |
+| `extra-large` | 40 | the sign-in code's ends, the focused card, live cards |
 | `extra-large-increased` | 48 | dialogs |
 | `extra-extra-large` | 64 | large tiles |
 | `full` | full (height / 2) | pills and circles: height / 2 |
@@ -175,15 +175,15 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.result-x` | 12 | a channel result's horizontal padding |
 | `xtra.space.result-y` | 24 | a channel result's vertical padding |
 | `xtra.space.result-gap` | 12 | between a channel result's picture, name and status |
-| `xtra.space.tabs-top` | 28 | the channel page's tabs under content-top |
+| `xtra.space.tabs-top` | 28 | the channel page's and a category page's tabs under content-top |
 | `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
-| `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a category, a channel that did not load) |
+| `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a channel that did not load) |
 | `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
 | `xtra.space.ended-bottom` | 16 | a clip's ended message: the block stands this much above the middle of the screen, half of it (the file draws it 7 above) |
 | `xtra.space.popular-shape-lift` | 12 | Following, nobody live: the heading's shape above content-top (the file draws 13) |
 | `xtra.space.popular-text-lift` | 24 | the same: its title and line above the shape's centre (the file draws 22) |
 | `xtra.space.state-field` | 136 | the same under the search field |
-| `xtra.space.state-list` | 152 | the same under the channel page's tabs |
+| `xtra.space.state-list` | 152 | the same under the channel page's and a category page's tabs |
 | `xtra.space.zap-margin-start` | 104 | the previous-stream arrow's distance from the screen's left edge with the chat hidden (the file draws 106) |
 | `xtra.space.zap-margin-end` | 100 | the next-stream arrow's distance from the right edge, the same (the file draws 98) |
 | `xtra.space.card-text` | 16 | preview to text, picture to text |
@@ -229,6 +229,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.tab-x` | 40 | a tab's horizontal padding |
 | `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
 | `xtra.space.grid-bottom` | 80 | under a grid's last row, or a long list's |
+| `xtra.space.more-top` | 60 | a grid's failed next page: the last row of cards to its message ("Couldn't load more channels") |
+| `xtra.space.more-button` | 24 | the same: its message to Try again |
 | `xtra.space.player-margin` | 56 | beside the chat: the margin of the title, the time and the buttons from the video's edge |
 | `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) |
 | `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |
@@ -316,7 +318,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.picture/small` | 64 | zap arrows, steps, sections |
 | `xtra.size.picture/medium` | 88 | the player's info, the neighbours |
 | `xtra.size.picture/large` | 112 | a past broadcast's info, search results |
-| `xtra.size.picture/x-large` | 176 | the channel page |
+| `xtra.size.picture/x-large` | 176 | the channel page; a category page's box art is this high |
+| `xtra.size.header-box-art/width` | 132 | a category page's box art (its height is `picture/x-large`, 176) |
 | `xtra.size.picture/person` | 220 | Who's watching?, not focused |
 | `xtra.size.picture/person-focused` | 260 | Who's watching?, focused |
 | `xtra.size.shape/state` | 260 | one size for every message's shape |

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">Ao vivo</string>
+    <string name="category_videos">Vídeos</string>
+    <string name="category_clips">Clipes</string>
+    <string name="category_viewers_channels">%1$s espectadores · %2$s canais ao vivo</string>
+    <string name="category_viewers">%1$s espectadores</string>
+    <string name="category_none_title">Ninguém está ao vivo em %1$s agora</string>
+    <string name="category_none_in_languages">Ninguém transmite %1$s em %2$s no momento</string>
+    <string name="category_none_in_languages_body">Alguém pode estar ao vivo em outro idioma.</string>
+    <string name="category_no_videos">Ainda não há vídeos deste tipo</string>
+    <string name="category_no_videos_in">Ainda não há vídeos em %1$s</string>
+    <string name="category_no_clips">Nenhum clipe neste período</string>
+    <string name="category_no_clips_in">Nenhum clipe em %1$s neste período</string>
+    <string name="category_unfollow_body">Ela sai das suas categorias seguidas em Explorar.</string>
+    <string name="category_card_meta">%1$s · %2$s visualizações</string>
+    <string name="category_more_failed_live">Não foi possível carregar mais canais</string>
+    <string name="category_more_failed_videos">Não foi possível carregar mais vídeos</string>
+    <string name="category_more_failed_clips">Não foi possível carregar mais clipes</string>
+    <string name="category_unreachable_title">Não foi possível conectar à Twitch</string>
+    <string name="category_unreachable_body">Verifique a conexão de rede da TV.</string>
+    <string name="category_retry">Tentar de novo</string>
+</resources>

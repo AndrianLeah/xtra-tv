@@ -36,7 +36,9 @@ class ChatLayoutTest {
     @Test
     fun sizesFollowTheOptions() {
         assertEquals(26, ChatTextSize.Large.px)
-        assertEquals(40, EmoteSize.Large.px)
+        assertEquals(28, EmoteSize.Small.px)
+        assertEquals(40, EmoteSize.Medium.px)
+        assertEquals(56, EmoteSize.Large.px)
         assertEquals(24, LineSpacing.Relaxed.px)
         assertEquals(true, shadedRow(seq = 1, alternate = true))
         assertEquals(false, shadedRow(seq = 2, alternate = true))

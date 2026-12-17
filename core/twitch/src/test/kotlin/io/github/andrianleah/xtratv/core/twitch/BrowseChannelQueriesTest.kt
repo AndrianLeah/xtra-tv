@@ -1,7 +1,13 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -40,13 +46,55 @@ class BrowseChannelQueriesTest {
         assertEquals("Rocket League", streams[0].category)
     }
 
+    private fun variables(): JsonObject =
+        Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject.getValue("variables").jsonObject
+
     @Test
-    fun topCategoriesMapBoxArtAndViewers() = runTest {
-        server.enqueue(ok("top_categories.json"))
-        val first = browse.topCategories().first()
-        assertEquals("Just Chatting", first.name)
-        assertEquals(560170, first.viewers)
-        assertEquals("https://static-cdn.jtvnw.net/ttv-boxart/509658-180x240.jpg", first.boxArtUrl)
+    fun liveSendsTheOrderAndLanguages() = runTest {
+        server.enqueue(ok("browse_live_page1.json"))
+        browse.liveStreams(StreamOrder.RecentlyStarted, linkedSetOf(StreamLanguage.IT, StreamLanguage.EN), null)
+        assertEquals("""{"sort":"RECENT","languages":["IT","EN"]}""", variables().toString())
+    }
+
+    @Test
+    fun allLanguagesSendNoLanguages() = runTest {
+        server.enqueue(ok("browse_live_page1.json"))
+        browse.liveStreams(StreamOrder.MostViewers, emptySet(), null)
+        assertEquals("""{"sort":"VIEWER_COUNT"}""", variables().toString())
+    }
+
+    @Test
+    fun liveAsksTheNextPageWithTheCursor() = runTest {
+        server.enqueue(ok("browse_live_page1.json"))
+        server.enqueue(ok("browse_live_page2.json"))
+        val first = browse.liveStreams(StreamOrder.MostViewers, emptySet(), null)
+        assertEquals(listOf("leva2k", "kr1stw"), first.items.map { it.login })
+        assertEquals("eyJzIjo0ODU4LjkifQ", first.next)
+        assertEquals(58986, first.items[0].viewers)
+        assertEquals("Chess", first.items[0].category)
+        server.takeRequest()
+
+        val second = browse.liveStreams(StreamOrder.MostViewers, emptySet(), first.next)
+        assertEquals("eyJzIjo0ODU4LjkifQ", variables().getValue("cursor").jsonPrimitive.content)
+        // Twitch repeats about one stream between two pages; the pager drops it, the page gives what it was told.
+        assertEquals(listOf("kr1stw", "hardparadox"), second.items.map { it.login })
+    }
+
+    @Test
+    fun theLastLivePageHasNoNext() = runTest {
+        server.enqueue(ok("browse_live_page2.json"))
+        assertNull(browse.liveStreams(StreamOrder.MostViewers, emptySet(), "eyJzIjo0ODU4LjkifQ").next)
+    }
+
+    @Test
+    fun categoriesComeInPages() = runTest {
+        server.enqueue(ok("top_categories_page.json"))
+        val page = browse.topCategories(null)
+        assertEquals(listOf("Just Chatting", "Grand Theft Auto V"), page.items.map { it.name })
+        assertEquals(297255, page.items[0].viewers)
+        assertEquals("https://static-cdn.jtvnw.net/ttv-boxart/509658-180x240.jpg", page.items[0].boxArtUrl)
+        assertEquals("eyJzIjo2MCwiZCI6ZmFsc2V9", page.next)
+        assertTrue("cursor" !in variables())
     }
 
     @Test
@@ -75,29 +123,52 @@ class BrowseChannelQueriesTest {
     }
 
     @Test
-    fun videosMapLengthAndViews() = runTest {
-        server.enqueue(ok("videos.json"))
-        val videos = channels.videos("lirik")
-        assertEquals(listOf("2957775038", "2955747194", "2955176687"), videos.map { it.id })
-        assertEquals(23280, videos[1].lengthSeconds)
-        assertEquals(187961, videos[1].views)
-        assertEquals("lirik", videos[1].channelLogin)
-        assertEquals("LIRIK", videos[1].channelName)
+    fun videosComeInPages() = runTest {
+        server.enqueue(ok("videos_page.json"))
+        val page = channels.videos("lirik", "abc")
+        assertEquals(listOf("2957775038", "2955747194"), page.items.map { it.id })
+        assertEquals(23280, page.items[1].lengthSeconds)
+        assertEquals(187961, page.items[1].views)
+        assertEquals("lirik", page.items[1].channelLogin)
+        assertEquals("LIRIK", page.items[1].channelName)
+        assertEquals("2955747194|187961|2026-12-12T09:00", page.next)
+        assertEquals("abc", variables().getValue("cursor").jsonPrimitive.content)
     }
 
     @Test
     fun noVideosIsEmpty() = runTest {
         server.enqueue(ok("videos_empty.json"))
-        assertTrue(channels.videos("luna").isEmpty())
+        val page = channels.videos("luna", null)
+        assertTrue(page.items.isEmpty())
+        assertNull(page.next)
     }
 
     @Test
-    fun clipsSendThePeriod() = runTest {
-        server.enqueue(ok("clips.json"))
-        val clips = channels.clips("lirik", ClipPeriod.LastMonth)
-        assertTrue(server.takeRequest().body.readUtf8().contains("LAST_MONTH"))
-        assertEquals(60, clips[0].durationSeconds)
-        assertEquals(57274, clips[0].views)
-        assertEquals("ToriWoo", clips[0].clipper)
+    fun clipsGiveTheCursorOnTheLastEdge() = runTest {
+        server.enqueue(ok("clips_page.json"))
+        val page = channels.clips("lirik", ClipPeriod.LastMonth, null)
+        assertEquals(3, page.items.size)
+        assertEquals(60, page.items[0].durationSeconds)
+        assertEquals(57274, page.items[0].views)
+        assertEquals("ToriWoo", page.items[0].clipper)
+        assertEquals("NDA=", page.next)
+    }
+
+    @Test
+    fun aDayOfClipsAsksLastDay() = runTest {
+        server.enqueue(ok("clips_page.json"))
+        channels.clips("lirik", ClipPeriod.LastDay, null)
+        assertEquals("LAST_DAY", variables().getValue("period").jsonPrimitive.content)
+    }
+
+    @Test
+    fun theEndOfAListIsAnyOfTheFiveSigns() {
+        assertEquals("c2", nextCursor("c2", hasNextPage = true, hasEdges = true, asked = "c1"))
+        assertNull(nextCursor("c2", hasNextPage = false, hasEdges = true, asked = null))
+        assertNull(nextCursor(null, hasNextPage = true, hasEdges = true, asked = null))
+        assertNull(nextCursor("", hasNextPage = true, hasEdges = true, asked = null))
+        assertNull(nextCursor("  ", hasNextPage = true, hasEdges = true, asked = null))
+        assertNull(nextCursor("c2", hasNextPage = true, hasEdges = false, asked = null))
+        assertNull(nextCursor("c1", hasNextPage = true, hasEdges = true, asked = "c1"))
     }
 }

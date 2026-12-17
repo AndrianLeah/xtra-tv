@@ -34,8 +34,14 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
 
         fun decode(text: String?): ZapList? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
 
-        fun of(streams: List<LiveStream>, opened: String): ZapList =
-            ZapList(streams.map { ZapEntry(it.login, it.displayName, it.avatarUrl, it.category, it.viewers) }, opened)
+        /** Streams kept on each side of the opened one: a long scroll must not grow the player's saved state without end. */
+        const val KEPT_EACH_SIDE = 50
+
+        fun of(streams: List<LiveStream>, opened: String): ZapList {
+            val at = streams.indexOfFirst { it.login == opened }
+            val kept = if (at < 0) streams else streams.subList((at - KEPT_EACH_SIDE).coerceAtLeast(0), (at + KEPT_EACH_SIDE + 1).coerceAtMost(streams.size))
+            return ZapList(kept.map { ZapEntry(it.login, it.displayName, it.avatarUrl, it.category, it.viewers) }, opened)
+        }
     }
 }
 

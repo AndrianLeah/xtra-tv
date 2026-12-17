@@ -24,7 +24,7 @@ enum class MessageTime { Off, Minutes, Seconds }
 
 enum class NameColours { Theirs, White }
 
-enum class EmoteSize(val px: Int) { Small(28), Medium(32), Large(40) }
+enum class EmoteSize(val px: Int) { Small(28), Medium(40), Large(56) }
 
 enum class DeletedMessages { Hide, Show }
 

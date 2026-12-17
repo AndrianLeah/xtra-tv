@@ -121,6 +121,11 @@ class VodViewModel @Inject constructor(
     /** Back to the screen (after Home, or the TV sleeping): on from where it stopped, without asking again. */
     fun reopen() = open(askToResume = stoppedAtMs == null, startAtMs = stoppedAtMs)
 
+    /** The screen is back (it has its own [resume], the saved position's question): reopens only if [stop] ran since. */
+    fun resumeAfterStop() {
+        if (!active) reopen()
+    }
+
     fun positionMs(): Long = player.positionMs()
 
     fun durationMs(): Long = lengthMs()
@@ -136,6 +141,7 @@ class VodViewModel @Inject constructor(
 
     /** The screen is going: remember where the video was, then stop it and its chat. */
     fun stop() {
+        if (!active) return
         active = false
         job?.cancel()
         if (_state.value == VodState.Playing) {

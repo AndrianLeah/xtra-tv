@@ -3,17 +3,11 @@ package io.github.andrianleah.xtratv.feature.channel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,13 +18,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
@@ -59,7 +52,9 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.FollowPress
+import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
@@ -87,6 +82,8 @@ fun ChannelScreen(
         onVideo = { viewModel.opened(it.id); onVideo(it) },
         onClip = { viewModel.opened(it.slug); onClip(it) },
         onRetry = viewModel::retry,
+        onMore = viewModel::more,
+        onRetryMore = viewModel::retryMore,
         follow = follow,
         onFollow = viewModel::follow,
         onUnfollow = viewModel::unfollow,
@@ -109,6 +106,8 @@ internal fun ChannelContent(
     onFollow: () -> Unit = {},
     onUnfollow: () -> Unit = {},
     onRetryFollow: () -> Unit = {},
+    onMore: () -> Unit = {},
+    onRetryMore: () -> Unit = {},
 ) {
     val space = XtraTheme.space
     when (val header = state.header) {
@@ -120,7 +119,7 @@ internal fun ChannelContent(
             )
         }
         HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
-        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow)
+        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow, onMore, onRetryMore)
     }
 }
 
@@ -128,9 +127,9 @@ internal fun ChannelContent(
 @Composable
 private fun Bare(content: @Composable BoxScope.() -> Unit) = ScreenScaffold(title = {}, navigation = {}, content = content)
 
-/** Where the first row of cards starts under content-top: under the tabs, a column's gap below them. */
+/** Where the first row of cards starts under content-top; the list's viewport starts higher, at the tabs' bottom, so a scrolled card never draws over them. */
 @Composable
-private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridColumn
+private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridTop
 
 @Composable
 private fun Page(
@@ -147,6 +146,8 @@ private fun Page(
     onFollow: () -> Unit,
     onUnfollow: () -> Unit,
     onRetryFollow: () -> Unit,
+    onMore: () -> Unit,
+    onRetryMore: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
@@ -197,7 +198,7 @@ private fun Page(
                         }
                     }
                     val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
-                    val lastLive = if (page.live == null) (state.videos as? ListState.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
+                    val lastLive = if (page.live == null) (state.videos as? Paged.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
                     Text(
                         if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
                         style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,
@@ -242,15 +243,17 @@ private fun Page(
         if (state.tab == ChannelTab.Clips) {
             Tabs(
                 labels = listOf(stringResource(R.string.channel_last_week), stringResource(R.string.channel_last_month), stringResource(R.string.channel_all_time)),
-                selected = state.period.ordinal,
-                onSelect = { listTakesFocus = false; onPeriod(ClipPeriod.entries[it]) },
+                selected = CHANNEL_PERIODS.indexOf(state.period),
+                onSelect = { listTakesFocus = false; onPeriod(CHANNEL_PERIODS[it]) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = space.tabsTop, end = space.page),
             )
         }
 
         when (state.tab) {
-            ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos ->
-                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus) { video, modifier ->
+            ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos, more ->
+                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop(),
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
+                ) { video, modifier ->
                     VideoCard(
                         title = video.title,
                         meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
@@ -264,8 +267,10 @@ private fun Page(
                     )
                 }
             }
-            ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips ->
-                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus) { clip, modifier ->
+            ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips, more ->
+                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus, top = listTop(),
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
+                ) { clip, modifier ->
                     val views = formatViewers(clip.views, locale)
                     VideoCard(
                         title = clip.title,
@@ -289,18 +294,18 @@ private fun Page(
 
 @Composable
 private fun <T> TabList(
-    state: ListState<T>,
+    state: Paged<T>,
     emptyIcon: Int,
     emptyText: Int,
     takeFocus: Boolean,
     tabsFocus: FocusRequester,
     onRetry: () -> Unit,
-    ready: @Composable (List<T>) -> Unit,
+    ready: @Composable (List<T>, More) -> Unit,
 ) {
     when (state) {
-        ListState.Loading -> StreamGridSkeleton(top = listTop())
-        is ListState.Ready -> ready(state.items)
-        ListState.Empty -> {
+        Paged.Loading -> StreamGridSkeleton(top = listTop())
+        is Paged.Ready -> ready(state.items, state.more)
+        Paged.Empty -> {
             StateMessage(
                 title = stringResource(emptyText), body = "",
                 modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
@@ -308,7 +313,7 @@ private fun <T> TabList(
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
             LaunchedEffect(Unit) { if (takeFocus) tabsFocus.requestFocus() }
         }
-        ListState.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
+        Paged.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
     }
 }
 
@@ -325,36 +330,5 @@ private fun Unreachable(onRetry: () -> Unit, top: Dp) {
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-/** 4 columns of 398 px cards, `grid-column` apart across and `video-row` down (mockup: 430 and 339 apart). */
-@Composable
-private fun <T> CardGrid(
-    items: List<T>,
-    key: (T) -> String,
-    focusKey: String?,
-    takeFocus: Boolean,
-    card: @Composable (T, Modifier) -> Unit,
-) {
-    val grid = rememberLazyGridState()
-    val focus = remember { FocusRequester() }
-    val space = XtraTheme.space
-    val target = focusKey?.takeIf { wanted -> items.any { key(it) == wanted } } ?: key(items.first())
-    LaunchedEffect(takeFocus) {
-        if (!takeFocus) return@LaunchedEffect
-        grid.scrollToItem(items.indexOfFirst { key(it) == target }.coerceAtLeast(0))
-        withFrameNanos { }
-        focus.requestFocus()
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        state = grid,
-        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
-        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
-        verticalArrangement = Arrangement.spacedBy(space.videoRow),
-        modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop),
-    ) {
-        items(items, key = key) { item ->
-            val tag = key(item)
-            card(item, Modifier.testTag(tag).then(if (tag == target) Modifier.focusRequester(focus) else Modifier))
-        }
-    }
-}
+/** The clip periods a channel offers, in its tabs' order. */
+private val CHANNEL_PERIODS = listOf(ClipPeriod.LastWeek, ClipPeriod.LastMonth, ClipPeriod.AllTime)

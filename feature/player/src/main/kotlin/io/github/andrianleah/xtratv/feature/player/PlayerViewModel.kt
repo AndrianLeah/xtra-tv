@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.ChatSession
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
@@ -65,6 +66,7 @@ class PlayerViewModel @Inject constructor(
     private val player: LiveStreamPlayer,
     private val settings: SettingsStore,
     chatSource: ChatEventSource,
+    chatHistory: ChatHistorySource,
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
     recordings: RecordingLookup,
@@ -72,7 +74,7 @@ class PlayerViewModel @Inject constructor(
     private val sessions: WatchSessions,
     follows: FollowSource,
 ) : ViewModel() {
-    private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
+    private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope, history = chatHistory)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
     private val options = ChatOptions(settings, viewModelScope)
     val chatPosition: StateFlow<ChatPosition> get() = options.position
@@ -246,6 +248,11 @@ class PlayerViewModel @Inject constructor(
         val neighbour = list.neighbour(direction) ?: return null
         stop()
         return PlayerRoute(neighbour.login, zap = list.movedTo(neighbour.login).encode(), arrivedFrom = direction.name)
+    }
+
+    /** The screen is back (from Home, sleep, or another screen): reopens the stream if [stop] ran since the last [open]. */
+    fun resume() {
+        if (!active) open()
     }
 
     fun stop() {

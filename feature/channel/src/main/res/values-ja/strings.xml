@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">Twitchに接続できません</string>
     <string name="channel_unreachable_body">テレビのネットワーク接続を確認してください。</string>
     <string name="channel_retry">再試行</string>
+    <string name="channel_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
+    <string name="channel_more_failed_clips">これ以上クリップを読み込めませんでした</string>
 </resources>

@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">無法連線至 Twitch</string>
     <string name="search_unreachable_body">請檢查電視的網路連線。</string>
     <string name="search_retry">重試</string>
-    <string name="category_none_title">目前沒有人在 %1$s 直播</string>
 </resources>

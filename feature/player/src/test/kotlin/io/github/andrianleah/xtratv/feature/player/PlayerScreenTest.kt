@@ -6,6 +6,8 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -28,6 +30,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import kotlinx.coroutines.runBlocking
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
@@ -65,18 +68,35 @@ class PlayerScreenTest {
         sessions: WatchSessions = quietSessions,
         answers: FakeResolver = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
         follows: FakeFollows = FakeFollows(),
-    ) {
+    ): MutableState<Boolean> {
+        val shown = mutableStateOf(true)
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
-            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
+            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
-            XtraTvTheme { PlayerScreen(onLeave = { leaves++ }, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel) }
+            XtraTvTheme {
+                if (shown.value) PlayerScreen(onLeave = { leaves++ }, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel)
+            }
         }
         compose.waitForIdle()
+        return shown
+    }
+
+    /** Info -> Channel takes the screen out of composition, Back brings it in again: the stream must play again. */
+    @Test
+    fun backFromAnotherScreenPlaysAgain() {
+        val ready = MasterResult.Ready("https://usher/luna.m3u8")
+        val shown = show(answers = FakeResolver(ready, ready))
+        assertEquals(1, player.played.size)
+        shown.value = false
+        compose.waitForIdle()
+        shown.value = true
+        compose.waitForIdle()
+        assertEquals(2, player.played.size)
     }
 
     private fun press(key: Key) {

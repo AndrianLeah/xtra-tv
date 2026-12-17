@@ -42,7 +42,33 @@
     <string name="designsystem_follow">Відстежувати</string>
     <string name="designsystem_following">Відстежується</string>
     <string name="designsystem_follow_retry">Спробувати ще раз</string>
+    <string name="designsystem_more_retry">Спробувати ще раз</string>
     <string name="designsystem_unfollow_title">Припинити відстежувати канал %1$s?</string>
     <string name="designsystem_unfollow_body">Канал зникне з розділу «Відстежується». Якщо пізніше знову почнете його відстежувати, дата відстеження почнеться заново.</string>
     <string name="designsystem_unfollow">Припинити відстежувати</string>
+    <string name="designsystem_order">Порядок</string>
+    <string name="designsystem_language">Мова</string>
+    <string name="designsystem_type">Тип</string>
+    <string name="designsystem_period">Період</string>
+    <string name="designsystem_order_and_language">Порядок і мова</string>
+    <string name="designsystem_all_languages">Усі мови</string>
+    <string name="designsystem_language_other">Інша</string>
+    <string name="designsystem_order_most_viewers">Найбільше глядачів</string>
+    <string name="designsystem_order_recently_started">Нещодавно розпочаті</string>
+    <string name="designsystem_order_recommended">Рекомендовані</string>
+    <string name="designsystem_type_archive">Минулі трансляції</string>
+    <string name="designsystem_type_highlight">Найкращі моменти</string>
+    <string name="designsystem_type_upload">Завантаження</string>
+    <string name="designsystem_video_newest">Спочатку нові</string>
+    <string name="designsystem_video_most_viewed">Найпереглядуваніші</string>
+    <string name="designsystem_period_day">Останні 24 години</string>
+    <string name="designsystem_period_week">Минулий тиждень</string>
+    <string name="designsystem_period_month">Минулий місяць</string>
+    <string name="designsystem_period_all">Увесь час</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d мова</item>
+        <item quantity="few">%1$d мови</item>
+        <item quantity="many">%1$d мов</item>
+        <item quantity="other">%1$d мови</item>
+    </plurals>
 </resources>

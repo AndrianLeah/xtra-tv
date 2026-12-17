@@ -7,4 +7,12 @@
     <string name="browse_unreachable_title">Twitch is niet bereikbaar</string>
     <string name="browse_unreachable_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="browse_retry">Opnieuw proberen</string>
+    <string name="browse_followed">Gevolgd</string>
+    <string name="browse_followed_none_title">Je volgt nog geen categorie</string>
+    <string name="browse_followed_none_body">Volg een categorie vanaf haar pagina, dan staat ze hier met hoeveel mensen er kijken.</string>
+    <string name="browse_followed_none_action">Categorieën</string>
+    <string name="browse_none_in_languages">Er is nu niemand live in %1$s</string>
+    <string name="browse_none_in_languages_body">Misschien is iemand live in een andere taal.</string>
+    <string name="browse_more_failed_live">Kon geen kanalen meer laden</string>
+    <string name="browse_more_failed_categories">Kon geen categorieën meer laden</string>
 </resources>

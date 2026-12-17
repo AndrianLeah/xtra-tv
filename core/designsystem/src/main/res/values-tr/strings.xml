@@ -30,7 +30,31 @@
     <string name="designsystem_follow">Takip et</string>
     <string name="designsystem_following">Takip ediliyor</string>
     <string name="designsystem_follow_retry">Tekrar dene</string>
+    <string name="designsystem_more_retry">Tekrar dene</string>
     <string name="designsystem_unfollow_title">%1$s takipten çıkarılsın mı?</string>
     <string name="designsystem_unfollow_body">Kanal Takip Edilenler’den çıkar. Daha sonra yeniden takip edersen yeni bir takip tarihi başlar.</string>
     <string name="designsystem_unfollow">Takibi bırak</string>
+    <string name="designsystem_order">Sıralama</string>
+    <string name="designsystem_language">Dil</string>
+    <string name="designsystem_type">Tür</string>
+    <string name="designsystem_period">Dönem</string>
+    <string name="designsystem_order_and_language">Sıralama ve dil</string>
+    <string name="designsystem_all_languages">Tüm diller</string>
+    <string name="designsystem_language_other">Diğer</string>
+    <string name="designsystem_order_most_viewers">En çok izleyici</string>
+    <string name="designsystem_order_recently_started">Yeni başlayanlar</string>
+    <string name="designsystem_order_recommended">Önerilen</string>
+    <string name="designsystem_type_archive">Geçmiş yayınlar</string>
+    <string name="designsystem_type_highlight">Öne çıkanlar</string>
+    <string name="designsystem_type_upload">Yüklemeler</string>
+    <string name="designsystem_video_newest">Önce en yeni</string>
+    <string name="designsystem_video_most_viewed">En çok izlenen</string>
+    <string name="designsystem_period_day">Son 24 saat</string>
+    <string name="designsystem_period_week">Geçen hafta</string>
+    <string name="designsystem_period_month">Geçen ay</string>
+    <string name="designsystem_period_all">Tüm zamanlar</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d dil</item>
+        <item quantity="other">%1$d dil</item>
+    </plurals>
 </resources>

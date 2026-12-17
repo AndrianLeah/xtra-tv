@@ -275,22 +275,6 @@ class GqlClientTest {
     }
 
     @Test
-    fun categoryStreamsMapsBroadcasterAndStream() = runTest {
-        server.enqueue(ok("category_streams.json"))
-
-        val first = gql.categoryStreams("Minecraft").first()
-
-        assertEquals("yogscast", first.login)
-        assertEquals("20786541", first.userId)
-        assertEquals("Yogscast", first.displayName)
-        assertEquals(3427, first.viewers)
-        assertEquals("2026-12-13T10:59:36Z", first.startedAt)
-        assertEquals("Minecraft", first.category)
-        assertEquals("https://static-cdn.jtvnw.net/previews-ttv/live_user_yogscast-640x360.jpg", first.previewUrl)
-        assertEquals("1D1C59", first.colorHex)
-    }
-
-    @Test
     fun badgesMergeChannelOverGlobal() = runTest {
         server.enqueue(ok("badges.json"))
 

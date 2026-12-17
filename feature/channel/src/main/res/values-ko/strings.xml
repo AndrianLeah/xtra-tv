@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">Twitch에 연결할 수 없습니다</string>
     <string name="channel_unreachable_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="channel_retry">다시 시도</string>
+    <string name="channel_more_failed_videos">동영상을 더 불러오지 못했습니다</string>
+    <string name="channel_more_failed_clips">클립을 더 불러오지 못했습니다</string>
 </resources>

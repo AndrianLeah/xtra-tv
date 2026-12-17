@@ -139,11 +139,20 @@ fun FollowButton(
     }
 }
 
-/** Mockup "Channel — unfollow": every unfollow asks first, with the channel's name; Cancel has the focus, Back cancels. */
+/**
+ * Mockup "Channel — unfollow": every unfollow asks first, with the channel's name; Cancel has the focus, Back cancels.
+ * [body] says what leaving means: a channel's by default, a category's on its page.
+ */
 @Composable
-fun UnfollowDialog(channelName: String, onConfirm: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) = ConfirmDialog(
+fun UnfollowDialog(
+    channelName: String,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    body: String = stringResource(R.string.designsystem_unfollow_body),
+) = ConfirmDialog(
     title = stringResource(R.string.designsystem_unfollow_title, channelName),
-    message = stringResource(R.string.designsystem_unfollow_body),
+    message = body,
     action = stringResource(R.string.designsystem_unfollow),
     onConfirm = onConfirm,
     onCancel = onCancel,

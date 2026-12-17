@@ -51,6 +51,7 @@ dependencies {
     implementation(project(":feature:following"))
     implementation(project(":feature:browse"))
     implementation(project(":feature:channel"))
+    implementation(project(":feature:category"))
     implementation(project(":feature:update"))
     implementation(project(":feature:player"))
     implementation(project(":feature:search"))

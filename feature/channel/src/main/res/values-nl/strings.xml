@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">Twitch is niet bereikbaar</string>
     <string name="channel_unreachable_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="channel_retry">Opnieuw proberen</string>
+    <string name="channel_more_failed_videos">Kon geen video’s meer laden</string>
+    <string name="channel_more_failed_clips">Kon geen clips meer laden</string>
 </resources>

@@ -42,7 +42,33 @@
     <string name="designsystem_follow">Отслеживать</string>
     <string name="designsystem_following">Отслеживается</string>
     <string name="designsystem_follow_retry">Повторить</string>
+    <string name="designsystem_more_retry">Повторить</string>
     <string name="designsystem_unfollow_title">Перестать отслеживать канал %1$s?</string>
     <string name="designsystem_unfollow_body">Канал пропадёт из раздела «Отслеживаемое». Если позже снова начать его отслеживать, дата отслеживания начнётся заново.</string>
     <string name="designsystem_unfollow">Перестать отслеживать</string>
+    <string name="designsystem_order">Порядок</string>
+    <string name="designsystem_language">Язык</string>
+    <string name="designsystem_type">Тип</string>
+    <string name="designsystem_period">Период</string>
+    <string name="designsystem_order_and_language">Порядок и язык</string>
+    <string name="designsystem_all_languages">Все языки</string>
+    <string name="designsystem_language_other">Другой</string>
+    <string name="designsystem_order_most_viewers">Больше всего зрителей</string>
+    <string name="designsystem_order_recently_started">Недавно начавшиеся</string>
+    <string name="designsystem_order_recommended">Рекомендуемые</string>
+    <string name="designsystem_type_archive">Прошедшие трансляции</string>
+    <string name="designsystem_type_highlight">Лучшие моменты</string>
+    <string name="designsystem_type_upload">Загрузки</string>
+    <string name="designsystem_video_newest">Сначала новые</string>
+    <string name="designsystem_video_most_viewed">Самые просматриваемые</string>
+    <string name="designsystem_period_day">Последние 24 часа</string>
+    <string name="designsystem_period_week">Последняя неделя</string>
+    <string name="designsystem_period_month">Последний месяц</string>
+    <string name="designsystem_period_all">Всё время</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d язык</item>
+        <item quantity="few">%1$d языка</item>
+        <item quantity="many">%1$d языков</item>
+        <item quantity="other">%1$d языка</item>
+    </plurals>
 </resources>

@@ -7,4 +7,12 @@
     <string name="browse_unreachable_title">Impossibile raggiungere Twitch</string>
     <string name="browse_unreachable_body">Controlla la connessione di rete della TV.</string>
     <string name="browse_retry">Riprova</string>
+    <string name="browse_followed">Seguite</string>
+    <string name="browse_followed_none_title">Non segui ancora nessuna categoria</string>
+    <string name="browse_followed_none_body">Segui una categoria dalla sua pagina e la trovi qui, con quante persone la stanno guardando.</string>
+    <string name="browse_followed_none_action">Categorie</string>
+    <string name="browse_none_in_languages">Nessuno è in diretta in %1$s al momento</string>
+    <string name="browse_none_in_languages_body">Qualcuno potrebbe essere in diretta in un’altra lingua.</string>
+    <string name="browse_more_failed_live">Impossibile caricare altri canali</string>
+    <string name="browse_more_failed_categories">Impossibile caricare altre categorie</string>
 </resources>

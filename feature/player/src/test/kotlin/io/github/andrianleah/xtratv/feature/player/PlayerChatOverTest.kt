@@ -17,6 +17,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
@@ -49,7 +50,7 @@ class PlayerChatOverTest {
         runBlocking { store.set(ChatSettings.position, position) }
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna")), FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
-            StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
+            StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(),
         )
         compose.setContent {

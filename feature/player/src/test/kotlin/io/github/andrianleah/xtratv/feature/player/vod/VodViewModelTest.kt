@@ -167,6 +167,33 @@ class VodViewModelTest {
         assertEquals(VodState.Playing, vm.state.value)
     }
 
+    @Test
+    fun resumeAfterStopContinuesWhereItStopped() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        player.position = 5_000_000
+        vm.stop()
+        runCurrent()
+
+        vm.resumeAfterStop()
+        runCurrent()
+        assertEquals("vod:$url@5000000", player.vods().last())
+        assertEquals(VodState.Playing, vm.state.value)
+    }
+
+    @Test
+    fun resumeAfterStopWhileOpenDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        val before = player.vods().size
+
+        vm.resumeAfterStop()
+        runCurrent()
+        assertEquals(before, player.vods().size)
+    }
+
     /** The chat beside the video is the replay at the player's position; leaving closes it. */
     @Test
     fun theChatReplaysAtThePlayersPosition() = runTest(dispatcher) {
@@ -227,6 +254,27 @@ class VodViewModelTest {
         runCurrent()
 
         assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(saved, positions.sets)
+    }
+
+    /** A second stop (the screen leaves the back stack later) neither stops the player again nor overwrites the saved position. */
+    @Test
+    fun aSecondStopDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+        vm.stop()
+        runCurrent()
+        val saved = positions.sets.toList()
+        val stops = player.calls.count { it == "stop" }
+
+        player.position = 9_000_000
+        vm.stop()
+        runCurrent()
+
+        assertEquals(stops, player.calls.count { it == "stop" })
         assertEquals(saved, positions.sets)
     }
 }

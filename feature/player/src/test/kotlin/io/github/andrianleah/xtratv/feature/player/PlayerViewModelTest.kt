@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -84,7 +85,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
+        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
@@ -225,6 +226,25 @@ class PlayerViewModelTest {
 
         assertEquals(listOf("luna" to "https://x"), player.played)
         assertEquals(0, resolver.calls)
+    }
+
+    @Test
+    fun resumeAfterStopOpensAgain() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, ready)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(2, player.played.size)
+    }
+
+    @Test
+    fun resumeWhileOpenDoesNothing() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, ready)
+        runCurrent()
+        vm.resume()
+        runCurrent()
+        assertEquals(1, player.played.size)
     }
 
     // Plan 7: ad breaks without interruption, and rewinding the live.

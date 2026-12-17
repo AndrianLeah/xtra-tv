@@ -3,7 +3,12 @@ package io.github.andrianleah.xtratv.feature.player.chat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.semantics.SemanticsActions
@@ -111,6 +116,134 @@ class ChatPanelTest {
         compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
 
         compose.onNodeWithContentDescription("dinkFR").assertExists()
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+    private fun shortMessage(n: Int, seq: Long) = message("s$n", "word$n").copy(seq = seq)
+
+    /** The colour of the pixel at ([x], [y]) of the chat column, as the picture of it shows. */
+    private fun pixel(picture: android.graphics.Bitmap, x: Int, y: Int) = androidx.compose.ui.graphics.Color(picture.getPixel(x, y))
+
+    /**
+     * With alternate rows on, a short message's shade runs from one side of the chat column to the other, its words
+     * `chatX` in. The shade is read from the picture: `surfaceContainerLow` at both ends of the shaded line (an odd
+     * `seq`), the column's own background at both ends of the line that is not shaded.
+     */
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun aShortShadedRowSpansTheColumn() {
+        var shade = androidx.compose.ui.graphics.Color.Unspecified
+        var plain = androidx.compose.ui.graphics.Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                shade = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                plain = androidx.compose.material3.MaterialTheme.colorScheme.background
+                ChatPanel(listOf(shortMessage(1, 1), shortMessage(2, 2)), ChatStyle(alternateRows = true))
+            }
+        }
+        compose.waitForIdle()
+        val column = bounds("chat-lines")
+        val shaded = compose.onNodeWithText("word1", substring = true).fetchSemanticsNode().boundsInRoot
+        val unshaded = compose.onNodeWithText("word2", substring = true).fetchSemanticsNode().boundsInRoot
+        val picture = compose.onNodeWithTag("chat-lines").captureToImage().asAndroidBitmap()
+        // A few pixels in from each edge: the hairline sits on the one next to the video.
+        val left = 4
+        val right = picture.width - 5
+        val shadedY = ((shaded.top + shaded.bottom) / 2 - column.top).toInt()
+        val unshadedY = ((unshaded.top + unshaded.bottom) / 2 - column.top).toInt()
+        assertEquals("the shade at the left end", shade, pixel(picture, left, shadedY))
+        assertEquals("the shade at the right end", shade, pixel(picture, right, shadedY))
+        assertEquals("no shade on the other line, left", plain, pixel(picture, left, unshadedY))
+        assertEquals("no shade on the other line, right", plain, pixel(picture, right, unshadedY))
+        assertEquals("the words stay chatX in", 32f, shaded.left - column.left, 0.5f)
+    }
+
+    /** A shaded row's colour takes half the line spacing above and below the words: neighbours' shades meet in the middle of the gap. */
+    @Test
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    fun aShadedRowTakesHalfTheSpacing() {
+        var shade = androidx.compose.ui.graphics.Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                shade = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                ChatPanel(listOf(shortMessage(1, 0), shortMessage(2, 1), shortMessage(3, 2)), ChatStyle(alternateRows = true, lineSpacing = LineSpacing.Relaxed))
+            }
+        }
+        compose.waitForIdle()
+        val half = LineSpacing.Relaxed.px / 2
+        val above = compose.onNodeWithText("word1", substring = true).fetchSemanticsNode().boundsInRoot
+        val text = compose.onNodeWithText("word2", substring = true).fetchSemanticsNode().boundsInRoot
+        val below = compose.onNodeWithText("word3", substring = true).fetchSemanticsNode().boundsInRoot
+        val picture = compose.onNodeWithTag("chat-lines").captureToImage().asAndroidBitmap()
+        val top = compose.onNodeWithTag("chat-lines").fetchSemanticsNode().boundsInRoot.top
+        fun shaded(y: Float) = pixel(picture, 4, (y - top).toInt()) == shade
+        assertTrue("shaded just above the words' top, by half the spacing", shaded(text.top - half + 1) && !shaded(text.top - half - 2))
+        assertTrue("shaded just below the words' bottom, by half the spacing", shaded(text.bottom + half - 2) && !shaded(text.bottom + half + 1))
+        assertTrue("the line above is not shaded", !shaded((above.top + above.bottom) / 2))
+        assertTrue("the line below is not shaded", !shaded((below.top + below.bottom) / 2))
+    }
+
+    /** The newest line's bottom is the column's bottom padding above the column's bottom, shaded rows or not, a card over the chat's top or not. */
+    @Test
+    fun theNewestLineStaysPut() {
+        var expected = mutableMapOf<ChatPosition, Float>()
+        var style by mutableStateOf(ChatStyle())
+        var taken by mutableStateOf<androidx.compose.ui.unit.Dp?>(null)
+        compose.setContent {
+            XtraTvTheme {
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                expected[ChatPosition.Beside] = with(density) { io.github.andrianleah.xtratv.core.designsystem.XtraTheme.space.chatY.toPx() }
+                expected[ChatPosition.OverSeeThrough] = with(density) { io.github.andrianleah.xtratv.core.designsystem.XtraTheme.space.chatYOver.toPx() }
+                expected[ChatPosition.OverSolid] = expected.getValue(ChatPosition.OverSeeThrough)
+                ChatPanel(listOf(shortMessage(1, 0), shortMessage(2, 1)), style, Modifier.testTag("chat-panel"), taken)
+            }
+        }
+        for (position in ChatPosition.entries) for (alternate in listOf(false, true)) for (card in listOf(null, 240.px)) {
+            style = ChatStyle(position = position, alternateRows = alternate, lineSpacing = LineSpacing.Relaxed)
+            taken = card
+            compose.waitForIdle()
+            val panel = bounds("chat-panel")
+            val newest = compose.onNodeWithText("word2", substring = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("$position alternate=$alternate card=$card", expected.getValue(position), panel.bottom - newest.bottom, 1f)
+        }
+    }
+
+    /** The space between two messages' words is the line spacing, shaded rows or not. */
+    @Test
+    fun rowsKeepTheirSpacing() {
+        val lines = listOf(shortMessage(1, 0), shortMessage(2, 1))
+        var style by mutableStateOf(ChatStyle())
+        compose.setContent { XtraTvTheme { ChatPanel(lines, style) } }
+        for (alternate in listOf(false, true)) for (spacing in LineSpacing.entries) {
+            style = ChatStyle(alternateRows = alternate, lineSpacing = spacing)
+            compose.waitForIdle()
+            val older = compose.onNodeWithText("word1", substring = true).fetchSemanticsNode().boundsInRoot
+            val newer = compose.onNodeWithText("word2", substring = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("alternate=$alternate $spacing", spacing.px.toFloat(), newer.top - older.bottom, 1f)
+        }
+    }
+
+    /** The hairline beside the video is drawn after (over) the lines: a shaded row reaches that edge and would cover it. */
+    @Test
+    fun theHairlineStaysOverAShadedRow() {
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(shortMessage(1, 1)), ChatStyle(alternateRows = true)) } }
+        compose.waitForIdle()
+        val hairline = compose.onNodeWithTag("chat-hairline", useUnmergedTree = true).fetchSemanticsNode()
+        val siblings = hairline.parent!!.children.map { it.id }
+        val lines = compose.onNodeWithTag("chat-lines", useUnmergedTree = true).fetchSemanticsNode().id
+        assertTrue("the hairline is drawn after the lines", siblings.indexOf(hairline.id) > siblings.indexOf(lines))
+    }
+
+    /** A notice keeps its rounded container `chatX` in from each side of the column. */
+    @Test
+    fun noticesKeepTheirInset() {
+        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null))
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(notice), ChatStyle(alternateRows = true)) } }
+        compose.waitForIdle()
+        val column = bounds("chat-lines")
+        val box = bounds("chat-notice")
+        assertEquals(32f, box.left - column.left, 0.5f)
+        assertEquals(32f, column.right - box.right, 0.5f)
     }
 
     private val sourPls = Emote("SourPls", "https://cdn.test/SourPls", false, false, EmoteSource.Bttv)

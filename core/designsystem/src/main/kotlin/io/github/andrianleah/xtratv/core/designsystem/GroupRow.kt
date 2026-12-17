@@ -60,7 +60,7 @@ sealed interface RowTrailing {
 }
 
 /**
- * Rows that go together (mockup "Settings — Chat, Emotes focused"): round at the group's ends (`extra-large`), tight
+ * Rows that go together (mockup "Settings — Chat, Emotes focused"): round at the group's ends (`large`), tight
  * between (`small`), the [label] over them in the accent. A row does not find its place in the group: each [GroupRow]
  * is told by its caller (`first`, `last`), which is also what a lazy list does, one item at a time.
  */
@@ -102,7 +102,7 @@ fun GroupRow(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-    val outside = MaterialTheme.shapes.extraLarge.topStart
+    val outside = MaterialTheme.shapes.large.topStart
     val inside = MaterialTheme.shapes.small.topStart
     val container = when {
         focused -> colors.primaryContainer

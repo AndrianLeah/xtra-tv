@@ -79,7 +79,13 @@ class ClipViewModel @Inject constructor(
 
     fun togglePause() = player.togglePause()
 
+    /** The screen is back: looks the clip up again if [stop] ran since the last [open]. */
+    fun resume() {
+        if (!active) open()
+    }
+
     fun stop() {
+        if (!active) return
         active = false
         job?.cancel()
         player.stop()

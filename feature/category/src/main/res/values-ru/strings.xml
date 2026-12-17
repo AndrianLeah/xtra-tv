@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">В эфире</string>
+    <string name="category_videos">Видео</string>
+    <string name="category_clips">Клипы</string>
+    <string name="category_viewers_channels">Зрителей: %1$s · Каналов в эфире: %2$s</string>
+    <string name="category_viewers">Зрителей: %1$s</string>
+    <string name="category_none_title">Сейчас в категории %1$s никого нет в эфире</string>
+    <string name="category_none_in_languages">Сейчас в категории %1$s никто не в эфире (%2$s)</string>
+    <string name="category_none_in_languages_body">Возможно, кто-то в эфире на другом языке.</string>
+    <string name="category_no_videos">Видео такого типа пока нет</string>
+    <string name="category_no_videos_in">Видео пока нет (%1$s)</string>
+    <string name="category_no_clips">За этот период клипов нет</string>
+    <string name="category_no_clips_in">За этот период клипов нет (%1$s)</string>
+    <string name="category_unfollow_body">Категория пропадёт из отслеживаемых в разделе «Обзор».</string>
+    <string name="category_card_meta">%1$s · Просмотров: %2$s</string>
+    <string name="category_more_failed_live">Не удалось загрузить ещё каналы</string>
+    <string name="category_more_failed_videos">Не удалось загрузить ещё видео</string>
+    <string name="category_more_failed_clips">Не удалось загрузить ещё клипы</string>
+    <string name="category_unreachable_title">Не удаётся связаться с Twitch</string>
+    <string name="category_unreachable_body">Проверьте сетевое подключение телевизора.</string>
+    <string name="category_retry">Повторить</string>
+</resources>

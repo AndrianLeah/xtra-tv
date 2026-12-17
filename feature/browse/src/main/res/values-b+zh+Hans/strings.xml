@@ -7,4 +7,12 @@
     <string name="browse_unreachable_title">无法连接 Twitch</string>
     <string name="browse_unreachable_body">请检查电视的网络连接。</string>
     <string name="browse_retry">重试</string>
+    <string name="browse_followed">已关注</string>
+    <string name="browse_followed_none_title">你还没有关注任何分类</string>
+    <string name="browse_followed_none_body">在分类页面关注分类后，它会显示在这里，并附上正在观看的人数。</string>
+    <string name="browse_followed_none_action">分类</string>
+    <string name="browse_none_in_languages">目前没有人用%1$s直播</string>
+    <string name="browse_none_in_languages_body">可能有人在用其他语言直播。</string>
+    <string name="browse_more_failed_live">无法加载更多频道</string>
+    <string name="browse_more_failed_categories">无法加载更多分类</string>
 </resources>

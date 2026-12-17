@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">Twitch’e ulaşılamıyor</string>
     <string name="search_unreachable_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="search_retry">Tekrar dene</string>
-    <string name="category_none_title">Şu anda %1$s kategorisinde kimse canlı değil</string>
 </resources>
