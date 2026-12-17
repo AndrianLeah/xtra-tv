@@ -61,7 +61,7 @@ fun StreamGrid(
         contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
         horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
         verticalArrangement = Arrangement.spacedBy(space.gridRow),
-        modifier = Modifier.fillMaxSize().viewportAt(top - space.gridTop),
+        modifier = Modifier.fillMaxSize().viewportAt(top - space.gridTop).testTag("stream-grid"),
     ) {
         items(streams, key = { it.login }) { stream ->
             StreamCard(

@@ -353,9 +353,12 @@ private fun pillText(state: CategoryState): String = when (state.tab) {
     CategoryTab.Clips -> choiceText(stringResource(state.period.label), languages = state.languages)
 }
 
-/** Where the first row of cards starts under content-top: under the tabs, a column's gap below them, as on the channel page. */
+/** Where the list's viewport starts under content-top: where the tabs and their pill end (the pill is taller than the tabs, centred on them), so the cards scroll under both. */
 @Composable
-private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridColumn
+private fun listTop(): Dp {
+    val size = XtraTheme.size
+    return XtraTheme.space.tabsTop + (size.tab + maxOf(size.tab, size.controlRegular)) / 2 + XtraTheme.space.gridTop
+}
 
 /** A tab's list: placeholders while it loads, then its items and what follows them, or a message. */
 @Composable

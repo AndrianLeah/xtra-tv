@@ -13,6 +13,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.twitch.FollowState
@@ -163,7 +165,7 @@ class ChannelScreenTest {
         }
     }
 
-    /** The tabs sit 28 px under content-top and the first row of cards 32 px under them; the picture ends at content-top. */
+    /** The tabs sit 28 px under content-top and the first row of cards 40 px under them; the picture ends at content-top. */
     @Test
     fun theHeaderTabsAndListSitOnTheScaffold() {
         show(ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1"), video("2")), More.End)))
@@ -171,8 +173,36 @@ class ChannelScreenTest {
         val tabs = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
         assertEquals(268.px.value, tabs.top.value, 1f)
         assertEquals(116.px.value, tabs.left.value, 1f)
-        assertEquals(372.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(380.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(84.px.value, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** The list's viewport starts where the tabs end, so scrolled cards never draw over the tabs or the periods. */
+    @Test
+    fun theListStartsUnderTheTabs() {
+        val clips = listOf(
+            io.github.andrianleah.xtratv.core.model.Clip("c1", "Clip 1", 30, 100, "Fan", null, null, "luna", "Luna"),
+        )
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1"), video("2")), More.End)),
+        )
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        val tabsBottom = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().bottom.value
+        assertTrue("Videos: grid at ${compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top}, tabs end at $tabsBottom",
+            compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value >= tabsBottom - 0.5f)
+
+        compose.runOnIdle { state.value = state.value.copy(tab = ChannelTab.Clips, clips = Paged.Ready(clips, More.End)) }
+        compose.waitForIdle()
+        val tabs = compose.onAllNodesWithTag("tab-0")
+        tabs.assertCountEquals(2)
+        val grid = compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value
+        for (i in 0..1) {
+            val bottom = tabs[i].getUnclippedBoundsInRoot().bottom.value
+            assertTrue("Clips: grid at $grid, tab row $i ends at $bottom", grid >= bottom - 0.5f)
+        }
     }
 
     /** The message starts `state-top` under content-top (unknown channel) or `state-list` (an empty list under the tabs). */

@@ -140,7 +140,7 @@ class CategoryScreenTest {
 
     /**
      * As the channel page: the box art (132 × 176) ends at content-top, the name at the title's top, the tabs 28 under
-     * content-top and the first row of cards 32 under them.
+     * content-top and the first row of cards 40 under the pill's bottom (the pill is 4 taller than the tabs, each side).
      */
     @Test
     fun theHeaderTabsAndGridSitAsOnTheChannelPage() {
@@ -151,7 +151,29 @@ class CategoryScreenTest {
         assertEquals(84.px.value, compose.onNodeWithText("Chess").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(268.px.value, top("tab-0"), 1f)
         assertEquals(116.px.value, compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().left.value, 1f)
-        assertEquals(372.px.value, top("card-a"), 1f)
+        assertEquals(384.px.value, top("card-a"), 1f)
+    }
+
+    /** The list's viewport starts where the tabs and the pill end, so scrolled cards never draw over them. */
+    @Test
+    fun theListStartsUnderTheTabs() {
+        val state = show(CategoryState(info = chess, live = live("a", "b")))
+        fun check(what: String, grid: String) {
+            val start = compose.onNodeWithTag(grid).getUnclippedBoundsInRoot().top.value
+            for (tag in listOf("tab-0", "choice-pill")) {
+                val bottom = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().bottom.value
+                assertTrue("$what: grid at $start, $tag ends at $bottom", start >= bottom - 0.5f)
+            }
+        }
+        check("Live", "stream-grid")
+
+        compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Videos, videos = Paged.Ready(listOf(video("1")), More.End)) }
+        compose.waitForIdle()
+        check("Videos", "card-grid")
+
+        compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Clips, clips = Paged.Ready(listOf(clip("s1")), More.End)) }
+        compose.waitForIdle()
+        check("Clips", "card-grid")
     }
 
     /** Mockups "Category — Live", "— Videos", "— Clips": each tab's pill says its choices, then the languages. */

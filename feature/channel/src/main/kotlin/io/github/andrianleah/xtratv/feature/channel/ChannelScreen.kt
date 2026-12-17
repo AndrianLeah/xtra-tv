@@ -129,7 +129,7 @@ private fun Bare(content: @Composable BoxScope.() -> Unit) = ScreenScaffold(titl
 
 /** Where the first row of cards starts under content-top: under the tabs, a column's gap below them. */
 @Composable
-private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridColumn
+private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridTop
 
 @Composable
 private fun Page(
