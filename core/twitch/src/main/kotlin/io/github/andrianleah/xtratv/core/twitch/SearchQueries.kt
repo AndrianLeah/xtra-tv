@@ -22,7 +22,7 @@ class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSourc
             }.isNullOrBlank().not()
         }
         return SearchResults(
-            channels = channelsOf(found?.channels).sortedBy { it.viewers == null },
+            channels = channelsOf(found?.channels),
             categories = categoriesOf(found?.games),
             videos = videosOf(found?.videos),
             more = more,

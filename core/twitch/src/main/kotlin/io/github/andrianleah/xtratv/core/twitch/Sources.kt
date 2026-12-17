@@ -65,7 +65,7 @@ data class SearchResults(
     val more: Set<SearchGroup> = emptySet(),
 )
 
-/** Channels (live first), categories and videos matching a query. */
+/** Channels, categories and videos matching a query, each group in Twitch's own order. */
 fun interface SearchSource {
     suspend fun search(query: String): SearchResults
 }

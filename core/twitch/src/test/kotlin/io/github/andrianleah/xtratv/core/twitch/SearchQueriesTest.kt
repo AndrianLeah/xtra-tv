@@ -55,12 +55,12 @@ class SearchQueriesTest {
     }
 
     @Test
-    fun searchSortsLiveChannelsFirst() = runTest {
+    fun searchKeepsTwitchsOrderOfChannels() = runTest {
         answer("search.json")
 
         val logins = search.search("minecraft").channels.map { it.login }
 
-        assertEquals("minecraft", logins.last())
+        assertEquals(listOf("minecraft", "geminitay", "yogscast"), logins)
     }
 
     @Test
