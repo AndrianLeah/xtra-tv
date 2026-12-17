@@ -113,6 +113,49 @@ class ChatPanelTest {
         compose.onNodeWithContentDescription("dinkFR").assertExists()
     }
 
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+    private fun shortMessage(n: Int, seq: Long) = message("s$n", "word$n").copy(seq = seq)
+
+    /** With alternate rows on, a short message's shade runs from one side of the chat column to the other, its words `chatX` in. */
+    @Test
+    fun aShortShadedRowSpansTheColumn() {
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(shortMessage(1, 1)), ChatStyle(alternateRows = true)) } }
+        compose.waitForIdle()
+        val column = bounds("chat-lines")
+        val row = compose.onNodeWithTag("chat-row", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val text = compose.onNodeWithText("word1", substring = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(column.left, row.left, 0.5f)
+        assertEquals(column.right, row.right, 0.5f)
+        assertEquals("the words stay chatX in", 32f, text.left - column.left, 0.5f)
+    }
+
+    /** The space between two messages' words is the line spacing, shaded rows or not. */
+    @Test
+    fun rowsKeepTheirSpacing() {
+        val lines = listOf(shortMessage(1, 0), shortMessage(2, 1))
+        var style by mutableStateOf(ChatStyle())
+        compose.setContent { XtraTvTheme { ChatPanel(lines, style) } }
+        for (alternate in listOf(false, true)) for (spacing in LineSpacing.entries) {
+            style = ChatStyle(alternateRows = alternate, lineSpacing = spacing)
+            compose.waitForIdle()
+            val older = compose.onNodeWithText("word1", substring = true).fetchSemanticsNode().boundsInRoot
+            val newer = compose.onNodeWithText("word2", substring = true).fetchSemanticsNode().boundsInRoot
+            assertEquals("alternate=$alternate $spacing", spacing.px.toFloat(), newer.top - older.bottom, 1f)
+        }
+    }
+
+    /** A notice keeps its rounded container `chatX` in from each side of the column. */
+    @Test
+    fun noticesKeepTheirInset() {
+        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null))
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(notice), ChatStyle(alternateRows = true)) } }
+        compose.waitForIdle()
+        val column = bounds("chat-lines")
+        val box = bounds("chat-notice")
+        assertEquals(32f, box.left - column.left, 0.5f)
+        assertEquals(32f, column.right - box.right, 0.5f)
+    }
+
     private val sourPls = Emote("SourPls", "https://cdn.test/SourPls", false, false, EmoteSource.Bttv)
     private val sizedLine = ChatLine("1", "Luna", 0xFFFF4500, listOf("https://cdn.test/mod"), listOf(Part.Text("hello "), Part.EmoteImage(sourPls, emptyList())), false, null)
 
