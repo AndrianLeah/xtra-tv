@@ -20,4 +20,12 @@
     <string name="channel_retry">重试</string>
     <string name="channel_more_failed_videos">无法加载更多视频</string>
     <string name="channel_more_failed_clips">无法加载更多剪辑</string>
+    <string name="channel_schedule">日程</string>
+    <string name="channel_schedule_today">今天</string>
+    <string name="channel_schedule_time">%1$s · %2$s–%3$s</string>
+    <string name="channel_schedule_from">%1$s · %2$s起</string>
+    <string name="channel_schedule_now">进行中</string>
+    <string name="channel_schedule_cancelled">已取消</string>
+    <string name="channel_schedule_none">%1$s 暂无日程</string>
+    <string name="channel_schedule_none_body">计划中的直播会显示在这里。</string>
 </resources>

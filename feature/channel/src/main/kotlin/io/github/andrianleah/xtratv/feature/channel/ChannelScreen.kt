@@ -4,12 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,11 +24,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,6 +44,7 @@ import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.ScheduleRow
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
@@ -56,6 +63,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
@@ -65,6 +73,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
+import java.time.ZoneId
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 @Composable
@@ -101,7 +110,10 @@ fun ChannelScreen(
     )
 }
 
-/** Mockups "Channel — live, videos", "Channel — offline, video focused" and "Channel — clips". */
+/**
+ * Mockups "Channel — live, videos", "Channel — offline, video focused", "Channel — clips", "Channel — Schedule, the next
+ * streams, the first focused" and "Channel — Schedule, no schedule".
+ */
 @Composable
 internal fun ChannelContent(
     state: ChannelState,
@@ -254,12 +266,13 @@ private fun Page(
             navigation = {},
         ) {
             TabsWithPill(
-                labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips)),
+                labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips), stringResource(R.string.channel_schedule)),
                 selected = state.tab.ordinal,
                 onSelect = { listTakesFocus = true; onTab(ChannelTab.entries[it]) },
                 pill = when (state.tab) {
                     ChannelTab.Videos -> choiceText(stringResource(state.videoType.label), stringResource(state.videoOrder.label), languages = emptySet())
                     ChannelTab.Clips -> choiceText(stringResource(state.period.label), languages = emptySet())
+                    ChannelTab.Schedule -> null
                 },
                 onPill = {
                     listTakesFocus = false
@@ -271,7 +284,7 @@ private fun Page(
             )
 
             when (state.tab) {
-                ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos, more ->
+                ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, stringResource(R.string.channel_no_videos), "", listTakesFocus, tabsFocus, onRetry) { videos, more ->
                     CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
@@ -288,7 +301,7 @@ private fun Page(
                         )
                     }
                 }
-                ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips, more ->
+                ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", listTakesFocus, tabsFocus, onRetry) { clips, more ->
                     CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
@@ -306,6 +319,13 @@ private fun Page(
                         )
                     }
                 }
+                ChannelTab.Schedule -> TabList(
+                    state.schedule, DesignR.drawable.ic_video,
+                    stringResource(R.string.channel_schedule_none, page.displayName), stringResource(R.string.channel_schedule_none_body),
+                    listTakesFocus, tabsFocus, onRetry,
+                    // One short question, and no cards to stand for while it is asked: nothing shows until Twitch answers.
+                    loading = {},
+                ) { segments, _ -> ScheduleList(segments, page.colorHex, listTakesFocus) }
             }
             if (asking && follow is FollowState.Shown) {
                 UnfollowDialog(page.displayName, onConfirm = { asking = false; onUnfollow() }, onCancel = { asking = false })
@@ -331,33 +351,82 @@ private fun Page(
                     listOf(enumChoiceGroup(DesignR.string.designsystem_period, PERIOD, ClipPeriod.entries, state.period, { it.label }, onPeriod)),
                     closePanel, panel,
                 )
+                // Schedule has no pill, so no panel.
+                ChannelTab.Schedule -> Unit
             }
     }
     }
 }
 
+/** A tab's list: [loading] while it loads, [ready] with its items, the message [emptyTitle] and [emptyBody] when it has none, the page's failure when it failed. */
 @Composable
 private fun <T> TabList(
     state: Paged<T>,
     emptyIcon: Int,
-    emptyText: Int,
+    emptyTitle: String,
+    emptyBody: String,
     takeFocus: Boolean,
     tabsFocus: FocusRequester,
     onRetry: () -> Unit,
+    loading: @Composable () -> Unit = { StreamGridSkeleton(top = listTop()) },
     ready: @Composable (List<T>, More) -> Unit,
 ) {
     when (state) {
-        Paged.Loading -> StreamGridSkeleton(top = listTop())
+        Paged.Loading -> loading()
         is Paged.Ready -> ready(state.items, state.more)
         Paged.Empty -> {
             StateMessage(
-                title = stringResource(emptyText), body = "",
+                title = emptyTitle, body = emptyBody,
                 modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
             )
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
             LaunchedEffect(Unit) { if (takeFocus) tabsFocus.requestFocus() }
         }
         Paged.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
+    }
+}
+
+/**
+ * Mockup "Channel — Schedule, the next streams, the first focused": the next streams, one row each in one group, in a
+ * list that starts where the grids do and scrolls under the tabs. The first row takes the focus as a grid's first card
+ * does, when the list shows and [takeFocus] is true; Up from it goes back to the tabs. A row does nothing when pressed
+ * (Claude's call: the spec gives it no action).
+ */
+@Composable
+private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, takeFocus: Boolean) {
+    val space = XtraTheme.space
+    val locale = LocalConfiguration.current.locales[0]
+    val now = remember(segments) { Instant.now() }
+    val today = stringResource(R.string.channel_schedule_today)
+    val list = rememberLazyListState()
+    val first = remember { FocusRequester() }
+    LazyColumn(
+        state = list,
+        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
+        verticalArrangement = Arrangement.spacedBy(space.group),
+        modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop).testTag("schedule-list"),
+    ) {
+        itemsIndexed(segments, key = { _, segment -> segment.id }) { index, segment ->
+            ScheduleRow(
+                time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today),
+                title = segment.title,
+                category = segment.category,
+                boxArtUrl = segment.boxArtUrl,
+                nowLabel = if (underWay(segment, now)) stringResource(R.string.channel_schedule_now) else null,
+                cancelled = if (segment.cancelled) stringResource(R.string.channel_schedule_cancelled) else null,
+                colorHex = colorHex,
+                onClick = {},
+                modifier = Modifier.testTag("schedule-${segment.id}").then(if (index == 0) Modifier.focusRequester(first) else Modifier),
+                first = index == 0,
+                last = index == segments.lastIndex,
+            )
+        }
+    }
+    LaunchedEffect(takeFocus) {
+        if (!takeFocus) return@LaunchedEffect
+        list.scrollToItem(0)
+        withFrameNanos { }
+        first.requestFocus()
     }
 }
 

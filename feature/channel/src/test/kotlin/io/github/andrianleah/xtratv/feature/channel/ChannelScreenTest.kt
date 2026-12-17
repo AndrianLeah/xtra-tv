@@ -16,6 +16,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.Paged
@@ -24,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.input.key.Key
@@ -41,6 +45,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -167,6 +173,8 @@ class ChannelScreenTest {
             ChannelState("luna", HeaderState.Unreachable),
             ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Empty),
             ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Unreachable),
+            ChannelState("luna", HeaderState.Ready(page(null)), tab = ChannelTab.Schedule, schedule = Paged.Empty),
+            ChannelState("luna", HeaderState.Ready(page(null)), tab = ChannelTab.Schedule, schedule = Paged.Unreachable),
         ).forEach { next ->
             compose.runOnIdle { state.value = next }
             compose.waitForIdle()
@@ -527,5 +535,90 @@ class ChannelScreenTest {
         compose.waitForIdle()
         val during = compose.onNodeWithText("182K followers", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
         assertEquals(shown, during)
+    }
+
+    /** Two streams of January 2030: Friday afternoon, and a cancelled Saturday evening with no end and no category. */
+    private val nextWeek = listOf(
+        ScheduleSegment("1", "LEC Finals", Instant.parse("2030-01-04T14:00:00Z"), Instant.parse("2030-01-04T21:00:00Z"), false, "League of Legends", null),
+        ScheduleSegment("2", "Q&A", Instant.parse("2030-01-05T18:00:00Z"), null, true, null, null),
+    )
+
+    private val schedule get() = offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Ready(nextWeek, More.End))
+
+    /** Schedule has nothing to choose; its list starts where the grids do, so nothing jumps between the tabs. */
+    @Test
+    fun theScheduleTabHasNoPill() {
+        val state = showChoices(offline)
+        val grid = top("card-grid")
+        val card = top("video-1")
+        compose.runOnIdle { state.value = schedule }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-2").assertTextEquals("Schedule")
+        compose.onNodeWithTag("choice-pill").assertDoesNotExist()
+        assertEquals(grid, top("schedule-list"), 0.5f)
+        assertEquals(card, top("schedule-1"), 0.5f)
+    }
+
+    /** In the TV's time zone and language (here Rome and British English); the stream under way says Now. */
+    @Test
+    @Config(qualifiers = "en-rGB-w960dp-h540dp-xhdpi")
+    fun rowsShowTimeTitleAndCategory() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            val now = Instant.now()
+            val underWay = ScheduleSegment("0", "Ranked grind", now.minusSeconds(3_600), now.plusSeconds(7_200), false, "League of Legends", null)
+            show(offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Ready(listOf(underWay) + nextWeek, More.End)))
+            compose.waitForIdle()
+            compose.onNodeWithTag("schedule-1").assertTextEquals("Fri, 4 Jan · 15:00 – 22:00", "LEC Finals", "League of Legends")
+            compose.onNodeWithTag("schedule-2").assertTextEquals("Sat, 5 Jan · from 19:00", "Q&A", "Cancelled")
+            compose.onNodeWithTag("schedule-0").assert(hasText("Ranked grind")).assert(hasText("Now"))
+            compose.onAllNodesWithText("Now").assertCountEquals(1)
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    /** Mockup "Channel — Schedule, no schedule": the page's empty message, and the focus stays on the tabs. */
+    @Test
+    fun noScheduleSaysSo() {
+        val xqc = page(null).copy(login = "xqc", displayName = "xQc")
+        show(ChannelState("xqc", HeaderState.Ready(xqc), tab = ChannelTab.Schedule, videos = Paged.Ready(listOf(video("1")), More.End), schedule = Paged.Empty))
+        compose.waitForIdle()
+        compose.onNodeWithText("xQc has no schedule").assertExists()
+        compose.onNodeWithText("Streams they plan show up here.").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+    }
+
+    @Test
+    fun aFailedScheduleSaysSoAndRetries() {
+        var retried = 0
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Unreachable), null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = { retried++ })
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Can’t reach Twitch").assertExists()
+        compose.onNodeWithText("Try again").assertIsFocused().performClick()
+        assertEquals(1, retried)
+    }
+
+    /** The first row takes the focus as a grid's first card does; the D-pad moves through the rows, and Up from the first goes back to the tabs. */
+    @Test
+    fun upFromTheFirstRowGoesBackToTheTabs() {
+        show(schedule)
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-1").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("schedule-2").assertIsFocused()
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("schedule-1").assertIsFocused()
     }
 }

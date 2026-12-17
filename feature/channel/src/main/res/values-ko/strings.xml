@@ -20,4 +20,12 @@
     <string name="channel_retry">다시 시도</string>
     <string name="channel_more_failed_videos">동영상을 더 불러오지 못했습니다</string>
     <string name="channel_more_failed_clips">클립을 더 불러오지 못했습니다</string>
+    <string name="channel_schedule">일정</string>
+    <string name="channel_schedule_today">오늘</string>
+    <string name="channel_schedule_time">%1$s · %2$s~%3$s</string>
+    <string name="channel_schedule_from">%1$s · %2$s부터</string>
+    <string name="channel_schedule_now">진행 중</string>
+    <string name="channel_schedule_cancelled">취소됨</string>
+    <string name="channel_schedule_none">%1$s의 일정이 없습니다</string>
+    <string name="channel_schedule_none_body">예정된 방송이 여기에 표시됩니다.</string>
 </resources>

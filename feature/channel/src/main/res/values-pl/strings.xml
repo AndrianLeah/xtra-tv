@@ -20,4 +20,12 @@
     <string name="channel_retry">Spróbuj ponownie</string>
     <string name="channel_more_failed_videos">Nie udało się wczytać kolejnych filmów</string>
     <string name="channel_more_failed_clips">Nie udało się wczytać kolejnych klipów</string>
+    <string name="channel_schedule">Harmonogram</string>
+    <string name="channel_schedule_today">Dzisiaj</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · od %2$s</string>
+    <string name="channel_schedule_now">Teraz</string>
+    <string name="channel_schedule_cancelled">Odwołano</string>
+    <string name="channel_schedule_none">%1$s nie ma harmonogramu</string>
+    <string name="channel_schedule_none_body">Tu pojawią się zaplanowane transmisje.</string>
 </resources>

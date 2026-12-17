@@ -20,4 +20,12 @@
     <string name="channel_retry">再試行</string>
     <string name="channel_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
     <string name="channel_more_failed_clips">これ以上クリップを読み込めませんでした</string>
+    <string name="channel_schedule">スケジュール</string>
+    <string name="channel_schedule_today">今日</string>
+    <string name="channel_schedule_time">%1$s %2$s～%3$s</string>
+    <string name="channel_schedule_from">%1$s %2$sから</string>
+    <string name="channel_schedule_now">配信中</string>
+    <string name="channel_schedule_cancelled">中止</string>
+    <string name="channel_schedule_none">%1$sの配信スケジュールはありません</string>
+    <string name="channel_schedule_none_body">予定された配信がここに表示されます。</string>
 </resources>

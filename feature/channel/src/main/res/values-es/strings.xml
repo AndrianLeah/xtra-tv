@@ -20,4 +20,12 @@
     <string name="channel_retry">Reintentar</string>
     <string name="channel_more_failed_videos">No se pudieron cargar más vídeos</string>
     <string name="channel_more_failed_clips">No se pudieron cargar más clips</string>
+    <string name="channel_schedule">Programación</string>
+    <string name="channel_schedule_today">Hoy</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · desde las %2$s</string>
+    <string name="channel_schedule_now">Ahora</string>
+    <string name="channel_schedule_cancelled">Cancelado</string>
+    <string name="channel_schedule_none">%1$s no tiene programación</string>
+    <string name="channel_schedule_none_body">Aquí aparecen las emisiones que planea.</string>
 </resources>

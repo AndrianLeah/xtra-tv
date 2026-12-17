@@ -20,4 +20,12 @@
     <string name="channel_retry">Спробувати ще раз</string>
     <string name="channel_more_failed_videos">Не вдалося завантажити ще відео</string>
     <string name="channel_more_failed_clips">Не вдалося завантажити ще кліпи</string>
+    <string name="channel_schedule">Розклад</string>
+    <string name="channel_schedule_today">Сьогодні</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · з %2$s</string>
+    <string name="channel_schedule_now">Зараз</string>
+    <string name="channel_schedule_cancelled">Скасовано</string>
+    <string name="channel_schedule_none">У %1$s немає розкладу</string>
+    <string name="channel_schedule_none_body">Тут з’являться заплановані трансляції.</string>
 </resources>

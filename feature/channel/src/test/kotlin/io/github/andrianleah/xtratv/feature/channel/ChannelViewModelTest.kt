@@ -5,6 +5,7 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
@@ -20,6 +21,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChannelViewModelTest {
@@ -41,6 +44,9 @@ class ChannelViewModelTest {
     private val page = ChannelPage("1", "luna", "Luna", null, null, 182_000, "Cozy farming", live = null)
     private val video = Video("10", "Day 2", 3_600, "2026-12-11T10:00:00Z", 18_000, null, "luna", "Luna")
     private val clip = Clip("slug", "that jump", 30, 8_100, "kairo", null, null, "luna", "Luna")
+    private val segment = ScheduleSegment(
+        "s1", "Ranked grind", Instant.parse("2026-12-18T13:00:00Z"), Instant.parse("2026-12-18T20:00:00Z"), false, "League of Legends", null,
+    )
 
     private class Positions(private val saved: Map<String, Long>) : ResumePositions {
         override suspend fun get(videoId: String) = saved[videoId]
@@ -63,10 +69,11 @@ class ChannelViewModelTest {
         channel: ChannelSource = ChannelSource { page },
         videos: VideosSource = VideosSource { _, _, _, _ -> Page(listOf(video), null) },
         clips: ClipsSource = ClipsSource { _, _, _ -> Page(listOf(clip), null) },
+        schedule: ScheduleSource = ScheduleSource { listOf(segment) },
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
         settings: SettingsStore = MemorySettingsStore(),
-    ) = ChannelViewModel(channel, videos, clips, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")))
+    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -351,5 +358,49 @@ class ChannelViewModelTest {
         vm.select(ChannelTab.Clips)
         runCurrent()
         assertEquals(listOf(ClipPeriod.LastDay), asked)
+    }
+
+    @Test
+    fun theScheduleLoadsOnceItsTabShows() = runTest(dispatcher) {
+        val asked = mutableListOf<String>()
+        val vm = viewModel(schedule = ScheduleSource { login -> asked += login; listOf(segment) })
+        runCurrent()
+        assertEquals(emptyList<String>(), asked)
+        assertEquals(Paged.Loading, vm.state.value.schedule)
+
+        vm.select(ChannelTab.Schedule)
+        runCurrent()
+        assertEquals(listOf("luna"), asked)
+        assertEquals(Paged.Ready(listOf(segment), More.End), vm.state.value.schedule)
+
+        vm.select(ChannelTab.Videos)
+        vm.select(ChannelTab.Schedule)
+        runCurrent()
+        assertEquals(listOf("luna"), asked)
+    }
+
+    @Test
+    fun noScheduleIsEmpty() = runTest(dispatcher) {
+        val vm = viewModel(schedule = ScheduleSource { emptyList() })
+        vm.select(ChannelTab.Schedule)
+        runCurrent()
+        assertEquals(Paged.Empty, vm.state.value.schedule)
+    }
+
+    /** Try again asks for the schedule again when it failed, and only then. */
+    @Test
+    fun aFailedScheduleRetries() = runTest(dispatcher) {
+        var calls = 0
+        val vm = viewModel(schedule = ScheduleSource { calls++; if (calls == 1) throw IOException("offline") else listOf(segment) })
+        vm.select(ChannelTab.Schedule)
+        runCurrent()
+        assertEquals(Paged.Unreachable, vm.state.value.schedule)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(segment), More.End), vm.state.value.schedule)
+        vm.retry()
+        runCurrent()
+        assertEquals(2, calls)
     }
 }

@@ -20,4 +20,12 @@
     <string name="channel_retry">Opnieuw proberen</string>
     <string name="channel_more_failed_videos">Kon geen video’s meer laden</string>
     <string name="channel_more_failed_clips">Kon geen clips meer laden</string>
+    <string name="channel_schedule">Schema</string>
+    <string name="channel_schedule_today">Vandaag</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · vanaf %2$s</string>
+    <string name="channel_schedule_now">Nu</string>
+    <string name="channel_schedule_cancelled">Geannuleerd</string>
+    <string name="channel_schedule_none">%1$s heeft geen schema</string>
+    <string name="channel_schedule_none_body">Geplande streams verschijnen hier.</string>
 </resources>
