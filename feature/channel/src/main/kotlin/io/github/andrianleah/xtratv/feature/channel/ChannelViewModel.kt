@@ -18,6 +18,8 @@ import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +68,7 @@ class ChannelViewModel @Inject constructor(
     private val toggle = FollowToggle(follows, viewModelScope)
 
     /** The pagers' keys are the grid's: a video's id, a clip's slug. Clips ask in the period shown. */
-    private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor -> videos.videos(login, cursor) }
+    private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor -> videos.videos(login, VideoType.Archive, VideoOrder.Newest, cursor) }
     private val clipsPager = Pager<Clip>(viewModelScope, { it.slug }) { cursor -> clips.clips(login, _state.value.period, cursor) }
 
     /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */

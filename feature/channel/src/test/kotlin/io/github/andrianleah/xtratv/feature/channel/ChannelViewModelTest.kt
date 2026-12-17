@@ -55,7 +55,7 @@ class ChannelViewModelTest {
 
     private fun viewModel(
         channel: ChannelSource = ChannelSource { page },
-        videos: VideosSource = VideosSource { _, _ -> Page(listOf(video), null) },
+        videos: VideosSource = VideosSource { _, _, _, _ -> Page(listOf(video), null) },
         clips: ClipsSource = ClipsSource { _, _, _ -> Page(listOf(clip), null) },
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
@@ -87,7 +87,7 @@ class ChannelViewModelTest {
     /** Review Focus 5: a channel without past broadcasts is not an error, and its clips still load. */
     @Test
     fun emptyTabIsNotAnError() = runTest(dispatcher) {
-        val vm = viewModel(videos = VideosSource { _, _ -> Page(emptyList(), null) })
+        val vm = viewModel(videos = VideosSource { _, _, _, _ -> Page(emptyList(), null) })
         runCurrent()
         assertEquals(HeaderState.Ready(page), vm.state.value.header)
         assertEquals(Paged.Empty, vm.state.value.videos)
@@ -183,7 +183,7 @@ class ChannelViewModelTest {
     @Test
     fun moreAppendsVideos() = runTest(dispatcher) {
         val cursors = mutableListOf<String?>()
-        val vm = viewModel(videos = VideosSource { _, cursor ->
+        val vm = viewModel(videos = VideosSource { _, _, _, cursor ->
             cursors += cursor
             if (cursor == null) Page(listOf(video("1"), video("2")), "c2") else Page(listOf(video("2"), video("3")), null)
         })
@@ -217,7 +217,7 @@ class ChannelViewModelTest {
     @Test
     fun aFailedNextPageKeepsTheVideos() = runTest(dispatcher) {
         var fail = true
-        val vm = viewModel(videos = VideosSource { _, cursor ->
+        val vm = viewModel(videos = VideosSource { _, _, _, cursor ->
             if (cursor == null) Page(listOf(video("1")), "c2") else if (fail) throw IOException("offline") else Page(listOf(video("2")), null)
         })
         runCurrent()
@@ -238,7 +238,7 @@ class ChannelViewModelTest {
         var fail = true
         val vm = viewModel(
             channel = ChannelSource { headers++; page },
-            videos = VideosSource { _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else if (fail) throw IOException("x") else Page(listOf(video("2")), null) },
+            videos = VideosSource { _, _, _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else if (fail) throw IOException("x") else Page(listOf(video("2")), null) },
         )
         runCurrent()
         vm.more()
@@ -253,7 +253,7 @@ class ChannelViewModelTest {
     @Test
     fun nextPageVideosGetTheirWatchedShare() = runTest(dispatcher) {
         val vm = viewModel(
-            videos = VideosSource { _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else Page(listOf(video("2")), null) },
+            videos = VideosSource { _, _, _, cursor -> if (cursor == null) Page(listOf(video("1")), "c2") else Page(listOf(video("2")), null) },
             positions = Positions(mapOf("2" to 1_800_000L)),
         )
         runCurrent()

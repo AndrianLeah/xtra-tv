@@ -37,6 +37,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
@@ -106,6 +107,7 @@ object TwitchModule {
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q
     @Provides fun clips(q: ChannelQueries): ClipsSource = q
+    @Provides fun schedule(q: ChannelQueries): ScheduleSource = q
     @Provides @Singleton
     fun vodSource(gql: GqlClient, http: OkHttpClient): VodSource = VodSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
     @Provides fun vodResolver(source: VodSource): VodResolver = source

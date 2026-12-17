@@ -14,6 +14,7 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -117,9 +118,14 @@ fun interface ChannelSource {
     suspend fun channel(login: String): ChannelPage?
 }
 
-/** A channel's past broadcasts, newest first, a page after [cursor] (null: the first). */
+/** A channel's videos of one [type], in an [order], a page after [cursor] (null: the first). */
 fun interface VideosSource {
-    suspend fun videos(login: String, cursor: String?): Page<Video>
+    suspend fun videos(login: String, type: VideoType, order: VideoOrder, cursor: String?): Page<Video>
+}
+
+/** A channel's coming streams, soonest first; empty when it has no schedule. */
+fun interface ScheduleSource {
+    suspend fun schedule(login: String): List<ScheduleSegment>
 }
 
 /** A channel's most viewed clips of [period], a page after [cursor] (null: the first). */
