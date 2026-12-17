@@ -32,6 +32,6 @@
     <string name="following_video_meta_type">%1$s · %2$s · %3$s weergaven</string>
     <string name="following_video_highlight">Highlight</string>
     <string name="following_video_upload">Upload</string>
-    <string name="following_videos_none_title">Nog geen video\'s</string>
+    <string name="following_videos_none_title">Nog geen video’s</string>
     <string name="following_videos_none_body">De kanalen die je volgt hebben geen eerdere uitzendingen, highlights of uploads.</string>
 </resources>

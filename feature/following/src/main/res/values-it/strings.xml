@@ -27,11 +27,11 @@
     <string name="following_channel_live">In diretta · %1$s</string>
     <string name="following_never_live">Mai in diretta</string>
     <string name="following_channels_none_title">Non segui ancora nessuno</string>
-    <string name="following_channels_none_body">Segui un canale dalla sua pagina e lo trovi qui, con l\'ultima volta che è stato in diretta.</string>
+    <string name="following_channels_none_body">Segui un canale dalla sua pagina e lo trovi qui, con l’ultima volta che è stato in diretta.</string>
     <string name="following_video_meta">%1$s · %2$s visualizzazioni</string>
     <string name="following_video_meta_type">%1$s · %2$s · %3$s visualizzazioni</string>
     <string name="following_video_highlight">Highlight</string>
-    <string name="following_video_upload">Caricamento</string>
+    <string name="following_video_upload">Caricato</string>
     <string name="following_videos_none_title">Ancora nessun video</string>
     <string name="following_videos_none_body">I canali che segui non hanno trasmissioni passate, highlight o caricamenti.</string>
 </resources>

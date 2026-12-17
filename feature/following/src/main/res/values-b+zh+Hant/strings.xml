@@ -31,5 +31,5 @@
     <string name="following_video_highlight">精華片段</string>
     <string name="following_video_upload">上傳</string>
     <string name="following_videos_none_title">還沒有影片</string>
-    <string name="following_videos_none_body">你追蹤的頻道還沒有過往直播、精華片段或上傳的影片。</string>
+    <string name="following_videos_none_body">你追隨的頻道還沒有過往直播、精華片段或上傳的影片。</string>
 </resources>

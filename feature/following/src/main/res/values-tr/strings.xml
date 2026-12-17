@@ -31,7 +31,7 @@
     <string name="following_video_meta">%1$s · %2$s görüntüleme</string>
     <string name="following_video_meta_type">%1$s · %2$s · %3$s görüntüleme</string>
     <string name="following_video_highlight">Öne çıkan</string>
-    <string name="following_video_upload">Yükleme</string>
+    <string name="following_video_upload">Yüklenen</string>
     <string name="following_videos_none_title">Henüz video yok</string>
     <string name="following_videos_none_body">Takip ettiğin kanalların geçmiş yayını, öne çıkanı ya da yüklemesi yok.</string>
 </resources>

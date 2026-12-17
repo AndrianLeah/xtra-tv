@@ -32,6 +32,6 @@
     <string name="following_video_meta_type">%1$s · %2$s · %3$s vues</string>
     <string name="following_video_highlight">Moment fort</string>
     <string name="following_video_upload">Import</string>
-    <string name="following_videos_none_title">Aucune vidéo pour l\'instant</string>
-    <string name="following_videos_none_body">Les chaînes que tu suis n\'ont ni diffusions passées, ni moments forts, ni vidéos importées.</string>
+    <string name="following_videos_none_title">Aucune vidéo pour l’instant</string>
+    <string name="following_videos_none_body">Les chaînes que vous suivez n’ont ni diffusions passées, ni moments forts, ni vidéos importées.</string>
 </resources>
