@@ -84,16 +84,10 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
                 val id = v.id ?: return@mapNotNull null
                 Video(
                     id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL,
-                    login, user.displayName ?: login, typeOf(v.broadcastType),
+                    login, user.displayName ?: login, videoType(v.broadcastType),
                 )
             }
         }.sortedByDescending { it.createdAt.orEmpty() }
-    }
-
-    private fun typeOf(broadcastType: String?) = when (broadcastType) {
-        "HIGHLIGHT" -> VideoType.Highlight
-        "UPLOAD", "PAST_PREMIERE" -> VideoType.Upload
-        else -> VideoType.Archive
     }
 
     @Serializable private class StatusResponse(val data: StatusData? = null)

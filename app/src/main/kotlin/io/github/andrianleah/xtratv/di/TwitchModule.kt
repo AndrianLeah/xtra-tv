@@ -50,6 +50,8 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.SearchGroupSource
+import io.github.andrianleah.xtratv.core.twitch.SearchQueries
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
@@ -88,7 +90,9 @@ object TwitchModule {
 
     @Provides fun followedLive(gql: GqlClient): FollowedLiveSource = gql
     @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
-    @Provides fun search(gql: GqlClient): SearchSource = gql
+    @Provides @Singleton fun searchQueries(gql: GqlClient): SearchQueries = SearchQueries(gql)
+    @Provides fun search(q: SearchQueries): SearchSource = q
+    @Provides fun searchGroups(q: SearchQueries): SearchGroupSource = q
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun identity(gql: GqlClient): IdentitySource = gql
     @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)

@@ -1,0 +1,19 @@
+{
+ "data": {
+  "searchFor": {
+   "games": {
+    "cursor": "",
+    "edges": [
+     {
+      "item": {
+       "name": "Minecraft Legends",
+       "displayName": "Minecraft Legends",
+       "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1_IGDB-180x240.jpg",
+       "viewersCount": 3
+      }
+     }
+    ]
+   }
+  }
+ }
+}

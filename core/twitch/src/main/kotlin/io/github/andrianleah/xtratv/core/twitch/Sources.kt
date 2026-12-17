@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
@@ -56,9 +57,15 @@ interface MasterResolver {
     suspend fun resolve(login: String, playerType: String = "site"): MasterResult
 }
 
-data class SearchResults(val channels: List<ChannelResult>, val categories: List<Category>)
+/** What Search finds: the first 10 of each group; [more] holds each group that has a next page. */
+data class SearchResults(
+    val channels: List<ChannelResult>,
+    val categories: List<Category>,
+    val videos: List<Video> = emptyList(),
+    val more: Set<SearchGroup> = emptySet(),
+)
 
-/** Channels (live first) and categories matching a query. */
+/** Channels (live first), categories and videos matching a query. */
 fun interface SearchSource {
     suspend fun search(query: String): SearchResults
 }
@@ -158,4 +165,11 @@ fun interface FollowedChannelsSource {
 /** The latest [perChannel] videos of each of [channelIds], newest first across all of them. */
 fun interface FollowedVideosSource {
     suspend fun latestVideos(channelIds: List<String>, perChannel: Int): List<Video>
+}
+
+/** One Search group continued ("Show all"): 30 a page after [cursor] (null: the first), in Twitch's order. */
+interface SearchGroupSource {
+    suspend fun channels(query: String, cursor: String?): Page<ChannelResult>
+    suspend fun categories(query: String, cursor: String?): Page<Category>
+    suspend fun videos(query: String, cursor: String?): Page<Video>
 }

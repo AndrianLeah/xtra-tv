@@ -43,7 +43,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         val videos = user.videos?.edges.orEmpty().mapNotNull { edge ->
             val v = edge.node ?: return@mapNotNull null
             val id = v.id ?: return@mapNotNull null
-            Video(id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL, channelLogin, user.displayName ?: channelLogin, typeOf(v.broadcastType))
+            Video(id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL, channelLogin, user.displayName ?: channelLogin, videoType(v.broadcastType))
         }
         return Page(videos, user.videos?.next(cursor))
     }
@@ -73,12 +73,6 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     }
 
     private fun String?.toInstant(): Instant? = try { this?.let(Instant::parse) } catch (_: DateTimeParseException) { null }
-
-    private fun typeOf(broadcastType: String?) = when (broadcastType) {
-        "HIGHLIGHT" -> VideoType.Highlight
-        "UPLOAD", "PAST_PREMIERE" -> VideoType.Upload
-        else -> VideoType.Archive
-    }
 
     override suspend fun recording(login: String): String? {
         val user = gqlJson.decodeFromString<UserResponse<RecordingUser>>(gql.query(RECORDING_QUERY, buildJsonObject { put("login", login) })).data?.user

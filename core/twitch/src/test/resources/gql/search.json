@@ -40,7 +40,8 @@
        }
       }
      }
-    ]
+    ],
+    "cursor": "MTA="
    },
    "games": {
     "edges": [
@@ -58,6 +59,67 @@
        "displayName": "Minecraft Dungeons II",
        "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/2042681592_IGDB-180x240.jpg",
        "viewersCount": 16
+      }
+     }
+    ],
+    "cursor": ""
+   },
+   "videos": {
+    "cursor": "MTA=",
+    "totalMatches": 10000,
+    "edges": [
+     {
+      "item": {
+       "id": "2960465008",
+       "title": "Home Town Traditions - Flight SMP",
+       "broadcastType": "ARCHIVE",
+       "lengthSeconds": 5926,
+       "viewCount": 17816,
+       "createdAt": "2026-12-16T16:59:42Z",
+       "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/abc//thumb/thumb0-640x360.jpg",
+       "owner": {
+        "login": "smajor",
+        "displayName": "Smajor"
+       },
+       "game": {
+        "displayName": "Minecraft"
+       }
+      }
+     },
+     {
+      "item": {
+       "id": "2960000001",
+       "title": "Best of the week",
+       "broadcastType": "HIGHLIGHT",
+       "lengthSeconds": 5926,
+       "viewCount": 17816,
+       "createdAt": "2026-12-16T16:59:42Z",
+       "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/abc//thumb/thumb0-640x360.jpg",
+       "owner": {
+        "login": "geminitay",
+        "displayName": "GeminiTay"
+       },
+       "game": {
+        "displayName": "Minecraft"
+       }
+      }
+     },
+     {
+      "item": {
+       "id": "2960000002",
+       "title": "Orphan video",
+       "broadcastType": "ARCHIVE",
+       "lengthSeconds": 5926,
+       "viewCount": 17816,
+       "createdAt": "2026-12-16T16:59:42Z",
+       "previewThumbnailURL": "https://static-cdn.jtvnw.net/cf_vods/d1m7jfoe9zdc1j/abc//thumb/thumb0-640x360.jpg",
+       "owner": {
+        "login": null,
+        "displayName": null
+       },
+       "game": {
+        "displayName": "Minecraft"
+       }
       }
      }
     ]
