@@ -27,4 +27,26 @@
     <string name="designsystem_unfollow_title">%1$sのフォローを解除しますか？</string>
     <string name="designsystem_unfollow_body">「フォロー中」から外れます。あとで再びフォローすると、フォローした日は新しくなります。</string>
     <string name="designsystem_unfollow">フォロー解除</string>
+    <string name="designsystem_order">並び順</string>
+    <string name="designsystem_language">言語</string>
+    <string name="designsystem_type">種類</string>
+    <string name="designsystem_period">期間</string>
+    <string name="designsystem_order_and_language">並び順と言語</string>
+    <string name="designsystem_all_languages">すべての言語</string>
+    <string name="designsystem_language_other">その他</string>
+    <string name="designsystem_order_most_viewers">視聴者数が多い順</string>
+    <string name="designsystem_order_recently_started">最近開始した順</string>
+    <string name="designsystem_order_recommended">おすすめ</string>
+    <string name="designsystem_type_archive">過去の配信</string>
+    <string name="designsystem_type_highlight">ハイライト</string>
+    <string name="designsystem_type_upload">アップロード</string>
+    <string name="designsystem_video_newest">新しい順</string>
+    <string name="designsystem_video_most_viewed">再生回数が多い順</string>
+    <string name="designsystem_period_day">過去24時間</string>
+    <string name="designsystem_period_week">過去1週間</string>
+    <string name="designsystem_period_month">過去1か月</string>
+    <string name="designsystem_period_all">全期間</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="other">%1$d言語</item>
+    </plurals>
 </resources>

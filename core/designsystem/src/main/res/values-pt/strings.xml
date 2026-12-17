@@ -33,4 +33,27 @@
     <string name="designsystem_unfollow_title">Deixar de seguir %1$s?</string>
     <string name="designsystem_unfollow_body">O canal sai de Seguindo. Se você voltar a segui-lo depois, começa uma nova data de seguimento.</string>
     <string name="designsystem_unfollow">Deixar de seguir</string>
+    <string name="designsystem_order">Ordem</string>
+    <string name="designsystem_language">Idioma</string>
+    <string name="designsystem_type">Tipo</string>
+    <string name="designsystem_period">Período</string>
+    <string name="designsystem_order_and_language">Ordem e idioma</string>
+    <string name="designsystem_all_languages">Todos os idiomas</string>
+    <string name="designsystem_language_other">Outro</string>
+    <string name="designsystem_order_most_viewers">Mais espectadores</string>
+    <string name="designsystem_order_recently_started">Iniciadas recentemente</string>
+    <string name="designsystem_order_recommended">Recomendados</string>
+    <string name="designsystem_type_archive">Transmissões anteriores</string>
+    <string name="designsystem_type_highlight">Destaques</string>
+    <string name="designsystem_type_upload">Envios</string>
+    <string name="designsystem_video_newest">Mais recentes primeiro</string>
+    <string name="designsystem_video_most_viewed">Mais assistidos</string>
+    <string name="designsystem_period_day">Últimas 24 horas</string>
+    <string name="designsystem_period_week">Última semana</string>
+    <string name="designsystem_period_month">Último mês</string>
+    <string name="designsystem_period_all">Todo o período</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d idioma</item>
+        <item quantity="other">%1$d idiomas</item>
+    </plurals>
 </resources>

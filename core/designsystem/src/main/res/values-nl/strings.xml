@@ -33,4 +33,27 @@
     <string name="designsystem_unfollow_title">%1$s ontvolgen?</string>
     <string name="designsystem_unfollow_body">Het kanaal verdwijnt uit Volgend. Volg je het later opnieuw, dan begint er een nieuwe volgdatum.</string>
     <string name="designsystem_unfollow">Ontvolgen</string>
+    <string name="designsystem_order">Volgorde</string>
+    <string name="designsystem_language">Taal</string>
+    <string name="designsystem_type">Type</string>
+    <string name="designsystem_period">Periode</string>
+    <string name="designsystem_order_and_language">Volgorde en taal</string>
+    <string name="designsystem_all_languages">Alle talen</string>
+    <string name="designsystem_language_other">Overig</string>
+    <string name="designsystem_order_most_viewers">Meeste kijkers</string>
+    <string name="designsystem_order_recently_started">Onlangs gestart</string>
+    <string name="designsystem_order_recommended">Aanbevolen</string>
+    <string name="designsystem_type_archive">Eerdere uitzendingen</string>
+    <string name="designsystem_type_highlight">Hoogtepunten</string>
+    <string name="designsystem_type_upload">Uploads</string>
+    <string name="designsystem_video_newest">Nieuwste eerst</string>
+    <string name="designsystem_video_most_viewed">Meest bekeken</string>
+    <string name="designsystem_period_day">Laatste 24 uur</string>
+    <string name="designsystem_period_week">Afgelopen week</string>
+    <string name="designsystem_period_month">Afgelopen maand</string>
+    <string name="designsystem_period_all">Altijd</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d taal</item>
+        <item quantity="other">%1$d talen</item>
+    </plurals>
 </resources>

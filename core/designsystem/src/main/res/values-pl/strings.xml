@@ -45,4 +45,29 @@
     <string name="designsystem_unfollow_title">Przestać obserwować kanał %1$s?</string>
     <string name="designsystem_unfollow_body">Kanał zniknie z Obserwowanych. Jeśli później znów zaczniesz go obserwować, data obserwowania zacznie się od nowa.</string>
     <string name="designsystem_unfollow">Przestań obserwować</string>
+    <string name="designsystem_order">Kolejność</string>
+    <string name="designsystem_language">Język</string>
+    <string name="designsystem_type">Rodzaj</string>
+    <string name="designsystem_period">Okres</string>
+    <string name="designsystem_order_and_language">Kolejność i język</string>
+    <string name="designsystem_all_languages">Wszystkie języki</string>
+    <string name="designsystem_language_other">Inny</string>
+    <string name="designsystem_order_most_viewers">Najwięcej widzów</string>
+    <string name="designsystem_order_recently_started">Ostatnio rozpoczęte</string>
+    <string name="designsystem_order_recommended">Polecane</string>
+    <string name="designsystem_type_archive">Minione transmisje</string>
+    <string name="designsystem_type_highlight">Najlepsze momenty</string>
+    <string name="designsystem_type_upload">Przesłane filmy</string>
+    <string name="designsystem_video_newest">Od najnowszych</string>
+    <string name="designsystem_video_most_viewed">Najczęściej oglądane</string>
+    <string name="designsystem_period_day">Ostatnie 24 godziny</string>
+    <string name="designsystem_period_week">Ostatni tydzień</string>
+    <string name="designsystem_period_month">Ostatni miesiąc</string>
+    <string name="designsystem_period_all">Cały czas</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d język</item>
+        <item quantity="few">%1$d języki</item>
+        <item quantity="many">%1$d języków</item>
+        <item quantity="other">%1$d języka</item>
+    </plurals>
 </resources>

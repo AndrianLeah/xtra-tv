@@ -27,4 +27,26 @@
     <string name="designsystem_unfollow_title">要取消追隨 %1$s 嗎？</string>
     <string name="designsystem_unfollow_body">此頻道將從「追隨中」移除。之後再次追隨時，追隨日期會重新開始。</string>
     <string name="designsystem_unfollow">取消追隨</string>
+    <string name="designsystem_order">排序</string>
+    <string name="designsystem_language">語言</string>
+    <string name="designsystem_type">類型</string>
+    <string name="designsystem_period">時段</string>
+    <string name="designsystem_order_and_language">排序和語言</string>
+    <string name="designsystem_all_languages">所有語言</string>
+    <string name="designsystem_language_other">其他</string>
+    <string name="designsystem_order_most_viewers">觀眾最多</string>
+    <string name="designsystem_order_recently_started">最近開播</string>
+    <string name="designsystem_order_recommended">推薦</string>
+    <string name="designsystem_type_archive">過往直播</string>
+    <string name="designsystem_type_highlight">精彩片段</string>
+    <string name="designsystem_type_upload">上傳</string>
+    <string name="designsystem_video_newest">最新優先</string>
+    <string name="designsystem_video_most_viewed">觀看最多</string>
+    <string name="designsystem_period_day">過去 24 小時</string>
+    <string name="designsystem_period_week">上週</string>
+    <string name="designsystem_period_month">上個月</string>
+    <string name="designsystem_period_all">所有時間</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="other">%1$d 種語言</item>
+    </plurals>
 </resources>

@@ -27,4 +27,26 @@
     <string name="designsystem_unfollow_title">要取消关注 %1$s 吗？</string>
     <string name="designsystem_unfollow_body">该频道将从“关注”中移除。以后再次关注时，关注日期将重新开始。</string>
     <string name="designsystem_unfollow">取消关注</string>
+    <string name="designsystem_order">排序</string>
+    <string name="designsystem_language">语言</string>
+    <string name="designsystem_type">类型</string>
+    <string name="designsystem_period">时段</string>
+    <string name="designsystem_order_and_language">排序和语言</string>
+    <string name="designsystem_all_languages">所有语言</string>
+    <string name="designsystem_language_other">其他</string>
+    <string name="designsystem_order_most_viewers">观众最多</string>
+    <string name="designsystem_order_recently_started">最近开播</string>
+    <string name="designsystem_order_recommended">推荐</string>
+    <string name="designsystem_type_archive">往期直播</string>
+    <string name="designsystem_type_highlight">精彩片段</string>
+    <string name="designsystem_type_upload">上传</string>
+    <string name="designsystem_video_newest">最新优先</string>
+    <string name="designsystem_video_most_viewed">观看最多</string>
+    <string name="designsystem_period_day">过去 24 小时</string>
+    <string name="designsystem_period_week">上周</string>
+    <string name="designsystem_period_month">上个月</string>
+    <string name="designsystem_period_all">所有时间</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="other">%1$d 种语言</item>
+    </plurals>
 </resources>

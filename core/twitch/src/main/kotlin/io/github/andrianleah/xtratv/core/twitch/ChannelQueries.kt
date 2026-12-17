@@ -34,11 +34,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     }
 
     override suspend fun clips(login: String, period: ClipPeriod): List<Clip> {
-        val query = CLIPS_QUERY.replace("PERIOD", when (period) {
-            ClipPeriod.LastWeek -> "LAST_WEEK"
-            ClipPeriod.LastMonth -> "LAST_MONTH"
-            ClipPeriod.AllTime -> "ALL_TIME"
-        })
+        val query = CLIPS_QUERY.replace("PERIOD", period.twitch)
         val user = gqlJson.decodeFromString<UserResponse<ClipsUser>>(gql.query(query, buildJsonObject { put("login", login) })).data?.user
             ?: return emptyList()
         val channelLogin = user.login ?: login

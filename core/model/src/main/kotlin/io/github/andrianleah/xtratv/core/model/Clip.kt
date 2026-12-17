@@ -13,5 +13,5 @@ data class Clip(
     val channelName: String,
 )
 
-/** Which clips a channel page lists: the most viewed of the last week, month, or ever. */
-enum class ClipPeriod { LastWeek, LastMonth, AllTime }
+/** Which clips a list shows: the most viewed of the last day, week, month, or ever; [twitch] is Twitch's `ClipsPeriod`. */
+enum class ClipPeriod(val twitch: String) { LastDay("LAST_DAY"), LastWeek("LAST_WEEK"), LastMonth("LAST_MONTH"), AllTime("ALL_TIME") }

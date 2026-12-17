@@ -33,4 +33,27 @@
     <string name="designsystem_unfollow_title">Unfollow %1$s?</string>
     <string name="designsystem_unfollow_body">They leave your Following. Following them again later starts a new follow date.</string>
     <string name="designsystem_unfollow">Unfollow</string>
+    <string name="designsystem_order">Order</string>
+    <string name="designsystem_language">Language</string>
+    <string name="designsystem_type">Type</string>
+    <string name="designsystem_period">Period</string>
+    <string name="designsystem_order_and_language">Order and language</string>
+    <string name="designsystem_all_languages">All languages</string>
+    <string name="designsystem_language_other">Other</string>
+    <string name="designsystem_order_most_viewers">Most viewers</string>
+    <string name="designsystem_order_recently_started">Recently started</string>
+    <string name="designsystem_order_recommended">Recommended</string>
+    <string name="designsystem_type_archive">Past broadcasts</string>
+    <string name="designsystem_type_highlight">Highlights</string>
+    <string name="designsystem_type_upload">Uploads</string>
+    <string name="designsystem_video_newest">Newest first</string>
+    <string name="designsystem_video_most_viewed">Most viewed</string>
+    <string name="designsystem_period_day">Last 24 hours</string>
+    <string name="designsystem_period_week">Last week</string>
+    <string name="designsystem_period_month">Last month</string>
+    <string name="designsystem_period_all">All time</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="one">%1$d language</item>
+        <item quantity="other">%1$d languages</item>
+    </plurals>
 </resources>

@@ -242,8 +242,8 @@ private fun Page(
         if (state.tab == ChannelTab.Clips) {
             Tabs(
                 labels = listOf(stringResource(R.string.channel_last_week), stringResource(R.string.channel_last_month), stringResource(R.string.channel_all_time)),
-                selected = state.period.ordinal,
-                onSelect = { listTakesFocus = false; onPeriod(ClipPeriod.entries[it]) },
+                selected = CHANNEL_PERIODS.indexOf(state.period),
+                onSelect = { listTakesFocus = false; onPeriod(CHANNEL_PERIODS[it]) },
                 modifier = Modifier.align(Alignment.TopEnd).padding(top = space.tabsTop, end = space.page),
             )
         }
@@ -358,3 +358,6 @@ private fun <T> CardGrid(
         }
     }
 }
+
+/** The clip periods a channel offers, in its tabs' order. */
+private val CHANNEL_PERIODS = listOf(ClipPeriod.LastWeek, ClipPeriod.LastMonth, ClipPeriod.AllTime)

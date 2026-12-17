@@ -27,4 +27,26 @@
     <string name="designsystem_unfollow_title">%1$s 팔로우를 취소할까요?</string>
     <string name="designsystem_unfollow_body">“팔로잉”에서 사라집니다. 나중에 다시 팔로우하면 팔로우한 날짜가 새로 시작됩니다.</string>
     <string name="designsystem_unfollow">팔로우 취소</string>
+    <string name="designsystem_order">정렬</string>
+    <string name="designsystem_language">언어</string>
+    <string name="designsystem_type">유형</string>
+    <string name="designsystem_period">기간</string>
+    <string name="designsystem_order_and_language">정렬 및 언어</string>
+    <string name="designsystem_all_languages">모든 언어</string>
+    <string name="designsystem_language_other">기타</string>
+    <string name="designsystem_order_most_viewers">시청자 많은 순</string>
+    <string name="designsystem_order_recently_started">최근 시작순</string>
+    <string name="designsystem_order_recommended">추천</string>
+    <string name="designsystem_type_archive">지난 방송</string>
+    <string name="designsystem_type_highlight">하이라이트</string>
+    <string name="designsystem_type_upload">업로드</string>
+    <string name="designsystem_video_newest">최신순</string>
+    <string name="designsystem_video_most_viewed">조회수 높은 순</string>
+    <string name="designsystem_period_day">지난 24시간</string>
+    <string name="designsystem_period_week">지난 주</string>
+    <string name="designsystem_period_month">지난 달</string>
+    <string name="designsystem_period_all">전체 기간</string>
+    <plurals name="designsystem_languages_count">
+        <item quantity="other">언어 %1$d개</item>
+    </plurals>
 </resources>

@@ -1,7 +1,7 @@
 package io.github.andrianleah.xtratv.core.model
 
 /** The kind of a past video: a past broadcast, a highlight or an upload. */
-enum class VideoType { Archive, Highlight, Upload }
+enum class VideoType(val twitch: String) { Archive("ARCHIVE"), Highlight("HIGHLIGHT"), Upload("UPLOAD") }
 
 /** A past broadcast of [channelLogin]. */
 data class Video(
