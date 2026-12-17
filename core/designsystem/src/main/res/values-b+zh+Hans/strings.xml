@@ -24,6 +24,7 @@
     <string name="designsystem_follow">关注</string>
     <string name="designsystem_following">已关注</string>
     <string name="designsystem_follow_retry">重试</string>
+    <string name="designsystem_more_retry">重试</string>
     <string name="designsystem_unfollow_title">要取消关注 %1$s 吗？</string>
     <string name="designsystem_unfollow_body">该频道将从“关注”中移除。以后再次关注时，关注日期将重新开始。</string>
     <string name="designsystem_unfollow">取消关注</string>

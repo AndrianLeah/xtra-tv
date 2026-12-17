@@ -30,6 +30,7 @@
     <string name="designsystem_follow">Follow</string>
     <string name="designsystem_following">Following</string>
     <string name="designsystem_follow_retry">Try again</string>
+    <string name="designsystem_more_retry">Try again</string>
     <string name="designsystem_unfollow_title">Unfollow %1$s?</string>
     <string name="designsystem_unfollow_body">They leave your Following. Following them again later starts a new follow date.</string>
     <string name="designsystem_unfollow">Unfollow</string>

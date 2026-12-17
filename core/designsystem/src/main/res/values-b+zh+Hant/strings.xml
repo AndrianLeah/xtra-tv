@@ -24,6 +24,7 @@
     <string name="designsystem_follow">追隨</string>
     <string name="designsystem_following">追隨中</string>
     <string name="designsystem_follow_retry">重試</string>
+    <string name="designsystem_more_retry">重試</string>
     <string name="designsystem_unfollow_title">要取消追隨 %1$s 嗎？</string>
     <string name="designsystem_unfollow_body">此頻道將從「追隨中」移除。之後再次追隨時，追隨日期會重新開始。</string>
     <string name="designsystem_unfollow">取消追隨</string>

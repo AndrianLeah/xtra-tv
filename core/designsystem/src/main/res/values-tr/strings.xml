@@ -30,6 +30,7 @@
     <string name="designsystem_follow">Takip et</string>
     <string name="designsystem_following">Takip ediliyor</string>
     <string name="designsystem_follow_retry">Tekrar dene</string>
+    <string name="designsystem_more_retry">Tekrar dene</string>
     <string name="designsystem_unfollow_title">%1$s takipten çıkarılsın mı?</string>
     <string name="designsystem_unfollow_body">Kanal Takip Edilenler’den çıkar. Daha sonra yeniden takip edersen yeni bir takip tarihi başlar.</string>
     <string name="designsystem_unfollow">Takibi bırak</string>

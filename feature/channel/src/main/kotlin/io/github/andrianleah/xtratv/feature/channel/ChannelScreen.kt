@@ -3,17 +3,11 @@ package io.github.andrianleah.xtratv.feature.channel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,13 +18,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -38,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
@@ -250,7 +243,7 @@ private fun Page(
 
         when (state.tab) {
             ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos ->
-                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus) { video, modifier ->
+                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop()) { video, modifier ->
                     VideoCard(
                         title = video.title,
                         meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
@@ -265,7 +258,7 @@ private fun Page(
                 }
             }
             ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips ->
-                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus) { clip, modifier ->
+                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus, top = listTop()) { clip, modifier ->
                     val views = formatViewers(clip.views, locale)
                     VideoCard(
                         title = clip.title,
@@ -323,40 +316,6 @@ private fun Unreachable(onRetry: () -> Unit, top: Dp) {
         action = { PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
     )
     LaunchedEffect(Unit) { focus.requestFocus() }
-}
-
-/** 4 columns of 398 px cards, `grid-column` apart across and `video-row` down (mockup: 430 and 339 apart). */
-@Composable
-private fun <T> CardGrid(
-    items: List<T>,
-    key: (T) -> String,
-    focusKey: String?,
-    takeFocus: Boolean,
-    card: @Composable (T, Modifier) -> Unit,
-) {
-    val grid = rememberLazyGridState()
-    val focus = remember { FocusRequester() }
-    val space = XtraTheme.space
-    val target = focusKey?.takeIf { wanted -> items.any { key(it) == wanted } } ?: key(items.first())
-    LaunchedEffect(takeFocus) {
-        if (!takeFocus) return@LaunchedEffect
-        grid.scrollToItem(items.indexOfFirst { key(it) == target }.coerceAtLeast(0))
-        withFrameNanos { }
-        focus.requestFocus()
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        state = grid,
-        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
-        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
-        verticalArrangement = Arrangement.spacedBy(space.videoRow),
-        modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop),
-    ) {
-        items(items, key = key) { item ->
-            val tag = key(item)
-            card(item, Modifier.testTag(tag).then(if (tag == target) Modifier.focusRequester(focus) else Modifier))
-        }
-    }
 }
 
 /** The clip periods a channel offers, in its tabs' order. */

@@ -30,6 +30,7 @@
     <string name="designsystem_follow">Seguir</string>
     <string name="designsystem_following">Seguindo</string>
     <string name="designsystem_follow_retry">Tentar de novo</string>
+    <string name="designsystem_more_retry">Tentar de novo</string>
     <string name="designsystem_unfollow_title">Deixar de seguir %1$s?</string>
     <string name="designsystem_unfollow_body">O canal sai de Seguindo. Se você voltar a segui-lo depois, começa uma nova data de seguimento.</string>
     <string name="designsystem_unfollow">Deixar de seguir</string>
