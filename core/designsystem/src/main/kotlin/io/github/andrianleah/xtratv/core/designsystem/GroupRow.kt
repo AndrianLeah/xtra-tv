@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +84,8 @@ fun RowGroup(label: String?, modifier: Modifier = Modifier, content: @Composable
  * turns into a pill in `primary-container`; OK presses it. [first] and [last] say whether the row begins and ends its
  * group (round ends; a lone row is round at both, a middle row passes both false). [selected] is for a row that is one of
  * several options: false for the ones not chosen; a [RowTrailing.Chosen] row is selected itself. A switch row says its
- * state; the localized "on" / "off" is the caller's, through [modifier].
+ * state; the localized "on" / "off" is the caller's, through [modifier]. [icon] goes before the title (a recent search's),
+ * `icon/field` in size, in `on-surface-meta`, and in the title's colour when the row has the focus.
  */
 @Composable
 fun GroupRow(
@@ -97,6 +99,7 @@ fun GroupRow(
     first: Boolean = true,
     last: Boolean = true,
     selected: Boolean? = null,
+    @DrawableRes icon: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -133,6 +136,12 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
     ) {
+        if (icon != null) {
+            Icon(
+                painterResource(icon), contentDescription = null, tint = if (focused) colors.onPrimaryContainer else XtraTheme.colors.onSurfaceMeta,
+                modifier = Modifier.testTag("row-icon").size(XtraTheme.size.iconField),
+            )
+        }
         TitleValueTrailing(Modifier.weight(1f), XtraTheme.space.iconLabel) {
         Column(Modifier.layoutId(RowPart.Title)) {
             Text(

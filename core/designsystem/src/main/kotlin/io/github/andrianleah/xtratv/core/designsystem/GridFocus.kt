@@ -18,7 +18,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import io.github.andrianleah.xtratv.core.model.More
 
 /**
- * Where the focus goes in [StreamGrid], [CategoryGrid] and [CardGrid], whose cards are [items] told apart by [key] in
+ * Where the focus goes in [StreamGrid], [CategoryGrid], [CardGrid] and [TileGrid], whose cards are [items] told apart by [key] in
  * [columns] columns:
  * - to [focusKey]'s card (else the first) when the grid appears with [takeFocus], and again each time [takeFocus] turns
  *   true (a tab pressed again); never while it is false (a panel is open over the grid and keeps the focus); a later list

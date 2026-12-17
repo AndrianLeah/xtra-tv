@@ -64,7 +64,7 @@ The app's primary and tertiary roles come from a key through `focusTones()` (con
 
 | Token | Value | Used for |
 |---|---|---|
-| `xtra.color.on-surface-meta` | #A8A8B0 | a third text level: navigation icons at rest, meta over the video, initials on grey |
+| `xtra.color.on-surface-meta` | #A8A8B0 | a third text level: navigation icons at rest, meta over the video, initials on grey, a row's icon, a cancelled stream |
 | `xtra.color.live` | #E5484D | LIVE badge and mark |
 | `xtra.color.live-text` | #FF6B81 | red text on black ("Live · 980") |
 | `xtra.color.viewer-dot` | #FF4D6A | the dot before viewers |
@@ -131,7 +131,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | Step | px | Used for |
 |---|---|---|
 | `none` | 0 |  |
-| `extra-small` | 8 | inner corners of poll options, emotes, chat badges |
+| `extra-small` | 8 | inner corners of poll options, emotes, chat badges, a schedule row's box art |
 | `small` | 12 | chips, a group's inner corners (rows, code boxes) |
 | `medium` | 16 | a button group's inner corners, notices |
 | `large` | 24 | cards, previews, box art, a poll option's ends, a group of rows' ends |
@@ -297,7 +297,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.dot` | 10 | a status dot in a chip, as the design file draws it |
 | `xtra.size.live-badge` | 38 | the LIVE badge's height |
 | `xtra.size.nav-item` | 68 | an item of the top navigation |
-| `xtra.size.row` | 88 | a settings row |
+| `xtra.size.row` | 88 | a settings row, a schedule row |
 | `xtra.size.row-panel` | 80 | a row in a side panel |
 | `xtra.size.section/width` | 460 | a settings section |
 | `xtra.size.section/height` | 92 | a settings section: its 64 shape and 14 around it |
@@ -310,7 +310,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.icon/large` | 52 | the large button's icon |
 | `xtra.size.icon/dialog` | 60 | an icon in a dialog's shape |
 | `xtra.size.icon/state` | 110 | an icon in a message's shape |
-| `xtra.size.icon/field` | 36 | the search field's icon |
+| `xtra.size.icon/field` | 36 | the search field's icon, a row's icon (a recent search) |
 | `xtra.size.field/height` | 96 | the search field |
 | `xtra.size.field/stroke` | 2 | the search field's ring when it has focus |
 | `xtra.size.picture/nav` | 44 | the person in the top bar |
@@ -339,6 +339,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.result` | 210 | a channel in the search results |
 | `xtra.size.category/width` | 180 |  |
 | `xtra.size.category/height` | 240 |  |
+| `xtra.size.schedule-box-art/width` | 48 | a schedule row's box art |
+| `xtra.size.schedule-box-art/height` | 64 |  |
 | `xtra.size.panel/width` | 479 | a side panel |
 | `xtra.size.dialog/width` | 880 | one dialog width |
 | `xtra.size.message/title` | 1600 | the widest a message's title runs before it wraps |

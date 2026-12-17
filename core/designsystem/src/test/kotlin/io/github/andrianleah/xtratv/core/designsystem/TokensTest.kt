@@ -169,7 +169,7 @@ class TokensTest {
     @Test
     fun everySizeMatches() {
         val roles = rows("xtra.size")
-        assertEquals(92, roles.size)
+        assertEquals(94, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.size, camel(token.removePrefix("xtra.size.")))) }
     }
 

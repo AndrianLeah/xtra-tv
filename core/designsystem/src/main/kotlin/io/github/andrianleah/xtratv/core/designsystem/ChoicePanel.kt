@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -17,6 +18,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 
 /** One row of a [ChoicePanel]: [key], unique in the panel, is what its group's `onPick` gets, and the row's tag, `choice-<key>`. */
@@ -78,6 +80,17 @@ fun ChoicePanel(title: String, groups: List<ChoiceGroup>, onClose: () -> Unit, m
         focus.requestFocus()
     }
 }
+
+/**
+ * A panel's group of one choice among [values] (an order, a type, a period) under [title]: each row reads [label] of its
+ * value, the [chosen] one has the check, and its key is [prefix] and the value's name, so the keys of a panel's groups
+ * stay apart; a pick calls [onPick] with the value.
+ */
+@Composable
+fun <E : Enum<E>> enumChoiceGroup(@StringRes title: Int, prefix: String, values: List<E>, chosen: E, label: (E) -> Int, onPick: (E) -> Unit): ChoiceGroup =
+    ChoiceGroup(stringResource(title), values.map { ChoiceRow(prefix + it.name, stringResource(label(it)), it == chosen) }) { key ->
+        values.firstOrNull { prefix + it.name == key }?.let(onPick)
+    }
 
 /** What the panel's list shows: a group's label, or one of its rows; [top] is the room above it, if any. */
 private sealed interface PanelItem {

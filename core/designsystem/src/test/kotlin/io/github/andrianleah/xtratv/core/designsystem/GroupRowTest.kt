@@ -9,13 +9,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
@@ -25,11 +29,13 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.height
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -183,6 +189,44 @@ class GroupRowTest {
         compose.onNodeWithTag("s").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("s").assertIsOn()
+    }
+
+    /**
+     * A recent search: the search icon before the title, the search field's size, `row-x` in and `icon-label` from the
+     * title; in the meta colour at rest and in the focused row's text colour when it has the focus. Rows without one have none.
+     */
+    @Test
+    fun aRowShowsItsIcon() {
+        val focus = FocusRequester()
+        compose.setContent {
+            TvKeys {
+                XtraTvTheme {
+                    RowGroup(null, Modifier.width(XtraTheme.size.panelWidth)) {
+                        GroupRow("minecraft", {}, Modifier.testTag("with").focusRequester(focus), icon = R.drawable.ic_search, last = false)
+                        GroupRow("chess", {}, Modifier.testTag("without"), first = false)
+                    }
+                }
+            }
+        }
+        compose.onAllNodesWithTag("row-icon", useUnmergedTree = true).assertCountEquals(1)
+        val icon = compose.onNodeWithTag("row-icon", useUnmergedTree = true).assertWidthIsEqualTo(36.px).assertHeightIsEqualTo(36.px)
+        val row = compose.onNodeWithTag("with").getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithText("minecraft", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val bounds = icon.getUnclippedBoundsInRoot()
+        assertEquals("the row's padding to the icon", 36.px.value, (bounds.left - row.left).value, 0.5f)
+        assertEquals("the icon to the title", 16.px.value, (title.left - bounds.right).value, 0.5f)
+        assertTrue("at rest, in the meta colour", icon.drawsIn(XtraTheme.colors.onSurfaceMeta))
+
+        compose.runOnIdle { focus.requestFocus() }
+        compose.waitForIdle()
+        assertTrue("focused, in the row's text colour", icon.drawsIn(XtraColorScheme.onPrimaryContainer))
+        assertFalse("focused, no longer in the meta colour", icon.drawsIn(XtraTheme.colors.onSurfaceMeta))
+    }
+
+    /** Whether some pixel of the node is exactly [color]: an icon's stroke, 3 px wide here, has whole pixels in its tint. */
+    private fun SemanticsNodeInteraction.drawsIn(color: Color): Boolean {
+        val image = captureToImage().toPixelMap()
+        return (0 until image.width).any { x -> (0 until image.height).any { y -> image[x, y] == color } }
     }
 
     /** A long single word is never broken in the middle: the title keeps its line and the value, which comes second, ends in an ellipsis (Polish "Automatyczna" beside "teraz 720p60"). */
