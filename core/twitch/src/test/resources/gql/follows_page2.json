@@ -1,0 +1,3 @@
+{"data":{"currentUser":{"follows":{"edges":[
+{"cursor":"c3","followedAt":"2025-01-15T20:00:00Z","node":{"id":"3003","login":"nevershown","displayName":"NeverShown","profileImageURL":"https://cdn.example/never.png","primaryColorHex":"FF8800","lastBroadcast":{"startedAt":null},"stream":null}}
+],"pageInfo":{"hasNextPage":false}}}}}

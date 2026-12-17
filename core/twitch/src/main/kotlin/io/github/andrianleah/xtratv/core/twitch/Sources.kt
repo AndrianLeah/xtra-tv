@@ -11,6 +11,8 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.FollowedChannel
 
 /** Every followed channel that is live now. */
 fun interface FollowedLiveSource {
@@ -102,4 +104,26 @@ fun interface ClipsSource {
 /** The id of a live channel's in-progress recording: its newest archive, only while that is still `RECORDING`. */
 fun interface RecordingSource {
     suspend fun recording(login: String): String?
+}
+
+/** Following a channel: whether the signed-in person does, and doing or undoing it. */
+interface FollowSource {
+    /** Null when nobody is signed in or no channel has that [login]. */
+    suspend fun followStatus(login: String): FollowStatus?
+
+    /** True when Twitch accepted it. */
+    suspend fun follow(channelId: String): Boolean
+
+    /** True when Twitch accepted it. */
+    suspend fun unfollow(channelId: String): Boolean
+}
+
+/** Every channel the signed-in person follows (all pages, in Twitch's order). */
+fun interface FollowedChannelsSource {
+    suspend fun followedChannels(): List<FollowedChannel>
+}
+
+/** The latest [perChannel] videos of each of [channelIds], newest first across all of them. */
+fun interface FollowedVideosSource {
+    suspend fun latestVideos(channelIds: List<String>, perChannel: Int): List<Video>
 }

@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.core.model
 
+/** The kind of a past video: a past broadcast, a highlight or an upload. */
+enum class VideoType { Archive, Highlight, Upload }
+
 /** A past broadcast of [channelLogin]. */
 data class Video(
     val id: String,
@@ -10,4 +13,5 @@ data class Video(
     val previewUrl: String?,
     val channelLogin: String,
     val channelName: String,
+    val type: VideoType = VideoType.Archive,
 )
