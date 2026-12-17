@@ -200,6 +200,18 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   pills (Andrian, 2026-12-17, looking at the Videos panel: "Abbassalo a 24"). It changes every `GroupRow`: Settings,
   the player's panels, the Order panel; the sign-in code's boxes keep `extra-large`. In the mockups the `Row` and
   `PanelRow` components already have it; `docs/design-system.md` and `GroupRow` change together in the build.
+- **Fixes Andrian found on the Shield (0.6.0), 2026-12-17, to include in Plan 13** ("Segnati queste cose da
+  includere come fix"), with photos:
+  - **The channel page's videos and clips go over its buttons:** scrolled down, the cards draw over the Videos and
+    Clips tabs and the period pills instead of passing under them or stopping below them.
+  - **Back from the channel page to the live it was opened from does not start the stream again:** the player shows
+    its controls over a black video.
+  - **The chat starts empty:** load the previous messages, at least 50 when Twitch's history allows, so the chat
+    has context when a stream opens. Twitch's chat sends no history of its own; Xtra fetches it from
+    recent-messages.robotty.de, a third party that would learn which channel the TV is watching (never the token).
+    Andrian, 2026-12-17: "Usa anche te recent-messages.robotty.de. come xtra". The last 100 messages *(Claude's
+    call: Andrian left the number open; the chat shows about 20 at a time, 100 gives context and stays light)*; a
+    channel the service was not following yet answers few or none the first time.
 
 ## Plan 14 · Channel and search (0.8)
 
