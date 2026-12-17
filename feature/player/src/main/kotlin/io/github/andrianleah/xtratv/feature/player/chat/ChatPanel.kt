@@ -78,10 +78,6 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
     // in view: without this the chat stops moving until that line is trimmed. Nobody scrolls chat, so always pin.
     if (shown.isNotEmpty()) list.requestScrollToItem(0)
     Box(modifier.width(style.width.px.px).fillMaxSize().background(background)) {
-        // The hairline sits on the column's edge next to the video.
-        if (style.position == ChatPosition.Beside) {
-            Box(Modifier.align(if (style.side == ChatSide.Left) Alignment.TopEnd else Alignment.TopStart).width(XtraTheme.size.hairline).fillMaxSize().background(colors.outlineVariant))
-        }
         LazyColumn(
             state = list,
             // Every row carries half the line spacing above and below it (so a shade can take it), and the list gives that
@@ -105,6 +101,10 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
                     }
                 }
             }
+        }
+        // The hairline sits on the column's edge next to the video, over the lines: a shaded row reaches that edge.
+        if (style.position == ChatPosition.Beside) {
+            Box(Modifier.align(if (style.side == ChatSide.Left) Alignment.TopEnd else Alignment.TopStart).width(XtraTheme.size.hairline).fillMaxSize().background(colors.outlineVariant).testTag("chat-hairline"))
         }
     }
 }

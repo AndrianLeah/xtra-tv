@@ -144,6 +144,17 @@ class ChatPanelTest {
         }
     }
 
+    /** The hairline beside the video is drawn after (over) the lines: a shaded row reaches that edge and would cover it. */
+    @Test
+    fun theHairlineStaysOverAShadedRow() {
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(shortMessage(1, 1)), ChatStyle(alternateRows = true)) } }
+        compose.waitForIdle()
+        val hairline = compose.onNodeWithTag("chat-hairline", useUnmergedTree = true).fetchSemanticsNode()
+        val siblings = hairline.parent!!.children.map { it.id }
+        val lines = compose.onNodeWithTag("chat-lines", useUnmergedTree = true).fetchSemanticsNode().id
+        assertTrue("the hairline is drawn after the lines", siblings.indexOf(hairline.id) > siblings.indexOf(lines))
+    }
+
     /** A notice keeps its rounded container `chatX` in from each side of the column. */
     @Test
     fun noticesKeepTheirInset() {
