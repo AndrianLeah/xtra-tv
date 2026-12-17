@@ -134,6 +134,7 @@ internal fun FollowingContent(
     val space = XtraTheme.space
     var ordering by remember { mutableStateOf(false) }
     val orderPill = remember { FocusRequester() }
+    val selectedTab = remember { FocusRequester() }
     val closeOrder = {
         orderPill.requestFocus()
         ordering = false
@@ -148,7 +149,7 @@ internal fun FollowingContent(
                         if (state is FollowingState.Live) LiveCount(state.streams.size)
                     }
                     Spacer(Modifier.height(space.titleTabs))
-                    TabsAndOrder(tabs, ordering, onTab, onOrder = { ordering = true }, orderPill)
+                    TabsAndOrder(tabs, ordering, onTab, onOrder = { ordering = true }, orderPill, selectedTab)
                 }
             },
             navigation = {
@@ -159,7 +160,7 @@ internal fun FollowingContent(
         ) {
             when (tabs.tab) {
                 FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)
-                FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab)
+                FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab, selectedTab)
                 FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, ordering, onChannel, onRetryTab)
             }
         }
@@ -173,8 +174,7 @@ internal fun FollowingContent(
  * the focus goes back to it.
  */
 @Composable
-private fun TabsAndOrder(tabs: FollowingTabs, ordering: Boolean, onTab: (FollowingTab) -> Unit, onOrder: () -> Unit, orderPill: FocusRequester) {
-    val selected = remember { FocusRequester() }
+private fun TabsAndOrder(tabs: FollowingTabs, ordering: Boolean, onTab: (FollowingTab) -> Unit, onOrder: () -> Unit, orderPill: FocusRequester, selected: FocusRequester) {
     Row(
         Modifier
             .height(XtraTheme.size.tab)

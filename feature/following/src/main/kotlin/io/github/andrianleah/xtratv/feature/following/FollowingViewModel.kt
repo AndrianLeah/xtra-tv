@@ -8,6 +8,7 @@ import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.player.share
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
@@ -224,10 +225,7 @@ class FollowingViewModel @Inject constructor(
 
     /** Each video's watched share, 0 to 1, from where it was left. */
     private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video ->
-            val ms = positions.get(video.id) ?: return@mapNotNull null
-            if (video.lengthSeconds <= 0) null else video.id to (ms / (video.lengthSeconds * 1_000f)).coerceIn(0f, 1f)
-        }.toMap()
+        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

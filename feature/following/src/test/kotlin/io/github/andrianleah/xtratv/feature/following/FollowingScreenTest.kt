@@ -511,12 +511,28 @@ class FollowingScreenTest {
         assertEquals(video("b"), opened)
     }
 
+    /** Emptied under a focused card (a quiet reload), the focus goes to the Videos tab, not nowhere. */
     @Test
     fun noVideosKeepsFocusOnTheTabs() {
-        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Empty))
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Videos, videos = TabState.Ready(listOf(video("a"), video("b")))))
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-a").assertIsFocused()
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(videos = TabState.Empty) }
+        compose.waitForIdle()
+
         compose.onNodeWithText("No videos yet").assertIsDisplayed()
         compose.onNodeWithText("The channels you follow have no past broadcasts, highlights or uploads.").assertIsDisplayed()
-        compose.onNodeWithTag("tab-1").requestFocus()
+        compose.onNodeWithTag("tab-1").assertIsFocused()
+    }
+
+    /** Opened on an Empty Videos tab (the saved tab), the Videos tab has the focus from the start. */
+    @Test
+    fun anEmptyVideosTabIsFocusedWhenOpenedOn() {
+        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Empty))
         compose.onNodeWithTag("tab-1").assertIsFocused()
     }
 }

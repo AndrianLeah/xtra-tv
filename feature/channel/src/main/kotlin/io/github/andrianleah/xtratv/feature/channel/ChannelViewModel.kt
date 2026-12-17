@@ -9,6 +9,7 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.player.share
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -154,10 +155,7 @@ class ChannelViewModel @Inject constructor(
     }
 
     private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video ->
-            val ms = positions.get(video.id) ?: return@mapNotNull null
-            if (video.lengthSeconds <= 0) null else video.id to (ms / (video.lengthSeconds * 1_000f)).coerceIn(0f, 1f)
-        }.toMap()
+        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

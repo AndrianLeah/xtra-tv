@@ -12,15 +12,10 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -85,45 +80,13 @@ internal fun ChannelsTab(
     }
 }
 
-/**
- * Every followed channel as a tile, focused once on [focusLogin]'s (else the first) when the grid appears, unless the
- * Order panel is open ([ordering]). When the list changes:
- * - the tile with the focus may have left (a channel unfollowed from its page): the focus goes to the tile now in its place;
- * - a new [order], or a reload while no tile has the focus, shows the list from its start (the grid would otherwise keep
- *   the old first tile in view, wherever it went); a reload never moves the grid under someone moving through it.
- */
+/** Every followed channel as a tile; where the focus goes is [rememberGridFocus]'s. */
 @Composable
 private fun Channels(channels: List<FollowedChannel>, order: FollowedOrder, focusLogin: String?, ordering: Boolean, onChannel: (String) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
-    val grid = rememberLazyGridState()
-    val focus = remember { FocusRequester() }
-    val focused = remember { FocusedTile() }
-    val shown = remember { ShownList(channels, order) }
-    var target by remember { mutableStateOf(focusLogin?.takeIf { login -> channels.any { it.login == login } } ?: channels.first().login) }
-    // Read while composing, before the tile that leaves gives up the focus.
-    val lost = remember(channels) { focused.login?.takeIf { login -> channels.none { it.login == login } } != null }
-    LaunchedEffect(Unit) {
-        grid.scrollToItem(channels.indexOfFirst { it.login == target }.coerceAtLeast(0))
-        if (ordering) return@LaunchedEffect
-        withFrameNanos { }
-        focus.requestFocus()
-    }
-    LaunchedEffect(channels, order) {
-        val reordered = order != shown.order
-        if (channels == shown.channels && !reordered) return@LaunchedEffect
-        shown.channels = channels
-        shown.order = order
-        when {
-            lost && !ordering -> {
-                target = channels[focused.index.coerceAtMost(channels.lastIndex)].login
-                withFrameNanos { }
-                focus.requestFocus()
-            }
-            reordered || focused.login == null -> grid.scrollToItem(0)
-        }
-    }
-    ChannelGrid(grid, Modifier.onFocusChanged { if (!it.hasFocus) focused.login = null }) {
+    val focus = rememberGridFocus(channels, { it.login }, focusLogin, reset = order, takeFocus = !ordering)
+    ChannelGrid(focus.state, focus.container) {
         itemsIndexed(channels, key = { _, channel -> channel.login }) { index, channel ->
             val viewers = channel.viewers
             ChannelTile(
@@ -135,28 +98,11 @@ private fun Channels(channels: List<FollowedChannel>, order: FollowedOrder, focu
                 },
                 live = viewers != null,
                 onClick = { onChannel(channel.login) },
-                modifier = Modifier
-                    .testTag("channel-${channel.login}")
-                    .then(if (channel.login == target) Modifier.focusRequester(focus) else Modifier)
-                    .onFocusChanged {
-                        if (it.isFocused) {
-                            focused.login = channel.login
-                            focused.index = index
-                        }
-                    },
+                modifier = Modifier.testTag("channel-${channel.login}").then(focus.item(channel.login, index)),
             )
         }
     }
 }
-
-/** Which tile has the focus, kept out of the composition's state: it only decides where the focus goes next. */
-private class FocusedTile {
-    var login: String? = null
-    var index = 0
-}
-
-/** The list and order the grid showed last, to tell a change from the first time. */
-private class ShownList(var channels: List<FollowedChannel>, var order: FollowedOrder)
 
 /** Tiles `result` wide, as many as fit, `grid-column` apart across and `grid-row` down; the first row under the tabs. */
 @Composable

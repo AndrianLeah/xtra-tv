@@ -59,8 +59,10 @@ class FollowedOrderTest {
     fun recentlyLiveTakesLiveFirstThenTheNewest() {
         val old = channel("old", lastLiveAt = "2026-12-01T20:00:00Z")
         val recent = channel("recent", lastLiveAt = "2026-12-16T20:00:00Z")
-        val live = channel("live", viewers = 5, lastLiveAt = "2026-12-17T08:00:00Z")
-        assertEquals(listOf("live", "recent", "old"), ids(old, recent, live))
+        // A stream started hours ago is older than another channel's later, finished broadcast; live still comes first.
+        val live = channel("live", viewers = 5, lastLiveAt = "2026-12-10T08:00:00Z")
+        val liveUnknown = channel("liveUnknown", viewers = 3)
+        assertEquals(listOf("live", "liveUnknown", "recent", "old"), ids(old, recent, liveUnknown, live))
     }
 
     @Test
