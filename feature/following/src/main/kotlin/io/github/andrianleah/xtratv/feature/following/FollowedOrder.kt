@@ -45,5 +45,21 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
     }
 }
 
+/**
+ * The ids of the [count] channels the Videos tab asks about: the live ones first (most watched first), then by when they
+ * were last live, newest first. A channel that never streamed has no videos to ask for, so it is left out.
+ */
+fun recentlyLive(channels: List<FollowedChannel>, count: Int = 30): List<String> =
+    channels.map { it to it.lastLiveAt.instant() }
+        .filter { (channel, lastLive) -> channel.viewers != null || lastLive != null }
+        .sortedWith(
+            compareBy<Pair<FollowedChannel, Instant?>> { (channel, _) -> channel.viewers == null }
+                .thenByDescending { (channel, _) -> channel.viewers }
+                .thenByDescending { (_, lastLive) -> lastLive }
+                .thenBy { (channel, _) -> channel.login },
+        )
+        .take(count)
+        .map { (channel, _) -> channel.id }
+
 /** An ISO time from Twitch; null when there is none or it does not parse. */
 private fun String?.instant(): Instant? = this?.let { runCatching { Instant.parse(it) }.getOrNull() }

@@ -52,4 +52,26 @@ class FollowedOrderTest {
         )
         assertEquals(listOf("new", "old", "unknown"), channels.names(FollowedOrder.FollowedSince))
     }
+
+    private fun ids(vararg channels: FollowedChannel) = recentlyLive(channels.toList())
+
+    @Test
+    fun recentlyLiveTakesLiveFirstThenTheNewest() {
+        val old = channel("old", lastLiveAt = "2026-12-01T20:00:00Z")
+        val recent = channel("recent", lastLiveAt = "2026-12-16T20:00:00Z")
+        val live = channel("live", viewers = 5, lastLiveAt = "2026-12-17T08:00:00Z")
+        assertEquals(listOf("live", "recent", "old"), ids(old, recent, live))
+    }
+
+    @Test
+    fun recentlyLiveLeavesOutTheNeverLive() {
+        assertEquals(listOf("seen"), ids(channel("never"), channel("seen", lastLiveAt = "2026-12-16T20:00:00Z")))
+    }
+
+    @Test
+    fun recentlyLiveStopsAtThirty() {
+        val channels = (0 until 40).map { channel("c%02d".format(it), lastLiveAt = "2026-11-%02dT20:00:00Z".format(it % 28 + 1)) }
+        assertEquals(30, recentlyLive(channels).size)
+        assertEquals(3, recentlyLive(channels, count = 3).size)
+    }
 }

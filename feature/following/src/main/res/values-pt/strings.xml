@@ -28,4 +28,10 @@
     <string name="following_never_live">Nenhuma transmissão ainda</string>
     <string name="following_channels_none_title">Você ainda não segue ninguém</string>
     <string name="following_channels_none_body">Siga um canal pela página dele e ele aparece aqui, com a última vez que esteve ao vivo.</string>
+    <string name="following_video_meta">%1$s · %2$s visualizações</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s visualizações</string>
+    <string name="following_video_highlight">Destaque</string>
+    <string name="following_video_upload">Envio</string>
+    <string name="following_videos_none_title">Ainda não há vídeos</string>
+    <string name="following_videos_none_body">Os canais que você segue não têm transmissões passadas, destaques nem envios.</string>
 </resources>

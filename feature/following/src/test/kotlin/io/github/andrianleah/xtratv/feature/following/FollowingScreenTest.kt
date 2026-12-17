@@ -36,6 +36,9 @@ import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import org.junit.Assert.assertEquals
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.player.ResumePositions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +53,14 @@ class FollowingScreenTest {
     private fun stream(login: String) = LiveStream(login, login, login, null, "title", "cat", 10, null, null)
     private fun channel(login: String, viewers: Int? = null, lastLiveAt: String? = null) =
         FollowedChannel(login, login, login, null, null, null, lastLiveAt, viewers)
+
+    private object NoPositions : ResumePositions {
+        override suspend fun get(videoId: String): Long? = null
+        override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+    }
+
+    private fun video(id: String, type: VideoType = VideoType.Archive) =
+        Video(id, "Title $id", 3_725, "2026-12-16T20:00:00Z", 21_400, null, "luna", "Luna", type)
 
     private val tokens = object : TokenStore {
         override suspend fun current(): AuthToken? = null
@@ -67,6 +78,7 @@ class FollowingScreenTest {
         onOrder: (FollowedOrder) -> Unit = {},
         onChannel: (String) -> Unit = {},
         onRetryTab: () -> Unit = {},
+        onVideo: (Video) -> Unit = {},
         navigate: (Any) -> Unit = {},
     ) = compose.setContent {
         CompositionLocalProvider(LocalTopNav provides TopNav(emptyList(), navigate = navigate)) {
@@ -74,7 +86,7 @@ class FollowingScreenTest {
                 XtraTvTheme {
                     FollowingContent(
                         FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {},
-                        tabs = tabs, lastChannel = lastChannel, onTab = onTab, onOrder = onOrder, onChannel = onChannel, onRetryTab = onRetryTab,
+                        tabs = tabs, lastChannel = lastChannel, onTab = onTab, onOrder = onOrder, onChannel = onChannel, onRetryTab = onRetryTab, onVideo = onVideo,
                     )
                 }
             }
@@ -142,6 +154,8 @@ class FollowingScreenTest {
             FollowedLiveSource { listOf(stream("a"), stream("b"), stream("c")) },
             { emptyList() },
             FollowedChannelsSource { emptyList() },
+            { _, _ -> emptyList() },
+            NoPositions,
             MemorySettingsStore(),
             tokens,
             SavedStateHandle(),
@@ -335,6 +349,8 @@ class FollowingScreenTest {
             FollowedLiveSource { emptyList() },
             { emptyList() },
             FollowedChannelsSource { listOf(channel("a"), channel("b"), channel("c")) },
+            { _, _ -> emptyList() },
+            NoPositions,
             MemorySettingsStore(),
             tokens,
             SavedStateHandle(),
@@ -474,5 +490,33 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("tab-2").assertIsFocused()
         assertEquals(300.px.value, compose.onNodeWithTag("channel-newer").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** Mockup "Following — Videos tab": the channel's name and the views, a highlight or an upload says so between them. */
+    @Test
+    fun aHighlightSaysSo() {
+        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Ready(listOf(video("a"), video("b", VideoType.Highlight), video("c", VideoType.Upload)))))
+        compose.onNodeWithText("Luna · 21.4K views").assertIsDisplayed()
+        compose.onNodeWithText("Luna · Highlight · 21.4K views").assertIsDisplayed()
+        compose.onNodeWithText("Luna · Upload · 21.4K views").assertIsDisplayed()
+        compose.onNodeWithTag("video-a").assertIsFocused()
+    }
+
+    @Test
+    fun aCardOpensTheVideo() {
+        var opened: Video? = null
+        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Ready(listOf(video("a"), video("b")))), onVideo = { opened = it })
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        assertEquals(video("b"), opened)
+    }
+
+    @Test
+    fun noVideosKeepsFocusOnTheTabs() {
+        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Empty))
+        compose.onNodeWithText("No videos yet").assertIsDisplayed()
+        compose.onNodeWithText("The channels you follow have no past broadcasts, highlights or uploads.").assertIsDisplayed()
+        compose.onNodeWithTag("tab-1").requestFocus()
+        compose.onNodeWithTag("tab-1").assertIsFocused()
     }
 }

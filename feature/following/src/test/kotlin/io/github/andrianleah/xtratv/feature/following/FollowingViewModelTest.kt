@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
@@ -73,8 +76,17 @@ class FollowingViewModelTest {
         popular: PopularLiveSource = PopularLiveSource { emptyList() },
         channels: FollowedChannelsSource = FakeChannels({ emptyList() }),
         settings: SettingsStore = MemorySettingsStore(),
+        videos: FollowedVideosSource = FollowedVideosSource { _, _ -> emptyList() },
+        positions: ResumePositions = NoPositions,
     ): FollowingViewModel =
-        FollowingViewModel(source, popular, channels, settings, tokens, state).also { created += it }
+        FollowingViewModel(source, popular, channels, videos, positions, settings, tokens, state).also { created += it }
+
+    private object NoPositions : ResumePositions {
+        override suspend fun get(videoId: String): Long? = null
+        override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+    }
+
+    private fun video(id: String, login: String = "luna") = Video(id, "title $id", 600, "2026-12-16T20:00:00Z", 10, null, login, login)
 
     private fun FollowingViewModel.channelLogins() = (tabs.value.channels as? TabState.Ready)?.items?.map { it.login }
 
@@ -265,6 +277,61 @@ class FollowingViewModelTest {
 
         assertEquals(FollowingTab.Channels, again.tabs.value.tab)
         assertEquals("its list loads at once", TabState.Ready(listOf(followed("luna"))), again.tabs.value.channels)
+        stop()
+    }
+
+    @Test
+    fun videosAskTheThirtyMostRecentlyLive() = runTest(dispatcher) {
+        val followedChannels = (0 until 40).map { followed("c%02d".format(it), lastLiveAt = "2026-11-%02dT20:00:00Z".format(it % 28 + 1)) } + followed("never")
+        var asked: Pair<List<String>, Int>? = null
+        val vm = viewModel(
+            FakeSource(),
+            channels = FakeChannels({ followedChannels }),
+            videos = { ids, perChannel -> asked = ids to perChannel; listOf(video("v1"), video("v2")) },
+            positions = object : ResumePositions {
+                override suspend fun get(videoId: String): Long? = if (videoId == "v1") 300_000 else null
+                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+            },
+        )
+        vm.select(FollowingTab.Videos)
+        assertEquals(TabState.Loading, vm.tabs.value.videos)
+        runCurrent()
+
+        assertEquals(30, asked?.first?.size)
+        assertEquals(recentlyLive(followedChannels), asked?.first)
+        assertEquals(5, asked?.second)
+        assertEquals(TabState.Ready(listOf(video("v1"), video("v2"))), vm.tabs.value.videos)
+        assertEquals("the channels came with them", 41, (vm.tabs.value.channels as TabState.Ready).items.size)
+        assertEquals(mapOf("v1" to 0.5f), vm.tabs.value.watched)
+        stop()
+    }
+
+    @Test
+    fun noChannelsMeansNoVideos() = runTest(dispatcher) {
+        var asked = 0
+        val vm = viewModel(FakeSource(), videos = { _, _ -> asked++; emptyList() })
+        vm.select(FollowingTab.Videos)
+        runCurrent()
+
+        assertEquals(TabState.Empty, vm.tabs.value.videos)
+        assertEquals(0, asked)
+        stop()
+    }
+
+    @Test
+    fun aFailedVideosTabTriesAgainAfterTenSeconds() = runTest(dispatcher) {
+        var calls = 0
+        val vm = viewModel(
+            FakeSource(), channels = FakeChannels({ listOf(followed("luna", lastLiveAt = "2026-12-16T20:00:00Z")) }),
+            videos = { _, _ -> if (calls++ == 0) throw IOException("offline") else listOf(video("v1")) },
+        )
+        vm.select(FollowingTab.Videos)
+        runCurrent()
+        assertEquals(TabState.Unreachable(10), vm.tabs.value.videos)
+
+        advanceTimeBy(10_001)
+
+        assertEquals(TabState.Ready(listOf(video("v1"))), vm.tabs.value.videos)
         stop()
     }
 }

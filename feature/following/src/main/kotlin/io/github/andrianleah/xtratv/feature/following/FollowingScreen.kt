@@ -56,6 +56,7 @@ import io.github.andrianleah.xtratv.core.designsystem.Tabs
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
@@ -64,12 +65,14 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 /**
  * [onOpen]: a stream and the list it was opened from. [lastWatched]: the stream the player showed last (it may have
  * zapped away from the one opened); its card has the focus on return. [onChannel]: a channel's page, by login.
+ * [onVideo]: a past video of the Videos tab.
  */
 @Composable
 fun FollowingScreen(
     onOpen: (LiveStream, List<LiveStream>) -> Unit,
     onSignedOut: () -> Unit,
     onChannel: (String) -> Unit,
+    onVideo: (Video) -> Unit = {},
     lastWatched: String? = null,
     viewModel: FollowingViewModel = hiltViewModel(),
 ) {
@@ -98,13 +101,19 @@ fun FollowingScreen(
             onChannel(login)
         },
         onRetryTab = viewModel::retryTab,
+        lastVideo = viewModel.lastVideo,
+        onVideo = { video ->
+            viewModel.openedVideo(video.id)
+            onVideo(video)
+        },
     )
 }
 
 /**
  * Mockups "Following — nine live", "Following · loading", "Following — nobody live", "Following — can't reach Twitch",
- * "Following — Channels tab" and "Following — Order panel": [state] is the Live tab's, [tabs] the others'.
- * [lastChannel]: the channel opened last from the Channels tab, focused on return.
+ * "Following — Videos tab", "Following — Channels tab" and "Following — Order panel": [state] is the Live tab's, [tabs] the
+ * others'. [lastChannel]: the channel opened last from the Channels tab, [lastVideo]: the video opened last from the Videos
+ * tab; their cards are focused on return.
  */
 @Composable
 internal fun FollowingContent(
@@ -118,6 +127,8 @@ internal fun FollowingContent(
     onOrder: (FollowedOrder) -> Unit = {},
     onChannel: (String) -> Unit = {},
     onRetryTab: () -> Unit = {},
+    lastVideo: String? = null,
+    onVideo: (Video) -> Unit = {},
 ) {
     val topNav = LocalTopNav.current
     val space = XtraTheme.space
@@ -148,8 +159,7 @@ internal fun FollowingContent(
         ) {
             when (tabs.tab) {
                 FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)
-                // The followed channels' videos are not asked for yet: the tab shows its loading cards.
-                FollowingTab.Videos -> StreamGridSkeleton(top = space.gridTabs)
+                FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab)
                 FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, ordering, onChannel, onRetryTab)
             }
         }

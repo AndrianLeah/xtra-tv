@@ -29,4 +29,10 @@
     <string name="following_never_live">No broadcasts yet</string>
     <string name="following_channels_none_title">You don\'t follow anyone yet</string>
     <string name="following_channels_none_body">Follow a channel from its page, and it shows here with when it was last live.</string>
+    <string name="following_video_meta">%1$s · %2$s views</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s views</string>
+    <string name="following_video_highlight">Highlight</string>
+    <string name="following_video_upload">Upload</string>
+    <string name="following_videos_none_title">No videos yet</string>
+    <string name="following_videos_none_body">The channels you follow have no past broadcasts, highlights or uploads.</string>
 </resources>

@@ -32,4 +32,10 @@
     <string name="following_never_live">Трансляцій ще не було</string>
     <string name="following_channels_none_title">Ви ще нічого не відстежуєте</string>
     <string name="following_channels_none_body">Почніть відстежувати канал на його сторінці — він з’явиться тут разом із датою останнього ефіру.</string>
+    <string name="following_video_meta">%1$s · Переглядів: %2$s</string>
+    <string name="following_video_meta_type">%1$s · %2$s · Переглядів: %3$s</string>
+    <string name="following_video_highlight">Найкращий момент</string>
+    <string name="following_video_upload">Завантаження</string>
+    <string name="following_videos_none_title">Ще немає відео</string>
+    <string name="following_videos_none_body">На каналах, які ви відстежуєте, немає минулих трансляцій, найкращих моментів чи завантажених відео.</string>
 </resources>

@@ -7,9 +7,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import kotlinx.coroutines.CancellationException
@@ -61,6 +63,8 @@ class FollowingViewModel @Inject constructor(
     private val source: FollowedLiveSource,
     private val popularLive: PopularLiveSource,
     private val followedChannels: FollowedChannelsSource,
+    private val followedVideos: FollowedVideosSource,
+    private val positions: ResumePositions,
     private val settings: SettingsStore,
     private val tokens: TokenStore,
     private val saved: SavedStateHandle,
@@ -84,6 +88,9 @@ class FollowingViewModel @Inject constructor(
     /** The channel opened last from the Channels tab, so focus goes back to its tile. */
     val lastChannel: String? get() = saved[LAST_CHANNEL]
 
+    /** The video opened last from the Videos tab, so focus goes back to its card. */
+    val lastVideo: String? get() = saved[LAST_VIDEO]
+
     init {
         viewModelScope.launch {
             settings.flow(FollowedOrderSetting).collect { order -> _tabs.update { it.copy(order = order, channels = it.channels.inOrder(order)) } }
@@ -93,7 +100,7 @@ class FollowingViewModel @Inject constructor(
 
     /**
      * Loads now, then every minute (every 10 seconds while Twitch is unreachable). The screen stops it when hidden. The
-     * Channels tab, when selected, loads again too, quietly: its list stays until the answer replaces it.
+     * Videos or Channels tab, when selected, loads again too, quietly: its list stays until the answer replaces it.
      */
     fun start() {
         if (tabJob?.isActive != true) loadTab(quiet = true)
@@ -132,8 +139,12 @@ class FollowingViewModel @Inject constructor(
         _tabs.update { it.copy(tab = tab) }
         tabJob?.cancel()
         tabJob = null
-        val channels = _tabs.value.channels
-        if (channels == TabState.Loading || channels is TabState.Unreachable) loadTab(quiet = false)
+        val shown = when (tab) {
+            FollowingTab.Live -> return
+            FollowingTab.Videos -> _tabs.value.videos
+            FollowingTab.Channels -> _tabs.value.channels
+        }
+        if (shown == TabState.Loading || shown is TabState.Unreachable) loadTab(quiet = false)
     }
 
     /** Remembers [order] for the person watching; the list follows the setting. */
@@ -151,18 +162,76 @@ class FollowingViewModel @Inject constructor(
         saved[LAST_CHANNEL] = login
     }
 
+    fun openedVideo(id: String) {
+        saved[LAST_VIDEO] = id
+    }
+
     /** Loads the selected tab's list ([quiet]: the one shown stays meanwhile), every 10 seconds while it fails. */
     private fun loadTab(quiet: Boolean) {
-        if (_tabs.value.tab != FollowingTab.Channels) return
+        val tab = _tabs.value.tab
+        if (tab == FollowingTab.Live) return
         tabJob = viewModelScope.launch {
-            if (!quiet) _tabs.update { it.copy(channels = TabState.Loading) }
+            if (!quiet) _tabs.update { if (tab == FollowingTab.Videos) it.copy(videos = TabState.Loading) else it.copy(channels = TabState.Loading) }
             while (true) {
-                val next = channels()
-                _tabs.update { it.copy(channels = next.inOrder(it.order)) }
-                if (next !is TabState.Unreachable) break
-                delay(next.retryInSec * 1_000L)
+                val failed = if (tab == FollowingTab.Videos) loadVideos(reuseChannels = !quiet) else loadChannels()
+                if (!failed) break
+                delay(RETRY_SEC * 1_000L)
             }
         }
+    }
+
+    /** Loads the Channels tab's list; true when Twitch could not be reached. */
+    private suspend fun loadChannels(): Boolean {
+        val next = channels()
+        _tabs.update { it.copy(channels = next.inOrder(it.order)) }
+        return next is TabState.Unreachable
+    }
+
+    /**
+     * Loads the Videos tab: the latest videos of the channels most recently live. The channels come first, when they are
+     * not loaded yet or [reuseChannels] is false (they are then the Channels tab's too); true when Twitch could not be reached.
+     */
+    private suspend fun loadVideos(reuseChannels: Boolean): Boolean {
+        val known = _tabs.value.channels
+        if (!(reuseChannels && (known is TabState.Ready || known == TabState.Empty)) && loadChannels()) {
+            _tabs.update { it.copy(videos = TabState.Unreachable(RETRY_SEC)) }
+            return true
+        }
+        val followed = (_tabs.value.channels as? TabState.Ready)?.items.orEmpty()
+        val ids = recentlyLive(followed)
+        if (ids.isEmpty()) {
+            _tabs.update { it.copy(videos = TabState.Empty) }
+            return false
+        }
+        val videos = try {
+            followedVideos.latestVideos(ids, VIDEOS_PER_CHANNEL)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _tabs.update { it.copy(videos = TabState.Unreachable(RETRY_SEC)) }
+            return true
+        }
+        val shares = watched(videos)
+        _tabs.update {
+            it.copy(
+                videos = if (videos.isEmpty()) TabState.Empty else TabState.Ready(videos),
+                colors = followed.associate { channel -> channel.login to channel.colorHex },
+                watched = shares,
+            )
+        }
+        return false
+    }
+
+    /** Each video's watched share, 0 to 1, from where it was left. */
+    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
+        shown.mapNotNull { video ->
+            val ms = positions.get(video.id) ?: return@mapNotNull null
+            if (video.lengthSeconds <= 0) null else video.id to (ms / (video.lengthSeconds * 1_000f)).coerceIn(0f, 1f)
+        }.toMap()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyMap()
     }
 
     private suspend fun channels(): TabState<FollowedChannel> = try {
@@ -202,7 +271,9 @@ class FollowingViewModel @Inject constructor(
     private companion object {
         const val LAST_OPENED = "last_opened"
         const val LAST_CHANNEL = "last_channel"
+        const val LAST_VIDEO = "last_video"
         const val TAB = "tab"
+        const val VIDEOS_PER_CHANNEL = 5
         const val REFRESH_MS = 60_000L
         const val RETRY_SEC = 10
     }

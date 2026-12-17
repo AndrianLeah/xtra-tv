@@ -26,4 +26,10 @@
     <string name="following_never_live">아직 방송 없음</string>
     <string name="following_channels_none_title">아직 아무도 팔로우하지 않았습니다</string>
     <string name="following_channels_none_body">채널 페이지에서 팔로우하면 마지막 방송 시점과 함께 여기에 표시됩니다.</string>
+    <string name="following_video_meta">%1$s · 조회수 %2$s회</string>
+    <string name="following_video_meta_type">%1$s · %2$s · 조회수 %3$s회</string>
+    <string name="following_video_highlight">하이라이트</string>
+    <string name="following_video_upload">업로드</string>
+    <string name="following_videos_none_title">아직 동영상이 없어요</string>
+    <string name="following_videos_none_body">팔로우한 채널에 지난 방송, 하이라이트, 업로드가 아직 없어요.</string>
 </resources>

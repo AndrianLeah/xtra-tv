@@ -26,4 +26,10 @@
     <string name="following_never_live">暂无直播记录</string>
     <string name="following_channels_none_title">你还没有关注任何频道</string>
     <string name="following_channels_none_body">在频道页面关注频道后，它会显示在这里，并附上最近一次直播的时间。</string>
+    <string name="following_video_meta">%1$s · %2$s 次观看</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s 次观看</string>
+    <string name="following_video_highlight">精彩片段</string>
+    <string name="following_video_upload">上传</string>
+    <string name="following_videos_none_title">还没有视频</string>
+    <string name="following_videos_none_body">你关注的频道还没有往期直播、精彩片段或上传的视频。</string>
 </resources>
