@@ -4,10 +4,14 @@ import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.IOException
 import org.junit.Assert.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -187,5 +191,38 @@ class PagerTest {
         slow.complete(Page(listOf("late"), null))
         runCurrent()
         assertEquals(Paged.Ready(listOf("z"), More.End), pager.state.value)
+    }
+
+    // Like GqlClient.post: the blocking call goes on after a cancel and its failure still comes back.
+    private fun TestScope.stubborn(late: CompletableDeferred<Page<String>>): suspend () -> Page<String> = {
+        withContext(StandardTestDispatcher(testScheduler)) { withContext(NonCancellable) { late.await() } }
+    }
+
+    @Test
+    fun aLateFailureOfAnOldLoadIsDropped() = runTest {
+        val late = CompletableDeferred<Page<String>>()
+        val (pager, _) = pager(stubborn(late), page("new"))
+        pager.load()
+        runCurrent()
+        pager.load()
+        runCurrent()
+        late.completeExceptionally(IOException("late"))
+        runCurrent()
+        assertEquals(Paged.Ready(listOf("new"), More.End), pager.state.value)
+    }
+
+    @Test
+    fun aLateFailureOfAnOldNextPageIsDropped() = runTest {
+        val late = CompletableDeferred<Page<String>>()
+        val (pager, _) = pager(page("a", next = "c1"), stubborn(late), page("new"))
+        pager.load()
+        runCurrent()
+        pager.more()
+        runCurrent()
+        pager.load()
+        runCurrent()
+        late.completeExceptionally(IOException("late"))
+        runCurrent()
+        assertEquals(Paged.Ready(listOf("new"), More.End), pager.state.value)
     }
 }

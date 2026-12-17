@@ -5,6 +5,7 @@ import io.github.andrianleah.xtratv.core.model.Page
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -46,10 +47,12 @@ class Pager<T>(
                 fetch(null)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
+                ensureActive() // a blocking call that was cancelled may still fail late
                 mutableState.value = Paged.Unreachable
                 return@launch
             }
+            ensureActive()
             if (page.items.isEmpty()) {
                 mutableState.value = Paged.Empty
             } else {
@@ -80,9 +83,11 @@ class Pager<T>(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                ensureActive()
                 mutableState.value = Paged.Ready(items, More.Failed)
                 return@launch
             }
+            ensureActive()
             append(page, asked)
         }
     }
