@@ -117,6 +117,7 @@ class BrowseChannelQueriesTest {
         val page = channels.channel("pokimane")!!
         assertEquals(9422902, page.followers)
         assertNull(page.live)
+        assertEquals("2026-12-10T19:30:00Z", page.lastLiveAt)
     }
 
     @Test

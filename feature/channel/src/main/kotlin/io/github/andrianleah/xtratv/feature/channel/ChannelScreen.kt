@@ -218,7 +218,7 @@ private fun Page(
                             }
                         }
                         val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
-                        val lastLive = if (page.live == null) (state.videos as? Paged.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
+                        val lastLive = if (page.live == null) page.lastLiveAt?.let { ageText(it, now) } else null
                         Text(
                             if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
                             style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,

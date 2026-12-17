@@ -505,4 +505,27 @@ class ChannelScreenTest {
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
+
+    /** The header's "last live" is the channel's own, whatever type or order the list shows. */
+    @Test
+    fun lastLiveDoesNotDependOnTheList() {
+        val offline = ChannelState(
+            "luna", HeaderState.Ready(page(null).copy(lastLiveAt = "2020-01-01T00:00:00Z")),
+            videos = Paged.Ready(listOf(video("1").copy(createdAt = "2026-12-11T10:00:00Z")), More.End),
+            videoType = VideoType.Highlight, videoOrder = VideoOrder.MostViewed,
+        )
+        val state = androidx.compose.runtime.mutableStateOf(offline)
+        compose.setContent { TvMode { XtraTvTheme { ChannelContent(state.value, null, {}, {}, {}, {}, {}, {}) } } }
+        compose.waitForIdle()
+        val line = compose.onNodeWithText("182K followers", substring = true)
+        line.assertExists()
+        val shown = line.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+        assertTrue(shown, shown.startsWith("182K followers · last live ") && shown.endsWith("years ago"))
+
+        // While the list reloads, it stays.
+        compose.runOnIdle { state.value = state.value.copy(videos = Paged.Loading) }
+        compose.waitForIdle()
+        val during = compose.onNodeWithText("182K followers", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+        assertEquals(shown, during)
+    }
 }

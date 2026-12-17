@@ -27,6 +27,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
             id = user.id.orEmpty(), login = userLogin, displayName = user.displayName ?: userLogin, avatarUrl = user.profileImageURL,
             colorHex = user.primaryColorHex?.takeIf { it.isNotBlank() }, followers = user.followers?.totalCount ?: 0,
             description = user.description?.takeIf { it.isNotBlank() }, live = user.stream?.toLiveStream(caster),
+            lastLiveAt = user.lastBroadcast?.startedAt,
         )
     }
 
@@ -85,7 +86,9 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     @Serializable private class ChannelUser(
         val id: String? = null, val login: String? = null, val displayName: String? = null, val description: String? = null,
         val profileImageURL: String? = null, val primaryColorHex: String? = null, val followers: Followers? = null, val stream: StreamNodeJson? = null,
+        val lastBroadcast: LastBroadcastJson? = null,
     )
+    @Serializable private class LastBroadcastJson(val startedAt: String? = null)
     @Serializable private class Followers(val totalCount: Int? = null)
     @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoJson>? = null)
     @Serializable private class VideoJson(
@@ -115,7 +118,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
 
     companion object {
         const val CHANNEL_QUERY = "query Channel(\$login: String!) { user(login: \$login) { id login displayName description profileImageURL(width: 150) " +
-            "primaryColorHex followers { totalCount } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
+            "primaryColorHex followers { totalCount } lastBroadcast { startedAt } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
         const val VIDEOS_QUERY = "query ChannelVideos(\$login: String!, \$types: [BroadcastType!], \$sort: VideoSort, \$cursor: Cursor) { " +
             "user(login: \$login) { login displayName " +
             "videos(first: 40, after: \$cursor, types: \$types, sort: \$sort) { edges { cursor node { id title broadcastType lengthSeconds createdAt viewCount " +
