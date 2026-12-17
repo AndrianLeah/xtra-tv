@@ -1,6 +1,9 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -14,6 +17,7 @@ import okhttp3.OkHttpClient
 class RecentMessages(
     private val http: OkHttpClient,
     private val baseUrl: HttpUrl = "https://recent-messages.robotty.de/".toHttpUrl(),
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : ChatHistorySource {
     override suspend fun recent(channelLogin: String): List<ChatEvent> {
         val url = baseUrl.newBuilder()
@@ -25,9 +29,12 @@ class RecentMessages(
             .build()
         return try {
             val text = http.getText(url.toString()) ?: return emptyList()
-            emoteJson.decodeFromString<Answer>(text).messages
-                .mapNotNull { raw -> IrcParser.parse(raw)?.let(IrcParser::event) }
-                .filter { it is ChatEvent.Message || it is ChatEvent.Notice }
+            // The caller is the screen's thread: a hundred lines of JSON and IRC are decoded off it.
+            withContext(io) {
+                emoteJson.decodeFromString<Answer>(text).messages
+                    .mapNotNull { raw -> IrcParser.parse(raw)?.let(IrcParser::event) }
+                    .filter { it is ChatEvent.Message || it is ChatEvent.Notice }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

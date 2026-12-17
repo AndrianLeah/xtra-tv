@@ -44,7 +44,8 @@ data class ChatLine(
 /**
  * A channel's chat as lines ready to draw. Events are applied in batches every [flushMs] (one screen update for a
  * burst), and at most [maxLines] are kept. Chat starts at once with Twitch emotes; third-party emotes and badges
- * apply as soon as they have loaded. The [history]'s lines go above the live ones once it and they have loaded.
+ * apply as soon as they have loaded. The [history]'s lines go above the live ones once it, the channel's emotes and its badges
+ * have loaded.
  * [scope] must run on one thread (the screen's): batching state is not locked.
  */
 class ChatSession(
@@ -132,13 +133,15 @@ class ChatSession(
     }
 
     /**
-     * Puts [earlier] above the lines shown. It ends where the live chat began, at its first message already shown:
-     * the rest came, or is coming, live (a live line waiting for its batch is then skipped as already shown). Messages
-     * and notices only; the newest that fit in [maxLines] stay, and their [ChatLine.seq] counts down from the first
-     * line's, so it still rises top to bottom.
+     * Puts [earlier] above the lines shown. It ends where the live chat began, at its first message or notice already
+     * shown (a notice is told by equality: it carries its `sentAt`): the rest came, or is coming, live (a live line
+     * waiting for its batch is then skipped as already shown). Messages and notices only; the newest that fit in
+     * [maxLines] stay, and their [ChatLine.seq] counts down from the first line's, so it still rises top to bottom.
+     * When the first live line shown is not in the history (it was deleted meanwhile), nothing marks where the live
+     * chat began, so a live line still waiting for its batch can land above it: on purpose, it is only the history.
      */
     private fun putBefore(earlier: List<ChatEvent>) {
-        val before = earlier.takeWhile { it !is ChatEvent.Message || !events.containsKey(it.id) }
+        val before = earlier.takeWhile { !shown(it) }
         var next = current.firstOrNull()?.seq ?: seq
         val room = maxLines - current.size
         val added = ArrayList<ChatLine>()
@@ -178,12 +181,19 @@ class ChatSession(
     private fun apply(lines: List<ChatLine>, event: ChatEvent): List<ChatLine> = when (event) {
         // A message already on screen is not added again: the list keys lines by id.
         is ChatEvent.Message -> if (events.containsKey(event.id)) lines else lines + line(event, seq++)
-        is ChatEvent.Notice -> lines + line(event, seq++)
+        is ChatEvent.Notice -> if (shown(event)) lines else lines + line(event, seq++)
         is ChatEvent.Deleted -> lines.map { if (it.id == event.messageId) it.copy(deleted = true) else it }
         ChatEvent.Cleared -> {
             events.clear()
             emptyList()
         }
+    }
+
+    /** [event] is on screen already: a message by its id, a notice by equality (it is a data class with its `sentAt`). */
+    private fun shown(event: ChatEvent): Boolean = when (event) {
+        is ChatEvent.Message -> events.containsKey(event.id)
+        is ChatEvent.Notice -> events.containsValue(event)
+        is ChatEvent.Deleted, ChatEvent.Cleared -> false
     }
 
     private fun noticeParts(notice: ChatEvent.Notice) = notice.userText?.let { buildParts(it, notice.twitchEmotes, emotes, sources) }.orEmpty()

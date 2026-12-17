@@ -1,6 +1,8 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -80,5 +82,23 @@ class RecentMessagesTest {
 
         server.enqueue(answer(errorCode = "channel_not_joined"))
         assertEquals(emptyList<ChatEvent>(), history.recent("luna"))
+    }
+
+    /** Decoding the answer is work for the IO pool, not the screen's thread: the answer is read on the dispatcher given. */
+    @Test
+    fun theAnswerIsDecodedOnTheIoDispatcher() = runTest {
+        var dispatched = 0
+        val counting = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatched++
+                block.run()
+            }
+        }
+        server.enqueue(answer("@badge-info=;badges=;color=#FF4500;display-name=Luna;emotes=;historical=1;id=m1;rm-received-ts=1765900000123;room-id=1;tmi-sent-ts=1765900000100;user-id=2 :luna!luna@luna.tmi.twitch.tv PRIVMSG #luna :hi"))
+
+        val events = RecentMessages(http, server.url("/"), counting).recent("luna")
+
+        assertEquals(1, events.size)
+        assertEquals(true, dispatched > 0)
     }
 }

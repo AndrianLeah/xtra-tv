@@ -141,6 +141,7 @@ class VodViewModel @Inject constructor(
 
     /** The screen is going: remember where the video was, then stop it and its chat. */
     fun stop() {
+        if (!active) return
         active = false
         job?.cancel()
         if (_state.value == VodState.Playing) {

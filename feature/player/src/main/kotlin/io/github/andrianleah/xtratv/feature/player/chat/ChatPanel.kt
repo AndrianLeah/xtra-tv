@@ -92,6 +92,7 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
                 val line = newestFirst[index]
                 val animate = emoteAnimates(style.animatedEmotes, index)
                 if (line.notice != null) {
+                    // A notice is never shaded: the half spacing around it stays plain, on purpose (its own container is the highlight).
                     Box(Modifier.fillMaxWidth().padding(horizontal = XtraTheme.space.chatX, vertical = half)) { NoticeLine(line, style, animate) }
                 } else {
                     // A shaded row's colour spans the column, half the line spacing above and below the words; the words sit chatX in.

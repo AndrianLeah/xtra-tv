@@ -124,4 +124,16 @@ class ClipViewModelTest {
 
         assertEquals(ClipState.Playing, vm.state.value)
     }
+
+    /** A screen leaving the back stack stops nothing: the app's one player may be another screen's now. */
+    @Test
+    fun aSecondStopDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer()
+        val vm = viewModel(player)
+        runCurrent()
+        vm.stop()
+        vm.stop()
+
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
+    }
 }

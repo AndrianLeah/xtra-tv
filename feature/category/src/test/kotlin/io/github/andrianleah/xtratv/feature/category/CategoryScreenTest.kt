@@ -140,10 +140,10 @@ class CategoryScreenTest {
 
     /**
      * As the channel page: the box art (132 × 176) ends at content-top, the name at the title's top, the tabs 28 under
-     * content-top and the first row of cards 40 under the pill's bottom (the pill is 4 taller than the tabs, each side).
+     * content-top and the first row of cards at 384, 4 below the channel page's 380, under this page's taller pill.
      */
     @Test
-    fun theHeaderTabsAndGridSitAsOnTheChannelPage() {
+    fun theFirstRowSitsFourBelowTheChannelsUnderTheTallerPill() {
         show(CategoryState(info = chess, live = live("a", "b")))
         compose.onNodeWithTag("box-art").assertWidthIsEqualTo(132.px).assertHeightIsEqualTo(176.px)
         assertEquals(240.px.value, compose.onNodeWithTag("box-art").getUnclippedBoundsInRoot().bottom.value, 1f)

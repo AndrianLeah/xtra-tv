@@ -256,4 +256,25 @@ class VodViewModelTest {
         assertEquals(VodState.Playing, vm.state.value)
         assertEquals(saved, positions.sets)
     }
+
+    /** A second stop (the screen leaves the back stack later) neither stops the player again nor overwrites the saved position. */
+    @Test
+    fun aSecondStopDoesNothing() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+        vm.stop()
+        runCurrent()
+        val saved = positions.sets.toList()
+        val stops = player.calls.count { it == "stop" }
+
+        player.position = 9_000_000
+        vm.stop()
+        runCurrent()
+
+        assertEquals(stops, player.calls.count { it == "stop" })
+        assertEquals(saved, positions.sets)
+    }
 }

@@ -274,4 +274,89 @@ class ChatSessionTest {
         advanceTimeBy(151)
         assertEquals(listOf(Part.EmoteImage(sourPls, emptyList())), session.lines.value.last().parts)
     }
+
+    /** A sub that came live and is in the history too (same notice, same time) shows once, where the live chat put it. */
+    @Test
+    fun aNoticeInBothShowsOnce() = runTest {
+        val earlier = CompletableDeferred<List<ChatEvent>>()
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        val sub = ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null, sentAt = 1_000)
+        session.open("luna", "1")
+        runCurrent()
+        events.send(sub)
+        advanceTimeBy(151)
+
+        earlier.complete(listOf(message("a", "one"), sub))
+        runCurrent()
+
+        assertEquals(listOf("a", "Leo subscribed"), session.lines.value.map { it.notice?.systemText ?: it.id })
+    }
+
+    /** The same, the history having landed first: the live notice that follows is the one already shown. */
+    @Test
+    fun aNoticeInBothShowsOnceWhenTheHistoryLandsFirst() = runTest {
+        val earlier = CompletableDeferred<List<ChatEvent>>()
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        val sub = ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null, sentAt = 1_000)
+        session.open("luna", "1")
+        runCurrent()
+
+        earlier.complete(listOf(message("a", "one"), sub))
+        runCurrent()
+        events.send(sub)
+        events.send(message("c", "three"))
+        advanceTimeBy(151)
+
+        assertEquals(listOf("a", "Leo subscribed", "c"), session.lines.value.map { it.notice?.systemText ?: it.id })
+    }
+
+    /** The history lands on an empty chat; the next live line's seq follows the history's last. */
+    @Test
+    fun historyBeforeAnyLiveLine() = runTest {
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = {
+            listOf(message("old1", "one"), message("old2", "two"))
+        })
+        session.open("luna", "1")
+        runCurrent()
+        assertEquals(listOf("old1", "old2"), session.lines.value.map { it.id })
+
+        events.send(message("live1", "now"))
+        advanceTimeBy(151)
+
+        val seqs = session.lines.value.map { it.seq }
+        assertEquals(listOf("old1", "old2", "live1"), session.lines.value.map { it.id })
+        assertEquals((seqs.first()..seqs.first() + 2).toList(), seqs)
+    }
+
+    /** A history that fails (the service is down) is no history: the live chat goes on. */
+    @Test
+    fun aFailingHistoryKeepsTheLiveChat() = runTest {
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { throw java.io.IOException("down") })
+        session.open("luna", "1")
+        runCurrent()
+
+        events.send(message("live1", "now"))
+        advanceTimeBy(151)
+
+        assertEquals(listOf("live1"), session.lines.value.map { it.id })
+    }
+
+    /** The history waits for the emotes and badges; the live lines do not wait for it. */
+    @Test
+    fun liveLinesFlowWhileHistoryWaits() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope, history = {
+            listOf(message("old", "before"))
+        })
+        session.open("luna", "1")
+        runCurrent()
+
+        events.send(message("live1", "now"))
+        advanceTimeBy(151)
+        assertEquals(listOf("live1"), session.lines.value.map { it.id })
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("old", "live1"), session.lines.value.map { it.id })
+    }
 }

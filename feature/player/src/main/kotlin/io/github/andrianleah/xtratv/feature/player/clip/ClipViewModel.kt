@@ -85,6 +85,7 @@ class ClipViewModel @Inject constructor(
     }
 
     fun stop() {
+        if (!active) return
         active = false
         job?.cancel()
         player.stop()

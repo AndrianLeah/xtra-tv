@@ -127,7 +127,7 @@ internal fun ChannelContent(
 @Composable
 private fun Bare(content: @Composable BoxScope.() -> Unit) = ScreenScaffold(title = {}, navigation = {}, content = content)
 
-/** Where the first row of cards starts under content-top: under the tabs, a column's gap below them. */
+/** Where the first row of cards starts under content-top; the list's viewport starts higher, at the tabs' bottom, so a scrolled card never draws over them. */
 @Composable
 private fun listTop(): Dp = XtraTheme.space.tabsTop + XtraTheme.size.tab + XtraTheme.space.gridTop
 
