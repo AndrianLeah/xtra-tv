@@ -122,6 +122,26 @@ class GroupRowTest {
         assertNotEquals("bottom of the last", row, corner("c", bottom = true))
     }
 
+    /** At 2 px to a dp, a pixel 9 in from the corner is inside a 24 radius and outside a 40 one. */
+    @Test
+    fun groupEndsAreLarge() {
+        var row = Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                row = MaterialTheme.colorScheme.surfaceContainer
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                    RowGroup("Chat", Modifier.width(XtraTheme.size.panelWidth)) {
+                        GroupRow("a", {}, Modifier.testTag("a"), last = false)
+                        GroupRow("b", {}, Modifier.testTag("b"), first = false, last = false)
+                        GroupRow("c", {}, Modifier.testTag("c"), first = false)
+                    }
+                }
+            }
+        }
+        val image = compose.onNodeWithTag("a").captureToImage().toPixelMap()
+        assertEquals(row, image[9, 9])
+    }
+
     @Test
     fun aLoneRowIsRoundAtBothEnds() {
         var row = Color.Unspecified

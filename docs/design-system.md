@@ -134,9 +134,9 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `extra-small` | 8 | inner corners of poll options, emotes, chat badges |
 | `small` | 12 | chips, a group's inner corners (rows, code boxes) |
 | `medium` | 16 | a button group's inner corners, notices |
-| `large` | 24 | cards, previews, box art, a poll option's ends |
+| `large` | 24 | cards, previews, box art, a poll option's ends, a group of rows' ends |
 | `large-increased` | 32 | the large button (Pause) |
-| `extra-large` | 40 | a group's ends, the focused card, live cards |
+| `extra-large` | 40 | the sign-in code's ends, the focused card, live cards |
 | `extra-large-increased` | 48 | dialogs |
 | `extra-extra-large` | 64 | large tiles |
 | `full` | full (height / 2) | pills and circles: height / 2 |
