@@ -39,11 +39,19 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import android.content.res.Configuration
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import java.util.Locale
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -534,5 +542,29 @@ class FollowingScreenTest {
     fun anEmptyVideosTabIsFocusedWhenOpenedOn() {
         showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Empty))
         compose.onNodeWithTag("tab-1").assertIsFocused()
+    }
+
+    /** A channel that never streamed says so whole in every language: the tile's status line has ~186 px at body-small. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Texts as wide as on a TV.
+    fun neverLiveFitsATileInEveryLanguage() {
+        val languages = listOf("en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "tr", "uk", "zh-Hans", "zh-Hant")
+        var room = 0
+        var widths = emptyMap<String, Int>()
+        compose.setContent {
+            XtraTvTheme {
+                val context = LocalContext.current
+                val measurer = rememberTextMeasurer()
+                val style = MaterialTheme.typography.bodySmall
+                room = with(LocalDensity.current) { (XtraTheme.size.result - XtraTheme.space.resultX * 2).roundToPx() }
+                widths = languages.associateWith { tag ->
+                    val language = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(tag)) }
+                    val text = context.createConfigurationContext(language).getString(R.string.following_never_live)
+                    measurer.measure(text, style).size.width
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue("room $room px, too wide: ${widths.filterValues { it > room }}", widths.values.all { it <= room })
     }
 }

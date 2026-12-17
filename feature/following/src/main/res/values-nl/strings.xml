@@ -25,7 +25,7 @@
     <string name="following_order_name">Naam</string>
     <string name="following_order_followed">Gevolgd sinds</string>
     <string name="following_channel_live">Live · %1$s</string>
-    <string name="following_never_live">Nog geen uitzendingen</string>
+    <string name="following_never_live">Nooit live</string>
     <string name="following_channels_none_title">Je volgt nog niemand</string>
     <string name="following_channels_none_body">Volg een kanaal vanaf zijn pagina, dan staat het hier met wanneer het voor het laatst live was.</string>
     <string name="following_video_meta">%1$s · %2$s weergaven</string>

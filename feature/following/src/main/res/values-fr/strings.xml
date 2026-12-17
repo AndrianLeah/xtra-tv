@@ -25,7 +25,7 @@
     <string name="following_order_name">Nom</string>
     <string name="following_order_followed">Suivi depuis</string>
     <string name="following_channel_live">En direct · %1$s</string>
-    <string name="following_never_live">Aucune diffusion pour l’instant</string>
+    <string name="following_never_live">Aucun direct</string>
     <string name="following_channels_none_title">Vous ne suivez encore personne</string>
     <string name="following_channels_none_body">Suivez une chaîne depuis sa page et elle apparaîtra ici, avec la date de son dernier direct.</string>
     <string name="following_video_meta">%1$s · %2$s vues</string>

@@ -29,7 +29,7 @@
     <string name="following_order_name">Назва</string>
     <string name="following_order_followed">Дата відстеження</string>
     <string name="following_channel_live">Наживо · %1$s</string>
-    <string name="following_never_live">Трансляцій ще не було</string>
+    <string name="following_never_live">Ефірів не було</string>
     <string name="following_channels_none_title">Ви ще нічого не відстежуєте</string>
     <string name="following_channels_none_body">Почніть відстежувати канал на його сторінці — він з’явиться тут разом із датою останнього ефіру.</string>
     <string name="following_video_meta">%1$s · Переглядів: %2$s</string>

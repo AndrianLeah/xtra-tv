@@ -26,8 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Mockup component "ChannelTile": `result` wide, the picture at `picture/large`, the name and a one-line [status] (in `live-text` when [live],
- * else `on-surface-meta`); focus tints it in the streamer's colour ([colorHex]) and gives the picture their shape ([key] picks it). Callers pass
- * their test tag and focus modifiers in [modifier].
+ * else `on-surface-meta`, cut with an ellipsis); focus tints it in the streamer's colour ([colorHex]), writes the name and the status in the
+ * focus text, and gives the picture their shape ([key] picks it). Callers pass their test tag and focus modifiers in [modifier].
  */
 @Composable
 fun ChannelTile(
@@ -54,7 +54,12 @@ fun ChannelTile(
         )
         Text(
             status, style = MaterialTheme.typography.bodySmall,
-            color = if (live) XtraTheme.colors.liveText else XtraTheme.colors.onSurfaceMeta, maxLines = 1,
+            color = when {
+                focused -> tones.text
+                live -> XtraTheme.colors.liveText
+                else -> XtraTheme.colors.onSurfaceMeta
+            },
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
