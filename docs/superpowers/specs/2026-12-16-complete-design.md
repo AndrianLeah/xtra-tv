@@ -1,6 +1,7 @@
 # Xtra TV complete: Plans 12 to 15, then 1.0
 
-**Status:** approved by Andrian on 2026-12-16. Nothing built. Each plan starts with its own mockups and its own
+**Status:** approved by Andrian on 2026-12-16. Plan 12 built on 2026-12-17 (branch `plan-12-following`, plan
+`docs/superpowers/plans/2026-12-17-plan-12-following.md`); Plans 13 to 15 not started. Each plan starts with its own mockups and its own
 implementation plan; this document is the roadmap and what each plan must do.
 
 ## Why
@@ -151,6 +152,11 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   `FollowingGames_CurrentUser`, `FollowGameButton_FollowGame` and `_UnfollowGame` from Xtra.
 - **Lists that keep loading** everywhere: Browse (30 live, 60 categories), a category (60), a channel's videos and
   clips (40), Search's results.
+- **The Order and filter panel moves into the design system** first: Plan 12 built it inside Following (`OrderPanel`
+  in `feature/following`), with the Order group only. Lift it into `core/designsystem` with its Order, Language and
+  Type groups, as "Shared pieces" says, so Browse, a category and the channel page use the same one (found by Plan
+  12's final review, 2026-12-17).
+- **A category's Follow** reuses Plan 12's `FollowButton` and `FollowToggle`'s states (with the game mutations).
 
 ## Plan 14 · Channel and search (0.8)
 
