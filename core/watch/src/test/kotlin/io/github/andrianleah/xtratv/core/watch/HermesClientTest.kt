@@ -48,7 +48,6 @@ class HermesClientTest {
 
         override fun onMessage(webSocket: WebSocket, text: String) {
             val frame = Json.parseToJsonElement(text).jsonObject
-            frames.add(frame)
             when (frame.string("type")) {
                 "authenticate" -> webSocket.send(
                     """{"id":"a-${System.nanoTime()}","type":"authenticateResponse","parentId":"${frame.string("id")}","authenticateResponse":{"result":"$authResult"}}""",
@@ -58,6 +57,8 @@ class HermesClientTest {
                     subscriptions[sub["pubsub"]!!.jsonObject.string("topic")!!] = sub.string("id")!!
                 }
             }
+            // Queued last: a test that sees a subscribe frame can notify its topic at once.
+            frames.add(frame)
         }
 
         fun next(): JsonObject = requireNotNull(frames.poll(5, TimeUnit.SECONDS)) { "the app sent nothing" }
