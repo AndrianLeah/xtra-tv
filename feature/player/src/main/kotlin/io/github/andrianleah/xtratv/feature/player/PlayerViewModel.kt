@@ -15,6 +15,9 @@ import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
@@ -67,6 +70,7 @@ class PlayerViewModel @Inject constructor(
     recordings: RecordingLookup,
     log: AdLog,
     private val sessions: WatchSessions,
+    follows: FollowSource,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
@@ -83,6 +87,17 @@ class PlayerViewModel @Inject constructor(
 
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
+
+    private val toggle = FollowToggle(follows, viewModelScope)
+
+    /** The heart at the end of the controls: hidden until Twitch says whether this person follows the channel. */
+    val follow: StateFlow<FollowState> = toggle.state
+
+    fun follow() = toggle.follow()
+
+    fun unfollow() = toggle.unfollow()
+
+    fun retryFollow() = toggle.retry()
 
     /** The list this stream was opened from, as it was then; null from a channel page. */
     private val zapList: ZapList? = ZapList.decode(saved["zap"])
@@ -156,6 +171,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     init {
+        toggle.load(login)
         open()
         viewModelScope.launch { player.ended.collect { recover() } }
         viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it) } }

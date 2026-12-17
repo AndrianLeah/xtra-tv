@@ -64,7 +64,7 @@ class PlayerScreenTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
             StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions,
+            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, FakeFollows(),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -208,13 +208,13 @@ class PlayerScreenTest {
         assertEquals(top, compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top)
     }
 
-    /** With no arrow to go through, from the pill: Chat, Quality, Info, then the card. */
+    /** With no arrow to go through, from the pill: Chat, Quality, Info, the heart, then the card. */
     @Test
     fun rightFromThePillReachesTheCard() {
         show(sessions = watching)
         says(poll("p1"))
         press(Key.DirectionCenter)
-        repeat(3) { press(Key.DirectionRight) }
+        repeat(4) { press(Key.DirectionRight) }
         compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
     }
 }

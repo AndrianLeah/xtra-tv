@@ -1,5 +1,18 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -17,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Texts as wide as on a TV; otherwise every letter is a pixel.
@@ -102,5 +116,45 @@ class PlayerControlsTest {
         val mark = compose.onNodeWithTag("live-mark").getUnclippedBoundsInRoot()
         assertTrue("${mark.left} after ${bar.right}", mark.left.value >= bar.right.value + 8)
         assertEquals((1920 - 480 - 56) / 2f, mark.right.value, 1f)
+    }
+
+    private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside) = compose.setContent {
+        val inputMode = LocalInputModeManager.current
+        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        XtraTvTheme {
+            Controls(watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {}, follow = follow)
+        }
+    }
+
+    private fun heartFollowsInfo(layout: ControlsLayout) {
+        showWithHeart(FollowState.Shown("42", followed = false), layout)
+        compose.waitForIdle()
+        val info = compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot()
+        val heart = compose.onNodeWithContentDescription("Follow").getUnclippedBoundsInRoot()
+        assertTrue("$layout: heart after Info: ${info.right} of ${heart.left}", heart.left > info.right)
+        compose.onNodeWithContentDescription("Info").requestFocus()
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Follow").assertIsFocused()
+    }
+
+    /** Mockup "Player — Follow focused": the round heart ends the controls, right of Info, one Right away. */
+    @Test
+    fun theHeartFollowsInfo() = heartFollowsInfo(ControlsLayout.Beside)
+
+    @Test
+    fun theHeartFollowsInfoOverTheChat() = heartFollowsInfo(ControlsLayout.OverWithChat)
+
+    @Test
+    fun theHeartFollowsInfoWithoutTheChat() = heartFollowsInfo(ControlsLayout.Full)
+
+    /** Review Focus 3. */
+    @Test
+    fun noHeartWhenHidden() {
+        showWithHeart(FollowState.Hidden)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Follow").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Following").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Try again").assertDoesNotExist()
     }
 }

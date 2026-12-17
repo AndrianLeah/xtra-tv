@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
+import io.github.andrianleah.xtratv.core.designsystem.FollowButton
+import io.github.andrianleah.xtratv.core.designsystem.FollowButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
@@ -42,6 +45,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
@@ -68,6 +72,9 @@ internal fun Controls(
     onOpen: (Panel) -> Unit,
     live: LiveBarState = LiveBarState(),
     zap: ZapArrowsState = ZapArrowsState(),
+    /** The heart after Info: shown only live, once Twitch has said whether this person follows the channel. */
+    follow: FollowState = FollowState.Hidden,
+    onFollow: () -> Unit = {},
     /** The pill's first action, where the focus starts. */
     first: FocusRequester = remember { FocusRequester() },
 ) {
@@ -141,15 +148,23 @@ internal fun Controls(
             GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
+        // Keyed by the channel: another channel's state never plays the press burst.
+        val heart: @Composable () -> Unit = {
+            if (follow is FollowState.Shown) {
+                key(follow.channelId) {
+                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, size = FollowButtonSize.Icon)
+                }
+            }
+        }
         when (layout) {
             // The picture and the name, then the buttons: both centred in the band under the video.
             ControlsLayout.Beside -> BesideInfoAndButtons(
                 left, videoRight,
                 info = { modifier -> PlayerInfo(shown.displayName, meta, null, picture = { size -> Avatar(shown.displayName, shown.avatarUrl, size, brand, key = login) }, modifier = modifier) },
-                buttons = { ButtonGroup(buttons) },
+                buttons = { Row(horizontalArrangement = Arrangement.spacedBy(space.group), verticalAlignment = Alignment.CenterVertically) { ButtonGroup(buttons); heart() } },
             )
-            ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page - space.toolbar))
-            ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver))
+            ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page - space.toolbar), trailing = heart)
+            ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), trailing = heart)
         }
         // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
         val behind = live.position is LivePosition.Behind
@@ -182,8 +197,13 @@ internal data class LiveBarState(
 
 /** The controls' group over a video: on a dark toolbar, so it reads on any picture. */
 @Composable
-internal fun ControlsToolbar(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.toolbar)) { ButtonGroup(buttons) }
+internal fun ControlsToolbar(buttons: List<GroupButton>, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.toolbar)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
+            ButtonGroup(buttons)
+            trailing()
+        }
+    }
 }
 
 /**

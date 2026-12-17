@@ -3,6 +3,8 @@ package io.github.andrianleah.xtratv.feature.player
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.Recording
@@ -50,4 +52,12 @@ internal class FakeResolver(vararg answers: MasterResult) : MasterResolver {
     val queue = ArrayDeque(answers.toList())
     var calls = 0
     override suspend fun resolve(login: String, playerType: String): MasterResult { calls++; return queue.removeFirst() }
+}
+
+/** Twitch's follow answers: [status] for the stream's channel, and what was asked, in order. */
+internal class FakeFollows(var status: FollowStatus? = FollowStatus("42", own = false, followed = false)) : FollowSource {
+    val asked = mutableListOf<String>()
+    override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return status }
+    override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
+    override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
 }

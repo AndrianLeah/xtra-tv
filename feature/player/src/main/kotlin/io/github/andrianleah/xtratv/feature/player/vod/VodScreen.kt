@@ -179,7 +179,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 }
                 Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
-                Panel.None -> Unit
+                Panel.None, Panel.Unfollow -> Unit
             }
         }
     }

@@ -50,7 +50,7 @@ class PlayerChatOverTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna")), FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
             StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions,
+            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
