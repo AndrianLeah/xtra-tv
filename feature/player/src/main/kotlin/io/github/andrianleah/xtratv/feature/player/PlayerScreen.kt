@@ -114,6 +114,8 @@ fun PlayerScreen(
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
     var stopped by remember { mutableStateOf(false) }
     LifecycleStartEffect(viewModel) {
+        // Also back from the channel's page (Info → Channel), where the follow may have changed.
+        viewModel.refreshFollow()
         if (stopped) {
             stopped = false
             viewModel.open()

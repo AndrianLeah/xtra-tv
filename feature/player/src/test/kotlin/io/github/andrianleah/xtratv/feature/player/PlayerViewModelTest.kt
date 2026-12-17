@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
@@ -102,6 +103,20 @@ class PlayerViewModelTest {
         vm.unfollow()
         runCurrent()
         assertEquals(listOf("status luna", "follow 42", "unfollow 42"), follows.asked)
+    }
+
+    /** Player → Info → Channel → Follow → Back: the player asks again, and the heart never hides meanwhile. */
+    @Test
+    fun theFollowStateIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val follows = FakeFollows()
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), follows = follows)
+        runCurrent()
+        follows.status = FollowStatus("42", own = false, followed = true)
+        vm.refreshFollow()
+        assertEquals(FollowState.Shown("42", followed = false), vm.follow.value)
+        runCurrent()
+        assertEquals(listOf("status luna", "status luna"), follows.asked)
+        assertEquals(FollowState.Shown("42", followed = true), vm.follow.value)
     }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)

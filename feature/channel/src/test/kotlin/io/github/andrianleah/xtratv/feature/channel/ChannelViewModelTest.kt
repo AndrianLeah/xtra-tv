@@ -38,9 +38,14 @@ class ChannelViewModelTest {
         override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
     }
 
-    private class Follows(var status: FollowStatus? = FollowStatus("1", own = false, followed = false)) : FollowSource {
+    /** Twitch's follow answers: [status], after [failures] questions that fail; and what was asked, in order. */
+    private class Follows(var status: FollowStatus? = FollowStatus("1", own = false, followed = false), var failures: Int = 0) : FollowSource {
         val asked = mutableListOf<String>()
-        override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return status }
+        override suspend fun followStatus(login: String): FollowStatus? {
+            asked += "status $login"
+            if (failures > 0) throw IOException("offline").also { failures-- }
+            return status
+        }
         override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
         override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
     }
@@ -139,5 +144,34 @@ class ChannelViewModelTest {
         runCurrent()
         assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
         assertEquals(listOf("status luna", "follow 1", "unfollow 1"), follows.asked)
+    }
+
+    /** Channel page → Watch live → the heart in the player → Back: the page asks again, and Follow never hides meanwhile. */
+    @Test
+    fun theFollowStateIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val follows = Follows()
+        val vm = viewModel(follows = follows)
+        runCurrent()
+        follows.status = FollowStatus("1", own = false, followed = true)
+        vm.refreshFollow()
+        assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
+        runCurrent()
+        assertEquals(listOf("status luna", "status luna"), follows.asked)
+        assertEquals(FollowState.Shown("1", followed = true), vm.follow.value)
+    }
+
+    /** The status did not load with the page: the header's "Try again" asks for it too, and Follow shows. */
+    @Test
+    fun tryAgainAsksTheFollowStateToo() = runTest(dispatcher) {
+        var calls = 0
+        val follows = Follows(failures = 1)
+        val vm = viewModel(channel = ChannelSource { calls++; if (calls == 1) throw IOException("offline") else page }, follows = follows)
+        runCurrent()
+        assertEquals(FollowState.Hidden, vm.follow.value)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(HeaderState.Ready(page), vm.state.value.header)
+        assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
     }
 }

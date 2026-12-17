@@ -86,6 +86,9 @@ class ChannelViewModel @Inject constructor(
 
     fun retryFollow() = toggle.retry()
 
+    /** Back on the page: the follow may have changed in the player meanwhile, so Twitch is asked again. */
+    fun refreshFollow() = toggle.refresh(login)
+
     fun select(tab: ChannelTab) {
         _state.update { it.copy(tab = tab) }
         if (tab == ChannelTab.Clips && clipsJob == null) loadClips()
@@ -102,6 +105,8 @@ class ChannelViewModel @Inject constructor(
         if (now.header == HeaderState.Unreachable) loadHeader()
         if (now.videos == ListState.Unreachable) loadVideos()
         if (now.clips == ListState.Unreachable) loadClips()
+        // Follow did not show if its state failed to load with the page.
+        toggle.refresh(login)
     }
 
     fun opened(key: String) {

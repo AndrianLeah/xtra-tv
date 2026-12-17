@@ -99,6 +99,9 @@ class PlayerViewModel @Inject constructor(
 
     fun retryFollow() = toggle.retry()
 
+    /** Back on the stream: the follow may have changed on the channel's page meanwhile, so Twitch is asked again. */
+    fun refreshFollow() = toggle.refresh(login)
+
     /** The list this stream was opened from, as it was then; null from a channel page. */
     private val zapList: ZapList? = ZapList.decode(saved["zap"])
 

@@ -52,6 +52,31 @@ class FollowToggle(
         }
     }
 
+    /**
+     * Asks Twitch again, quietly, when the screen shows again (the follow may have changed on another screen) or after a
+     * "Try again": a shown button stays shown and takes the answer, a hidden one shows when the answer allows it. No answer,
+     * or the person's own channel, keeps what shows. Nothing while Twitch is already asked or answers a press, or while a
+     * failure shows.
+     */
+    fun refresh(login: String) {
+        val now = mutable.value
+        if (job?.isActive == true || now is FollowState.Shown && (now.working || now.failed)) return
+        job = scope.launch {
+            val status = try {
+                source.followStatus(login)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (status == null || status.own) return@launch
+            mutable.value = when (val shown = mutable.value) {
+                is FollowState.Shown -> shown.copy(followed = status.followed)
+                FollowState.Hidden -> FollowState.Shown(status.channelId, status.followed)
+            }
+        }
+    }
+
     fun follow() = change(to = true)
 
     fun unfollow() = change(to = false)

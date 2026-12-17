@@ -73,6 +73,7 @@ fun ChannelScreen(
     val follow by viewModel.follow.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.refreshWatched()
+        viewModel.refreshFollow()
         onStopOrDispose { }
     }
     ChannelContent(
