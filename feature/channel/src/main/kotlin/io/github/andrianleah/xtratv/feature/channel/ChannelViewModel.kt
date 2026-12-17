@@ -10,6 +10,7 @@ import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.share
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -25,6 +26,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -44,18 +47,27 @@ data class ChannelState(
     val header: HeaderState = HeaderState.Loading,
     val tab: ChannelTab = ChannelTab.Videos,
     val videos: Paged<Video> = Paged.Loading,
-    val period: ClipPeriod = ClipPeriod.LastWeek,
+    val videoType: VideoType = ChannelVideoTypeSetting.default,
+    val videoOrder: VideoOrder = ChannelVideoOrderSetting.default,
+    val period: ClipPeriod = ChannelClipPeriodSetting.default,
     val clips: Paged<Clip> = Paged.Loading,
     val watched: Map<String, Float> = emptyMap(),
 )
 
-/** The page and its videos load at once; clips load the first time their tab opens, and again for each period. */
+/** The choices the lists are asked in, as the settings hold them. */
+private data class Choices(val videoType: VideoType, val videoOrder: VideoOrder, val period: ClipPeriod)
+
+/**
+ * The page loads at once, its videos as soon as the choices remembered are known; clips load the first time their tab
+ * opens. Each list loads again when its choices change.
+ */
 @HiltViewModel
 class ChannelViewModel @Inject constructor(
     private val channels: ChannelSource,
     private val videos: VideosSource,
     private val clips: ClipsSource,
     follows: FollowSource,
+    private val settings: SettingsStore,
     private val positions: ResumePositions,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -63,12 +75,18 @@ class ChannelViewModel @Inject constructor(
     private val _state = MutableStateFlow(ChannelState(login))
     val state: StateFlow<ChannelState> = _state.asStateFlow()
     private var clipsShown = false
+
+    /** The choices the lists were last asked in; null until the settings are known. */
+    private var asked: Choices? = null
     private var watchedFor: List<Video>? = null
     private var watchedJob: Job? = null
     private val toggle = FollowToggle(follows, viewModelScope)
 
-    /** The pagers' keys are the grid's: a video's id, a clip's slug. Clips ask in the period shown. */
-    private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor -> videos.videos(login, VideoType.Archive, VideoOrder.Newest, cursor) }
+    /** The pagers' keys are the grid's: a video's id, a clip's slug. Each asks in the choices shown. */
+    private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor ->
+        val shown = _state.value
+        videos.videos(login, shown.videoType, shown.videoOrder, cursor)
+    }
     private val clipsPager = Pager<Clip>(viewModelScope, { it.slug }) { cursor -> clips.clips(login, _state.value.period, cursor) }
 
     /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */
@@ -86,8 +104,15 @@ class ChannelViewModel @Inject constructor(
             }
         }
         viewModelScope.launch { clipsPager.state.collect { list -> _state.update { it.copy(clips = list) } } }
+        viewModelScope.launch {
+            combine(
+                settings.flow(ChannelVideoTypeSetting),
+                settings.flow(ChannelVideoOrderSetting),
+                settings.flow(ChannelClipPeriodSetting),
+                ::Choices,
+            ).distinctUntilChanged().collect(::chosen)
+        }
         loadHeader()
-        videosPager.load()
         toggle.load(login)
     }
 
@@ -105,11 +130,17 @@ class ChannelViewModel @Inject constructor(
         if (tab == ChannelTab.Clips) showClips()
     }
 
-    fun selectPeriod(period: ClipPeriod) {
-        if (period == _state.value.period && clipsShown) return
-        _state.update { it.copy(period = period) }
-        clipsShown = true
-        clipsPager.load()
+    /** Remember the choices for the person watching, for every channel; the lists follow the settings. */
+    fun chooseVideoType(type: VideoType) {
+        viewModelScope.launch { settings.set(ChannelVideoTypeSetting, type) }
+    }
+
+    fun chooseVideoOrder(order: VideoOrder) {
+        viewModelScope.launch { settings.set(ChannelVideoOrderSetting, order) }
+    }
+
+    fun choosePeriod(period: ClipPeriod) {
+        viewModelScope.launch { settings.set(ChannelClipPeriodSetting, period) }
     }
 
     /** The shown tab's next page, when a card of its last row has the focus. */
@@ -153,10 +184,20 @@ class ChannelViewModel @Inject constructor(
         }
     }
 
+    /** Shows [now] and asks again each list whose choices changed; clips only once their tab has shown. */
+    private fun chosen(now: Choices) {
+        val before = asked
+        asked = now
+        _state.update { it.copy(videoType = now.videoType, videoOrder = now.videoOrder, period = now.period) }
+        if (before == null || before.videoType != now.videoType || before.videoOrder != now.videoOrder) videosPager.load()
+        if (clipsShown && (before == null || before.period != now.period)) clipsPager.load()
+    }
+
+    /** The first time Clips shows, they load: at once if the choices are known, else as soon as they are. */
     private fun showClips() {
         if (clipsShown) return
         clipsShown = true
-        clipsPager.load()
+        if (asked != null) clipsPager.load()
     }
 
     private suspend fun watched(shown: List<Video>): Map<String, Float> = try {

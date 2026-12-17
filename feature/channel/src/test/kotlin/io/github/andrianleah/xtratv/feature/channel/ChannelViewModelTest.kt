@@ -6,6 +6,12 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
@@ -59,7 +65,8 @@ class ChannelViewModelTest {
         clips: ClipsSource = ClipsSource { _, _, _ -> Page(listOf(clip), null) },
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
-    ) = ChannelViewModel(channel, videos, clips, follows, positions, SavedStateHandle(mapOf("login" to "luna")))
+        settings: SettingsStore = MemorySettingsStore(),
+    ) = ChannelViewModel(channel, videos, clips, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -78,7 +85,7 @@ class ChannelViewModelTest {
 
         vm.select(ChannelTab.Videos)
         vm.select(ChannelTab.Clips)
-        vm.selectPeriod(ClipPeriod.LastMonth)
+        vm.choosePeriod(ClipPeriod.LastMonth)
         runCurrent()
         assertEquals(listOf("luna" to ClipPeriod.LastWeek, "luna" to ClipPeriod.LastMonth), asked)
         assertEquals(ClipPeriod.LastMonth, vm.state.value.period)
@@ -208,7 +215,7 @@ class ChannelViewModelTest {
         runCurrent()
         vm.more()
         runCurrent()
-        vm.selectPeriod(ClipPeriod.LastMonth)
+        vm.choosePeriod(ClipPeriod.LastMonth)
         runCurrent()
         assertEquals(listOf(ClipPeriod.LastWeek to null, ClipPeriod.LastWeek to "next", ClipPeriod.LastMonth to null), asked)
         assertEquals(listOf("LastMonth-1"), (vm.state.value.clips as Paged.Ready).items.map { it.slug })
@@ -260,5 +267,89 @@ class ChannelViewModelTest {
         vm.more()
         runCurrent()
         assertEquals(0.5f, vm.state.value.watched["2"]!!, 0.001f)
+    }
+
+    @Test
+    fun videosAskTheChosenTypeAndOrder() = runTest(dispatcher) {
+        val asked = mutableListOf<Triple<VideoType, VideoOrder, String?>>()
+        val settings = MemorySettingsStore()
+        val vm = viewModel(videos = VideosSource { _, type, order, cursor -> asked += Triple(type, order, cursor); Page(listOf(video), null) }, settings = settings)
+        runCurrent()
+        assertEquals(listOf(Triple(VideoType.Archive, VideoOrder.Newest, null)), asked)
+
+        vm.chooseVideoType(VideoType.Highlight)
+        runCurrent()
+        vm.chooseVideoOrder(VideoOrder.MostViewed)
+        runCurrent()
+        assertEquals(VideoType.Highlight, vm.state.value.videoType)
+        assertEquals(VideoOrder.MostViewed, vm.state.value.videoOrder)
+        assertEquals(VideoType.Highlight, settings.flow(ChannelVideoTypeSetting).first())
+        assertEquals(VideoOrder.MostViewed, settings.flow(ChannelVideoOrderSetting).first())
+        assertEquals(
+            listOf(
+                Triple(VideoType.Archive, VideoOrder.Newest, null),
+                Triple(VideoType.Highlight, VideoOrder.Newest, null),
+                Triple(VideoType.Highlight, VideoOrder.MostViewed, null),
+            ),
+            asked,
+        )
+    }
+
+    /** A page on its way for the old type never lands over the new type's videos. */
+    @Test
+    fun aNewTypeStartsTheVideosOver() = runTest(dispatcher) {
+        val old = CompletableDeferred<Page<Video>>()
+        val vm = viewModel(videos = VideosSource { _, type, _, _ ->
+            if (type == VideoType.Archive) old.await() else Page(listOf(video("upload")), null)
+        })
+        runCurrent()
+        vm.chooseVideoType(VideoType.Upload)
+        runCurrent()
+        old.complete(Page(listOf(video("archive")), null))
+        runCurrent()
+        assertEquals(listOf("upload"), (vm.state.value.videos as Paged.Ready).items.map { it.id })
+    }
+
+    @Test
+    fun theChoicesAreRememberedForEveryChannel() = runTest(dispatcher) {
+        val settings = MemorySettingsStore()
+        val first = viewModel(settings = settings)
+        runCurrent()
+        first.chooseVideoType(VideoType.Upload)
+        first.chooseVideoOrder(VideoOrder.MostViewed)
+        first.choosePeriod(ClipPeriod.AllTime)
+        runCurrent()
+
+        val asked = mutableListOf<VideoType>()
+        val second = viewModel(videos = VideosSource { _, type, _, _ -> asked += type; Page(listOf(video), null) }, settings = settings)
+        runCurrent()
+        assertEquals(listOf(VideoType.Upload), asked)
+        assertEquals(VideoOrder.MostViewed, second.state.value.videoOrder)
+        assertEquals(ClipPeriod.AllTime, second.state.value.period)
+    }
+
+    @Test
+    fun clipsAskTheLast24Hours() = runTest(dispatcher) {
+        val asked = mutableListOf<ClipPeriod>()
+        val vm = viewModel(clips = ClipsSource { _, period, _ -> asked += period; Page(listOf(clip), null) })
+        vm.select(ChannelTab.Clips)
+        runCurrent()
+        vm.choosePeriod(ClipPeriod.LastDay)
+        runCurrent()
+        assertEquals(listOf(ClipPeriod.LastWeek, ClipPeriod.LastDay), asked)
+    }
+
+    @Test
+    fun clipsLoadOnlyOnceTheirTabShows() = runTest(dispatcher) {
+        val asked = mutableListOf<ClipPeriod>()
+        val vm = viewModel(clips = ClipsSource { _, period, _ -> asked += period; Page(listOf(clip), null) })
+        runCurrent()
+        vm.choosePeriod(ClipPeriod.LastDay)
+        runCurrent()
+        assertEquals(emptyList<ClipPeriod>(), asked)
+
+        vm.select(ChannelTab.Clips)
+        runCurrent()
+        assertEquals(listOf(ClipPeriod.LastDay), asked)
     }
 }

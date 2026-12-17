@@ -26,6 +26,15 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -165,7 +174,7 @@ class ChannelScreenTest {
         }
     }
 
-    /** The tabs sit 28 px under content-top and the first row of cards 40 px under them; the picture ends at content-top. */
+    /** The tabs sit 28 px under content-top and the first row of cards 384, under the taller pill; the picture ends at content-top. */
     @Test
     fun theHeaderTabsAndListSitOnTheScaffold() {
         show(ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1"), video("2")), More.End)))
@@ -173,11 +182,11 @@ class ChannelScreenTest {
         val tabs = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
         assertEquals(268.px.value, tabs.top.value, 1f)
         assertEquals(116.px.value, tabs.left.value, 1f)
-        assertEquals(380.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(384.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(84.px.value, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
-    /** The list's viewport starts where the tabs end, so scrolled cards never draw over the tabs or the periods. */
+    /** The list's viewport starts where the tabs and the pill end, so scrolled cards never draw over them. */
     @Test
     fun theListStartsUnderTheTabs() {
         val clips = listOf(
@@ -190,19 +199,18 @@ class ChannelScreenTest {
             TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
         }
         compose.waitForIdle()
-        val tabsBottom = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().bottom.value
-        assertTrue("Videos: grid at ${compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top}, tabs end at $tabsBottom",
-            compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value >= tabsBottom - 0.5f)
+        fun check(what: String) {
+            val start = compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value
+            for (tag in listOf("tab-0", "choice-pill")) {
+                val bottom = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().bottom.value
+                assertTrue("$what: grid at $start, $tag ends at $bottom", start >= bottom - 0.5f)
+            }
+        }
+        check("Videos")
 
         compose.runOnIdle { state.value = state.value.copy(tab = ChannelTab.Clips, clips = Paged.Ready(clips, More.End)) }
         compose.waitForIdle()
-        val tabs = compose.onAllNodesWithTag("tab-0")
-        tabs.assertCountEquals(2)
-        val grid = compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value
-        for (i in 0..1) {
-            val bottom = tabs[i].getUnclippedBoundsInRoot().bottom.value
-            assertTrue("Clips: grid at $grid, tab row $i ends at $bottom", grid >= bottom - 0.5f)
-        }
+        check("Clips")
     }
 
     /** The message starts `state-top` under content-top (unknown channel) or `state-list` (an empty list under the tabs). */
@@ -399,5 +407,102 @@ class ChannelScreenTest {
         compose.onNodeWithTag("more-retry").performClick()
         assertEquals(1, retried)
         assertEquals(0, page)
+    }
+
+    private val calls = mutableListOf<String>()
+
+    private fun showChoices(state: ChannelState): androidx.compose.runtime.MutableState<ChannelState> {
+        val shown = androidx.compose.runtime.mutableStateOf(state)
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(
+                        shown.value, null, onTab = {}, onPeriod = { calls += "period $it" }, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
+                        onVideoType = { calls += "type $it" }, onVideoOrder = { calls += "order $it" },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        return shown
+    }
+
+    private fun top(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top.value
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    private val offline get() = ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End))
+
+    @Test
+    fun thePillSaysTypeAndOrder() {
+        val state = showChoices(offline)
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Past broadcasts · Newest first")
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Highlight, videoOrder = VideoOrder.MostViewed) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Highlights · Most viewed")
+        compose.runOnIdle { state.value = state.value.copy(tab = ChannelTab.Clips, clips = Paged.Empty) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Last week")
+    }
+
+    @Test
+    fun thePanelHasTypeAndOrderButNoLanguage() {
+        showChoices(offline)
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-type-Archive").assertIsFocused().assertIsSelected()
+        compose.onNodeWithTag("choice-type-Highlight").assertTextEquals("Highlights")
+        compose.onNodeWithTag("choice-type-Upload").assertTextEquals("Uploads")
+        compose.onNodeWithTag("choice-video-order-Newest").assertIsSelected()
+        compose.onNodeWithTag("choice-video-order-MostViewed").assertTextEquals("Most viewed")
+        assertTrue(top("choice-type-Upload") < top("choice-video-order-Newest"))
+        compose.onNodeWithText("Type").assertIsDisplayed()
+        compose.onNodeWithText("Order").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertDoesNotExist()
+        compose.onNodeWithText("Language").assertDoesNotExist()
+
+        compose.onNodeWithTag("choice-type-Highlight").performClick()
+        compose.onNodeWithTag("choice-video-order-MostViewed").performClick()
+        assertEquals(listOf("type Highlight", "order MostViewed"), calls)
+    }
+
+    @Test
+    fun theClipsPanelStartsWithLast24Hours() {
+        showChoices(offline.copy(tab = ChannelTab.Clips, clips = Paged.Empty))
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-period-LastDay").assertTextEquals("Last 24 hours")
+        compose.onNodeWithTag("choice-period-LastWeek").assertIsFocused().assertIsSelected()
+        assertTrue(top("choice-period-LastDay") < top("choice-period-LastWeek"))
+        assertTrue(top("choice-period-LastWeek") < top("choice-period-LastMonth"))
+        assertTrue(top("choice-period-LastMonth") < top("choice-period-AllTime"))
+        compose.onNodeWithText("Period").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertDoesNotExist()
+
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
+    }
+
+    @Test
+    fun noPeriodChips() {
+        showChoices(offline.copy(tab = ChannelTab.Clips, clips = Paged.Empty))
+        compose.onAllNodesWithTag("tab-0").assertCountEquals(1)
+        compose.onNodeWithText("Last month").assertDoesNotExist()
+        compose.onNodeWithText("All time").assertDoesNotExist()
+    }
+
+    @Test
+    fun closingThePanelPutsTheFocusOnThePill() {
+        showChoices(offline)
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
+        press(Key.Back)
+        compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
 }
