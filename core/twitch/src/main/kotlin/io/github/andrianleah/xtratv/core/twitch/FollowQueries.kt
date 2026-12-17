@@ -71,7 +71,9 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             putJsonArray("ids") { channelIds.forEach { add(it) } }
             put("first", perChannel)
         })
-        val users = gqlJson.decodeFromString<VideosResponse>(text).data?.users.orEmpty()
+        // No list at all is Twitch's error, not "no videos": it fails, so the tab offers to try again.
+        val users = gqlJson.decodeFromString<VideosResponse>(text).data?.users
+            ?: throw TwitchHttpException(200, "no followed channels' videos in the answer: $text")
         return users.filterNotNull().flatMap { user ->
             val login = user.login ?: return@flatMap emptyList()
             user.videos?.edges.orEmpty().mapNotNull { edge ->

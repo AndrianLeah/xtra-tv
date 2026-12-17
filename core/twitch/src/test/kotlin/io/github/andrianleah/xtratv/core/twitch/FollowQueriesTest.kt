@@ -104,6 +104,17 @@ class FollowQueriesTest {
         assertEquals("""{"input":{"targetID":"36029255"}}""", sent["variables"].toString())
     }
 
+    /** Twitch refused it: with `errors`, or with the mutation's own error. */
+    @Test
+    fun aFailedUnfollowFails() = runTest {
+        answer("follow_errors.json")
+        assertFalse(follows.unfollow("36029255"))
+        server.takeRequest()
+        answer("unfollow_error.json")
+        assertFalse(follows.unfollow("36029255"))
+        server.takeRequest()
+    }
+
     @Test
     fun everyPageOfFollowsIsRead() = runTest {
         answer("follows_page1.json")
@@ -154,6 +165,18 @@ class FollowQueriesTest {
         answer("follows_signed_out.json")
         try {
             follows.followedChannels()
+            fail("expected TwitchHttpException")
+        } catch (e: TwitchHttpException) {
+            assertEquals(200, e.code)
+        }
+    }
+
+    /** A GraphQL error is not "No videos yet": it fails, so the tab offers to try again. */
+    @Test
+    fun aVideosAnswerWithErrorsThrows() = runTest {
+        answer("follow_videos_errors.json")
+        try {
+            follows.latestVideos(listOf("36029255"), perChannel = 5)
             fail("expected TwitchHttpException")
         } catch (e: TwitchHttpException) {
             assertEquals(200, e.code)
