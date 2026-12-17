@@ -13,6 +13,8 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.player.share
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.picked
@@ -23,6 +25,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +41,8 @@ enum class CategoryTab { Live, Videos, Clips }
 /**
  * What a category's page shows: the [tab]; the header's [info] (null until Twitch answers, and when it does not); the
  * [live] streams in [order], the [videos] of [videoType] in [videoOrder] and the [clips] of [period], each in pages and
- * in [languages] (Browse's: one setting for every list).
+ * in [languages] (Browse's: one setting for every list). [watched] is each loaded video's watched share, 0 to 1, from
+ * where it was left (the bar under its preview, as on the channel page).
  */
 data class CategoryState(
     val tab: CategoryTab = CategoryTab.Live,
@@ -51,6 +55,7 @@ data class CategoryState(
     val videoOrder: VideoOrder = CategoryVideoOrderSetting.default,
     val period: ClipPeriod = CategoryClipPeriodSetting.default,
     val languages: Set<StreamLanguage> = emptySet(),
+    val watched: Map<String, Float> = emptyMap(),
 )
 
 /** The choices the lists are asked in, as the settings hold them. */
@@ -66,7 +71,7 @@ private data class Choices(
  * A category's page (`CategoryRoute`'s `name` and `displayName`). The header and Live load when the page opens, Live as
  * soon as the choices remembered are known; Videos and Clips the first time their tab shows. Each list loads again when
  * its choices or the languages change. Follow is [FollowToggle]'s, asked by the category's name and done with the
- * game's id.
+ * game's id. How much of each video was watched comes from [positions], for every page that lands and again on return.
  */
 @HiltViewModel
 class CategoryViewModel @Inject constructor(
@@ -74,6 +79,7 @@ class CategoryViewModel @Inject constructor(
     private val categories: CategorySource,
     follows: CategoryFollowSource,
     private val settings: SettingsStore,
+    private val positions: ResumePositions,
 ) : ViewModel() {
     private val name: String = checkNotNull(saved["name"]) { "CategoryRoute without a name" }
 
@@ -109,6 +115,10 @@ class CategoryViewModel @Inject constructor(
     private var videosShown = false
     private var clipsShown = false
 
+    /** The videos the bars were last asked for, and the job asking. */
+    private var watchedFor: List<Video>? = null
+    private var watchedJob: Job? = null
+
     /** The header did not load: Try again asks for it again. */
     private var infoFailed = false
 
@@ -117,7 +127,13 @@ class CategoryViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { livePager.state.collect { live -> _state.update { it.copy(live = live) } } }
-        viewModelScope.launch { videosPager.state.collect { videos -> _state.update { it.copy(videos = videos) } } }
+        viewModelScope.launch {
+            videosPager.state.collect { videos ->
+                _state.update { it.copy(videos = videos) }
+                // A first or a next page brings videos whose bars are not known yet.
+                if (videos is Paged.Ready && videos.items !== watchedFor) refreshWatched()
+            }
+        }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }
         viewModelScope.launch {
             combine(
@@ -183,6 +199,17 @@ class CategoryViewModel @Inject constructor(
     /** Back on the page: the follow may have changed elsewhere (Browse, another TV), so Twitch is asked again. */
     fun refreshFollow() = toggle.refresh(name)
 
+    /** Back from a video: the bars show where each video loaded was left now. */
+    fun refreshWatched() {
+        val shown = (_state.value.videos as? Paged.Ready)?.items ?: return
+        watchedFor = shown
+        watchedJob?.cancel()
+        watchedJob = viewModelScope.launch {
+            val result = watched(shown)
+            _state.update { it.copy(watched = result) }
+        }
+    }
+
     /** [key] as [lastOpened] says it. */
     fun opened(key: String) {
         saved[LAST_OPENED] = key
@@ -220,6 +247,14 @@ class CategoryViewModel @Inject constructor(
                 if (asked != null) clipsPager.load()
             }
         }
+    }
+
+    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
+        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptyMap()
     }
 
     private fun loadInfo() {

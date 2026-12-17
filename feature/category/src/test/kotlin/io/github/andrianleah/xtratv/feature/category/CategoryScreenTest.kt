@@ -7,7 +7,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
@@ -43,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -365,6 +370,57 @@ class CategoryScreenTest {
         compose.runOnIdle { state.value = state.value.copy(languages = emptySet()) }
         compose.waitForIdle()
         compose.onNodeWithText("No clips in this period").assertIsDisplayed()
+    }
+
+    /** No videos or clips in the languages chosen: as on Live, All languages (focused) clears them. */
+    @Test
+    fun noVideosInALanguageOffersAllLanguages() {
+        val state = show(CategoryState(CategoryTab.Videos, chess, videos = Paged.Empty, languages = setOf(StreamLanguage.IT)))
+        compose.onNodeWithText("No videos in Italiano yet").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf("language null"), calls)
+
+        compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Clips, clips = Paged.Empty) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No clips in Italiano in this period").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf("language null", "language null"), calls)
+
+        // Nothing in any language: no button.
+        compose.runOnIdle { state.value = state.value.copy(languages = emptySet()) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No clips in this period").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertDoesNotExist()
+    }
+
+    /** A video watched halfway has the accent bar along its preview's bottom; one never watched has none. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aVideoShowsHowMuchWasWatched() {
+        var accent = Color.Unspecified
+        val videos = Paged.Ready(listOf(video("1"), video("2"), video("3")), More.End)
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    accent = MaterialTheme.colorScheme.primary
+                    CategoryContent(
+                        "Chess", CategoryState(CategoryTab.Videos, chess, videos = videos, watched = mapOf("2" to 0.5f)), null,
+                        onTab = {}, onStream = { _, _ -> }, onVideo = {}, onClip = {}, onRetry = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        // Inside the 8 px bar along the preview's bottom, clear of its round corner and short of half its width.
+        fun bar(tag: String): Color {
+            val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            return image[image.width / 10, image.height * 220 / 302]
+        }
+        val watched = bar("video-2")
+        listOf(accent.red to watched.red, accent.green to watched.green, accent.blue to watched.blue).forEach { (e, a) -> assertEquals("$accent, not $watched", e, a, 0.02f) }
+        assertTrue("no bar on a video never watched", bar("video-3") != watched)
     }
 
     @Test

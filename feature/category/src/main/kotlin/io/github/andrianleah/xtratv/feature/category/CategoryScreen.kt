@@ -92,8 +92,10 @@ fun CategoryScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
-    // Each time the page shows again, Twitch is asked again: the category may have been followed elsewhere meanwhile.
+    // Each time the page shows again: the bars show where each video was left, and Twitch is asked again whether this
+    // person follows the category (it may have changed elsewhere meanwhile).
     LifecycleStartEffect(viewModel) {
+        viewModel.refreshWatched()
         viewModel.refreshFollow()
         onStopOrDispose { }
     }
@@ -226,37 +228,45 @@ internal fun CategoryContent(
                 CategoryTab.Videos -> TabList(
                     state.videos, listTakesFocus, selectedTab, retry,
                     empty = {
-                        val text = if (state.languages.isEmpty()) {
-                            stringResource(R.string.category_no_videos)
+                        if (state.languages.isEmpty()) {
+                            Message(stringResource(R.string.category_no_videos), DesignR.drawable.ic_video, listTakesFocus, selectedTab)
                         } else {
-                            stringResource(R.string.category_no_videos_in, choiceText(languages = state.languages))
+                            Message(
+                                stringResource(R.string.category_no_videos_in, choiceText(languages = state.languages)),
+                                DesignR.drawable.ic_video, listTakesFocus, selectedTab,
+                                action = stringResource(DesignR.string.designsystem_all_languages),
+                                onAction = { startOver { onLanguage(null) } },
+                            )
                         }
-                        Message(text, DesignR.drawable.ic_video, listTakesFocus, selectedTab)
                     },
                 ) { videos, more ->
                     CardGrid(
                         videos, key = ::videoKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetry,
                     ) { video, modifier ->
-                        ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, { onVideo(video) }, modifier)
+                        ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
                     }
                 }
                 CategoryTab.Clips -> TabList(
                     state.clips, listTakesFocus, selectedTab, retry,
                     empty = {
-                        val text = if (state.languages.isEmpty()) {
-                            stringResource(R.string.category_no_clips)
+                        if (state.languages.isEmpty()) {
+                            Message(stringResource(R.string.category_no_clips), DesignR.drawable.ic_clip, listTakesFocus, selectedTab)
                         } else {
-                            stringResource(R.string.category_no_clips_in, choiceText(languages = state.languages))
+                            Message(
+                                stringResource(R.string.category_no_clips_in, choiceText(languages = state.languages)),
+                                DesignR.drawable.ic_clip, listTakesFocus, selectedTab,
+                                action = stringResource(DesignR.string.designsystem_all_languages),
+                                onAction = { startOver { onLanguage(null) } },
+                            )
                         }
-                        Message(text, DesignR.drawable.ic_clip, listTakesFocus, selectedTab)
                     },
                 ) { clips, more ->
                     CardGrid(
                         clips, key = ::clipKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetry,
                     ) { clip, modifier ->
-                        ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, { onClip(clip) }, modifier)
+                        ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
                     }
                 }
             }
@@ -393,9 +403,22 @@ private fun Message(
     LaunchedEffect(takeFocus) { if (takeFocus) (if (action != null) focus else tabFocus).requestFocus() }
 }
 
-/** Mockup "Category — Videos": a video or a clip, with whose it is and how often it was watched ("rookplays · 9.1K views"). */
+/**
+ * Mockup "Category — Videos": a video or a clip, with whose it is and how often it was watched ("rookplays · 9.1K views");
+ * a video's bar shows the share [watched] (a clip has none, as on the channel page).
+ */
 @Composable
-private fun ListCard(title: String, channel: String, views: Int, previewUrl: String?, seconds: Int, createdAt: String?, onClick: () -> Unit, modifier: Modifier) {
+private fun ListCard(
+    title: String,
+    channel: String,
+    views: Int,
+    previewUrl: String?,
+    seconds: Int,
+    createdAt: String?,
+    watched: Float?,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     VideoCard(
@@ -404,7 +427,7 @@ private fun ListCard(title: String, channel: String, views: Int, previewUrl: Str
         previewUrl = previewUrl,
         duration = formatDuration(seconds.toLong()),
         age = ageText(createdAt, now),
-        watched = null,
+        watched = watched,
         brandHex = null,
         onClick = onClick,
         modifier = modifier,

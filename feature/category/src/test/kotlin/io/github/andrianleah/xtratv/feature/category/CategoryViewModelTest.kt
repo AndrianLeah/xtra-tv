@@ -13,6 +13,7 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
@@ -90,11 +91,18 @@ class CategoryViewModelTest {
         override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
     }
 
+    /** Where each video was left, in ms; [saved] can change while the page is away. */
+    private class Positions(var saved: Map<String, Long> = emptyMap()) : ResumePositions {
+        override suspend fun get(videoId: String) = saved[videoId]
+        override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+    }
+
     private fun viewModel(
         categories: CategorySource = FakeCategories(),
         follows: CategoryFollowSource = FakeFollows(),
         settings: SettingsStore = MemorySettingsStore(),
-    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings)
+        positions: ResumePositions = Positions(),
+    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions)
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -216,7 +224,7 @@ class CategoryViewModelTest {
     fun aSavedTabLoadsItsList() = runTest(dispatcher) {
         val categories = FakeCategories()
         val vm = CategoryViewModel(
-            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(),
+            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(),
         )
         runCurrent()
         assertEquals(CategoryTab.Videos, vm.state.value.tab)
@@ -304,6 +312,34 @@ class CategoryViewModelTest {
             listOf("live MostViewers [] l1", "videos Archive Newest [] null", "videos Archive Newest [] v1"),
             categories.lists.drop(1),
         )
+    }
+
+    /**
+     * The bar under a video's preview, as on the channel page: how much of it was watched, from where it was left, for
+     * every page that lands; back on the page, as it is now.
+     */
+    @Test
+    fun videosKnowHowMuchWasWatched() = runTest(dispatcher) {
+        // Each video is an hour long: 30 minutes is half of it.
+        val positions = Positions(mapOf("1" to 1_800_000L, "2" to 900_000L))
+        val categories = FakeCategories(videos = { cursor -> if (cursor == null) Page(listOf(video("1"), video("3")), "v1") else Page(listOf(video("2")), null) })
+        val vm = viewModel(categories, positions = positions)
+        runCurrent()
+        assertEquals(emptyMap<String, Float>(), vm.state.value.watched)
+
+        vm.select(CategoryTab.Videos)
+        runCurrent()
+        assertEquals(mapOf("1" to 0.5f), vm.state.value.watched)
+
+        vm.more()
+        runCurrent()
+        assertEquals(mapOf("1" to 0.5f, "2" to 0.25f), vm.state.value.watched)
+
+        // Watched further meanwhile: back on the page, the bar has moved.
+        positions.saved = mapOf("1" to 3_600_000L, "2" to 900_000L)
+        vm.refreshWatched()
+        runCurrent()
+        assertEquals(mapOf("1" to 1f, "2" to 0.25f), vm.state.value.watched)
     }
 
     /** Try again is the shown tab's: its first page, or its next one. */
