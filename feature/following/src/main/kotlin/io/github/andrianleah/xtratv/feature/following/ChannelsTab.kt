@@ -16,21 +16,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTileSkeleton
-import io.github.andrianleah.xtratv.core.designsystem.GroupRow
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
-import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -121,34 +116,13 @@ private fun ChannelGrid(state: LazyGridState, modifier: Modifier = Modifier, use
 }
 
 /**
- * Mockup "Following — Order panel, Last live chosen": the orders at the right edge, the [chosen] one with the check and
- * the focus. A pick chooses it; Back closes the panel.
+ * Mockup "Following — Order panel, Last live chosen": the orders at the right edge, one group without a label, the
+ * [chosen] one with the check and the focus. A pick chooses it; Back closes the panel.
  */
 @Composable
 internal fun OrderPanel(chosen: FollowedOrder, onPick: (FollowedOrder) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val focus = remember { FocusRequester() }
-    SidePanel(
-        stringResource(R.string.following_order),
-        modifier.onPreviewKeyEvent {
-            if (it.key == Key.Back || it.key == Key.Escape) {
-                if (it.type == KeyEventType.KeyUp) onClose()
-                true
-            } else {
-                false
-            }
-        },
-    ) {
-        FollowedOrder.entries.forEachIndexed { index, order ->
-            val isChosen = order == chosen
-            GroupRow(
-                stringResource(order.label), { onPick(order) },
-                Modifier.testTag("order-${order.name}").then(if (isChosen) Modifier.focusRequester(focus) else Modifier),
-                trailing = if (isChosen) RowTrailing.Chosen else RowTrailing.None,
-                panel = true, first = index == 0, last = index == FollowedOrder.entries.lastIndex, selected = isChosen,
-            )
-        }
-    }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    val rows = FollowedOrder.entries.map { ChoiceRow(it.name, stringResource(it.label), it == chosen) }
+    ChoicePanel(stringResource(R.string.following_order), listOf(ChoiceGroup(null, rows) { onPick(FollowedOrder.valueOf(it)) }), onClose, modifier)
 }
 
 /** Two rows of tiles while the list loads. */

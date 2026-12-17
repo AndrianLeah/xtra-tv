@@ -268,7 +268,7 @@ class FollowingScreenTest {
         val title = compose.onNodeWithText("Following").getUnclippedBoundsInRoot()
         val live = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
         val channels = compose.onNodeWithTag("tab-2").getUnclippedBoundsInRoot()
-        val order = compose.onNodeWithTag("order").getUnclippedBoundsInRoot()
+        val order = compose.onNodeWithTag("choice-pill").getUnclippedBoundsInRoot()
         assertEquals(24.px.value, (live.top - title.bottom).value, 0.5f)
         assertEquals(116.px.value, live.left.value, 1f)
         assertEquals(16.px.value, (order.left - channels.right).value, 0.5f)
@@ -281,7 +281,7 @@ class FollowingScreenTest {
         press(Key.DirectionUp)
         compose.onNodeWithTag("tab-2").assertIsFocused()
         press(Key.DirectionRight)
-        compose.onNodeWithTag("order").assertIsFocused()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
         press(Key.DirectionLeft)
         press(Key.DirectionLeft)
         compose.onNodeWithTag("tab-1").assertIsFocused()
@@ -293,48 +293,48 @@ class FollowingScreenTest {
     @Test
     fun theOrderIsOnlyOnChannels() {
         showTabs(FollowingTabs(FollowingTab.Live, TabState.Ready(listOf(channel("a")))))
-        compose.onNodeWithTag("order").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertDoesNotExist()
     }
 
     /** Mockup "Following — Order panel, Last live chosen": the chosen order has the focus and the check. */
     @Test
     fun theOrderPanelOpensOnTheChosenOrder() {
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a"))), order = FollowedOrder.Name))
-        compose.onNodeWithTag("order").assertTextEquals("Name")
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Name")
         press(Key.DirectionUp)
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
         compose.onNodeWithText("Order").assertIsDisplayed()
-        compose.onNodeWithTag("order-Name").assertIsFocused().assertIsSelected()
-        compose.onNodeWithTag("order-LastLive").assertTextEquals("Last live").assertIsNotSelected()
-        compose.onNodeWithTag("order-FollowedSince").assertTextEquals("Followed since").assertIsNotSelected()
+        compose.onNodeWithTag("choice-Name").assertIsFocused().assertIsSelected()
+        compose.onNodeWithTag("choice-LastLive").assertTextEquals("Last live").assertIsNotSelected()
+        compose.onNodeWithTag("choice-FollowedSince").assertTextEquals("Followed since").assertIsNotSelected()
     }
 
     @Test
     fun pickingAnOrderClosesThePanel() {
         var picked: FollowedOrder? = null
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a")))), onOrder = { picked = it })
-        compose.onNodeWithTag("order").performClick()
+        compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
         press(Key.DirectionDown)
-        compose.onNodeWithTag("order-Name").assertIsFocused()
+        compose.onNodeWithTag("choice-Name").assertIsFocused()
         press(Key.DirectionCenter)
         assertEquals(FollowedOrder.Name, picked)
-        compose.onNodeWithTag("order-Name").assertDoesNotExist()
-        compose.onNodeWithTag("order").assertIsFocused()
+        compose.onNodeWithTag("choice-Name").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
 
     @Test
     fun backClosesThePanel() {
         var picked: FollowedOrder? = null
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a")))), onOrder = { picked = it })
-        compose.onNodeWithTag("order").performClick()
+        compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
         press(Key.Back)
-        compose.onNodeWithTag("order-LastLive").assertDoesNotExist()
-        compose.onNodeWithTag("order").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals("Back chooses nothing", null, picked)
     }
 
@@ -395,7 +395,7 @@ class FollowingScreenTest {
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Empty), navigate = { went = it })
         compose.onNodeWithText("You don't follow anyone yet").assertIsDisplayed()
         compose.onNodeWithText("Follow a channel from its page, and it shows here with when it was last live.").assertIsDisplayed()
-        compose.onNodeWithTag("order").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertDoesNotExist()
         compose.onNodeWithText("Search").assertIsFocused()
         press(Key.DirectionCenter)
         assertEquals(SearchRoute, went)
@@ -418,17 +418,17 @@ class FollowingScreenTest {
         val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Loading))
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value) } } }
         compose.waitForIdle()
-        compose.onNodeWithTag("order").performClick()
+        compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
         compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Ready(listOf(channel("a"), channel("b")))) }
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
         press(Key.Back)
-        compose.onNodeWithTag("order-LastLive").assertDoesNotExist()
-        compose.onNodeWithTag("order").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
 
     /** Opened over "Can't reach Twitch", the panel keeps the focus when nobody turns out to be followed; closed, Search has it. */
@@ -438,16 +438,16 @@ class FollowingScreenTest {
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value) } } }
         compose.waitForIdle()
         compose.onNodeWithText("Try again").assertIsFocused()
-        compose.onNodeWithTag("order").performClick()
+        compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
         compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Empty) }
         compose.waitForIdle()
-        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
         press(Key.Back)
-        compose.onNodeWithTag("order").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertDoesNotExist()
         compose.onNodeWithText("Search").assertIsFocused()
     }
 
@@ -467,12 +467,12 @@ class FollowingScreenTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("order").performClick()
+        compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
         press(Key.DirectionDown)
         press(Key.DirectionCenter)
 
-        compose.onNodeWithTag("order").assertIsFocused()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
