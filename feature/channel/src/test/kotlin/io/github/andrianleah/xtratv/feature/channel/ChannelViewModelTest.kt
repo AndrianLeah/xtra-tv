@@ -4,10 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,12 +38,20 @@ class ChannelViewModelTest {
         override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
     }
 
+    private class Follows(var status: FollowStatus? = FollowStatus("1", own = false, followed = false)) : FollowSource {
+        val asked = mutableListOf<String>()
+        override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return status }
+        override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
+        override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
+    }
+
     private fun viewModel(
         channel: ChannelSource = ChannelSource { page },
         videos: VideosSource = VideosSource { listOf(video) },
         clips: ClipsSource = ClipsSource { _, _ -> listOf(clip) },
         positions: ResumePositions = Positions(emptyMap()),
-    ) = ChannelViewModel(channel, videos, clips, positions, SavedStateHandle(mapOf("login" to "luna")))
+        follows: FollowSource = Follows(),
+    ) = ChannelViewModel(channel, videos, clips, follows, positions, SavedStateHandle(mapOf("login" to "luna")))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -104,5 +115,29 @@ class ChannelViewModelTest {
         runCurrent()
         assertEquals(0.5f, vm.state.value.watched["10"]!!, 0.001f)
         assertTrue(vm.state.value.watched.size == 1)
+    }
+
+    @Test
+    fun theFollowStateLoadsWithThePage() = runTest(dispatcher) {
+        val follows = Follows()
+        val vm = viewModel(follows = follows)
+        assertEquals(FollowState.Hidden, vm.follow.value)
+        runCurrent()
+        assertEquals(listOf("status luna"), follows.asked)
+        assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
+    }
+
+    @Test
+    fun followAndUnfollowReachTheSource() = runTest(dispatcher) {
+        val follows = Follows()
+        val vm = viewModel(follows = follows)
+        runCurrent()
+        vm.follow()
+        runCurrent()
+        assertEquals(FollowState.Shown("1", followed = true), vm.follow.value)
+        vm.unfollow()
+        runCurrent()
+        assertEquals(FollowState.Shown("1", followed = false), vm.follow.value)
+        assertEquals(listOf("status luna", "follow 1", "unfollow 1"), follows.asked)
     }
 }

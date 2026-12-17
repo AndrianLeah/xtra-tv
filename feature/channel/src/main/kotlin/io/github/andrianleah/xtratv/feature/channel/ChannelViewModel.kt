@@ -11,6 +11,9 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -54,6 +57,7 @@ class ChannelViewModel @Inject constructor(
     private val channels: ChannelSource,
     private val videos: VideosSource,
     private val clips: ClipsSource,
+    follows: FollowSource,
     private val positions: ResumePositions,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -61,6 +65,10 @@ class ChannelViewModel @Inject constructor(
     private val _state = MutableStateFlow(ChannelState(login))
     val state: StateFlow<ChannelState> = _state.asStateFlow()
     private var clipsJob: Job? = null
+    private val toggle = FollowToggle(follows, viewModelScope)
+
+    /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */
+    val follow: StateFlow<FollowState> = toggle.state
 
     /** The video or clip opened last, so focus goes back to its card. */
     val lastOpened: String? get() = saved[LAST_OPENED]
@@ -68,7 +76,14 @@ class ChannelViewModel @Inject constructor(
     init {
         loadHeader()
         loadVideos()
+        toggle.load(login)
     }
+
+    fun follow() = toggle.follow()
+
+    fun unfollow() = toggle.unfollow()
+
+    fun retryFollow() = toggle.retry()
 
     fun select(tab: ChannelTab) {
         _state.update { it.copy(tab = tab) }

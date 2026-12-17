@@ -13,6 +13,8 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.ChannelPage
@@ -182,5 +184,95 @@ class ChannelScreenTest {
         compose.runOnIdle { state.value = ChannelState("luna", HeaderState.Ready(page(null)), videos = ListState.Empty) }
         compose.waitForIdle()
         assertEquals(392.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    private fun showFollow(
+        follow: FollowState,
+        live: LiveStream? = stream,
+        onFollow: () -> Unit = {},
+        onUnfollow: () -> Unit = {},
+        onRetryFollow: () -> Unit = {},
+    ) = compose.setContent {
+        TvMode {
+            XtraTvTheme {
+                ChannelContent(
+                    ChannelState("luna", HeaderState.Ready(page(live)), videos = ListState.Ready(listOf(video("1")))), null,
+                    onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
+                    follow = follow, onFollow = onFollow, onUnfollow = onUnfollow, onRetryFollow = onRetryFollow,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun followShowsBesideWatchLive() {
+        showFollow(FollowState.Shown("1", followed = false))
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertIsFocused()
+        val watch = compose.onNodeWithText("Watch live").getUnclippedBoundsInRoot()
+        val follow = compose.onNodeWithText("Follow").getUnclippedBoundsInRoot()
+        assertTrue("Follow after Watch live: ${watch.right} of ${follow.left}", follow.left > watch.right)
+    }
+
+    /** Review Focus 3. */
+    @Test
+    fun noFollowWhenHidden() {
+        showFollow(FollowState.Hidden)
+        compose.waitForIdle()
+        compose.onNodeWithText("Follow").assertDoesNotExist()
+        compose.onNodeWithText("Following").assertDoesNotExist()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+    }
+
+    @Test
+    fun pressingFollowingAsksFirst() {
+        var unfollowed = 0
+        showFollow(FollowState.Shown("1", followed = true), live = null, onUnfollow = { unfollowed++ })
+        compose.waitForIdle()
+        compose.onNodeWithText("Following").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Unfollow Luna?").assertExists()
+        compose.onNodeWithText("Cancel").assertIsFocused()
+        assertEquals(0, unfollowed)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        compose.onNodeWithText("Following").assertIsFocused()
+        assertEquals(0, unfollowed)
+    }
+
+    @Test
+    fun confirmingUnfollows() {
+        var unfollowed = 0
+        showFollow(FollowState.Shown("1", followed = true), live = null, onUnfollow = { unfollowed++ })
+        compose.waitForIdle()
+        compose.onNodeWithText("Following").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Unfollow").performClick()
+        compose.waitForIdle()
+        assertEquals(1, unfollowed)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFailedFollowRetriesOnPress() {
+        var retried = 0
+        var asked = 0
+        showFollow(FollowState.Shown("1", followed = true, failed = true), onFollow = { asked++ }, onUnfollow = { asked++ }, onRetryFollow = { retried++ })
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").performClick()
+        compose.waitForIdle()
+        assertEquals(1, retried)
+        assertEquals(0, asked)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+    }
+
+    @Test
+    fun pressingFollowFollows() {
+        var followed = 0
+        showFollow(FollowState.Shown("1", followed = false), onFollow = { followed++ })
+        compose.waitForIdle()
+        compose.onNodeWithText("Follow").performClick()
+        assertEquals(1, followed)
     }
 }
