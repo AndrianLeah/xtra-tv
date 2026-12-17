@@ -49,6 +49,7 @@ class BrowseScreenTest {
 
     private fun show(
         state: MutableState<BrowseState>,
+        lastCategory: String? = null,
         onTab: (BrowseTab) -> Unit = {},
         onRetry: () -> Unit = {},
         onStream: (LiveStream, List<LiveStream>) -> Unit = { _, _ -> },
@@ -61,7 +62,7 @@ class BrowseScreenTest {
             TvMode {
                 XtraTvTheme {
                     BrowseContent(
-                        state.value, lastStream = null, lastCategory = null, onTab = onTab, onStream = onStream, onCategory = {}, onRetry = onRetry,
+                        state.value, lastStream = null, lastCategory = lastCategory, onTab = onTab, onStream = onStream, onCategory = {}, onRetry = onRetry,
                         onOrder = onOrder, onLanguage = onLanguage, onMoreLive = onMoreLive, onMoreCategories = onMoreCategories,
                     )
                 }
@@ -77,7 +78,7 @@ class BrowseScreenTest {
         onStream: (LiveStream, List<LiveStream>) -> Unit = { _, _ -> },
         onLanguage: (StreamLanguage?) -> Unit = {},
         onMoreLive: () -> Unit = {},
-    ): MutableState<BrowseState> = mutableStateOf(state).also { show(it, onTab, onRetry, onStream, onLanguage = onLanguage, onMoreLive = onMoreLive) }
+    ): MutableState<BrowseState> = mutableStateOf(state).also { show(it, onTab = onTab, onRetry = onRetry, onStream = onStream, onLanguage = onLanguage, onMoreLive = onMoreLive) }
 
     private fun press(key: Key) {
         compose.onRoot().performKeyInput { pressKey(key) }
@@ -237,6 +238,7 @@ class BrowseScreenTest {
         var picked: StreamLanguage? = StreamLanguage.EN
         val state = show(BrowseState(BrowseTab.Live, Paged.Empty, languages = setOf(StreamLanguage.IT)), onLanguage = { picked = it })
         compose.onNodeWithText("Nobody is live in Italiano right now").assertIsDisplayed()
+        compose.onNodeWithText("Someone may be live in another language.").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
 
         press(Key.DirectionCenter)
@@ -249,7 +251,22 @@ class BrowseScreenTest {
         compose.runOnIdle { state.value = state.value.copy(languages = emptySet()) }
         compose.waitForIdle()
         compose.onNodeWithText("Nothing to show right now").assertIsDisplayed()
+        compose.onNodeWithText("Someone may be live in another language.").assertDoesNotExist()
         compose.onNodeWithText("All languages").assertDoesNotExist()
+    }
+
+    /** Back from a category unfollowed on its page: Followed's quiet reload takes its card, and the focus goes to the next one. */
+    @Test
+    fun unfollowedCategoryHandsTheFocusOn() {
+        val state = mutableStateOf(BrowseState(BrowseTab.Followed, live("a"), followed = TabState.Ready(listOf(category("Art"), category("Chess"), category("Retro")))))
+        show(state, lastCategory = "Chess")
+        compose.onNodeWithTag("category-Chess").assertIsFocused()
+
+        compose.runOnIdle { state.value = state.value.copy(followed = TabState.Ready(listOf(category("Art"), category("Retro")))) }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("category-Chess").assertDoesNotExist()
+        compose.onNodeWithTag("category-Retro").assertIsFocused()
     }
 
     /** Mockup "Browse — Order and language": the orders, then All languages, the app's language and the rest by their own names. */

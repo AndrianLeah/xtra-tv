@@ -25,7 +25,10 @@ import io.github.andrianleah.xtratv.core.model.More
  *   lists never move it;
  * - [onMore] when a card of the last row takes the focus while [more] is [More.Idle], and again when [more] turns Idle with
  *   a card of the last row still focused (a next page made only of cards already there);
- * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away.
+ * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away;
+ * - when the card with the focus leaves [items] (a category unfollowed on its page, a list that shrinks), the focus goes to
+ *   the card now in its place, or to the last card when the list got shorter than that; an empty list leaves it to the
+ *   screen's message.
  * Put [GridFocus.state] on the grid and [GridFocus.card] on each card.
  */
 @Composable
@@ -42,7 +45,11 @@ internal fun <T> rememberGridFocus(
     val requester = remember { FocusRequester() }
     val focus = remember { GridFocus(grid, requester, focusKey?.takeIf { wanted -> items.any { key(it) == wanted } } ?: key(items.first())) }
     val lastRow = remember(items, columns) { items.drop((items.size - 1) / columns * columns).mapTo(HashSet(), key) }
+    val keys = remember(items) { items.map(key) }
+    // Read while composing, before the card that leaves gives up the focus: where it stood in the list shown until now.
+    val left = remember(items) { focus.focused?.takeIf { it !in keys }?.let { focus.keys.indexOf(it) } ?: -1 }
     SideEffect {
+        focus.keys = keys
         focus.lastRow = lastRow
         focus.ask = onMore.takeIf { more == More.Idle }
     }
@@ -58,6 +65,17 @@ internal fun <T> rememberGridFocus(
         requester.requestFocus()
     }
     LaunchedEffect(more) { if (more == More.Idle && focus.focused in lastRow) onMore() }
+    LaunchedEffect(keys) {
+        if (left < 0 || keys.isEmpty()) return@LaunchedEffect
+        val index = left.coerceAtMost(keys.lastIndex)
+        focus.aim(keys[index])
+        withFrameNanos { }
+        if (grid.layoutInfo.visibleItemsInfo.none { it.key == keys[index] }) {
+            grid.scrollToItem(index)
+            withFrameNanos { }
+        }
+        requester.requestFocus()
+    }
     return focus
 }
 
@@ -73,6 +91,9 @@ internal class GridFocus(val state: LazyGridState, private val requester: FocusR
 
     /** The card that had the focus last. */
     private var last: String? = null
+
+    /** Every card's key, in the order shown. */
+    internal var keys: List<String> = emptyList()
 
     /** The keys of the last row's cards, and what to call when one of them takes the focus (null: nothing to ask). */
     internal var lastRow: Set<String> = emptySet()

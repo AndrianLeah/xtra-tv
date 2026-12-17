@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -71,6 +72,28 @@ class CategoryGridTest {
         compose.press(Key.DirectionCenter)
         assertEquals(1, retries)
         assertEquals(0, asks)
+    }
+
+    /**
+     * A card with the focus leaves the list (a category unfollowed on its page): the focus goes to the card now in its
+     * place, or to the last card when the list got shorter than that.
+     */
+    @Test
+    fun aRemovedFocusedCardHandsTheFocusOn() {
+        val shown = mutableStateOf(listOf("a", "b", "c").map { Category(it, it, null, 1_000) })
+        compose.setContent { TvKeys { XtraTvTheme { CategoryGrid(shown.value, null, {}, top = 0.px) } } }
+        compose.waitForIdle()
+        compose.press(Key.DirectionRight)
+        compose.onNodeWithTag("category-b").assertIsFocused()
+
+        compose.runOnIdle { shown.value = shown.value.filter { it.name != "b" } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("category-b").assertDoesNotExist()
+        compose.onNodeWithTag("category-c").assertIsFocused()
+
+        compose.runOnIdle { shown.value = shown.value.filter { it.name != "c" } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("category-a").assertIsFocused()
     }
 
     @Test

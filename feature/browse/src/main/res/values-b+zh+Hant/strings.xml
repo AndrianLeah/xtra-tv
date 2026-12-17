@@ -12,6 +12,7 @@
     <string name="browse_followed_none_body">在類別頁面追隨類別後，它會顯示在這裡，並附上正在觀看的人數。</string>
     <string name="browse_followed_none_action">類別</string>
     <string name="browse_none_in_languages">目前沒有人用%1$s直播</string>
+    <string name="browse_none_in_languages_body">可能有人在用其他語言直播。</string>
     <string name="browse_more_failed_live">無法載入更多頻道</string>
     <string name="browse_more_failed_categories">無法載入更多類別</string>
 </resources>

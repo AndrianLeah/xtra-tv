@@ -12,6 +12,7 @@
     <string name="browse_followed_none_body">カテゴリーのページからフォローすると、視聴者数とともにここに表示されます。</string>
     <string name="browse_followed_none_action">カテゴリー</string>
     <string name="browse_none_in_languages">今は%1$sで配信している人はいません</string>
+    <string name="browse_none_in_languages_body">別の言語で配信している人がいるかもしれません。</string>
     <string name="browse_more_failed_live">これ以上チャンネルを読み込めませんでした</string>
     <string name="browse_more_failed_categories">これ以上カテゴリーを読み込めませんでした</string>
 </resources>

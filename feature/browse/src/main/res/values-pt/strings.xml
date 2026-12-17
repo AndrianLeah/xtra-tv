@@ -12,6 +12,7 @@
     <string name="browse_followed_none_body">Siga uma categoria pela página dela e ela aparece aqui, com quantas pessoas estão assistindo.</string>
     <string name="browse_followed_none_action">Categorias</string>
     <string name="browse_none_in_languages">Ninguém está ao vivo em %1$s no momento</string>
+    <string name="browse_none_in_languages_body">Alguém pode estar ao vivo em outro idioma.</string>
     <string name="browse_more_failed_live">Não foi possível carregar mais canais</string>
     <string name="browse_more_failed_categories">Não foi possível carregar mais categorias</string>
 </resources>

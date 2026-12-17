@@ -12,6 +12,7 @@
     <string name="browse_followed_none_body">Почніть відстежувати категорію на її сторінці — вона з’явиться тут разом із кількістю глядачів.</string>
     <string name="browse_followed_none_action">Категорії</string>
     <string name="browse_none_in_languages">Зараз ніхто не в ефірі (%1$s)</string>
+    <string name="browse_none_in_languages_body">Можливо, хтось в ефірі іншою мовою.</string>
     <string name="browse_more_failed_live">Не вдалося завантажити ще канали</string>
     <string name="browse_more_failed_categories">Не вдалося завантажити ще категорії</string>
 </resources>

@@ -12,6 +12,7 @@
     <string name="browse_followed_none_body">Zacznij obserwować kategorię na jej stronie, a pojawi się tutaj z liczbą oglądających.</string>
     <string name="browse_followed_none_action">Kategorie</string>
     <string name="browse_none_in_languages">Nikt nie nadaje teraz na żywo (%1$s)</string>
+    <string name="browse_none_in_languages_body">Ktoś może nadawać na żywo w innym języku.</string>
     <string name="browse_more_failed_live">Nie udało się wczytać kolejnych kanałów</string>
     <string name="browse_more_failed_categories">Nie udało się wczytać kolejnych kategorii</string>
 </resources>

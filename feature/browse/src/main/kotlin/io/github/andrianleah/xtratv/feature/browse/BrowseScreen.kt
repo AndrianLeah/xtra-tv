@@ -160,6 +160,7 @@ internal fun BrowseContent(
                         } else {
                             Message(
                                 stringResource(R.string.browse_none_in_languages, choiceText(languages = state.languages)), DesignR.drawable.ic_search, listTakesFocus,
+                                body = stringResource(R.string.browse_none_in_languages_body),
                                 action = stringResource(DesignR.string.designsystem_all_languages), onAction = { startOver { onLanguage(null) } },
                             )
                         }
