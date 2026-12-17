@@ -22,7 +22,7 @@
     <string name="who_add">Aggiungi</string>
     <string name="who_sign_in_again">Accedi di nuovo</string>
     <string name="account_add_person">Aggiungi persona</string>
-    <string name="account_at_start">All\'avvio</string>
+    <string name="account_at_start">All’avvio</string>
     <string name="account_at_start_ask">Chiedi chi guarda</string>
     <string name="account_at_start_open">Entra come %1$s</string>
     <string name="account_sign_out_title">Uscire da %1$s?</string>
