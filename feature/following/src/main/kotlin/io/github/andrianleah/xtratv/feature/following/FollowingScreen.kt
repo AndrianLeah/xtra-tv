@@ -150,7 +150,7 @@ internal fun FollowingContent(
                 FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)
                 // The followed channels' videos are not asked for yet: the tab shows its loading cards.
                 FollowingTab.Videos -> StreamGridSkeleton(top = space.gridTabs)
-                FollowingTab.Channels -> ChannelsTab(tabs.channels, lastChannel, onChannel, onRetryTab)
+                FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, ordering, onChannel, onRetryTab)
             }
         }
         if (ordering) OrderPanel(tabs.order, onPick = { onOrder(it); closeOrder() }, onClose = closeOrder, Modifier.align(Alignment.TopEnd))
@@ -211,19 +211,23 @@ private fun LiveTab(state: FollowingState, lastOpened: String?, onOpen: (LiveStr
         } else {
             PopularInstead(state.popular, lastOpened) { onOpen(it, state.popular) }
         }
-        is FollowingState.Unreachable -> {
-            val focus = remember { FocusRequester() }
-            StateMessage(
-                title = stringResource(R.string.following_unreachable_title),
-                body = stringResource(R.string.following_unreachable_body, state.retryInSec),
-                modifier = Modifier.padding(top = space.stateTabs),
-                content = { StateIcon(DesignR.drawable.ic_info) },
-                action = { PillButton(stringResource(R.string.following_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
-            )
-            LaunchedEffect(Unit) { focus.requestFocus() }
-        }
+        is FollowingState.Unreachable -> Unreachable(state.retryInSec, onRetry)
         FollowingState.SignedOut -> Unit
     }
+}
+
+/** "Can't reach Twitch" under the tabs, with Try again, which takes the focus when it appears if [takeFocus] (Live and Channels). */
+@Composable
+internal fun Unreachable(retryInSec: Int, onRetry: () -> Unit, takeFocus: Boolean = true) {
+    val focus = remember { FocusRequester() }
+    StateMessage(
+        title = stringResource(R.string.following_unreachable_title),
+        body = stringResource(R.string.following_unreachable_body, retryInSec),
+        modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
+        content = { StateIcon(DesignR.drawable.ic_info) },
+        action = { PillButton(stringResource(R.string.following_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+    )
+    LaunchedEffect(Unit) { if (takeFocus) focus.requestFocus() }
 }
 
 /**

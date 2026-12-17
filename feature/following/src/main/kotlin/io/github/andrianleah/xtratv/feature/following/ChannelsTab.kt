@@ -47,12 +47,22 @@ import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
-/** The Channels tab (mockups "Following — Channels tab" and "Following — follows nobody"). */
+/**
+ * The Channels tab (mockups "Following — Channels tab" and "Following — follows nobody"), its list in [order]. While the
+ * Order panel is open ([ordering]) nothing here takes the focus: the panel keeps it, and Back still closes it.
+ */
 @Composable
-internal fun ChannelsTab(state: TabState<FollowedChannel>, lastChannel: String?, onChannel: (String) -> Unit, onRetry: () -> Unit) {
+internal fun ChannelsTab(
+    state: TabState<FollowedChannel>,
+    order: FollowedOrder,
+    lastChannel: String?,
+    ordering: Boolean,
+    onChannel: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
     when (state) {
         TabState.Loading -> ChannelGrid(rememberLazyGridState(), userScrollEnabled = false) { items(SKELETONS) { ChannelTileSkeleton() } }
-        is TabState.Ready -> Channels(state.items, lastChannel, onChannel)
+        is TabState.Ready -> Channels(state.items, order, lastChannel, ordering, onChannel)
         TabState.Empty -> {
             val topNav = LocalTopNav.current
             val focus = remember { FocusRequester() }
@@ -68,36 +78,50 @@ internal fun ChannelsTab(state: TabState<FollowedChannel>, lastChannel: String?,
                     )
                 },
             )
-            LaunchedEffect(Unit) { focus.requestFocus() }
+            // Emptied under the open panel, the list has no Order pill to go back to: Search takes the focus when it closes.
+            LaunchedEffect(ordering) { if (!ordering) focus.requestFocus() }
         }
-        is TabState.Unreachable -> Unreachable(state.retryInSec, onRetry)
+        is TabState.Unreachable -> Unreachable(state.retryInSec, onRetry, takeFocus = !ordering)
     }
 }
 
 /**
- * Every followed channel as a tile, focused once on [focusLogin]'s (else the first) when the grid appears. A reload can
- * take away the tile with the focus (a channel unfollowed from its page): the focus goes to the tile now in its place.
+ * Every followed channel as a tile, focused once on [focusLogin]'s (else the first) when the grid appears, unless the
+ * Order panel is open ([ordering]). When the list changes:
+ * - the tile with the focus may have left (a channel unfollowed from its page): the focus goes to the tile now in its place;
+ * - a new [order], or a reload while no tile has the focus, shows the list from its start (the grid would otherwise keep
+ *   the old first tile in view, wherever it went); a reload never moves the grid under someone moving through it.
  */
 @Composable
-private fun Channels(channels: List<FollowedChannel>, focusLogin: String?, onChannel: (String) -> Unit) {
+private fun Channels(channels: List<FollowedChannel>, order: FollowedOrder, focusLogin: String?, ordering: Boolean, onChannel: (String) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     val grid = rememberLazyGridState()
     val focus = remember { FocusRequester() }
     val focused = remember { FocusedTile() }
+    val shown = remember { ShownList(channels, order) }
     var target by remember { mutableStateOf(focusLogin?.takeIf { login -> channels.any { it.login == login } } ?: channels.first().login) }
     // Read while composing, before the tile that leaves gives up the focus.
     val lost = remember(channels) { focused.login?.takeIf { login -> channels.none { it.login == login } } != null }
     LaunchedEffect(Unit) {
         grid.scrollToItem(channels.indexOfFirst { it.login == target }.coerceAtLeast(0))
+        if (ordering) return@LaunchedEffect
         withFrameNanos { }
         focus.requestFocus()
     }
-    LaunchedEffect(channels) {
-        if (!lost) return@LaunchedEffect
-        target = channels[focused.index.coerceAtMost(channels.lastIndex)].login
-        withFrameNanos { }
-        focus.requestFocus()
+    LaunchedEffect(channels, order) {
+        val reordered = order != shown.order
+        if (channels == shown.channels && !reordered) return@LaunchedEffect
+        shown.channels = channels
+        shown.order = order
+        when {
+            lost && !ordering -> {
+                target = channels[focused.index.coerceAtMost(channels.lastIndex)].login
+                withFrameNanos { }
+                focus.requestFocus()
+            }
+            reordered || focused.login == null -> grid.scrollToItem(0)
+        }
     }
     ChannelGrid(grid, Modifier.onFocusChanged { if (!it.hasFocus) focused.login = null }) {
         itemsIndexed(channels, key = { _, channel -> channel.login }) { index, channel ->
@@ -131,6 +155,9 @@ private class FocusedTile {
     var index = 0
 }
 
+/** The list and order the grid showed last, to tell a change from the first time. */
+private class ShownList(var channels: List<FollowedChannel>, var order: FollowedOrder)
+
 /** Tiles `result` wide, as many as fit, `grid-column` apart across and `grid-row` down; the first row under the tabs. */
 @Composable
 private fun ChannelGrid(state: LazyGridState, modifier: Modifier = Modifier, userScrollEnabled: Boolean = true, content: LazyGridScope.() -> Unit) {
@@ -145,19 +172,6 @@ private fun ChannelGrid(state: LazyGridState, modifier: Modifier = Modifier, use
         modifier = modifier.fillMaxSize().padding(top = space.gridTabs - space.gridTop),
         content = content,
     )
-}
-
-@Composable
-private fun Unreachable(retryInSec: Int, onRetry: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = stringResource(R.string.following_unreachable_title),
-        body = stringResource(R.string.following_unreachable_body, retryInSec),
-        modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
-        content = { StateIcon(DesignR.drawable.ic_info) },
-        action = { PillButton(stringResource(R.string.following_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
-    )
-    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /**

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
@@ -385,5 +386,93 @@ class FollowingScreenTest {
         compose.onNodeWithText("Try again").assertIsFocused()
         press(Key.DirectionCenter)
         assertTrue(retried)
+    }
+
+    /** Fix round 1: the list arriving under the open Order panel takes no focus from it; Back still closes it. */
+    @Test
+    fun theOrderPanelKeepsTheFocusWhileTheListArrives() {
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Loading))
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value) } } }
+        compose.waitForIdle()
+        compose.onNodeWithTag("order").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Ready(listOf(channel("a"), channel("b")))) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+
+        press(Key.Back)
+        compose.onNodeWithTag("order-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("order").assertIsFocused()
+    }
+
+    /** Opened over "Can't reach Twitch", the panel keeps the focus when nobody turns out to be followed; closed, Search has it. */
+    @Test
+    fun aListThatEmptiesUnderThePanelLeavesSearchFocusedOnClose() {
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Unreachable(10)))
+        compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value) } } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused()
+        compose.onNodeWithTag("order").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Empty) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+
+        press(Key.Back)
+        compose.onNodeWithTag("order").assertDoesNotExist()
+        compose.onNodeWithText("Search").assertIsFocused()
+    }
+
+    /** Fix round 1: a new order shows from its first tile, not from where the old first tile went; the focus stays on Order. */
+    @Test
+    fun aNewOrderStartsAtTheTop() {
+        val channels = (0 until 40).map { channel("c%02d".format(it)) }
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Ready(channels)))
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    FollowingContent(
+                        FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {},
+                        tabs = tabs.value, onOrder = { order -> tabs.value = tabs.value.copy(order = order, channels = TabState.Ready(channels.reversed())) },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("order").performClick()
+        compose.waitForIdle()
+        press(Key.DirectionDown)
+        press(Key.DirectionCenter)
+
+        compose.onNodeWithTag("order").assertIsFocused()
+        assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** A reload shows its first tile when the focus is elsewhere, and moves nothing while someone is in the grid. */
+    @Test
+    fun aReloadShowsItsFirstTileUnlessATileHasTheFocus() {
+        val channels = (0 until 40).map { channel("c%02d".format(it)) }
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Ready(channels)))
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value, lastChannel = "c30") } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-c30").assertIsFocused()
+        val before = compose.onNodeWithTag("channel-c30").getUnclippedBoundsInRoot().top
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Ready(listOf(channel("new")) + channels)) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-c30").assertIsFocused()
+        assertEquals("the grid does not move under the focus", before.value, compose.onNodeWithTag("channel-c30").getUnclippedBoundsInRoot().top.value, 0.5f)
+
+        compose.onNodeWithTag("tab-2").requestFocus()
+        compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Ready(listOf(channel("newer"), channel("new")) + channels)) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+        assertEquals(300.px.value, compose.onNodeWithTag("channel-newer").getUnclippedBoundsInRoot().top.value, 1f)
     }
 }
