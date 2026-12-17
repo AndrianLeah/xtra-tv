@@ -7,4 +7,11 @@
     <string name="browse_unreachable_title">No se puede conectar con Twitch</string>
     <string name="browse_unreachable_body">Comprueba la conexión de red de la TV.</string>
     <string name="browse_retry">Reintentar</string>
+    <string name="browse_followed">Seguidas</string>
+    <string name="browse_followed_none_title">Aún no sigues ninguna categoría</string>
+    <string name="browse_followed_none_body">Sigue una categoría desde su página y aparecerá aquí, con cuántas personas la están viendo.</string>
+    <string name="browse_followed_none_action">Categorías</string>
+    <string name="browse_none_in_languages">Nadie está en directo en %1$s ahora mismo</string>
+    <string name="browse_more_failed_live">No se pudieron cargar más canales</string>
+    <string name="browse_more_failed_categories">No se pudieron cargar más categorías</string>
 </resources>

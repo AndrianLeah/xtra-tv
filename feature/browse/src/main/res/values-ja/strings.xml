@@ -7,4 +7,11 @@
     <string name="browse_unreachable_title">Twitchに接続できません</string>
     <string name="browse_unreachable_body">テレビのネットワーク接続を確認してください。</string>
     <string name="browse_retry">再試行</string>
+    <string name="browse_followed">フォロー中</string>
+    <string name="browse_followed_none_title">まだどのカテゴリーもフォローしていません</string>
+    <string name="browse_followed_none_body">カテゴリーのページからフォローすると、視聴者数とともにここに表示されます。</string>
+    <string name="browse_followed_none_action">カテゴリー</string>
+    <string name="browse_none_in_languages">今は%1$sで配信している人はいません</string>
+    <string name="browse_more_failed_live">これ以上チャンネルを読み込めませんでした</string>
+    <string name="browse_more_failed_categories">これ以上カテゴリーを読み込めませんでした</string>
 </resources>

@@ -7,4 +7,11 @@
     <string name="browse_unreachable_title">Не удаётся связаться с Twitch</string>
     <string name="browse_unreachable_body">Проверьте сетевое подключение телевизора.</string>
     <string name="browse_retry">Повторить</string>
+    <string name="browse_followed">Отслеживаемые</string>
+    <string name="browse_followed_none_title">Вы пока не отслеживаете ни одной категории</string>
+    <string name="browse_followed_none_body">Начните отслеживать категорию на её странице — она появится здесь вместе с числом зрителей.</string>
+    <string name="browse_followed_none_action">Категории</string>
+    <string name="browse_none_in_languages">Сейчас никто не в эфире (%1$s)</string>
+    <string name="browse_more_failed_live">Не удалось загрузить ещё каналы</string>
+    <string name="browse_more_failed_categories">Не удалось загрузить ещё категории</string>
 </resources>

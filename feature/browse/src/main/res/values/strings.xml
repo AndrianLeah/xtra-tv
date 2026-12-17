@@ -7,4 +7,11 @@
     <string name="browse_unreachable_title">Can’t reach Twitch</string>
     <string name="browse_unreachable_body">Check the TV’s network connection.</string>
     <string name="browse_retry">Try again</string>
+    <string name="browse_followed">Followed</string>
+    <string name="browse_followed_none_title">You don’t follow any category yet</string>
+    <string name="browse_followed_none_body">Follow a category from its page, and it shows here with how many are watching it.</string>
+    <string name="browse_followed_none_action">Categories</string>
+    <string name="browse_none_in_languages">Nobody is live in %1$s right now</string>
+    <string name="browse_more_failed_live">Couldn’t load more channels</string>
+    <string name="browse_more_failed_categories">Couldn’t load more categories</string>
 </resources>

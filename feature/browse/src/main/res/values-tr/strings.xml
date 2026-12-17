@@ -7,4 +7,11 @@
     <string name="browse_unreachable_title">Twitch’e ulaşılamıyor</string>
     <string name="browse_unreachable_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="browse_retry">Tekrar dene</string>
+    <string name="browse_followed">Takip edilenler</string>
+    <string name="browse_followed_none_title">Henüz hiçbir kategoriyi takip etmiyorsun</string>
+    <string name="browse_followed_none_body">Bir kategoriyi sayfasından takip et; burada kaç kişinin izlediğiyle birlikte görünür.</string>
+    <string name="browse_followed_none_action">Kategoriler</string>
+    <string name="browse_none_in_languages">Şu anda canlı yayında kimse yok (%1$s)</string>
+    <string name="browse_more_failed_live">Daha fazla kanal yüklenemedi</string>
+    <string name="browse_more_failed_categories">Daha fazla kategori yüklenemedi</string>
 </resources>
