@@ -228,6 +228,7 @@ class SearchScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Recent searches").assertDoesNotExist()
         compose.onNodeWithText("search 1").assertDoesNotExist()
+        compose.onNodeWithTag("search-field").assertIsFocused()
     }
 
     @Test
@@ -242,5 +243,31 @@ class SearchScreenTest {
         showRecent(recent)
         compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionDown) }
         compose.onNodeWithTag("recent-0").assertIsFocused()
+    }
+
+    @Test
+    fun upFromATopRowGoesToTheField() {
+        showRecent(recent)
+        listOf("recent-0", "recent-4").forEach { tag ->
+            compose.onNodeWithTag(tag).requestFocus()
+            compose.onNodeWithTag(tag).performKeyInput { pressKey(Key.DirectionUp) }
+            compose.onNodeWithTag("search-field").assertIsFocused()
+        }
+    }
+
+    @Test
+    fun upFromClearGoesToTheLastRowOfTheFirstColumn() {
+        showRecent(recent)
+        compose.onNodeWithTag("clear-recent").requestFocus()
+        compose.onNodeWithTag("clear-recent").performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onNodeWithTag("recent-3").assertIsFocused()
+    }
+
+    @Test
+    fun typingHidesTheRecentSearches() {
+        showRecent(recent)
+        compose.onNodeWithTag("search-field").performTextInput("a")
+        compose.waitForIdle()
+        compose.onNodeWithText("Recent searches").assertDoesNotExist()
     }
 }

@@ -139,7 +139,9 @@ internal fun SearchContent(
     ) {
         if (showRecent) {
             Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
-                RecentSearches(recent, { onText(it); field.requestFocus() }, onClearRecent, firstRecent)
+                RecentSearches(
+                    recent, { onText(it); field.requestFocus() }, { onClearRecent(); field.requestFocus() }, firstRecent, field,
+                )
             }
             return@ScreenScaffold
         }
@@ -266,8 +268,10 @@ private fun Results(
 
 /** The last searches under the empty field: two columns of four rows, newest first down the left one, and Clear below. */
 @Composable
-private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onClear: () -> Unit, first: FocusRequester) {
+private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onClear: () -> Unit, first: FocusRequester, field: FocusRequester) {
     val space = XtraTheme.space
+    val lastOfFirstColumn = remember { FocusRequester() }
+    val lastIndex = minOf(recent.size, RecentRowsPerColumn) - 1
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom)) {
         Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(space.groupLabel))
@@ -278,7 +282,11 @@ private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onCle
                         val index = column * RecentRowsPerColumn + i
                         GroupRow(
                             search, { onPick(search) },
-                            Modifier.testTag("recent-$index").then(if (index == 0) Modifier.focusRequester(first) else Modifier),
+                            Modifier.testTag("recent-$index")
+                                .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
+                                .then(if (index == lastIndex) Modifier.focusRequester(lastOfFirstColumn) else Modifier)
+                                // Up from a column's top row goes to the wide field, not to whatever the focus search finds.
+                                .then(if (i == 0) Modifier.focusProperties { up = field } else Modifier),
                             first = i == 0, last = i == searches.lastIndex, icon = DesignR.drawable.ic_search,
                         )
                     }
@@ -287,7 +295,7 @@ private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onCle
             if (recent.size <= RecentRowsPerColumn) Spacer(Modifier.weight(1f))
         }
         Spacer(Modifier.height(space.groupTop))
-        PillButton(stringResource(R.string.search_clear_recent), onClear, Modifier.testTag("clear-recent"), size = PillButtonSize.Compact)
+        PillButton(stringResource(R.string.search_clear_recent), onClear, Modifier.testTag("clear-recent").focusProperties { up = lastOfFirstColumn }, size = PillButtonSize.Compact)
     }
 }
 
