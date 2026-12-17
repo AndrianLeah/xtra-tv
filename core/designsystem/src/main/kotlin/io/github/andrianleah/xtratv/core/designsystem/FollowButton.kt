@@ -31,7 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
@@ -57,10 +57,11 @@ enum class FollowButtonSize { Icon, Large }
 /**
  * Follow's own button (mockups "Follow, state by state" and "Pressing the heart"). Not [followed], an empty heart on a
  * button's grey, the light pill with focus; [followed], a full heart on Follow's own red, never the accent, with a ring
- * when focused, and the Icon one turns from a circle into a cookie. [working] dims it while Twitch answers: it still takes
- * the focus and the presses, which the state ignores. [failed] offers to try again, in the grey. A follow from a press
- * bursts: the round one becomes a burst on its way to the cookie, the heart pops and six little hearts fly out of it. An
- * unfollow turns back into the circle, and nothing moves when the button first shows a state.
+ * when focused, and the Icon one turns from a circle into a cookie. [working] dims it while Twitch answers, but never a
+ * burst: after a follow only once the burst has settled; it still takes the focus and the presses, which the state
+ * ignores. [failed] offers to try again, in the grey. A follow from a press bursts in full red: the round one becomes a
+ * burst on its way to the cookie, the heart pops and six little hearts fly out of it, behind the round one and in front
+ * of the pill. An unfollow turns back into the circle, and nothing moves when the button first shows a state.
  */
 @Composable
 fun FollowButton(
@@ -75,7 +76,8 @@ fun FollowButton(
     val focused by interaction.collectIsFocusedAsState()
     val lit = followed && !failed
     val motion = rememberFollowMotion(followed, failed)
-    val dim by animateFloatAsState(if (working) XtraTheme.opacity.working else 1f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "working")
+    val dimmed = working && !motion.bursting
+    val dim by animateFloatAsState(if (dimmed) XtraTheme.opacity.working else 1f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "working")
     val place = remember { HeartPlace() }
     val little = painterResource(R.drawable.ic_following)
     val red = XtraTheme.colors.follow
@@ -96,12 +98,17 @@ fun FollowButton(
             else -> R.drawable.ic_follow
         },
     )
-    // The little hearts are drawn before the dimmed layer: behind the button, and never cut by it.
+    // The little hearts are drawn outside the dimmed layer, never cut by it: behind the round one, which they leave, and
+    // in front of the pill, which they would not clear.
+    val inFront = size == FollowButtonSize.Large
     val button = modifier
         .onPlaced { place.button = it }
-        .drawBehind {
+        .drawWithContent {
             val flight = motion.flight.value
-            if (flight < GONE) place.centre()?.let { drawHearts(it, flight, little, tint) }
+            val centre = if (flight < GONE) place.centre() else null
+            if (centre != null && !inFront) drawHearts(centre, flight, little, tint)
+            drawContent()
+            if (centre != null && inFront) drawHearts(centre, flight, little, tint)
         }
         .clickable(interactionSource = interaction, indication = null, onClick = onClick)
         .graphicsLayer { alpha = dim }
@@ -169,6 +176,9 @@ private class FollowMotion(lit: Boolean) {
     /** Whether [stage] goes through the burst: chosen when it sets off from the circle or the cookie. */
     var throughBurst by mutableStateOf(false)
 
+    /** From a press until the shape has settled into the cookie (the little hearts land before): never dimmed. */
+    var bursting by mutableStateOf(false)
+
     fun shape(): Shape {
         val at = stage.value
         return when {
@@ -208,8 +218,13 @@ private fun rememberFollowMotion(followed: Boolean, failed: Boolean): FollowMoti
                 motion.flight.animateTo(OUT, springs.slowEffectsSpec())
                 motion.flight.animateTo(GONE, springs.slowEffectsSpec())
             }
-            motion.stage.animateTo(BURST, springs.defaultSpatialSpec())
-            motion.stage.animateTo(COOKIE, springs.slowSpatialSpec())
+            motion.bursting = true
+            try {
+                motion.stage.animateTo(BURST, springs.defaultSpatialSpec())
+                motion.stage.animateTo(COOKIE, springs.slowSpatialSpec())
+            } finally {
+                motion.bursting = false
+            }
         } else {
             motion.stage.animateTo(if (lit) COOKIE else CIRCLE, springs.defaultSpatialSpec())
         }

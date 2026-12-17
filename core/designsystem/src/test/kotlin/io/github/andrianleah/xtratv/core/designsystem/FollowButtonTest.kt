@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -66,6 +67,24 @@ class FollowButtonTest {
     private fun showBoth(followed: Boolean) = show { Both(followed) }
 
     private val noText = SemanticsMatcher.keyNotDefined(SemanticsProperties.Text)
+
+    /** With the clock stopped: [count] frames, each with its effects run. */
+    private fun frames(count: Int) = repeat(count) {
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+    }
+
+    /** A pixel inside the button's left end, clear of the heart even when it pops. */
+    private fun inside(tag: String): Color {
+        val image = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+        return image[image.height / 5, image.height / 2]
+    }
+
+    private fun assertClose(what: String, expected: Color, actual: Color) {
+        listOf(expected.red to actual.red, expected.green to actual.green, expected.blue to actual.blue).forEach { (e, a) ->
+            assertEquals("$what: $expected, not $actual", e, a, 0.02f)
+        }
+    }
 
     @Test
     fun notFollowedSaysFollow() {
@@ -161,10 +180,6 @@ class FollowButtonTest {
             }
         }
         val half = with(compose.density) { XtraTheme.size.controlRegular.toPx() } / 2
-        fun frames(count: Int) = repeat(count) {
-            compose.mainClock.advanceTimeByFrame()
-            compose.waitForIdle()
-        }
         fun heartsOutside(): Boolean {
             frames(FLYING)
             val image = compose.onNodeWithTag("room").captureToImage().toPixelMap()
@@ -184,6 +199,79 @@ class FollowButtonTest {
         assertTrue("a follow from a press", heartsOutside())
     }
 
+    /**
+     * A follow shows at once, still working while Twitch answers: its burst stays in full red (mockup "Pressing the
+     * heart"), and the button dims only if Twitch has not answered once the burst has settled. An unfollow has no burst
+     * and dims at once.
+     */
+    @Test
+    fun aPressBurstsAtFullColourWhileWorking() {
+        val followed = mutableStateOf(false)
+        val working = mutableStateOf(false)
+        var grey = Color.Unspecified
+        compose.mainClock.autoAdvance = false
+        show {
+            grey = MaterialTheme.colorScheme.secondaryContainer
+            Column(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
+                FollowButton(followed.value, working.value, false, {}, Modifier.testTag("icon"), FollowButtonSize.Icon)
+                FollowButton(followed.value, working.value, false, {}, Modifier.testTag("large"))
+            }
+        }
+        frames(2)
+        val page = compose.onNodeWithTag("room").captureToImage().toPixelMap()[1, 1]
+        fun dimmed(colour: Color) = colour.copy(alpha = XtraTheme.opacity.working).compositeOver(page)
+        val red = XtraTheme.colors.follow
+
+        followed.value = true
+        working.value = true
+        repeat(FLYING) { frame ->
+            frames(1)
+            for (tag in listOf("icon", "large")) {
+                val pixel = inside(tag)
+                // Grey only until it shows the follow; from then on full red, never dimmed.
+                assertTrue("$tag, bursting, frame $frame: $pixel", pixel == red || pixel == grey)
+            }
+        }
+        assertEquals("the round one, bursting", red, inside("icon"))
+        assertEquals("the pill, bursting", red, inside("large"))
+
+        frames(SETTLED)
+        assertClose("the round one, still working after the burst", dimmed(red), inside("icon"))
+        assertClose("the pill, still working after the burst", dimmed(red), inside("large"))
+
+        working.value = false
+        frames(SETTLED)
+        assertEquals("answered", red, inside("icon"))
+        followed.value = false
+        working.value = true
+        frames(FADED)
+        assertClose("the round one, unfollowing", dimmed(grey), inside("icon"))
+        assertClose("the pill, unfollowing", dimmed(grey), inside("large"))
+    }
+
+    /** On Large the little hearts fly in front of the pill, across its label, so they show as around the round one. */
+    @Test
+    fun onLargeTheHeartsFlyInFront() {
+        val followed = mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        show { FollowButton(followed.value, false, false, {}, Modifier.testTag("large")) }
+        frames(2)
+        fun whiteOnTheLabel(): Int {
+            val button = compose.onNodeWithTag("large").fetchSemanticsNode().boundsInRoot
+            val label = compose.onNodeWithText("Following", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val image = compose.onNodeWithTag("large").captureToImage().toPixelMap()
+            val xs = (label.left - button.left).toInt().coerceAtLeast(0) until (label.right - button.left).toInt().coerceAtMost(image.width)
+            val ys = (label.top - button.top).toInt().coerceAtLeast(0) until (label.bottom - button.top).toInt().coerceAtMost(image.height)
+            return ys.sumOf { y -> xs.count { x -> image[x, y].let { it.red > 0.9f && it.green > 0.9f && it.blue > 0.9f } } }
+        }
+        followed.value = true
+        frames(FLYING)
+        val flying = whiteOnTheLabel()
+        frames(SETTLED)
+        val landed = whiteOnTheLabel()
+        assertTrue("$flying white pixels on the label while the hearts fly, $landed after", flying < landed)
+    }
+
     /** Mockup "Channel — unfollow": the name in the question, Cancel first, Back cancels. */
     @OptIn(ExperimentalTestApi::class)
     @Test
@@ -201,6 +289,9 @@ class FollowButtonTest {
     private companion object {
         /** Frames enough for the hearts to leave the round one, short of their fading (about 160 ms). */
         const val FLYING = 10
+
+        /** Frames enough for the dim to fade in on its effects spring (about 320 ms). */
+        const val FADED = 20
 
         /** Frames enough for every spring to settle (about 2 s). */
         const val SETTLED = 120
