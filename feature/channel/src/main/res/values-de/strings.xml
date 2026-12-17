@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">Twitch ist nicht erreichbar</string>
     <string name="channel_unreachable_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="channel_retry">Erneut versuchen</string>
+    <string name="channel_more_failed_videos">Weitere Videos konnten nicht geladen werden</string>
+    <string name="channel_more_failed_clips">Weitere Clips konnten nicht geladen werden</string>
 </resources>

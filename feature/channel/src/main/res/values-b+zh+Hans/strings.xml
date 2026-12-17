@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">无法连接 Twitch</string>
     <string name="channel_unreachable_body">请检查电视的网络连接。</string>
     <string name="channel_retry">重试</string>
+    <string name="channel_more_failed_videos">无法加载更多视频</string>
+    <string name="channel_more_failed_clips">无法加载更多剪辑</string>
 </resources>

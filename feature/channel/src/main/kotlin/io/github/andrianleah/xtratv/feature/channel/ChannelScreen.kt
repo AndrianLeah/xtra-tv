@@ -52,7 +52,9 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.FollowPress
+import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.Paged
 import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
@@ -80,6 +82,8 @@ fun ChannelScreen(
         onVideo = { viewModel.opened(it.id); onVideo(it) },
         onClip = { viewModel.opened(it.slug); onClip(it) },
         onRetry = viewModel::retry,
+        onMore = viewModel::more,
+        onRetryMore = viewModel::retryMore,
         follow = follow,
         onFollow = viewModel::follow,
         onUnfollow = viewModel::unfollow,
@@ -102,6 +106,8 @@ internal fun ChannelContent(
     onFollow: () -> Unit = {},
     onUnfollow: () -> Unit = {},
     onRetryFollow: () -> Unit = {},
+    onMore: () -> Unit = {},
+    onRetryMore: () -> Unit = {},
 ) {
     val space = XtraTheme.space
     when (val header = state.header) {
@@ -113,7 +119,7 @@ internal fun ChannelContent(
             )
         }
         HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
-        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow)
+        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow, onMore, onRetryMore)
     }
 }
 
@@ -140,6 +146,8 @@ private fun Page(
     onFollow: () -> Unit,
     onUnfollow: () -> Unit,
     onRetryFollow: () -> Unit,
+    onMore: () -> Unit,
+    onRetryMore: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
@@ -190,7 +198,7 @@ private fun Page(
                         }
                     }
                     val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
-                    val lastLive = if (page.live == null) (state.videos as? ListState.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
+                    val lastLive = if (page.live == null) (state.videos as? Paged.Ready)?.items?.firstOrNull()?.let { ageText(it.createdAt, now) } else null
                     Text(
                         if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
                         style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,
@@ -242,8 +250,10 @@ private fun Page(
         }
 
         when (state.tab) {
-            ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos ->
-                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop()) { video, modifier ->
+            ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, R.string.channel_no_videos, listTakesFocus, tabsFocus, onRetry) { videos, more ->
+                CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop(),
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
+                ) { video, modifier ->
                     VideoCard(
                         title = video.title,
                         meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
@@ -257,8 +267,10 @@ private fun Page(
                     )
                 }
             }
-            ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips ->
-                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus, top = listTop()) { clip, modifier ->
+            ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, R.string.channel_no_clips, listTakesFocus, tabsFocus, onRetry) { clips, more ->
+                CardGrid(clips, key = { "clip-${it.slug}" }, focusKey = lastOpened?.let { "clip-$it" }, takeFocus = listTakesFocus, top = listTop(),
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
+                ) { clip, modifier ->
                     val views = formatViewers(clip.views, locale)
                     VideoCard(
                         title = clip.title,
@@ -282,18 +294,18 @@ private fun Page(
 
 @Composable
 private fun <T> TabList(
-    state: ListState<T>,
+    state: Paged<T>,
     emptyIcon: Int,
     emptyText: Int,
     takeFocus: Boolean,
     tabsFocus: FocusRequester,
     onRetry: () -> Unit,
-    ready: @Composable (List<T>) -> Unit,
+    ready: @Composable (List<T>, More) -> Unit,
 ) {
     when (state) {
-        ListState.Loading -> StreamGridSkeleton(top = listTop())
-        is ListState.Ready -> ready(state.items)
-        ListState.Empty -> {
+        Paged.Loading -> StreamGridSkeleton(top = listTop())
+        is Paged.Ready -> ready(state.items, state.more)
+        Paged.Empty -> {
             StateMessage(
                 title = stringResource(emptyText), body = "",
                 modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
@@ -301,7 +313,7 @@ private fun <T> TabList(
             // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
             LaunchedEffect(Unit) { if (takeFocus) tabsFocus.requestFocus() }
         }
-        ListState.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
+        Paged.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
     }
 }
 

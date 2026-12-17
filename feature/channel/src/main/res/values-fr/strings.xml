@@ -18,4 +18,6 @@
     <string name="channel_unreachable_title">Impossible de joindre Twitch</string>
     <string name="channel_unreachable_body">Vérifiez la connexion réseau de la TV.</string>
     <string name="channel_retry">Réessayer</string>
+    <string name="channel_more_failed_videos">Impossible de charger plus de vidéos</string>
+    <string name="channel_more_failed_clips">Impossible de charger plus de clips</string>
 </resources>
