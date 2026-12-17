@@ -175,15 +175,15 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.result-x` | 12 | a channel result's horizontal padding |
 | `xtra.space.result-y` | 24 | a channel result's vertical padding |
 | `xtra.space.result-gap` | 12 | between a channel result's picture, name and status |
-| `xtra.space.tabs-top` | 28 | the channel page's tabs under content-top |
+| `xtra.space.tabs-top` | 28 | the channel page's and a category page's tabs under content-top |
 | `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
-| `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a category, a channel that did not load) |
+| `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a channel that did not load) |
 | `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
 | `xtra.space.ended-bottom` | 16 | a clip's ended message: the block stands this much above the middle of the screen, half of it (the file draws it 7 above) |
 | `xtra.space.popular-shape-lift` | 12 | Following, nobody live: the heading's shape above content-top (the file draws 13) |
 | `xtra.space.popular-text-lift` | 24 | the same: its title and line above the shape's centre (the file draws 22) |
 | `xtra.space.state-field` | 136 | the same under the search field |
-| `xtra.space.state-list` | 152 | the same under the channel page's tabs |
+| `xtra.space.state-list` | 152 | the same under the channel page's and a category page's tabs |
 | `xtra.space.zap-margin-start` | 104 | the previous-stream arrow's distance from the screen's left edge with the chat hidden (the file draws 106) |
 | `xtra.space.zap-margin-end` | 100 | the next-stream arrow's distance from the right edge, the same (the file draws 98) |
 | `xtra.space.card-text` | 16 | preview to text, picture to text |
@@ -318,7 +318,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.picture/small` | 64 | zap arrows, steps, sections |
 | `xtra.size.picture/medium` | 88 | the player's info, the neighbours |
 | `xtra.size.picture/large` | 112 | a past broadcast's info, search results |
-| `xtra.size.picture/x-large` | 176 | the channel page |
+| `xtra.size.picture/x-large` | 176 | the channel page; a category page's box art is this high |
+| `xtra.size.header-box-art/width` | 132 | a category page's box art (its height is `picture/x-large`, 176) |
 | `xtra.size.picture/person` | 220 | Who's watching?, not focused |
 | `xtra.size.picture/person-focused` | 260 | Who's watching?, focused |
 | `xtra.size.shape/state` | 260 | one size for every message's shape |

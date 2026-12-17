@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">Не удаётся связаться с Twitch</string>
     <string name="search_unreachable_body">Проверьте сетевое подключение телевизора.</string>
     <string name="search_retry">Повторить</string>
-    <string name="category_none_title">Сейчас в категории %1$s никого нет в эфире</string>
 </resources>

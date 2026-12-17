@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">Twitchに接続できません</string>
     <string name="search_unreachable_body">テレビのネットワーク接続を確認してください。</string>
     <string name="search_retry">再試行</string>
-    <string name="category_none_title">今%1$sで配信している人はいません</string>
 </resources>

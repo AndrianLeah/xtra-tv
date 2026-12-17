@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">Live</string>
+    <string name="category_videos">Videos</string>
+    <string name="category_clips">Clips</string>
+    <string name="category_viewers_channels">%1$s viewers · %2$s channels live</string>
+    <string name="category_viewers">%1$s viewers</string>
+    <string name="category_none_title">Nobody is live in %1$s right now</string>
+    <string name="category_none_in_languages">Nobody streams %1$s in %2$s right now</string>
+    <string name="category_none_in_languages_body">Someone may be live in another language.</string>
+    <string name="category_no_videos">No videos of this kind yet</string>
+    <string name="category_no_videos_in">No videos in %1$s yet</string>
+    <string name="category_no_clips">No clips in this period</string>
+    <string name="category_no_clips_in">No clips in %1$s in this period</string>
+    <string name="category_unfollow_body">It leaves your followed categories in Browse.</string>
+    <string name="category_card_meta">%1$s · %2$s views</string>
+    <string name="category_more_failed_live">Couldn’t load more channels</string>
+    <string name="category_more_failed_videos">Couldn’t load more videos</string>
+    <string name="category_more_failed_clips">Couldn’t load more clips</string>
+    <string name="category_unreachable_title">Can’t reach Twitch</string>
+    <string name="category_unreachable_body">Check the TV’s network connection.</string>
+    <string name="category_retry">Try again</string>
+</resources>

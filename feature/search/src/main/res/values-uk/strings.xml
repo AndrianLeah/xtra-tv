@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">Не вдається з’єднатися з Twitch</string>
     <string name="search_unreachable_body">Перевірте мережеве з’єднання телевізора.</string>
     <string name="search_retry">Спробувати ще раз</string>
-    <string name="category_none_title">Зараз у категорії %1$s ніхто не в ефірі</string>
 </resources>

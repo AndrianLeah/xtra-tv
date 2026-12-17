@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">In diretta</string>
+    <string name="category_videos">Video</string>
+    <string name="category_clips">Clip</string>
+    <string name="category_viewers_channels">%1$s spettatori · %2$s canali in diretta</string>
+    <string name="category_viewers">%1$s spettatori</string>
+    <string name="category_none_title">Nessuno è in diretta in %1$s ora</string>
+    <string name="category_none_in_languages">Nessuno trasmette %1$s in %2$s al momento</string>
+    <string name="category_none_in_languages_body">Qualcuno potrebbe essere in diretta in un’altra lingua.</string>
+    <string name="category_no_videos">Ancora nessun video di questo tipo</string>
+    <string name="category_no_videos_in">Ancora nessun video in %1$s</string>
+    <string name="category_no_clips">Nessuna clip in questo periodo</string>
+    <string name="category_no_clips_in">Nessuna clip in %1$s in questo periodo</string>
+    <string name="category_unfollow_body">Esce dalle categorie seguite in Esplora.</string>
+    <string name="category_card_meta">%1$s · %2$s visualizzazioni</string>
+    <string name="category_more_failed_live">Impossibile caricare altri canali</string>
+    <string name="category_more_failed_videos">Impossibile caricare altri video</string>
+    <string name="category_more_failed_clips">Impossibile caricare altre clip</string>
+    <string name="category_unreachable_title">Impossibile raggiungere Twitch</string>
+    <string name="category_unreachable_body">Controlla la connessione di rete della TV.</string>
+    <string name="category_retry">Riprova</string>
+</resources>

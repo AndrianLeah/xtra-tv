@@ -11,5 +11,4 @@
     <string name="search_unreachable_title">Can’t reach Twitch</string>
     <string name="search_unreachable_body">Check the TV’s network connection.</string>
     <string name="search_retry">Try again</string>
-    <string name="category_none_title">Nobody is live in %1$s right now</string>
 </resources>

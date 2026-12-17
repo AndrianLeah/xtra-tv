@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_live">Live</string>
+    <string name="category_videos">Video’s</string>
+    <string name="category_clips">Clips</string>
+    <string name="category_viewers_channels">%1$s kijkers · %2$s kanalen live</string>
+    <string name="category_viewers">%1$s kijkers</string>
+    <string name="category_none_title">Er is nu niemand live in %1$s</string>
+    <string name="category_none_in_languages">Er streamt nu niemand %1$s in %2$s</string>
+    <string name="category_none_in_languages_body">Misschien is iemand live in een andere taal.</string>
+    <string name="category_no_videos">Nog geen video’s van deze soort</string>
+    <string name="category_no_videos_in">Nog geen video’s in %1$s</string>
+    <string name="category_no_clips">Geen clips in deze periode</string>
+    <string name="category_no_clips_in">Geen clips in %1$s in deze periode</string>
+    <string name="category_unfollow_body">De categorie verdwijnt uit je gevolgde categorieën in Bladeren.</string>
+    <string name="category_card_meta">%1$s · %2$s weergaven</string>
+    <string name="category_more_failed_live">Kon geen kanalen meer laden</string>
+    <string name="category_more_failed_videos">Kon geen video’s meer laden</string>
+    <string name="category_more_failed_clips">Kon geen clips meer laden</string>
+    <string name="category_unreachable_title">Twitch is niet bereikbaar</string>
+    <string name="category_unreachable_body">Controleer de netwerkverbinding van de tv.</string>
+    <string name="category_retry">Opnieuw proberen</string>
+</resources>
