@@ -186,8 +186,10 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   *(Claude's call)*.
 - **Followed categories** in Browse (agreed in the old Plan 11): a tab beside Live and Categories in the mockups;
   `FollowingGames_CurrentUser`, `FollowGameButton_FollowGame` and `_UnfollowGame` from Xtra.
-- **Lists that keep loading** everywhere: Browse (30 live, 60 categories), a category (60), a channel's videos and
-  clips (40), Search's results.
+- **Lists that keep loading** everywhere: Browse (30 live, 60 categories), a category (30 live, videos and clips), a
+  channel's videos and clips (40). Search's results go to Plan 14 *(Claude's call, 2026-12-17, writing Plan 13's
+  plan: they are two groups of 10 in one scroll, channels then categories, with no last row to reach; loading more
+  of them changes Search's layout, which Plan 14 redraws anyway with recent searches and videos)*.
 - **The Order and filter panel moves into the design system** first: Plan 12 built it inside Following (`OrderPanel`
   in `feature/following`), with the Order group only. Lift it into `core/designsystem` with its Order, Language and
   Type groups, as "Shared pieces" says, so Browse, a category and the channel page use the same one (found by Plan
@@ -208,6 +210,8 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   (`UserSchedule.graphql`).
 - **Search:** recent searches when the field is empty, per person, the last 8, one press to search again, a way to
   clear them *(Claude's call on the numbers)*; past broadcasts as a third group of results (`SearchVideos.graphql`).
+  Results that keep loading, moved here from Plan 13: `searchUsers` and `searchCategories` give 30 a page, with the
+  cursor on the last edge only.
 
 ## Plan 15 · Player (0.9)
 
