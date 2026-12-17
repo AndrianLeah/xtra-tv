@@ -1,7 +1,8 @@
 # Xtra TV complete: Plans 12 to 15, then 1.0
 
-**Status:** approved by Andrian on 2026-12-16. Plan 12 built on 2026-12-17 (branch `plan-12-following`, plan
-`docs/superpowers/plans/2026-12-17-plan-12-following.md`); Plans 13 to 15 not started. Each plan starts with its own mockups and its own
+**Status:** approved by Andrian on 2026-12-16. Plan 12 built on 2026-12-17 (plan
+`docs/superpowers/plans/2026-12-17-plan-12-following.md`) and released as v0.6.0. Plan 13's mockups approved on
+2026-12-17 (branch `plan-13-browse`); Plans 14 and 15 not started. Each plan starts with its own mockups and its own
 implementation plan; this document is the roadmap and what each plan must do.
 
 ## Why
@@ -90,7 +91,9 @@ Each is built by the first plan that needs it, designed in its whole shape so la
 - **Order and filter panel (Plan 12, full shape).** A `SidePanel` opened by a pill beside the page's tabs, with groups
   of rows: Order (one choice) and, where it applies, Language (one or more, "All languages" first) and video Type.
   Plan 12 needs Order only, but its mockups also draw the panel with Language and Type, so 13 and 14 reuse it.
-  Choices are remembered per person and per list, like the selected tabs *(Claude's call)*. Languages: every
+  Choices are remembered per person: the order per list, like the selected tabs; the languages once for every list,
+  since they say who is watching, not what a list is for (pick Italian on Browse and a category shows Italian too)
+  *(Claude's call; proposed to Andrian on 2026-12-17)*. Languages: every
   language Twitch offers for streams, the person's app language first, then the rest by name *(Claude's call)*.
 - **Lists that keep loading (Plan 13, everywhere).** Sources take a cursor and answer a page; a grid asks for
   the next page when the focus reaches its last row, with a loading row while it comes and a retry when it fails.
@@ -141,9 +144,42 @@ Each is built by the first plan that needs it, designed in its whole shape so la
 
 ## Plan 13 · Browse and categories (0.7)
 
+- **Checked with Twitch first, 2026-12-17** (debug-only probe in the dev build on the emulator, never committed,
+  through `GqlClient`; account `metricasystem`; Chess followed and unfollowed with Andrian's OK, so the account
+  follows no category again; the answers are in `.superpowers/sdd/plan-13-browse/`). Everything works with the TV
+  token as named plain queries, except the two game mutations, which are persisted:
+  - Orders: `RELEVANCE` is not Most viewers (10 of 30 in common, big and small channels mixed), so Recommended
+    stays. `VIEWER_COUNT_ASC` and `RECENT` both list streams with 0 or 1 viewers (Twitch has thousands).
+  - Pages: `streams(first:)` is capped at 30 ("must be between 1 and 30"), `games` takes 100; the next page with
+    `after:` works everywhere (Browse, a category's streams, videos and clips, a channel's videos and clips,
+    `searchUsers`, `searchCategories`). Live lists move between two requests: page 2 repeats about one item of page 1,
+    so appending drops the ones already there. Clips and `searchUsers` give a cursor on the last edge only (the others
+    are `""`): the next page starts from the last edge's cursor, and none means the end.
+  - Languages: `broadcasterLanguages: [Language!]` for streams and clips (35 values, `OTHER` and `ASL` among them);
+    a category's videos take `languages: [String!]`, where `it` and `IT` give the same. Two languages together work.
+  - A category: `game(name:) { streams(…, options: { sort, broadcasterLanguages }) }`, `videos(first, after,
+    languages, types, sort: TIME | VIEWS)`, `clips(first, after, criteria: { languages, period })` (`LAST_DAY` works).
+  - Followed categories: `currentUser { followedGames(first: 100, type: ALL) { nodes { … } } }`; a category's
+    state: `game(name:) { id self { follow { followedAt } } }`; `FollowGameButton_FollowGame` (hash `b846b65b…`) and
+    `FollowGameButton_UnfollowGame` (`811e02e3…`), input `gameID`. Unfollow's answer has no `error` field (as for
+    channels).
+  - Search: `searchFor` gives 10 per group with a cursor; `searchUsers` and `searchCategories` give 30 per page.
+- **Mockups approved by Andrian on 2026-12-17** (page "Plan 13 · Browse and categories", 14 frames: Browse, a
+  category's page, states). What they settle *(Claude's calls, shown in the page's notes and approved with it)*:
+  - Browse's tabs: Live · Categories · Followed. The Order pill only on Live, labelled with what is chosen: "Most
+    viewers", "Most viewers · Italiano", "Most viewers · 2 languages". Followed is hidden when nobody is signed in;
+    following no category says so, with a button to Categories.
+  - The panel's Language group: All languages, then the app's language, then the rest by their own names.
+  - A category's header: the box art, the name, "18.1K viewers · 1.2K channels live", the Follow pill on the right.
+    The pill beside Videos says "Past broadcasts · Newest first" (the defaults); beside Clips, the period ("Last
+    week", the default).
+  - A list's next page: placeholder cards below the last row while it loads; if it fails, "Couldn't load more
+    channels" (videos, clips, categories) with Try again, and what is loaded stays.
+  - Nobody live in the chosen languages: "Nobody streams Chess in Italiano right now" (or "in 2 languages"), with
+    an All languages button.
 - **Order and Language** on Browse → Live and on a category's live streams. Order: Most viewers (first, today's
-  order), Fewest viewers, Recently started, Recommended (`StreamSort` `VIEWER_COUNT`, `VIEWER_COUNT_ASC`, `RECENT`,
-  `RELEVANCE`; check what Recommended gives with the TV token, and drop it if it equals Most viewers). Language:
+  order), Recently started, Recommended (`StreamSort` `VIEWER_COUNT`, `RECENT`, `RELEVANCE`). Fewest viewers
+  (`VIEWER_COUNT_ASC`) is dropped: it lists only streams with 0 viewers (Andrian, 2026-12-17: "Sì, toglilo"). Language:
   `options.broadcasterLanguages` (Xtra's `GameStreams.graphql`, `TopStreams.graphql`).
 - **A category's page:** Live · Videos · Clips, and a Follow pill in its header. Videos: `GameVideos` (type and
   order as in Plan 14); Clips: `GameClips` with the periods of Plan 14. Language applies to all three
@@ -157,6 +193,11 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   Type groups, as "Shared pieces" says, so Browse, a category and the channel page use the same one (found by Plan
   12's final review, 2026-12-17).
 - **A category's Follow** reuses Plan 12's `FollowButton` and `FollowToggle`'s states (with the game mutations).
+- **A group of rows, less round at its ends:** `large` (24) instead of `extra-large` (40), inner corners still
+  `small` (12), the focused row still a pill. In an 80 px panel row, 40 made the group's first and last rows half
+  pills (Andrian, 2026-12-17, looking at the Videos panel: "Abbassalo a 24"). It changes every `GroupRow`: Settings,
+  the player's panels, the Order panel; the sign-in code's boxes keep `extra-large`. In the mockups the `Row` and
+  `PanelRow` components already have it; `docs/design-system.md` and `GroupRow` change together in the build.
 
 ## Plan 14 · Channel and search (0.8)
 
