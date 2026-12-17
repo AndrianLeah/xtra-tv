@@ -212,6 +212,9 @@ Each is built by the first plan that needs it, designed in its whole shape so la
     Andrian, 2026-12-17: "Usa anche te recent-messages.robotty.de. come xtra". The last 100 messages *(Claude's
     call: Andrian left the number open; the chat shows about 20 at a time, 100 gives context and stays light)*; a
     channel the service was not following yet answers few or none the first time.
+  - **Emote sizes too close:** "Cambia poco tra small medium e large lo step è troppo piccolo". Small, Medium and
+    Large become 28, 40 and 56 px (each step ×1.4), Andrian's pick ("Proposta B") from a picture of the sizes;
+    every service's emote is loaded at 2x, so 56 draws them at their own size.
 
 ## Plan 14 · Channel and search (0.8)
 
