@@ -5,7 +5,7 @@
     <string name="category_clips">Clip</string>
     <string name="category_viewers_channels">%1$s spettatori · %2$s canali in diretta</string>
     <string name="category_viewers">%1$s spettatori</string>
-    <string name="category_none_title">Nessuno è in diretta in %1$s ora</string>
+    <string name="category_none_title">Nessuno è in diretta in %1$s al momento</string>
     <string name="category_none_in_languages">Nessuno trasmette %1$s in %2$s al momento</string>
     <string name="category_none_in_languages_body">Qualcuno potrebbe essere in diretta in un’altra lingua.</string>
     <string name="category_no_videos">Ancora nessun video di questo tipo</string>

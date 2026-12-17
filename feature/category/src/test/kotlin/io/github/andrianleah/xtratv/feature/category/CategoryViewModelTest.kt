@@ -394,4 +394,54 @@ class CategoryViewModelTest {
         assertEquals(FollowState.Shown("game-1", followed = true), vm.follow.value)
         assertEquals(listOf("status Chess", "follow game-1", "unfollow game-1", "status Chess"), follows.asked)
     }
+
+    /** Try again under a list asks only that list's next page: not the header, not Follow, not the other tabs. */
+    @Test
+    fun tryAgainUnderTheListAsksOnlyTheNextPage() = runTest(dispatcher) {
+        var failSecond = true
+        val categories = object : CategorySource by FakeCategories(live = { cursor ->
+            if (cursor == null) Page(listOf(stream("a")), "c1") else if (failSecond) throw java.io.IOException("offline") else Page(listOf(stream("b")), null)
+        }) {
+            var infoAsked = 0
+            override suspend fun info(name: String): CategoryInfo? { infoAsked++; throw java.io.IOException("offline") }
+        }
+        val follows = FakeFollows()
+        val vm = viewModel(categories, follows)
+        runCurrent()
+        vm.more()
+        runCurrent()
+        assertEquals(More.Failed, (vm.state.value.live as Paged.Ready).more)
+        assertEquals(1, categories.infoAsked)
+        assertEquals(1, follows.asked.size)
+
+        failSecond = false
+        vm.retryMore()
+        runCurrent()
+        assertEquals(listOf("a", "b"), (vm.state.value.live as Paged.Ready).items.map { it.login })
+        assertEquals(1, categories.infoAsked)
+        assertEquals(1, follows.asked.size)
+    }
+
+    /** A header that failed alone (the list loaded) asks again when the page starts again; a header that loaded does not. */
+    @Test
+    fun aFailedHeaderLoadsOnStart() = runTest(dispatcher) {
+        var fail = true
+        val base = FakeCategories()
+        val categories = object : CategorySource by base {
+            override suspend fun info(name: String): CategoryInfo? { base.asked += "info"; if (fail) throw java.io.IOException("offline") else return chess }
+        }
+        val vm = viewModel(categories)
+        runCurrent()
+        assertEquals(null, vm.state.value.info)
+
+        fail = false
+        vm.start()
+        runCurrent()
+        assertEquals(chess, vm.state.value.info)
+        assertEquals(2, base.asked.count { it == "info" })
+
+        vm.start()
+        runCurrent()
+        assertEquals(2, base.asked.count { it == "info" })
+    }
 }

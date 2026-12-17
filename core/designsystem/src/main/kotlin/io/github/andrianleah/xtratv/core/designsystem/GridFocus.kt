@@ -21,8 +21,8 @@ import io.github.andrianleah.xtratv.core.model.More
  * Where the focus goes in [StreamGrid], [CategoryGrid] and [CardGrid], whose cards are [items] told apart by [key] in
  * [columns] columns:
  * - to [focusKey]'s card (else the first) when the grid appears with [takeFocus], and again each time [takeFocus] turns
- *   true (a tab pressed again); never while it is false (a panel is open over the grid and keeps the focus), and later
- *   lists never move it;
+ *   true (a tab pressed again); never while it is false (a panel is open over the grid and keeps the focus); a later list
+ *   moves it only when the focused card leaves the list (see the last point);
  * - [onMore] when a card of the last row takes the focus while [more] is [More.Idle], and again when [more] turns Idle with
  *   a card of the last row still focused (a next page made only of cards already there);
  * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away;

@@ -93,8 +93,9 @@ fun CategoryScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
     // Each time the page shows again: the bars show where each video was left, and Twitch is asked again whether this
-    // person follows the category (it may have changed elsewhere meanwhile).
+    // person follows the category (it may have changed elsewhere meanwhile); a header that failed alone loads again.
     LifecycleStartEffect(viewModel) {
+        viewModel.start()
         viewModel.refreshWatched()
         viewModel.refreshFollow()
         onStopOrDispose { }
@@ -109,6 +110,7 @@ fun CategoryScreen(
         onVideo = { viewModel.opened(videoKey(it)); onVideo(it) },
         onClip = { viewModel.opened(clipKey(it)); onClip(it) },
         onRetry = viewModel::retry,
+        onRetryMore = viewModel::retryMore,
         follow = follow,
         onFollow = viewModel::follow,
         onUnfollow = viewModel::unfollow,
@@ -126,7 +128,7 @@ fun CategoryScreen(
  * Mockups "Category — Live", "— Following", "— Videos", "— Videos panel", "— Clips panel", "— unfollow" and "— nobody in
  * Italiano": the channel page's header with the box art, the name, the viewers and the channels live and Follow; then
  * Live · Videos · Clips, each with the pill that opens its choices. [lastOpened] is the card to focus: a stream's login,
- * `video-<id>` or `clip-<slug>`. [onRetry] is Try again on the tab shown, for its first page or its next one; [onMore]
+ * `video-<id>` or `clip-<slug>`. [onRetry] is the page's own Try again, for the tab shown; [onRetryMore] is Try again under a list, for its next page; [onMore]
  * asks the tab shown for its next page.
  */
 @Composable
@@ -139,6 +141,7 @@ internal fun CategoryContent(
     onVideo: (Video) -> Unit,
     onClip: (Clip) -> Unit,
     onRetry: () -> Unit,
+    onRetryMore: () -> Unit = onRetry,
     follow: FollowState = FollowState.Hidden,
     onFollow: () -> Unit = {},
     onUnfollow: () -> Unit = {},
@@ -221,7 +224,7 @@ internal fun CategoryContent(
                 ) { streams, more ->
                     StreamGrid(
                         streams, lastOpened, top = listTop(), takeFocus = listTakesFocus,
-                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetry,
+                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetryMore,
                         onOpen = { onStream(it, streams) },
                     )
                 }
@@ -242,7 +245,7 @@ internal fun CategoryContent(
                 ) { videos, more ->
                     CardGrid(
                         videos, key = ::videoKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
-                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetry,
+                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
                     }
@@ -264,7 +267,7 @@ internal fun CategoryContent(
                 ) { clips, more ->
                     CardGrid(
                         clips, key = ::clipKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
-                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetry,
+                        more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
                     }

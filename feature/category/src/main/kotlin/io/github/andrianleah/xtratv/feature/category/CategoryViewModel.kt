@@ -183,7 +183,15 @@ class CategoryViewModel @Inject constructor(
     /** The shown tab's next page, when a card of its last row has the focus. */
     fun more() = pager(_state.value.tab).more()
 
-    /** Try again: the shown tab's first page or its next one, and the header and Follow if they did not load. */
+    /** Try again under a list that failed to load its next page: only that list asks again. */
+    fun retryMore() = pager(_state.value.tab).retry()
+
+    /** The page starts (again): a header that failed alone loads again, without a press on Try again. */
+    fun start() {
+        if (infoFailed) loadInfo()
+    }
+
+    /** The page's own Try again: the shown tab's first page or its next one, and the header and Follow if they did not load. */
     fun retry() {
         pager(_state.value.tab).retry()
         if (infoFailed) loadInfo()
