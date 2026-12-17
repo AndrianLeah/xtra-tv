@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -84,7 +85,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
+        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")

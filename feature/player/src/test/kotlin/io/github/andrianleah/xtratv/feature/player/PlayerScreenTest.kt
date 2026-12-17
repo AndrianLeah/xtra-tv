@@ -30,6 +30,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import kotlinx.coroutines.runBlocking
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
@@ -71,7 +72,7 @@ class PlayerScreenTest {
         val shown = mutableStateOf(true)
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
-            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()),
+            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
         )
         compose.setContent {

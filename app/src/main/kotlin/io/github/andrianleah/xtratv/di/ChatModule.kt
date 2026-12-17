@@ -8,21 +8,30 @@ import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.chat.BttvProvider
 import io.github.andrianleah.xtratv.core.chat.ChatConnection
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.chat.EmoteProvider
 import io.github.andrianleah.xtratv.core.chat.FfzProvider
+import io.github.andrianleah.xtratv.core.chat.RecentMessages
 import io.github.andrianleah.xtratv.core.chat.SevenTvProvider
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
-/** Chat: the anonymous IRC connection and the emote services. A new service is one more `@IntoSet` here. */
+/**
+ * Chat: the anonymous IRC connection, the last messages from recent-messages, and the emote services. A new emote
+ * service is one more `@IntoSet` here.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object ChatModule {
     @Provides @Singleton
     fun chatSource(http: OkHttpClient): ChatEventSource = ChatConnection(http)
+
+    /** The plain client, which carries no token: the account's never goes to recent-messages. */
+    @Provides
+    fun chatHistory(http: OkHttpClient): ChatHistorySource = RecentMessages(http)
 
     @Provides @IntoSet
     fun sevenTv(http: OkHttpClient): EmoteProvider = SevenTvProvider(http)

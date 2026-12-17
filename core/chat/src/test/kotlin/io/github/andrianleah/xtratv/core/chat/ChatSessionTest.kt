@@ -142,6 +142,121 @@ class ChatSessionTest {
         assertEquals(listOf(Part.Text("Kappa SourPls")), session.lines.value.single().parts)
     }
 
+    /** Twitch sends no history: the last messages come from [ChatHistorySource], above the live lines that came first. */
+    @Test
+    fun historyComesBeforeLiveLines() = runTest {
+        val asked = mutableListOf<String>()
+        val earlier = CompletableDeferred<List<ChatEvent>>()
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, maxLines = 5, history = { login ->
+            asked += login
+            earlier.await()
+        })
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("live1", "now"))
+        advanceTimeBy(151)
+
+        earlier.complete(
+            listOf(
+                message("old0", "too old for 5 lines"), message("old1", "one"), ChatEvent.Deleted("old1"), ChatEvent.Cleared,
+                ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null), message("old2", "two"), message("old3", "three"),
+            ),
+        )
+        runCurrent()
+
+        assertEquals(listOf("luna"), asked)
+        // Only messages and notices are kept, and only the newest that fit beside the line on screen.
+        assertEquals(listOf("old1", "Leo subscribed", "old2", "old3", "live1"), session.lines.value.map { it.notice?.systemText ?: it.id })
+        assertEquals(false, session.lines.value.first().deleted)
+
+        events.send(message("live2", "later"))
+        advanceTimeBy(151)
+        assertEquals(listOf("Leo subscribed", "old2", "old3", "live1", "live2"), session.lines.value.map { it.notice?.systemText ?: it.id })
+    }
+
+    /** Live lines and the history overlap: a message in both shows once, where the live chat put it. */
+    @Test
+    fun aMessageInBothShowsOnce() = runTest {
+        val earlier = CompletableDeferred<List<ChatEvent>>()
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("b", "two"))
+        advanceTimeBy(151)
+        // "c" has come in live but waits for the next batch when the history lands.
+        events.send(message("c", "three"))
+        runCurrent()
+
+        earlier.complete(listOf(message("a", "one"), message("b", "two"), message("c", "three")))
+        runCurrent()
+        advanceTimeBy(151)
+
+        assertEquals(listOf("a", "b", "c"), session.lines.value.map { it.id })
+    }
+
+    /** A history that lands after the chat closed, or after it opened another channel, is dropped. */
+    @Test
+    fun historyAfterCloseIsDropped() = runTest {
+        val answers = mapOf("luna" to CompletableDeferred<List<ChatEvent>>(), "leo" to CompletableDeferred())
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { answers.getValue(it).await() })
+        session.open("luna", "1")
+        runCurrent()
+        session.open("leo", "2")
+        runCurrent()
+        events.send(message("leo-live", "hi"))
+        advanceTimeBy(151)
+
+        answers.getValue("luna").complete(listOf(message("luna-old", "from luna's chat")))
+        runCurrent()
+        assertEquals(listOf("leo-live"), session.lines.value.map { it.id })
+
+        session.close()
+        answers.getValue("leo").complete(listOf(message("leo-old", "from leo's chat")))
+        runCurrent()
+        assertEquals(emptyList<ChatLine>(), session.lines.value)
+    }
+
+    /** Rows alternate by `seq % 2`: the history's lines count on below the first live line, never below 0. */
+    @Test
+    fun seqRisesTopToBottom() = runTest {
+        val earlier = CompletableDeferred<List<ChatEvent>>()
+        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        session.open("luna", "1")
+        runCurrent()
+        events.send(message("live1", "now")); events.send(message("live2", "now"))
+        advanceTimeBy(151)
+
+        earlier.complete((1..150).map { message("old$it", "old") })
+        runCurrent()
+        events.send(message("live3", "later"))
+        advanceTimeBy(151)
+
+        val seqs = session.lines.value.map { it.seq }
+        assertEquals(150, seqs.size)
+        assertEquals("old4", session.lines.value.first().id)
+        assertEquals((seqs.first()..seqs.first() + 149).toList(), seqs)
+        assertEquals(true, seqs.first() >= 0)
+    }
+
+    /** The history waits for the channel's emotes and badges, so its lines look like the live ones. */
+    @Test
+    fun historyGetsTheChannelsEmotesAndBadges() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope, history = {
+            listOf(message("old", "SourPls", badges = listOf("subscriber" to "0")))
+        })
+        session.open("luna", "1")
+        runCurrent()
+        assertEquals(emptyList<ChatLine>(), session.lines.value)
+
+        gate.complete(Unit)
+        runCurrent()
+
+        val line = session.lines.value.single()
+        assertEquals(listOf(Part.EmoteImage(sourPls, emptyList())), line.parts)
+        assertEquals(listOf("badge/sub0"), line.badges)
+    }
+
     @Test
     fun chatStartsBeforeEmotesLoad() = runTest {
         val gate = CompletableDeferred<Unit>()
