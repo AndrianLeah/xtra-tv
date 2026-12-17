@@ -215,6 +215,9 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   - **Emote sizes too close:** "Cambia poco tra small medium e large lo step è troppo piccolo". Small, Medium and
     Large become 28, 40 and 56 px (each step ×1.4), Andrian's pick ("Proposta B") from a picture of the sizes;
     every service's emote is loaded at 2x, so 56 draws them at their own size.
+  - **A shaded chat row stops with its words:** "lo sfondo deve arrivare al bordo della chat anche se il messaggio
+    non occupa tutta la riga". With alternate rows on, a shaded row spans the chat column side to side, its text
+    still inset; it takes half the line spacing above and below, so the rows read as stripes (Claude's call).
 
 ## Plan 14 · Channel and search (0.8)
 
