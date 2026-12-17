@@ -21,4 +21,15 @@
         <item quantity="many">каналов в эфире</item>
         <item quantity="other">канала в эфире</item>
     </plurals>
+    <string name="following_tab_live">В эфире</string>
+    <string name="following_tab_videos">Видео</string>
+    <string name="following_tab_channels">Каналы</string>
+    <string name="following_order">Порядок</string>
+    <string name="following_order_last_live">Последний эфир</string>
+    <string name="following_order_name">Название</string>
+    <string name="following_order_followed">Дата отслеживания</string>
+    <string name="following_channel_live">В эфире · %1$s</string>
+    <string name="following_never_live">Трансляций пока не было</string>
+    <string name="following_channels_none_title">Вы пока ничего не отслеживаете</string>
+    <string name="following_channels_none_body">Начните отслеживать канал на его странице — он появится здесь вместе с датой последнего эфира.</string>
 </resources>

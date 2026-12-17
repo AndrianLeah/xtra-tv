@@ -21,4 +21,15 @@
         <item quantity="many">каналів наживо</item>
         <item quantity="other">каналу наживо</item>
     </plurals>
+    <string name="following_tab_live">Наживо</string>
+    <string name="following_tab_videos">Відео</string>
+    <string name="following_tab_channels">Канали</string>
+    <string name="following_order">Порядок</string>
+    <string name="following_order_last_live">Останній ефір</string>
+    <string name="following_order_name">Назва</string>
+    <string name="following_order_followed">Дата відстеження</string>
+    <string name="following_channel_live">Наживо · %1$s</string>
+    <string name="following_never_live">Трансляцій ще не було</string>
+    <string name="following_channels_none_title">Ви ще нічого не відстежуєте</string>
+    <string name="following_channels_none_body">Почніть відстежувати канал на його сторінці — він з’явиться тут разом із датою останнього ефіру.</string>
 </resources>

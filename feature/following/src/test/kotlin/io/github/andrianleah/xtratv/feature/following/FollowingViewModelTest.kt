@@ -3,14 +3,20 @@ package io.github.andrianleah.xtratv.feature.following
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -19,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -46,8 +53,30 @@ class FollowingViewModelTest {
         override fun signedIn() = signedIn
     }
 
-    private fun viewModel(source: FollowedLiveSource, tokens: TokenStore = FakeTokens(), state: SavedStateHandle = SavedStateHandle(), popular: PopularLiveSource = PopularLiveSource { emptyList() }): FollowingViewModel =
-        FollowingViewModel(source, popular, tokens, state).also { created += it }
+    private fun followed(login: String, viewers: Int? = null, lastLiveAt: String? = null) =
+        FollowedChannel(login, login, login, null, null, null, lastLiveAt, viewers)
+
+    /** Answers in turn, the last one again once they run out. */
+    private class FakeChannels(vararg answers: suspend () -> List<FollowedChannel>) : FollowedChannelsSource {
+        private val answers = ArrayDeque(answers.toList())
+        var calls = 0
+        override suspend fun followedChannels(): List<FollowedChannel> {
+            calls++
+            return (if (answers.size > 1) answers.removeFirst() else answers.first())()
+        }
+    }
+
+    private fun viewModel(
+        source: FollowedLiveSource,
+        tokens: TokenStore = FakeTokens(),
+        state: SavedStateHandle = SavedStateHandle(),
+        popular: PopularLiveSource = PopularLiveSource { emptyList() },
+        channels: FollowedChannelsSource = FakeChannels({ emptyList() }),
+        settings: SettingsStore = MemorySettingsStore(),
+    ): FollowingViewModel =
+        FollowingViewModel(source, popular, channels, settings, tokens, state).also { created += it }
+
+    private fun FollowingViewModel.channelLogins() = (tabs.value.channels as? TabState.Ready)?.items?.map { it.login }
 
     /** The view model refreshes every minute; in virtual time that would never let the test end. */
     private fun stop() = created.forEach { it.viewModelScope.cancel() }
@@ -148,6 +177,94 @@ class FollowingViewModelTest {
         viewModel(FakeSource(), state = saved).opened("luna")
 
         assertEquals("luna", viewModel(FakeSource(), state = saved).lastOpened)
+        stop()
+    }
+
+    @Test
+    fun channelsLoadWhenTheirTabOpens() = runTest(dispatcher) {
+        val channels = FakeChannels({ listOf(followed("luna")) })
+        val vm = viewModel(FakeSource(), channels = channels)
+        runCurrent()
+        assertEquals("not asked while the Live tab shows", 0, channels.calls)
+
+        vm.select(FollowingTab.Channels)
+        assertEquals(TabState.Loading, vm.tabs.value.channels)
+        runCurrent()
+
+        assertEquals(TabState.Ready(listOf(followed("luna"))), vm.tabs.value.channels)
+        assertEquals(1, channels.calls)
+        stop()
+    }
+
+    @Test
+    fun theOrderComesFromTheSettingAndReorders() = runTest(dispatcher) {
+        val store = MemorySettingsStore().apply { set(FollowedOrderSetting, FollowedOrder.Name) }
+        val channels = FakeChannels({ listOf(followed("zed", viewers = 5, lastLiveAt = "2026-12-17T08:00:00Z"), followed("amy", lastLiveAt = "2026-12-01T08:00:00Z")) })
+        val vm = viewModel(FakeSource(), channels = channels, settings = store)
+        vm.select(FollowingTab.Channels)
+        runCurrent()
+        assertEquals(FollowedOrder.Name, vm.tabs.value.order)
+        assertEquals(listOf("amy", "zed"), vm.channelLogins())
+
+        vm.choose(FollowedOrder.LastLive)
+        runCurrent()
+
+        assertEquals("remembered", FollowedOrder.LastLive, store.flow(FollowedOrderSetting).first())
+        assertEquals(FollowedOrder.LastLive, vm.tabs.value.order)
+        assertEquals(listOf("zed", "amy"), vm.channelLogins())
+        assertEquals("reordered, not asked again", 1, channels.calls)
+        stop()
+    }
+
+    @Test
+    fun aFailedTabTriesAgainAfterTenSeconds() = runTest(dispatcher) {
+        val channels = FakeChannels({ throw IOException("offline") }, { listOf(followed("luna")) })
+        val vm = viewModel(FakeSource(), channels = channels)
+        vm.select(FollowingTab.Channels)
+        runCurrent()
+        assertEquals(TabState.Unreachable(10), vm.tabs.value.channels)
+
+        advanceTimeBy(10_001)
+
+        assertEquals(TabState.Ready(listOf(followed("luna"))), vm.tabs.value.channels)
+        stop()
+    }
+
+    /** Review focus 5: a channel unfollowed from its page leaves the list on return, with no loading in between. */
+    @Test
+    fun theSelectedTabReloadsQuietlyOnReturn() = runTest(dispatcher) {
+        val answer = CompletableDeferred<List<FollowedChannel>>()
+        val channels = FakeChannels({ listOf(followed("kairo"), followed("luna")) }, { answer.await() })
+        val vm = viewModel(FakeSource(), channels = channels)
+        vm.select(FollowingTab.Channels)
+        runCurrent()
+        assertEquals(listOf("kairo", "luna"), vm.channelLogins())
+
+        vm.stop()
+        vm.start()
+        runCurrent()
+        assertEquals(2, channels.calls)
+        assertFalse("no loading while Twitch answers", vm.tabs.value.channels == TabState.Loading)
+        assertEquals("the list stays until the answer", listOf("kairo", "luna"), vm.channelLogins())
+
+        answer.complete(listOf(followed("luna")))
+        runCurrent()
+
+        assertEquals(listOf("luna"), vm.channelLogins())
+        stop()
+    }
+
+    @Test
+    fun theTabIsSaved() = runTest(dispatcher) {
+        val saved = SavedStateHandle()
+        viewModel(FakeSource(), state = saved).select(FollowingTab.Channels)
+
+        val channels = FakeChannels({ listOf(followed("luna")) })
+        val again = viewModel(FakeSource(), state = saved, channels = channels)
+        runCurrent()
+
+        assertEquals(FollowingTab.Channels, again.tabs.value.tab)
+        assertEquals("its list loads at once", TabState.Ready(listOf(followed("luna"))), again.tabs.value.channels)
         stop()
     }
 }

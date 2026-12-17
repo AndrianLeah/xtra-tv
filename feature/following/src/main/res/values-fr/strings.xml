@@ -17,4 +17,15 @@
         <item quantity="one">chaîne en direct</item>
         <item quantity="other">chaînes en direct</item>
     </plurals>
+    <string name="following_tab_live">En direct</string>
+    <string name="following_tab_videos">Vidéos</string>
+    <string name="following_tab_channels">Chaînes</string>
+    <string name="following_order">Tri</string>
+    <string name="following_order_last_live">Dernier direct</string>
+    <string name="following_order_name">Nom</string>
+    <string name="following_order_followed">Suivi depuis</string>
+    <string name="following_channel_live">En direct · %1$s</string>
+    <string name="following_never_live">Aucune diffusion pour l’instant</string>
+    <string name="following_channels_none_title">Vous ne suivez encore personne</string>
+    <string name="following_channels_none_body">Suivez une chaîne depuis sa page et elle apparaîtra ici, avec la date de son dernier direct.</string>
 </resources>

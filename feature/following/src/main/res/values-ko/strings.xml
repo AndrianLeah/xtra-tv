@@ -15,4 +15,15 @@
     <plurals name="following_live_label">
         <item quantity="other">개 채널 방송 중</item>
     </plurals>
+    <string name="following_tab_live">생방송</string>
+    <string name="following_tab_videos">동영상</string>
+    <string name="following_tab_channels">채널</string>
+    <string name="following_order">정렬</string>
+    <string name="following_order_last_live">마지막 방송</string>
+    <string name="following_order_name">이름</string>
+    <string name="following_order_followed">팔로우한 날짜</string>
+    <string name="following_channel_live">생방송 · %1$s</string>
+    <string name="following_never_live">아직 방송 없음</string>
+    <string name="following_channels_none_title">아직 아무도 팔로우하지 않았습니다</string>
+    <string name="following_channels_none_body">채널 페이지에서 팔로우하면 마지막 방송 시점과 함께 여기에 표시됩니다.</string>
 </resources>

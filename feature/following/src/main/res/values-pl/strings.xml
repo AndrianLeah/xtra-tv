@@ -21,4 +21,15 @@
         <item quantity="many">kanałów na żywo</item>
         <item quantity="other">kanału na żywo</item>
     </plurals>
+    <string name="following_tab_live">Na żywo</string>
+    <string name="following_tab_videos">Filmy</string>
+    <string name="following_tab_channels">Kanały</string>
+    <string name="following_order">Kolejność</string>
+    <string name="following_order_last_live">Ostatnio na żywo</string>
+    <string name="following_order_name">Nazwa</string>
+    <string name="following_order_followed">Obserwowane od</string>
+    <string name="following_channel_live">Na żywo · %1$s</string>
+    <string name="following_never_live">Jeszcze bez transmisji</string>
+    <string name="following_channels_none_title">Jeszcze nikogo nie obserwujesz</string>
+    <string name="following_channels_none_body">Zacznij obserwować kanał na jego stronie, a pojawi się tutaj z informacją, kiedy ostatnio nadawał na żywo.</string>
 </resources>

@@ -17,4 +17,15 @@
         <item quantity="one">canale in diretta</item>
         <item quantity="other">canali in diretta</item>
     </plurals>
+    <string name="following_tab_live">In diretta</string>
+    <string name="following_tab_videos">Video</string>
+    <string name="following_tab_channels">Canali</string>
+    <string name="following_order">Ordine</string>
+    <string name="following_order_last_live">Ultima diretta</string>
+    <string name="following_order_name">Nome</string>
+    <string name="following_order_followed">Seguito da</string>
+    <string name="following_channel_live">In diretta · %1$s</string>
+    <string name="following_never_live">Nessuna trasmissione</string>
+    <string name="following_channels_none_title">Non segui ancora nessuno</string>
+    <string name="following_channels_none_body">Segui un canale dalla sua pagina e lo trovi qui, con l\'ultima volta che è stato in diretta.</string>
 </resources>

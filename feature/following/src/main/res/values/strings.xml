@@ -18,4 +18,15 @@
         <item quantity="one">channel live</item>
         <item quantity="other">channels live</item>
     </plurals>
+    <string name="following_tab_live">Live</string>
+    <string name="following_tab_videos">Videos</string>
+    <string name="following_tab_channels">Channels</string>
+    <string name="following_order">Order</string>
+    <string name="following_order_last_live">Last live</string>
+    <string name="following_order_name">Name</string>
+    <string name="following_order_followed">Followed since</string>
+    <string name="following_channel_live">Live · %1$s</string>
+    <string name="following_never_live">No broadcasts yet</string>
+    <string name="following_channels_none_title">You don\'t follow anyone yet</string>
+    <string name="following_channels_none_body">Follow a channel from its page, and it shows here with when it was last live.</string>
 </resources>

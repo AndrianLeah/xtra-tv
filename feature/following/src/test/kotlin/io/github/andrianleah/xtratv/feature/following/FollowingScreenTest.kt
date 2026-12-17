@@ -6,9 +6,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -19,8 +16,20 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
+import io.github.andrianleah.xtratv.core.navigation.SearchRoute
+import io.github.andrianleah.xtratv.core.navigation.TopNav
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import org.junit.Assert.assertEquals
@@ -38,22 +47,62 @@ class FollowingScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private fun stream(login: String) = LiveStream(login, login, login, null, "title", "cat", 10, null, null)
+    private fun channel(login: String, viewers: Int? = null, lastLiveAt: String? = null) =
+        FollowedChannel(login, login, login, null, null, null, lastLiveAt, viewers)
 
-    @Test
-    fun focusStartsOnFirstCard() {
-        lateinit var inputMode: InputModeManager
-        compose.setContent {
-            inputMode = LocalInputModeManager.current
-            XtraTvTheme {
-                FollowingContent(
-                    state = FollowingState.Live(listOf(stream("a"), stream("b"), stream("c"))),
-                    lastOpened = null,
-                    onOpen = { _, _ -> },
-                    onRetry = {},
-                )
+    private val tokens = object : TokenStore {
+        override suspend fun current(): AuthToken? = null
+        override suspend fun refreshed(): AuthToken? = null
+        override suspend fun save(token: AuthToken) = Unit
+        override suspend fun clear() = Unit
+        override fun signedIn() = true
+    }
+
+    /** Following on [tabs], nobody live on the Live tab. */
+    private fun showTabs(
+        tabs: FollowingTabs,
+        lastChannel: String? = null,
+        onTab: (FollowingTab) -> Unit = {},
+        onOrder: (FollowedOrder) -> Unit = {},
+        onChannel: (String) -> Unit = {},
+        onRetryTab: () -> Unit = {},
+        navigate: (Any) -> Unit = {},
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalTopNav provides TopNav(emptyList(), navigate = navigate)) {
+            TvMode {
+                XtraTvTheme {
+                    FollowingContent(
+                        FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {},
+                        tabs = tabs, lastChannel = lastChannel, onTab = onTab, onOrder = onOrder, onChannel = onChannel, onRetryTab = onRetryTab,
+                    )
+                }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+    }.also { compose.waitForIdle() }
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    /**
+     * Key input from the first frame, as on the TV (and as Browse's test): a window that turns to key input only later
+     * gives its first focus to whatever is nearest its top, now the tabs, not to the card the screen asked for.
+     */
+    @Test
+    fun focusStartsOnFirstCard() {
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    FollowingContent(
+                        state = FollowingState.Live(listOf(stream("a"), stream("b"), stream("c"))),
+                        lastOpened = null,
+                        onOpen = { _, _ -> },
+                        onRetry = {},
+                    )
+                }
+            }
+        }
         compose.waitForIdle()
 
         compose.onNodeWithTag("card-a").assertIsFocused()
@@ -87,22 +136,17 @@ class FollowingScreenTest {
 
     @Test
     fun theWatchedStreamHasTheFocusOnReturn() {
-        val tokens = object : TokenStore {
-            override suspend fun current(): AuthToken? = null
-            override suspend fun refreshed(): AuthToken? = null
-            override suspend fun save(token: AuthToken) = Unit
-            override suspend fun clear() = Unit
-            override fun signedIn() = true
-        }
         // Opened "a" from the list, then zapped to "c" in the player: the list focuses "c" on return.
         val viewModel = FollowingViewModel(
             FollowedLiveSource { listOf(stream("a"), stream("b"), stream("c")) },
             { emptyList() },
+            FollowedChannelsSource { emptyList() },
+            MemorySettingsStore(),
             tokens,
             SavedStateHandle(),
         ).also { it.opened("a") }
         compose.setContent {
-            TvMode { XtraTvTheme { FollowingScreen(onOpen = { _, _ -> }, onSignedOut = {}, lastWatched = "c", viewModel = viewModel) } }
+            TvMode { XtraTvTheme { FollowingScreen(onOpen = { _, _ -> }, onSignedOut = {}, onChannel = {}, lastWatched = "c", viewModel = viewModel) } }
         }
         compose.waitForIdle()
 
@@ -126,8 +170,8 @@ class FollowingScreenTest {
     }
 
     /**
-     * Pair 04: the shape's top at 228 (the file draws 227, 13 above content-top), and the title and body block's centre
-     * 24 above the shape's centre (the file draws it ~22 above), not centred on it.
+     * Pair 04: the shape's top at 228 (the file draws 227, 13 above content-top), one `grid-tabs` lower under the tabs, and
+     * the title and body block's centre 24 above the shape's centre (the file draws it ~22 above), not centred on it.
      */
     @Test
     fun thePopularHeaderStandsAgainstTheShapeAsTheFileDrawsIt() {
@@ -136,7 +180,7 @@ class FollowingScreenTest {
         val shape = compose.onNodeWithTag("popular-shape").getUnclippedBoundsInRoot()
         val title = compose.onNodeWithText("None of your followed channels is live").getUnclippedBoundsInRoot()
         val body = compose.onNodeWithText("Meanwhile, here is who is on now.").getUnclippedBoundsInRoot()
-        assertEquals(228.px.value, shape.top.value, 0.51f)
+        assertEquals((228 + 60).px.value, shape.top.value, 0.51f)
         val shapeCentre = (shape.top.value + shape.bottom.value) / 2
         assertEquals(shapeCentre - 24.px.value, (title.top.value + body.bottom.value) / 2, 0.51f)
     }
@@ -160,7 +204,7 @@ class FollowingScreenTest {
         compose.onNodeWithTag("state-message").assertWidthIsEqualTo(260.px).assertHeightIsEqualTo(260.px)
     }
 
-    /** The title is where every page puts it, with or without the count; the first row of cards starts at content-top. */
+    /** The title is where every page puts it, with or without the count; the first row of cards starts under the tabs, as Browse's. */
     @Test
     fun theTitleAndTheFirstRowSitOnTheScaffold() {
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.Live(listOf(stream("a"), stream("b"))), null, { _, _ -> }, {}) } } }
@@ -168,7 +212,7 @@ class FollowingScreenTest {
         val title = compose.onNodeWithText("Following").getUnclippedBoundsInRoot()
         assertEquals("title top", 84.px.value, title.top.value, 1f)
         assertEquals("title left", 116.px.value, title.left.value, 1f)
-        assertEquals("first row", 240.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals("first row", 300.px.value, compose.onNodeWithTag("card-a").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
     @Test
@@ -182,11 +226,164 @@ class FollowingScreenTest {
         assertEquals(before.value, compose.onNodeWithText("Following").getUnclippedBoundsInRoot().top.value, 0.5f)
     }
 
-    /** The message starts `state-top` under content-top: y 240 + 8. */
+    /** The message starts `state-tabs` under content-top, as Browse's: y 240 + 40. */
     @Test
     fun theMessageSitsUnderContentTop() {
         compose.setContent { TvMode { XtraTvTheme { FollowingContent(FollowingState.Unreachable(5), null, { _, _ -> }, {}) } } }
         compose.waitForIdle()
-        assertEquals(248.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /** Mockup "Following — Channels tab": Live · Videos · Channels 24 under the title, the Order pill `pills` after them. */
+    @Test
+    fun threeTabsUnderTheTitle() {
+        var picked: FollowingTab? = null
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a")))), onTab = { picked = it })
+        compose.onNodeWithTag("tab-0").assertTextEquals("Live")
+        compose.onNodeWithTag("tab-1").assertTextEquals("Videos")
+        compose.onNodeWithTag("tab-2").assertTextEquals("Channels")
+        val title = compose.onNodeWithText("Following").getUnclippedBoundsInRoot()
+        val live = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
+        val channels = compose.onNodeWithTag("tab-2").getUnclippedBoundsInRoot()
+        val order = compose.onNodeWithTag("order").getUnclippedBoundsInRoot()
+        assertEquals(24.px.value, (live.top - title.bottom).value, 0.5f)
+        assertEquals(116.px.value, live.left.value, 1f)
+        assertEquals(16.px.value, (order.left - channels.right).value, 0.5f)
+        assertEquals("the pill stands centred on the tabs", (channels.top + channels.bottom).value / 2, (order.top + order.bottom).value / 2, 0.5f)
+        compose.onNodeWithText("Last live").assertIsDisplayed()
+        assertEquals("the first row under the tabs", 300.px.value, compose.onNodeWithTag("channel-a").getUnclippedBoundsInRoot().top.value, 1f)
+
+        // Up from the grid reaches the tab in use, Right from the last tab the Order pill, Left goes back along the tabs.
+        compose.onNodeWithTag("channel-a").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithTag("order").assertIsFocused()
+        press(Key.DirectionLeft)
+        press(Key.DirectionLeft)
+        compose.onNodeWithTag("tab-1").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(FollowingTab.Videos, picked)
+    }
+
+    /** The pill is only on Channels: the Live tab has nothing to order. */
+    @Test
+    fun theOrderIsOnlyOnChannels() {
+        showTabs(FollowingTabs(FollowingTab.Live, TabState.Ready(listOf(channel("a")))))
+        compose.onNodeWithTag("order").assertDoesNotExist()
+    }
+
+    /** Mockup "Following — Order panel, Last live chosen": the chosen order has the focus and the check. */
+    @Test
+    fun theOrderPanelOpensOnTheChosenOrder() {
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a"))), order = FollowedOrder.Name))
+        compose.onNodeWithTag("order").assertTextEquals("Name")
+        press(Key.DirectionUp)
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Order").assertIsDisplayed()
+        compose.onNodeWithTag("order-Name").assertIsFocused().assertIsSelected()
+        compose.onNodeWithTag("order-LastLive").assertTextEquals("Last live").assertIsNotSelected()
+        compose.onNodeWithTag("order-FollowedSince").assertTextEquals("Followed since").assertIsNotSelected()
+    }
+
+    @Test
+    fun pickingAnOrderClosesThePanel() {
+        var picked: FollowedOrder? = null
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a")))), onOrder = { picked = it })
+        compose.onNodeWithTag("order").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("order-Name").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(FollowedOrder.Name, picked)
+        compose.onNodeWithTag("order-Name").assertDoesNotExist()
+        compose.onNodeWithTag("order").assertIsFocused()
+    }
+
+    @Test
+    fun backClosesThePanel() {
+        var picked: FollowedOrder? = null
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a")))), onOrder = { picked = it })
+        compose.onNodeWithTag("order").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("order-LastLive").assertIsFocused()
+        press(Key.Back)
+        compose.onNodeWithTag("order-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("order").assertIsFocused()
+        assertEquals("Back chooses nothing", null, picked)
+    }
+
+    @Test
+    fun aTileOpensItsChannel() {
+        var opened: String? = null
+        val channels = listOf(channel("a", viewers = 48_100, lastLiveAt = "2026-12-17T08:00:00Z"), channel("b", lastLiveAt = "2026-12-16T08:00:00Z"), channel("c"))
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(channels)), onChannel = { opened = it })
+        compose.onNodeWithText("Live · 48.1K").assertIsDisplayed()
+        compose.onNodeWithText("No broadcasts yet").assertIsDisplayed()
+        compose.onNodeWithTag("channel-a").assertIsFocused()
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        assertEquals("b", opened)
+    }
+
+    @Test
+    fun theOpenedTileHasTheFocusOnReturn() {
+        val viewModel = FollowingViewModel(
+            FollowedLiveSource { emptyList() },
+            { emptyList() },
+            FollowedChannelsSource { listOf(channel("a"), channel("b"), channel("c")) },
+            MemorySettingsStore(),
+            tokens,
+            SavedStateHandle(),
+        ).also {
+            it.select(FollowingTab.Channels)
+            it.openedChannel("c")
+        }
+        compose.setContent { TvMode { XtraTvTheme { FollowingScreen(onOpen = { _, _ -> }, onSignedOut = {}, onChannel = {}, viewModel = viewModel) } } }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("channel-c").assertIsFocused()
+    }
+
+    /** Unfollowed from its page, the tile with the focus leaves on return: the focus goes to the tile now in its place. */
+    @Test
+    fun aTileThatLeavesHandsTheFocusOn() {
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Ready(listOf(channel("a"), channel("b"), channel("c")))))
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value, lastChannel = "b") } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-b").assertIsFocused()
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(channels = TabState.Ready(listOf(channel("a"), channel("c")))) }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("channel-c").assertIsFocused()
+    }
+
+    /** Mockup "Following — follows nobody": no Order, a way to Search. */
+    @Test
+    fun nobodyFollowedOffersSearch() {
+        var went: Any? = null
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Empty), navigate = { went = it })
+        compose.onNodeWithText("You don't follow anyone yet").assertIsDisplayed()
+        compose.onNodeWithText("Follow a channel from its page, and it shows here with when it was last live.").assertIsDisplayed()
+        compose.onNodeWithTag("order").assertDoesNotExist()
+        compose.onNodeWithText("Search").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(SearchRoute, went)
+    }
+
+    @Test
+    fun anUnreachableChannelsTabOffersRetry() {
+        var retried = false
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Unreachable(10)), onRetryTab = { retried = true })
+        compose.onNodeWithText("Can't reach Twitch").assertIsDisplayed()
+        assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
+        compose.onNodeWithText("Try again").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertTrue(retried)
     }
 }

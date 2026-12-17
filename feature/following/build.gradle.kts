@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
     implementation(project(":core:twitch"))
+    implementation(project(":core:settings"))
 }

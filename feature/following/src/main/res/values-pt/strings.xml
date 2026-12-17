@@ -17,4 +17,15 @@
         <item quantity="one">canal ao vivo</item>
         <item quantity="other">canais ao vivo</item>
     </plurals>
+    <string name="following_tab_live">Ao vivo</string>
+    <string name="following_tab_videos">Vídeos</string>
+    <string name="following_tab_channels">Canais</string>
+    <string name="following_order">Ordem</string>
+    <string name="following_order_last_live">Última live</string>
+    <string name="following_order_name">Nome</string>
+    <string name="following_order_followed">Seguindo desde</string>
+    <string name="following_channel_live">Ao vivo · %1$s</string>
+    <string name="following_never_live">Nenhuma transmissão ainda</string>
+    <string name="following_channels_none_title">Você ainda não segue ninguém</string>
+    <string name="following_channels_none_body">Siga um canal pela página dele e ele aparece aqui, com a última vez que esteve ao vivo.</string>
 </resources>
