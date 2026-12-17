@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.feature.search
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +67,15 @@ class SearchViewModelTest {
         val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) }, MemorySettingsStore())
         vm.query("zzzz"); advanceTimeBy(500)
         assertEquals(SearchState.NoResults("zzzz"), vm.state.value)
+    }
+
+    /** Past broadcasts alone are results: the page shows their row, not "No results". */
+    @Test
+    fun onlyVideosIsNotNoResults() = runTest(dispatcher) {
+        val found = SearchResults(emptyList(), emptyList(), listOf(Video("v1", "Day 214", 3_600, null, 10, null, "mara", "Mara")))
+        val vm = SearchViewModel(SearchSource { found }, MemorySettingsStore())
+        vm.query("day 214"); advanceTimeBy(500)
+        assertEquals(SearchState.Results(found), vm.state.value)
     }
 
     @Test

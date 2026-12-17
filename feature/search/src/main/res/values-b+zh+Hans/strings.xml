@@ -4,6 +4,8 @@
     <string name="search_hint">频道、类别和视频</string>
     <string name="search_channels">频道</string>
     <string name="search_categories">分类</string>
+    <string name="search_videos">视频</string>
+    <string name="search_show_all">查看全部</string>
     <string name="search_live">直播 · %1$s</string>
     <string name="search_offline">离线</string>
     <string name="search_no_results">没有找到“%1$s”的结果</string>

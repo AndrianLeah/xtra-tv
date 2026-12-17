@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.toArgb
  * `extra-large` corner, in the [tones] of [brand] with a soft glow, grown by [progress] from 0 to 1.
  */
 @Composable
-internal fun Modifier.focusGlow(progress: Float, tones: FocusTones, brand: Color): Modifier {
+fun Modifier.focusGlow(progress: Float, tones: FocusTones, brand: Color): Modifier {
     val reach = XtraTheme.space.focusInset
     val blur = XtraTheme.size.cardGlow
     val corner = MaterialTheme.shapes.extraLarge.topStart

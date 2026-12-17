@@ -4,6 +4,8 @@
     <string name="search_hint">Chaînes, catégories et vidéos</string>
     <string name="search_channels">Chaînes</string>
     <string name="search_categories">Catégories</string>
+    <string name="search_videos">Vidéos</string>
+    <string name="search_show_all">Tout afficher</string>
     <string name="search_live">En direct · %1$s</string>
     <string name="search_offline">Hors ligne</string>
     <string name="search_no_results">Aucun résultat pour « %1$s »</string>

@@ -59,7 +59,6 @@ class XtraSpace {
     val resultsCategories = 12.px
     val resultsGap = 16.px
     val resultsCategoryColumn = 32.px
-    val resultsCategoryRow = 24.px
     val resultX = 12.px
     val resultY = 24.px
     val resultGap = 12.px

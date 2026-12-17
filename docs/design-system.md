@@ -167,11 +167,10 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.category-row` | 40 | between rows of box art |
 | `xtra.space.results-top` | 114 | the search results' first label under content-top (y 354 in the file; the field is above it) |
 | `xtra.space.results-label` | 6 | a results label to its row (the file's 6, off the grid) |
-| `xtra.space.results-group` | 36 | the channels' row to the Categories label |
-| `xtra.space.results-categories` | 12 | the Categories label to its row |
-| `xtra.space.results-gap` | 16 | between the channel results, across and down |
+| `xtra.space.results-group` | 36 | a group's row to the next group's label (Categories, Videos) |
+| `xtra.space.results-categories` | 12 | the Categories and Videos labels to their rows |
+| `xtra.space.results-gap` | 16 | between the channel results across, and between the recent searches' two columns |
 | `xtra.space.results-category-column` | 32 | between the category results across |
-| `xtra.space.results-category-row` | 24 | between rows of category results |
 | `xtra.space.result-x` | 12 | a channel result's horizontal padding |
 | `xtra.space.result-y` | 24 | a channel result's vertical padding |
 | `xtra.space.result-gap` | 12 | between a channel result's picture, name and status |

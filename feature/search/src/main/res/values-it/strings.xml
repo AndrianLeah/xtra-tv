@@ -4,6 +4,8 @@
     <string name="search_hint">Canali, categorie e video</string>
     <string name="search_channels">Canali</string>
     <string name="search_categories">Categorie</string>
+    <string name="search_videos">Video</string>
+    <string name="search_show_all">Mostra tutti</string>
     <string name="search_live">In diretta · %1$s</string>
     <string name="search_offline">Offline</string>
     <string name="search_no_results">Nessun risultato per “%1$s”</string>

@@ -4,6 +4,8 @@
     <string name="search_hint">Kanallar, kategoriler ve videolar</string>
     <string name="search_channels">Kanallar</string>
     <string name="search_categories">Kategoriler</string>
+    <string name="search_videos">Videolar</string>
+    <string name="search_show_all">Tümünü göster</string>
     <string name="search_live">Canlı · %1$s</string>
     <string name="search_offline">Çevrimdışı</string>
     <string name="search_no_results">“%1$s” için sonuç yok</string>

@@ -4,6 +4,8 @@
     <string name="search_hint">チャンネル、カテゴリ、動画</string>
     <string name="search_channels">チャンネル</string>
     <string name="search_categories">カテゴリー</string>
+    <string name="search_videos">ビデオ</string>
+    <string name="search_show_all">すべて表示</string>
     <string name="search_live">ライブ · %1$s</string>
     <string name="search_offline">オフライン</string>
     <string name="search_no_results">「%1$s」の検索結果はありません</string>

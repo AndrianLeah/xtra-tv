@@ -26,6 +26,9 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.model.SearchGroup
+import io.github.andrianleah.xtratv.core.model.Video
+import androidx.compose.ui.test.assertTextContains
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
@@ -56,12 +59,27 @@ class SearchScreenTest {
         listOf(TopNavItem(FollowingRoute, R.string.search_title, DesignR.drawable.ic_following, 0), TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, 1)),
     ) {}
 
-    private fun show(lastOpened: String? = null, focusField: Boolean = true) {
+    private fun show(
+        state: SearchState = results,
+        lastOpened: String? = null,
+        focusField: Boolean = true,
+        onChannel: (String) -> Unit = {},
+        onVideo: (Video) -> Unit = {},
+        onShowAll: (String, SearchGroup) -> Unit = { _, _ -> },
+        onRemember: (String) -> Unit = {},
+    ) {
         lateinit var inputMode: InputModeManager
         compose.setContent {
             inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav) {
-                TvMode { XtraTvTheme { SearchContent(results, "lirik", lastOpened, {}, {}, {}, {}) } }
+                TvMode {
+                    XtraTvTheme {
+                        SearchContent(
+                            state, "lirik", lastOpened, {}, onChannel, {}, {},
+                            onVideo = onVideo, onShowAll = onShowAll, onRemember = onRemember,
+                        )
+                    }
+                }
             }
         }
         compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -145,11 +163,11 @@ class SearchScreenTest {
         assertEquals(376.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
-    /** The file: Channels label y 354, its row 392; Categories label 664, its row 708. */
+    /** The file: Channels label y 354, its row 392; Categories label 664, its row 708; Videos 36 under them, its row 12 under its label. */
     @Test
     fun theResultsSitWhereTheFileDrawsThem() {
         val both = SearchState.Results(
-            SearchResults((0..2).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, listOf(Category("Chess", "Chess", null, 10))),
+            SearchResults((0..2).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, listOf(Category("Chess", "Chess", null, 10)), videoList(1)),
         )
         compose.setContent {
             CompositionLocalProvider(LocalTopNav provides nav) { TvMode { XtraTvTheme { SearchContent(both, "x", null, {}, {}, {}, {}) } } }
@@ -165,6 +183,104 @@ class SearchScreenTest {
         val categories = box(compose.onNodeWithText("Categories"))
         assertEquals(row.bottom.value + 36.px.value, categories.top.value, 1f)
         assertEquals(categories.bottom.value + 12.px.value, box(compose.onNodeWithTag("category-Chess")).top.value, 1f)
+        val videosLabel = box(compose.onNodeWithText("Videos"))
+        assertEquals(box(compose.onNodeWithTag("category-Chess")).bottom.value + 36.px.value, videosLabel.top.value, 1f)
+        assertEquals(videosLabel.bottom.value + 12.px.value, box(compose.onNodeWithTag("video-v0")).top.value, 1f)
+    }
+
+    private fun channelList(count: Int) = (0 until count).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }
+    private fun videoList(count: Int) = (0 until count).map { Video("v$it", "V$it", 3_600, null, 10, null, "c$it", "C$it") }
+    private fun found(channels: Int = 0, videos: Int = 0, more: Set<SearchGroup> = emptySet()) =
+        SearchState.Results(SearchResults(channelList(channels), emptyList(), videoList(videos), more))
+
+    private fun press(tag: String, key: Key) {
+        compose.onNodeWithTag(tag).requestFocus()
+        compose.onNodeWithTag(tag).performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aGroupThatFitsHasNoShowAll() {
+        show(found(channels = 5))
+        (0..4).forEach { compose.onNodeWithTag("channel-c$it").assertExists() }
+        compose.onNodeWithTag("all-Channels").assertDoesNotExist()
+    }
+
+    @Test
+    fun aGroupThatContinuesHasShowAll() {
+        show(found(videos = 3, more = setOf(SearchGroup.Videos)))
+        (0..2).forEach { compose.onNodeWithTag("video-v$it").assertExists() }
+        compose.onNodeWithTag("all-Videos").assertTextContains("Show all").assertTextContains("Videos")
+    }
+
+    /** More items than places: the row keeps its last place for Show all (the rule, then the page). */
+    @Test
+    fun aFullRowKeepsAPlaceForShowAll() {
+        assertEquals((0..5).toList() to true, shown((0..9).toList(), places = 7, more = false))
+        assertEquals((0..6).toList() to false, shown((0..6).toList(), places = 7, more = false))
+        assertEquals((0..2).toList() to true, shown((0..3).toList(), places = 4, more = true))
+        assertEquals((0..1).toList() to true, shown((0..1).toList(), places = 4, more = true))
+        show(found(channels = 10))
+        (0..5).forEach { compose.onNodeWithTag("channel-c$it").assertExists() }
+        compose.onNodeWithTag("channel-c6").assertDoesNotExist()
+        compose.onNodeWithTag("all-Channels").assertTextContains("Show all").assertTextContains("Channels")
+    }
+
+    @Test
+    fun openingAResultRemembersTheSearch() {
+        val remembered = mutableListOf<String>()
+        val opened = mutableListOf<String>()
+        show(onChannel = { opened += it }, onRemember = { remembered += it })
+        press("channel-c2", Key.DirectionCenter)
+        assertEquals(listOf("lirik"), remembered)
+        assertEquals(listOf("c2"), opened)
+    }
+
+    @Test
+    fun showAllRemembersTheSearchAndOpensTheGroup() {
+        val remembered = mutableListOf<String>()
+        val opened = mutableListOf<Pair<String, SearchGroup>>()
+        show(found(channels = 10), onShowAll = { query, group -> opened += query to group }, onRemember = { remembered += it })
+        press("all-Channels", Key.DirectionCenter)
+        assertEquals(listOf("lirik"), remembered)
+        assertEquals(listOf("lirik" to SearchGroup.Channels), opened)
+    }
+
+    @Test
+    fun aVideoOpensItsPlayer() {
+        val opened = mutableListOf<Video>()
+        val remembered = mutableListOf<String>()
+        show(found(videos = 3), onVideo = { opened += it }, onRemember = { remembered += it })
+        press("video-v1", Key.DirectionCenter)
+        assertEquals(listOf(videoList(3)[1]), opened)
+        assertEquals(listOf("lirik"), remembered)
+    }
+
+    @Test
+    fun backFromShowAllLandsOnIt() {
+        show(found(channels = 10), lastOpened = "all-Channels", focusField = false)
+        compose.onNodeWithTag("all-Channels").assertIsFocused()
+    }
+
+    @Test
+    fun backFromAVideoLandsOnIt() {
+        show(found(channels = 3, videos = 3), lastOpened = "video-v2", focusField = false)
+        compose.onNodeWithTag("video-v2").assertIsFocused()
+    }
+
+    @Test
+    fun rightReachesShowAll() {
+        show(found(channels = 10))
+        press("channel-c5", Key.DirectionRight)
+        compose.onNodeWithTag("all-Channels").assertIsFocused()
+    }
+
+    /** With no channels and no categories, Down from the field goes to the first video. */
+    @Test
+    fun downFromTheFieldReachesTheFirstVideo() {
+        show(found(videos = 3))
+        compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithTag("video-v0").assertIsFocused()
     }
 
     private val recent = (1..8).map { "search $it" }

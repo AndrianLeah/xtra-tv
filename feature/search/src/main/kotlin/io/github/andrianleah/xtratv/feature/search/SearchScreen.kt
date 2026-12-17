@@ -7,8 +7,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
@@ -65,33 +64,87 @@ import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.ageText
+import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.SearchGroup
+import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
+import io.github.andrianleah.xtratv.core.twitch.SearchResults
+import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
- * Mockups "Search · results" and "Search · no results". Results wrap onto rows instead of scrolling sideways
- * (Andrian's rule: no carousel rows); the page scrolls down.
+ * Mockups "Search — results in groups…" and "Search · no results". Three groups, Channels, Categories and Videos, one row
+ * each in Twitch's order; a group that continues ends its row with Show all ([shown]). The page scrolls down under the field.
  */
 @Composable
-fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(
+    onChannel: (login: String) -> Unit,
+    onCategory: (Category) -> Unit,
+    onVideo: (Video) -> Unit,
+    onShowAll: (query: String, SearchGroup) -> Unit,
+    viewModel: SearchViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
-    // The result opened last, so Back from the stream or category lands on it instead of on the field.
+    // What was opened last, so Back from the stream, the category, the video or Show all lands on it instead of on the field.
     var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
     SearchContent(
         state, text, lastOpened, { text = it; viewModel.query(it) },
         { lastOpened = channelKey(it); onChannel(it) }, { lastOpened = categoryKey(it.name); onCategory(it) }, viewModel::retry,
         recent, viewModel::clearRecent,
+        onVideo = { lastOpened = videoKey(it.id); onVideo(it) },
+        onShowAll = { query, group -> lastOpened = allKey(group); onShowAll(query, group) },
+        onRemember = viewModel::rememberSearch,
     )
 }
 
 internal fun channelKey(login: String) = "channel-$login"
 internal fun categoryKey(name: String) = "category-$name"
+internal fun videoKey(id: String) = "video-$id"
+internal fun allKey(group: SearchGroup) = "all-${group.name}"
+
+/** A group's places in its row: the grids' columns of each kind of tile (channel tiles, box art, video cards). */
+private const val ChannelPlaces = 7
+private const val CategoryPlaces = 8
+private const val VideoPlaces = 4
+
+/**
+ * The items a group's row shows and whether Show all follows them. A group with more items than [places], or that
+ * continues ([more]: Twitch gave it a next page), shows its first `places − 1` and Show all last; otherwise all its
+ * items. An empty group shows nothing, not even Show all.
+ */
+internal fun <T> shown(items: List<T>, places: Int, more: Boolean): Pair<List<T>, Boolean> = when {
+    items.isEmpty() -> items to false
+    more || items.size > places -> items.take(places - 1) to true
+    else -> items to false
+}
+
+/** What the results show: each group's row, the first result (where Down from the field goes) and every key that can take the focus. */
+private class ResultRows(results: SearchResults) {
+    val channels = shown(results.channels, ChannelPlaces, SearchGroup.Channels in results.more)
+    val categories = shown(results.categories, CategoryPlaces, SearchGroup.Categories in results.more)
+    val videos = shown(results.videos, VideoPlaces, SearchGroup.Videos in results.more)
+
+    val first: String? = channels.first.firstOrNull()?.let { channelKey(it.login) }
+        ?: categories.first.firstOrNull()?.let { categoryKey(it.name) }
+        ?: videos.first.firstOrNull()?.let { videoKey(it.id) }
+
+    val keys: Set<String> = buildSet {
+        channels.first.mapTo(this) { channelKey(it.login) }
+        categories.first.mapTo(this) { categoryKey(it.name) }
+        videos.first.mapTo(this) { videoKey(it.id) }
+        if (channels.second) add(allKey(SearchGroup.Channels))
+        if (categories.second) add(allKey(SearchGroup.Categories))
+        if (videos.second) add(allKey(SearchGroup.Videos))
+    }
+}
 
 /** The page without its view model, so tests can drive it with any state. */
 @Composable
@@ -105,6 +158,9 @@ internal fun SearchContent(
     onRetry: () -> Unit,
     recent: List<String> = emptyList(),
     onClearRecent: () -> Unit = {},
+    onVideo: (Video) -> Unit = {},
+    onShowAll: (query: String, SearchGroup) -> Unit = { _, _ -> },
+    onRemember: (query: String) -> Unit = {},
 ) {
     val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
@@ -112,8 +168,8 @@ internal fun SearchContent(
     val opened = remember { FocusRequester() }
     val firstRecent = remember { FocusRequester() }
     val showRecent = text.isBlank() && recent.isNotEmpty()
-    val canReturn = state is SearchState.Results && lastOpened != null &&
-        (state.results.channels.any { channelKey(it.login) == lastOpened } || state.results.categories.any { categoryKey(it.name) == lastOpened })
+    val rows = remember(state) { (state as? SearchState.Results)?.let { ResultRows(it.results) } }
+    val canReturn = rows != null && lastOpened != null && lastOpened in rows.keys
     val space = XtraTheme.space
     ScreenScaffold(
         // The field sits above content-top, under the title: it is part of the title's block.
@@ -147,8 +203,18 @@ internal fun SearchContent(
         }
         when (val current = state) {
             SearchState.Idle, SearchState.Searching -> Unit
-            is SearchState.Results -> Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
-                Results(current, onChannel, onCategory, firstResult, lastOpened.takeIf { canReturn }, opened)
+            // The rows scroll up to just under the field: the viewport starts `grid-top` above the first label, room for a
+            // focused card's container, as the grids leave it.
+            is SearchState.Results -> Box(Modifier.padding(top = space.resultsTop - space.gridTop).fillMaxSize()) {
+                // A search is remembered when one of its results or a Show all opens, never at each letter.
+                Results(
+                    rows ?: ResultRows(current.results),
+                    onChannel = { onRemember(text); onChannel(it) },
+                    onCategory = { onRemember(text); onCategory(it) },
+                    onVideo = { onRemember(text); onVideo(it) },
+                    onShowAll = { onRemember(text); onShowAll(text.trim(), it) },
+                    first = firstResult, lastOpened = lastOpened.takeIf { canReturn }, opened = opened,
+                )
             }
             is SearchState.NoResults -> StateMessage(
                 title = stringResource(R.string.search_no_results, current.query),
@@ -219,51 +285,86 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The groups, one row each under its label: channel tiles `results-gap` apart, box art `results-category-column`, video
+ * cards `grid-column` (the grids' columns). A video card shows the channel's name, its length and its age, no watched bar.
+ */
 @Composable
 private fun Results(
-    state: SearchState.Results,
+    rows: ResultRows,
     onChannel: (String) -> Unit,
     onCategory: (Category) -> Unit,
+    onVideo: (Video) -> Unit,
+    onShowAll: (SearchGroup) -> Unit,
     first: FocusRequester,
     lastOpened: String?,
     opened: FocusRequester,
 ) {
-    val channels = state.results.channels
     val locale = LocalConfiguration.current.locales[0]
-    fun focus(isFirst: Boolean, key: String) = Modifier
-        .then(if (isFirst) Modifier.focusRequester(first) else Modifier)
+    val now = remember { Instant.now() }
+    fun focus(key: String) = Modifier
+        .then(if (key == rows.first) Modifier.focusRequester(first) else Modifier)
         .then(if (key == lastOpened) Modifier.focusRequester(opened) else Modifier)
+    fun showAll(group: SearchGroup) = Modifier.testTag(allKey(group)).then(focus(allKey(group)))
     val space = XtraTheme.space
-    val label = MaterialTheme.typography.labelLarge
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom)) {
-        if (state.results.channels.isNotEmpty()) {
-            Text(stringResource(R.string.search_channels), style = label, color = labelColor)
-            Spacer(Modifier.height(space.resultsLabel))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.resultsGap), verticalArrangement = Arrangement.spacedBy(space.resultsGap)) {
-                channels.forEachIndexed { i, channel ->
+    val (channels, allChannels) = rows.channels
+    val (categories, allCategories) = rows.categories
+    val (videos, allVideos) = rows.videos
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
+    ) {
+        if (channels.isNotEmpty()) {
+            GroupLabel(SearchGroup.Channels, space.resultsLabel)
+            Row(horizontalArrangement = Arrangement.spacedBy(space.resultsGap)) {
+                channels.forEach { channel ->
                     val viewers = channel.viewers
                     ChannelTile(
                         channel.displayName, channel.avatarUrl, channel.colorHex, channel.login,
                         if (viewers != null) stringResource(R.string.search_live, formatViewers(viewers, locale)) else stringResource(R.string.search_offline),
                         live = viewers != null, onClick = { onChannel(channel.login) },
-                        modifier = Modifier.testTag(channelKey(channel.login)).then(focus(i == 0, channelKey(channel.login))),
+                        modifier = Modifier.testTag(channelKey(channel.login)).then(focus(channelKey(channel.login))),
                     )
                 }
+                if (allChannels) ShowAllTile(SearchGroup.Channels, { onShowAll(SearchGroup.Channels) }, showAll(SearchGroup.Channels))
             }
         }
-        if (state.results.categories.isNotEmpty()) {
+        if (categories.isNotEmpty()) {
             if (channels.isNotEmpty()) Spacer(Modifier.height(space.resultsGroup))
-            Text(stringResource(R.string.search_categories), style = label, color = labelColor)
-            Spacer(Modifier.height(space.resultsCategories))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(space.resultsCategoryColumn), verticalArrangement = Arrangement.spacedBy(space.resultsCategoryRow)) {
-                state.results.categories.forEachIndexed { i, category ->
-                    CategoryCard(category, { onCategory(category) }, focus(i == 0 && channels.isEmpty(), categoryKey(category.name)))
+            GroupLabel(SearchGroup.Categories, space.resultsCategories)
+            Row(horizontalArrangement = Arrangement.spacedBy(space.resultsCategoryColumn)) {
+                categories.forEach { category -> CategoryCard(category, { onCategory(category) }, focus(categoryKey(category.name))) }
+                if (allCategories) ShowAllTile(SearchGroup.Categories, { onShowAll(SearchGroup.Categories) }, showAll(SearchGroup.Categories))
+            }
+        }
+        if (videos.isNotEmpty()) {
+            if (channels.isNotEmpty() || categories.isNotEmpty()) Spacer(Modifier.height(space.resultsGroup))
+            GroupLabel(SearchGroup.Videos, space.resultsCategories)
+            Row(horizontalArrangement = Arrangement.spacedBy(space.gridColumn)) {
+                videos.forEach { video ->
+                    VideoCard(
+                        title = video.title,
+                        meta = video.channelName,
+                        previewUrl = video.previewUrl,
+                        duration = formatDuration(video.lengthSeconds.toLong()),
+                        age = ageText(video.createdAt, now),
+                        watched = null,
+                        brandHex = null,
+                        onClick = { onVideo(video) },
+                        modifier = Modifier.testTag(videoKey(video.id)).then(focus(videoKey(video.id))),
+                    )
                 }
+                if (allVideos) ShowAllTile(SearchGroup.Videos, { onShowAll(SearchGroup.Videos) }, showAll(SearchGroup.Videos))
             }
         }
     }
+}
+
+/** A group's label in the results' label style, [below] above its row. */
+@Composable
+private fun GroupLabel(group: SearchGroup, below: Dp) {
+    Text(stringResource(group.label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Spacer(Modifier.height(below))
 }
 
 /** The last searches under the empty field: two columns of four rows, newest first down the left one, and Clear below. */

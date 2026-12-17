@@ -4,6 +4,8 @@
     <string name="search_hint">Каналы, категории и видео</string>
     <string name="search_channels">Каналы</string>
     <string name="search_categories">Категории</string>
+    <string name="search_videos">Видео</string>
+    <string name="search_show_all">Показать все</string>
     <string name="search_live">В эфире · %1$s</string>
     <string name="search_offline">Не в сети</string>
     <string name="search_no_results">Ничего не найдено по запросу «%1$s»</string>
