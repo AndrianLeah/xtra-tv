@@ -1,0 +1,1 @@
+{"data":{"followGame":{"game":{"id":"743","self":{"follow":{"followedAt":"2026-12-17T14:43:17.63867674Z","__typename":"GameFollow"},"__typename":"GameSelfConnection"},"__typename":"Game"},"__typename":"FollowGamePayload"}},"extensions":{"durationMilliseconds":42,"requestID":"01MA27A7FT0WNRY883MH3G2FDY","operationName":"FollowGameButton_FollowGame"}}

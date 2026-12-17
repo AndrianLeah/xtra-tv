@@ -11,6 +11,9 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.CategoryInfo
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -59,9 +62,24 @@ fun interface SearchSource {
     suspend fun search(query: String): SearchResults
 }
 
-/** The live streams of a category, most watched first. */
-fun interface CategoryStreamsSource {
-    suspend fun categoryStreams(name: String): List<LiveStream>
+/** A category's header and its live streams, videos and clips, each a page after [cursor] (null: the first). */
+interface CategorySource {
+    /** Null when no category has that [name]. */
+    suspend fun info(name: String): CategoryInfo?
+    suspend fun streams(name: String, order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream>
+    suspend fun videos(name: String, type: VideoType, order: VideoOrder, languages: Set<StreamLanguage>, cursor: String?): Page<Video>
+    suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?): Page<Clip>
+}
+
+/**
+ * Following a category, through [FollowSource]'s functions: `login` carries the category's name (for `followStatus`) and
+ * `channelId` the game's id (for `follow` and `unfollow`; it is also `FollowStatus.channelId`). `FollowStatus.own` is always false.
+ */
+interface CategoryFollowSource : FollowSource
+
+/** The categories the signed-in person follows, most watched first. */
+fun interface FollowedCategoriesSource {
+    suspend fun followedCategories(): List<Category>
 }
 
 /** Global chat badges and the channel's own; the channel's win on the same set and version. */

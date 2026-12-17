@@ -5,7 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.LiveStream
-import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
+import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,7 @@ sealed interface CategoryState {
 
 /** A category's live streams, loaded when the page opens and again on "Try again". */
 @HiltViewModel
-class CategoryViewModel @Inject constructor(saved: SavedStateHandle, private val source: CategoryStreamsSource) : ViewModel() {
+class CategoryViewModel @Inject constructor(saved: SavedStateHandle, private val source: CategorySource) : ViewModel() {
     private val name: String = checkNotNull(saved["name"]) { "CategoryRoute without a name" }
     val title: String = saved["displayName"] ?: name
 
@@ -37,7 +38,7 @@ class CategoryViewModel @Inject constructor(saved: SavedStateHandle, private val
         _state.value = CategoryState.Loading
         viewModelScope.launch {
             _state.value = try {
-                source.categoryStreams(name).let { if (it.isEmpty()) CategoryState.NobodyLive else CategoryState.Live(it) }
+                source.streams(name, StreamOrder.MostViewers, emptySet(), null).items.let { if (it.isEmpty()) CategoryState.NobodyLive else CategoryState.Live(it) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

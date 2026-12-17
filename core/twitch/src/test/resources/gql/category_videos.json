@@ -1,0 +1,4 @@
+{"data":{"game":{"videos":{"edges":[
+{"cursor":"2961225577|0|2026-12-17T13:54:10Z","node":{"id":"2961225577","title":"Il castello","lengthSeconds":7260,"createdAt":"2026-12-17T13:54:10Z","viewCount":412,"broadcastType":"HIGHLIGHT","previewThumbnailURL":"https://static-cdn.jtvnw.net/cf_vods/v.jpg","owner":{"login":"lunaplays","displayName":"LunaPlays"}}},
+{"cursor":"2961225578|0|2026-12-17T12:00:00Z","node":{"id":"2961225578","title":"Senza proprietario","lengthSeconds":60,"createdAt":"2026-12-17T12:00:00Z","viewCount":3,"broadcastType":"HIGHLIGHT","previewThumbnailURL":null,"owner":null}}
+],"pageInfo":{"hasNextPage":true}}}}}

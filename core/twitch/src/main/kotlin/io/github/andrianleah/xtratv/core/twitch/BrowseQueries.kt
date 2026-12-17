@@ -45,7 +45,7 @@ class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreams
     @Serializable private class GameJson(val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null)
 
     companion object {
-        private const val STREAM = "title viewersCount createdAt previewImageURL(width: 640, height: 360) " +
+        internal const val STREAM = "title viewersCount createdAt previewImageURL(width: 640, height: 360) " +
             "game { displayName } broadcaster { id login displayName profileImageURL(width: 70) primaryColorHex }"
 
         /** Twitch caps `streams(first:)` at 30. */

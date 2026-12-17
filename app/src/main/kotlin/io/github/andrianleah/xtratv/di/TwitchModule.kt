@@ -11,7 +11,10 @@ import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
-import io.github.andrianleah.xtratv.core.twitch.CategoryStreamsSource
+import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
+import io.github.andrianleah.xtratv.core.twitch.CategoryQueries
+import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackQueries
@@ -87,7 +90,10 @@ object TwitchModule {
     @Provides fun search(gql: GqlClient): SearchSource = gql
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun identity(gql: GqlClient): IdentitySource = gql
-    @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
+    @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)
+    @Provides fun categorySource(q: CategoryQueries): CategorySource = q
+    @Provides fun categoryFollowSource(q: CategoryQueries): CategoryFollowSource = q
+    @Provides fun followedCategories(q: CategoryQueries): FollowedCategoriesSource = q
     @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)
     @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)
     @Provides @Singleton fun followQueries(gql: GqlClient): FollowQueries = FollowQueries(gql)

@@ -28,7 +28,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource, SearchSource, CategoryStreamsSource, BadgeSource, CurrentUserSource, IdentitySource {
+) : FollowedLiveSource, StreamInfoSource, SearchSource, BadgeSource, CurrentUserSource, IdentitySource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
@@ -64,11 +64,6 @@ class GqlClient(
             Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
         }
         return SearchResults(channels, categories)
-    }
-
-    override suspend fun categoryStreams(name: String): List<LiveStream> {
-        val text = send(plain(CATEGORY_QUERY, buildJsonObject { put("name", name) }), withAuth = true)
-        return json.decodeFromString<CategoryResponse>(text).data?.game?.streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }
     }
 
     /** Sent with [token] itself, not the app's current one: no refresh and no second try. */
@@ -274,9 +269,6 @@ class GqlClient(
         const val SEARCH_QUERY = "query Search(\$q: String!) { searchFor(userQuery: \$q, platform: \"web\") { channels { edges { item { " +
             "... on User { login displayName profileImageURL(width: 150) primaryColorHex stream { viewersCount game { displayName } } } } } } " +
             "games { edges { item { ... on Game { name displayName boxArtURL(width: 180, height: 240) viewersCount } } } } } }"
-        const val CATEGORY_QUERY = "query Category(\$name: String!) { game(name: \$name) { streams(first: 60) { edges { node { title viewersCount " +
-            "createdAt previewImageURL(width: 640, height: 360) game { displayName } broadcaster { id login displayName " +
-            "profileImageURL(width: 70) primaryColorHex } } } } } }"
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
         const val CURRENT_USER_QUERY = "query { currentUser { displayName } }"
