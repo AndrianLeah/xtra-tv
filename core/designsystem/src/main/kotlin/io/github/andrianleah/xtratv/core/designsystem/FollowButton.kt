@@ -59,9 +59,11 @@ enum class FollowButtonSize { Icon, Large }
  * button's grey, the light pill with focus; [followed], a full heart on Follow's own red, never the accent, with a ring
  * when focused, and the Icon one turns from a circle into a cookie. [working] dims it while Twitch answers, but never a
  * burst: after a follow only once the burst has settled; it still takes the focus and the presses, which the state
- * ignores. [failed] offers to try again, in the grey. A follow from a press bursts in full red: the round one becomes a
- * burst on its way to the cookie, the heart pops and six little hearts fly out of it, behind the round one and in front
- * of the pill. An unfollow turns back into the circle, and nothing moves when the button first shows a state.
+ * ignores. [failed] offers to try again, in the grey. A follow from a press ([followed] and [working] at once) bursts
+ * in full red: the round one becomes a burst on its way to the cookie, the heart pops and six little hearts fly out of
+ * it, behind the round one and in front of the pill. Followed without working (Twitch's answer changed, from another
+ * screen) only turns into the cookie. An unfollow turns back into the circle, and nothing moves when the button first
+ * shows a state.
  */
 @Composable
 fun FollowButton(
@@ -75,7 +77,7 @@ fun FollowButton(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val lit = followed && !failed
-    val motion = rememberFollowMotion(followed, failed)
+    val motion = rememberFollowMotion(followed, working, failed)
     val dimmed = working && !motion.bursting
     val dim by animateFloatAsState(if (dimmed) XtraTheme.opacity.working else 1f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "working")
     val place = remember { HeartPlace() }
@@ -197,15 +199,18 @@ private class FollowMotion(lit: Boolean) {
     }
 }
 
-/** What the button showed last: a press is a follow that it showed not followed. */
+/**
+ * What the button showed last: a press is a follow that it showed not followed, still [working] (a press shows followed
+ * and working at once). Followed without working is Twitch's answer changing, from another screen: no press.
+ */
 private class Shown(var followed: Boolean)
 
 @Composable
-private fun rememberFollowMotion(followed: Boolean, failed: Boolean): FollowMotion {
+private fun rememberFollowMotion(followed: Boolean, working: Boolean, failed: Boolean): FollowMotion {
     val lit = followed && !failed
     val motion = remember { FollowMotion(lit) }
     val shown = remember { Shown(followed) }
-    val press = lit && !shown.followed
+    val press = lit && working && !shown.followed
     SideEffect { shown.followed = followed }
     val springs = MaterialTheme.motionScheme
     val scope = rememberCoroutineScope()

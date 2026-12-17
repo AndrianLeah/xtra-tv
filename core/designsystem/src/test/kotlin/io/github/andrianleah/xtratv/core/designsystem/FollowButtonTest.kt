@@ -166,37 +166,81 @@ class FollowButtonTest {
     }
 
     /**
-     * Six little hearts fly out of a follow from a press, past the round one's edge. Never when it first shows a state,
-     * and never from an unfollow.
+     * After [FLYING] frames: whether red little hearts show past the round one's edge, in the "room" around it (a round
+     * button the size of `control/regular`, centred in it).
+     */
+    private fun heartsOutside(): Boolean {
+        frames(FLYING)
+        val half = with(compose.density) { XtraTheme.size.controlRegular.toPx() } / 2
+        val image = compose.onNodeWithTag("room").captureToImage().toPixelMap()
+        val centre = image.width / 2
+        return (0 until image.height).any { y ->
+            (0 until image.width).any { x ->
+                val pixel = image[x, y]
+                maxOf(abs(x - centre), abs(y - centre)) > half + 2 && pixel.alpha > 0.5f && pixel.red > 0.6f && pixel.green < 0.4f
+            }
+        }
+    }
+
+    /**
+     * Six little hearts fly out of a follow from a press (followed and working at once, as `FollowToggle` shows it), past
+     * the round one's edge. Never when it first shows a state, and never from an unfollow.
      */
     @Test
     fun theHeartsFlyOnlyFromAPress() {
         val followed = mutableStateOf(true)
+        val working = mutableStateOf(false)
         // The clock stands still from the start: a burst on the first showing would be over before the first look.
         compose.mainClock.autoAdvance = false
         show {
             Box(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
-                FollowButton(followed.value, false, false, {}, size = FollowButtonSize.Icon)
-            }
-        }
-        val half = with(compose.density) { XtraTheme.size.controlRegular.toPx() } / 2
-        fun heartsOutside(): Boolean {
-            frames(FLYING)
-            val image = compose.onNodeWithTag("room").captureToImage().toPixelMap()
-            val centre = image.width / 2
-            return (0 until image.height).any { y ->
-                (0 until image.width).any { x ->
-                    val pixel = image[x, y]
-                    maxOf(abs(x - centre), abs(y - centre)) > half + 2 && pixel.alpha > 0.5f && pixel.red > 0.6f && pixel.green < 0.4f
-                }
+                FollowButton(followed.value, working.value, false, {}, size = FollowButtonSize.Icon)
             }
         }
         assertFalse("first shown followed", heartsOutside())
         followed.value = false
+        working.value = true
         assertFalse("an unfollow", heartsOutside())
+        working.value = false
         frames(SETTLED)
         followed.value = true
+        working.value = true
         assertTrue("a follow from a press", heartsOutside())
+    }
+
+    /**
+     * Twitch's answer changed while the button showed (a follow made on another screen, asked again on return): followed
+     * without working is no press. It turns into the cookie, with no hearts and no burst.
+     */
+    @Test
+    fun aRefreshThatFindsItFollowedDoesNotBurst() {
+        val followed = mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        show {
+            Column {
+                Box(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
+                    FollowButton(followed.value, false, false, {}, Modifier.testTag("refreshed"), FollowButtonSize.Icon)
+                }
+                // Followed from the start: the cookie, at rest. Placed as the other one, so its edges are drawn alike.
+                Box(Modifier.padding(XtraTheme.size.shapeBurst / 2)) {
+                    FollowButton(true, false, false, {}, Modifier.testTag("cookie"), FollowButtonSize.Icon)
+                }
+            }
+        }
+        frames(2)
+        followed.value = true
+        assertFalse("hearts from a refresh", heartsOutside())
+        frames(SETTLED)
+        val cookie = compose.onNodeWithTag("cookie").captureToImage().toPixelMap()
+        val refreshed = compose.onNodeWithTag("refreshed").captureToImage().toPixelMap()
+        val off = (0 until cookie.height).sumOf { y ->
+            (0 until cookie.width).count { x ->
+                val a = cookie[x, y]
+                val b = refreshed[x, y]
+                maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue), abs(a.alpha - b.alpha)) > 0.02f
+            }
+        }
+        assertEquals("pixels off the cookie once settled", 0, off)
     }
 
     /**
@@ -253,8 +297,9 @@ class FollowButtonTest {
     @Test
     fun onLargeTheHeartsFlyInFront() {
         val followed = mutableStateOf(false)
+        val working = mutableStateOf(false)
         compose.mainClock.autoAdvance = false
-        show { FollowButton(followed.value, false, false, {}, Modifier.testTag("large")) }
+        show { FollowButton(followed.value, working.value, false, {}, Modifier.testTag("large")) }
         frames(2)
         fun whiteOnTheLabel(): Int {
             val button = compose.onNodeWithTag("large").fetchSemanticsNode().boundsInRoot
@@ -264,9 +309,12 @@ class FollowButtonTest {
             val ys = (label.top - button.top).toInt().coerceAtLeast(0) until (label.bottom - button.top).toInt().coerceAtMost(image.height)
             return ys.sumOf { y -> xs.count { x -> image[x, y].let { it.red > 0.9f && it.green > 0.9f && it.blue > 0.9f } } }
         }
+        // A press: followed and working at once. Twitch answers while the hearts fly, so nothing is dimmed after.
         followed.value = true
+        working.value = true
         frames(FLYING)
         val flying = whiteOnTheLabel()
+        working.value = false
         frames(SETTLED)
         val landed = whiteOnTheLabel()
         assertTrue("$flying white pixels on the label while the hearts fly, $landed after", flying < landed)
