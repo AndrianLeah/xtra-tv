@@ -8,6 +8,8 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
@@ -163,5 +165,82 @@ class SearchScreenTest {
         val categories = box(compose.onNodeWithText("Categories"))
         assertEquals(row.bottom.value + 36.px.value, categories.top.value, 1f)
         assertEquals(categories.bottom.value + 12.px.value, box(compose.onNodeWithTag("category-Chess")).top.value, 1f)
+    }
+
+    private val recent = (1..8).map { "search $it" }
+
+    /** The page as the screen drives it: [text] is the field's, a recent search or a clear changes what the page is shown. */
+    private fun showRecent(initial: List<String>, typed: MutableList<String> = mutableListOf()) {
+        lateinit var inputMode: InputModeManager
+        compose.setContent {
+            inputMode = LocalInputModeManager.current
+            var searches by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
+            var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+            CompositionLocalProvider(LocalTopNav provides nav) {
+                TvMode {
+                    XtraTvTheme {
+                        SearchContent(
+                            SearchState.Idle, text, null, { typed += it; text = it }, {}, {}, {},
+                            recent = searches, onClearRecent = { searches = emptyList() },
+                        )
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        compose.onNodeWithTag("search-field").requestFocus()
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun anEmptyFieldShowsRecentSearches() {
+        showRecent(recent)
+        compose.onNodeWithText("Recent searches").assertExists()
+        recent.forEach { compose.onNodeWithText(it).assertExists() }
+        compose.onNodeWithText("Clear recent searches").assertExists()
+        // Newest first down the left column, then the right one.
+        val left = compose.onNodeWithTag("recent-3").getUnclippedBoundsInRoot()
+        val right = compose.onNodeWithTag("recent-4").getUnclippedBoundsInRoot()
+        val first = compose.onNodeWithTag("recent-0").getUnclippedBoundsInRoot()
+        assertEquals(first.left.value, left.left.value, 1f)
+        assertEquals(first.top.value, right.top.value, 1f)
+        assertEquals(true, right.left.value > left.right.value)
+        assertEquals(true, left.top.value > first.top.value)
+    }
+
+    @Test
+    fun aRecentSearchSearchesAgain() {
+        val typed = mutableListOf<String>()
+        showRecent(recent, typed)
+        compose.onNodeWithTag("recent-1").requestFocus()
+        compose.onNodeWithTag("recent-1").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        assertEquals(listOf("search 2"), typed)
+        compose.onNodeWithTag("search-field").assertTextEquals("search 2")
+        compose.onNodeWithText("Recent searches").assertDoesNotExist()
+    }
+
+    @Test
+    fun clearEmptiesThem() {
+        showRecent(recent)
+        compose.onNodeWithTag("clear-recent").requestFocus()
+        compose.onNodeWithTag("clear-recent").performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Recent searches").assertDoesNotExist()
+        compose.onNodeWithText("search 1").assertDoesNotExist()
+    }
+
+    @Test
+    fun noRecentSearchesShowsNothing() {
+        showRecent(emptyList())
+        compose.onNodeWithText("Recent searches").assertDoesNotExist()
+        compose.onNodeWithText("Clear recent searches").assertDoesNotExist()
+    }
+
+    @Test
+    fun downFromTheFieldReachesTheFirst() {
+        showRecent(recent)
+        compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.onNodeWithTag("recent-0").assertIsFocused()
     }
 }

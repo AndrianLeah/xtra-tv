@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.feature.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import kotlinx.coroutines.CancellationException
@@ -13,9 +14,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface SearchState {
@@ -32,7 +35,7 @@ sealed interface SearchState {
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class SearchViewModel @Inject constructor(private val source: SearchSource) : ViewModel() {
+class SearchViewModel @Inject constructor(private val source: SearchSource, private val settings: SettingsStore) : ViewModel() {
     private data class Query(val text: String, val attempt: Int)
 
     private val queries = MutableStateFlow(Query("", 0))
@@ -57,6 +60,19 @@ class SearchViewModel @Inject constructor(private val source: SearchSource) : Vi
             )
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SearchState.Idle)
+
+    /** The last eight searches of the person watching, newest first. */
+    val recent: StateFlow<List<String>> = settings.flow(RecentSearchesSetting)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Keeps [query] on top of the recent searches; the page calls it when a result or Show all opens, never at each letter. */
+    fun rememberSearch(query: String) {
+        viewModelScope.launch { settings.set(RecentSearchesSetting, settings.flow(RecentSearchesSetting).first().remembering(query)) }
+    }
+
+    fun clearRecent() {
+        viewModelScope.launch { settings.set(RecentSearchesSetting, emptyList()) }
+    }
 
     fun query(text: String) {
         queries.update { it.copy(text = text) }

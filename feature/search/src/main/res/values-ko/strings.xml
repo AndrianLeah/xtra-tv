@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">검색</string>
-    <string name="search_hint">채널 및 카테고리</string>
+    <string name="search_hint">채널, 카테고리, 동영상</string>
     <string name="search_channels">채널</string>
     <string name="search_categories">카테고리</string>
     <string name="search_live">생방송 · %1$s</string>
@@ -11,4 +11,6 @@
     <string name="search_unreachable_title">Twitch에 연결할 수 없습니다</string>
     <string name="search_unreachable_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="search_retry">다시 시도</string>
+    <string name="search_recent">최근 검색</string>
+    <string name="search_clear_recent">최근 검색 지우기</string>
 </resources>

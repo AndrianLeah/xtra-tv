@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Buscar</string>
-    <string name="search_hint">Canales y categorías</string>
+    <string name="search_hint">Canales, categorías y vídeos</string>
     <string name="search_channels">Canales</string>
     <string name="search_categories">Categorías</string>
     <string name="search_live">En directo · %1$s</string>
@@ -11,4 +11,6 @@
     <string name="search_unreachable_title">No se puede conectar con Twitch</string>
     <string name="search_unreachable_body">Comprueba la conexión de red de la TV.</string>
     <string name="search_retry">Reintentar</string>
+    <string name="search_recent">Búsquedas recientes</string>
+    <string name="search_clear_recent">Borrar búsquedas recientes</string>
 </resources>

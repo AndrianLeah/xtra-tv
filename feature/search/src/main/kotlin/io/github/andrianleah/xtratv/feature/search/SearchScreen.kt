@@ -58,7 +58,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
+import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
@@ -77,12 +79,14 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 @Composable
 fun SearchScreen(onChannel: (login: String) -> Unit, onCategory: (Category) -> Unit, viewModel: SearchViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val recent by viewModel.recent.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     // The result opened last, so Back from the stream or category lands on it instead of on the field.
     var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
     SearchContent(
         state, text, lastOpened, { text = it; viewModel.query(it) },
         { lastOpened = channelKey(it); onChannel(it) }, { lastOpened = categoryKey(it.name); onCategory(it) }, viewModel::retry,
+        recent, viewModel::clearRecent,
     )
 }
 
@@ -99,11 +103,15 @@ internal fun SearchContent(
     onChannel: (login: String) -> Unit,
     onCategory: (Category) -> Unit,
     onRetry: () -> Unit,
+    recent: List<String> = emptyList(),
+    onClearRecent: () -> Unit = {},
 ) {
     val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
     val opened = remember { FocusRequester() }
+    val firstRecent = remember { FocusRequester() }
+    val showRecent = text.isBlank() && recent.isNotEmpty()
     val canReturn = state is SearchState.Results && lastOpened != null &&
         (state.results.channels.any { channelKey(it.login) == lastOpened } || state.results.categories.any { categoryKey(it.name) == lastOpened })
     val space = XtraTheme.space
@@ -117,7 +125,9 @@ internal fun SearchContent(
                     text, onText,
                     Modifier.fillMaxWidth().padding(end = space.page).focusRequester(field).testTag("search-field")
                         // Down goes to the best match, not to whichever card sits under the middle of the wide field.
-                        .focusProperties { if (state is SearchState.Results) down = firstResult },
+                        .focusProperties {
+                            if (showRecent) down = firstRecent else if (state is SearchState.Results) down = firstResult
+                        },
                 )
             }
         },
@@ -127,6 +137,12 @@ internal fun SearchContent(
             }
         },
     ) {
+        if (showRecent) {
+            Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
+                RecentSearches(recent, { onText(it); field.requestFocus() }, onClearRecent, firstRecent)
+            }
+            return@ScreenScaffold
+        }
         when (val current = state) {
             SearchState.Idle, SearchState.Searching -> Unit
             is SearchState.Results -> Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
@@ -247,3 +263,32 @@ private fun Results(
         }
     }
 }
+
+/** The last searches under the empty field: two columns of four rows, newest first down the left one, and Clear below. */
+@Composable
+private fun RecentSearches(recent: List<String>, onPick: (String) -> Unit, onClear: () -> Unit, first: FocusRequester) {
+    val space = XtraTheme.space
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = space.page, end = space.page, bottom = space.gridBottom)) {
+        Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(space.groupLabel))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(space.resultsGap)) {
+            recent.chunked(RecentRowsPerColumn).forEachIndexed { column, searches ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(space.group)) {
+                    searches.forEachIndexed { i, search ->
+                        val index = column * RecentRowsPerColumn + i
+                        GroupRow(
+                            search, { onPick(search) },
+                            Modifier.testTag("recent-$index").then(if (index == 0) Modifier.focusRequester(first) else Modifier),
+                            first = i == 0, last = i == searches.lastIndex, icon = DesignR.drawable.ic_search,
+                        )
+                    }
+                }
+            }
+            if (recent.size <= RecentRowsPerColumn) Spacer(Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(space.groupTop))
+        PillButton(stringResource(R.string.search_clear_recent), onClear, Modifier.testTag("clear-recent"), size = PillButtonSize.Compact)
+    }
+}
+
+private const val RecentRowsPerColumn = 4

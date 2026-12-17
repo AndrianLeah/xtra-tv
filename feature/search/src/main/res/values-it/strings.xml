@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Cerca</string>
-    <string name="search_hint">Canali e categorie</string>
+    <string name="search_hint">Canali, categorie e video</string>
     <string name="search_channels">Canali</string>
     <string name="search_categories">Categorie</string>
     <string name="search_live">In diretta · %1$s</string>
@@ -11,4 +11,6 @@
     <string name="search_unreachable_title">Impossibile raggiungere Twitch</string>
     <string name="search_unreachable_body">Controlla la connessione di rete della TV.</string>
     <string name="search_retry">Riprova</string>
+    <string name="search_recent">Ricerche recenti</string>
+    <string name="search_clear_recent">Cancella ricerche recenti</string>
 </resources>

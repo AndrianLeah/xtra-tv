@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Ara</string>
-    <string name="search_hint">Kanallar ve kategoriler</string>
+    <string name="search_hint">Kanallar, kategoriler ve videolar</string>
     <string name="search_channels">Kanallar</string>
     <string name="search_categories">Kategoriler</string>
     <string name="search_live">Canlı · %1$s</string>
@@ -11,4 +11,6 @@
     <string name="search_unreachable_title">Twitch’e ulaşılamıyor</string>
     <string name="search_unreachable_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="search_retry">Tekrar dene</string>
+    <string name="search_recent">Son aramalar</string>
+    <string name="search_clear_recent">Son aramaları temizle</string>
 </resources>
