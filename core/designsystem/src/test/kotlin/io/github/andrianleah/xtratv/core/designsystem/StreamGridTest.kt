@@ -13,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -145,6 +146,35 @@ class StreamGridTest {
         compose.onAllNodes(isFocused()).assertCountEquals(0)
         assertEquals(0, asks)
     }
+
+    /** Asked later (the panel over it closed and a tab was pressed), the grid takes the focus: the first card. */
+    @Test
+    fun takingFocusLaterFocusesTheFirstCard() {
+        var take by mutableStateOf(false)
+        compose.setContent { TvKeys { XtraTvTheme { StreamGrid(streams, null, takeFocus = take) {} } } }
+        compose.waitForIdle()
+        compose.onAllNodes(isFocused()).assertCountEquals(0)
+        compose.runOnIdle { take = true }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-s1").assertIsFocused()
+    }
+
+    /** Mockup "Browse — Live, the next channels didn't load": the message 60 under the cards, Try again 24 under it. */
+    @Test
+    fun theFailedRowSitsAsDrawn() {
+        show(More.Failed)
+        compose.assertFailedRowUnder("card-s5")
+    }
+}
+
+/** The failed row as the mockup draws it: `more-top` from the last row of cards to the message, `more-button` to Try again. */
+internal fun ComposeContentTestRule.assertFailedRowUnder(card: String) {
+    waitForIdle()
+    val cards = onNodeWithTag(card).getUnclippedBoundsInRoot()
+    val text = onNodeWithTag("more-failed").getUnclippedBoundsInRoot()
+    val button = onNodeWithTag("more-retry").getUnclippedBoundsInRoot()
+    assertEquals("the last row to the message", 60.px.value, (text.top - cards.bottom).value, 0.5f)
+    assertEquals("the message to Try again", 24.px.value, (button.top - text.bottom).value, 0.5f)
 }
 
 /** Key input from the first frame, as on a TV remote: in touch mode, cards cannot take the focus. */

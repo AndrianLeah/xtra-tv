@@ -1,6 +1,9 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assert
@@ -70,6 +73,7 @@ class CardGridTest {
     fun aFailureOffersTryAgain() {
         show(More.Failed)
         compose.onNodeWithText("Couldn't load more videos").assertExists()
+        compose.assertFailedRowUnder("v5")
         compose.press(Key.DirectionDown, times = 2)
         compose.onNodeWithTag("more-retry").assertIsFocused()
         compose.press(Key.DirectionCenter)
@@ -80,6 +84,29 @@ class CardGridTest {
     @Test
     fun focusStartsOnTheKeyAsked() {
         show(More.End, focusKey = "v6")
+        compose.onNodeWithTag("v6").assertIsFocused()
+    }
+
+    /** The channel's tab pressed again: the list takes the focus, on the card asked for, each time it is asked. */
+    @Test
+    fun takingFocusLaterMovesIntoTheGrid() {
+        var take by mutableStateOf(false)
+        compose.setContent {
+            TvKeys { XtraTvTheme { CardGrid(videos, key = { it }, focusKey = "v6", takeFocus = take, top = 0.px) { video, modifier -> Card(video, modifier) } } }
+        }
+        compose.waitForIdle()
+        compose.onAllNodes(isFocused()).assertCountEquals(0)
+        compose.runOnIdle { take = true }
+        compose.waitForIdle()
+        compose.onNodeWithTag("v6").assertIsFocused()
+
+        compose.press(Key.DirectionLeft)
+        compose.onNodeWithTag("v5").assertIsFocused()
+        compose.runOnIdle { take = false }
+        compose.waitForIdle()
+        compose.onNodeWithTag("v5").assertIsFocused()
+        compose.runOnIdle { take = true }
+        compose.waitForIdle()
         compose.onNodeWithTag("v6").assertIsFocused()
     }
 

@@ -65,6 +65,7 @@ class CategoryGridTest {
     fun aFailureOffersTryAgain() {
         show(More.Failed)
         compose.onNodeWithText("Couldn't load more categories").assertExists()
+        compose.assertFailedRowUnder("category-c9")
         compose.press(Key.DirectionDown, times = 2)
         compose.onNodeWithTag("more-retry").assertIsFocused()
         compose.press(Key.DirectionCenter)

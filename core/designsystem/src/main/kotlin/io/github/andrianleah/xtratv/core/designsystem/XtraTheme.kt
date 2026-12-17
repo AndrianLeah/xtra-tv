@@ -122,6 +122,8 @@ class XtraSpace {
     val tabX = 40.px
     val gridTop = 40.px
     val gridBottom = 80.px
+    val moreTop = 60.px
+    val moreButton = 24.px
     val playerMargin = 56.px
     val playerTitleTop = 44.px
     val playerTitleGap = 16.px

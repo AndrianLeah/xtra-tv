@@ -33,8 +33,8 @@ import java.time.Instant
 /**
  * Live streams as the 4-column grid of the mockups (Following, Browse, a category's streams): the cards of `card/stream`
  * `grid-column` apart across and `grid-row` down, the third row peeking; [top] is where the first row starts under the top of the box the grid is in
- * (a screen's content, under `content-top`): the grid reaches `grid-top` above that for the focused card's container. Focus goes once to [focusLogin]'s card (else the first) when the grid appears, unless
- * [takeFocus] is false (a panel is open over it); refreshes and next pages never move it. The list keeps loading
+ * (a screen's content, under `content-top`): the grid reaches `grid-top` above that for the focused card's container. Focus goes to [focusLogin]'s card (else the first) when the grid appears and each
+ * time [takeFocus] turns true, never while it is false (a panel is open over it); refreshes and next pages never move it. The list keeps loading
  * ([moreRow]): [onMore] when a card of the last row takes the focus while [more] is Idle; [moreFailed] and Try again
  * ([onRetryMore]) when the next page failed.
  */
@@ -72,7 +72,7 @@ fun StreamGrid(
                 modifier = Modifier.testTag("card-${stream.login}").then(focus.card(stream.login)),
             )
         }
-        moreRow(more, COLUMNS, moreFailed, onRetryMore, focus) { CardPlaceholder(XtraTheme.size.cardStream, it) }
+        moreRow(more, COLUMNS, space.gridRow, moreFailed, onRetryMore, focus) { CardPlaceholder(XtraTheme.size.cardStream, it) }
     }
 }
 

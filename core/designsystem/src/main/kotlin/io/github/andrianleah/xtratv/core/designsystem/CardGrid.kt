@@ -16,8 +16,8 @@ import io.github.andrianleah.xtratv.core.model.More
  * Past broadcasts and clips (a channel's, a category's): 4 columns of 398 px cards, `grid-column` apart across and
  * `video-row` down (mockup: 430 and 339 apart), the first row [top] under the box the grid is in, with `grid-top` above it
  * for the focused card's container. Each [card] is told apart by its [key], which is also its test tag; it gets the
- * modifier to put on its root. Focus goes once to [focusKey]'s card (else the first) when the grid appears, unless
- * [takeFocus] is false. The list keeps loading as [StreamGrid]'s does: [onMore], [more], [moreFailed], [onRetryMore].
+ * modifier to put on its root. Focus goes to [focusKey]'s card (else the first) when the grid appears and each time
+ * [takeFocus] turns true (a tab pressed again), never while it is false. The list keeps loading as [StreamGrid]'s does: [onMore], [more], [moreFailed], [onRetryMore].
  */
 @Composable
 fun <T> CardGrid(
@@ -46,7 +46,7 @@ fun <T> CardGrid(
             val tag = key(item)
             card(item, Modifier.testTag(tag).then(focus.card(tag)))
         }
-        moreRow(more, COLUMNS, moreFailed, onRetryMore, focus) { CardPlaceholder(XtraTheme.size.cardVideo, it) }
+        moreRow(more, COLUMNS, space.videoRow, moreFailed, onRetryMore, focus) { CardPlaceholder(XtraTheme.size.cardVideo, it) }
     }
 }
 

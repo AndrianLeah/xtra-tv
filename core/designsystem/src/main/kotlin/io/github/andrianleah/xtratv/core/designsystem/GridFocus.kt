@@ -8,6 +8,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -19,8 +20,9 @@ import io.github.andrianleah.xtratv.core.model.More
 /**
  * Where the focus goes in [StreamGrid], [CategoryGrid] and [CardGrid], whose cards are [items] told apart by [key] in
  * [columns] columns:
- * - once, when the grid appears, to [focusKey]'s card (else the first), unless [takeFocus] is false (a panel is open over
- *   the grid and keeps the focus); later lists never move it;
+ * - to [focusKey]'s card (else the first) when the grid appears with [takeFocus], and again each time [takeFocus] turns
+ *   true (a tab pressed again); never while it is false (a panel is open over the grid and keeps the focus), and later
+ *   lists never move it;
  * - [onMore] when a card of the last row takes the focus while [more] is [More.Idle], and again when [more] turns Idle with
  *   a card of the last row still focused (a next page made only of cards already there);
  * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away.
@@ -44,9 +46,14 @@ internal fun <T> rememberGridFocus(
         focus.lastRow = lastRow
         focus.ask = onMore.takeIf { more == More.Idle }
     }
-    LaunchedEffect(Unit) {
-        grid.scrollToItem(items.indexOfFirst { key(it) == focus.target }.coerceAtLeast(0))
+    val shown by rememberUpdatedState(items)
+    val asked by rememberUpdatedState(focusKey)
+    LaunchedEffect(takeFocus) {
         if (!takeFocus) return@LaunchedEffect
+        val list = shown
+        val wanted = asked?.takeIf { k -> list.any { key(it) == k } } ?: key(list.first())
+        focus.aim(wanted)
+        grid.scrollToItem(list.indexOfFirst { key(it) == wanted }.coerceAtLeast(0))
         withFrameNanos { }
         requester.requestFocus()
     }
@@ -81,6 +88,11 @@ internal class GridFocus(val state: LazyGridState, private val requester: FocusR
                 focused = null
             }
         }
+
+    /** The requester goes to [key]'s card, to focus it. */
+    fun aim(key: String) {
+        target = key
+    }
 
     /** Try again has taken the focus: the requester goes to the card it came from. */
     fun leftCards() {

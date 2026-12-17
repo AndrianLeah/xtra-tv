@@ -211,7 +211,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.tile-top` | 44 | a person's tile top to the focused picture (the file draws 45) |
 | `xtra.space.tile-name` | 36 | a person's focused picture to the name |
 | `xtra.space.dialog` | 56 | a dialog's padding |
-| `xtra.space.dialog-gap` | 28 | between a dialog's head, body and buttons; a list's "Couldn't load more" to its Try again (the file draws 24) |
+| `xtra.space.dialog-gap` | 28 | between a dialog's head, body and buttons |
 | `xtra.space.state-title` | 48 | a message's shape to its title |
 | `xtra.space.state-body` | 16 | a message's title to its body |
 | `xtra.space.state-actions` | 48 | a message's body to its buttons or neighbours |
@@ -227,8 +227,10 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.group-member-large` | 68 | a button group's large member (Pause): its horizontal padding |
 | `xtra.space.group-grow` | 28 | how much wider the focused member of a group gets |
 | `xtra.space.tab-x` | 40 | a tab's horizontal padding |
-| `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container; the same above a list's "Couldn't load more", after the grid's gap between rows (68 under stream cards; the file draws 60) |
+| `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
 | `xtra.space.grid-bottom` | 80 | under a grid's last row, or a long list's |
+| `xtra.space.more-top` | 60 | a grid's failed next page: the last row of cards to its message ("Couldn't load more channels") |
+| `xtra.space.more-button` | 24 | the same: its message to Try again |
 | `xtra.space.player-margin` | 56 | beside the chat: the margin of the title, the time and the buttons from the video's edge |
 | `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) |
 | `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |

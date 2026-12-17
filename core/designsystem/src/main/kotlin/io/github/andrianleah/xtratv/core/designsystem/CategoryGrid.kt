@@ -19,8 +19,8 @@ import io.github.andrianleah.xtratv.core.model.More
 
 /**
  * Categories as the 8-column grid of the mockup "Browse — categories": 180×240 box art, `category-column` apart across and
- * `category-row` down, from [top]. Focus goes once to [focusName]'s card (else the first) when the grid appears, unless
- * [takeFocus] is false (a panel is open over it). The list keeps loading as [StreamGrid]'s does, with box art for
+ * `category-row` down, from [top]. Focus goes to [focusName]'s card (else the first) when the grid appears and each time
+ * [takeFocus] turns true, never while it is false (a panel is open over it). The list keeps loading as [StreamGrid]'s does, with box art for
  * placeholders: [onMore], [more], [moreFailed], [onRetryMore].
  */
 @Composable
@@ -48,7 +48,7 @@ fun CategoryGrid(
         items(categories, key = { it.name }) { category ->
             CategoryCard(category, { onOpen(category) }, focus.card(category.name))
         }
-        moreRow(more, COLUMNS, moreFailed, onRetryMore, focus) { CategoryPlaceholder(it) }
+        moreRow(more, COLUMNS, space.categoryRow, moreFailed, onRetryMore, focus) { CategoryPlaceholder(it) }
     }
 }
 
