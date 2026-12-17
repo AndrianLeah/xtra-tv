@@ -36,4 +36,21 @@ class PlayerUiTest {
         assertEquals(Panel.Chat, opened.panel)
         assertEquals(Panel.None, opened.on(UiEvent.Back).first.panel)
     }
+
+    /** The question before an unfollow keeps the controls on screen while it is open. */
+    @Test
+    fun theQuestionKeepsTheControls() {
+        val asking = PlayerUi().on(UiEvent.Open(Panel.Unfollow)).first
+        assertEquals(Panel.Unfollow, asking.panel)
+        assertEquals(true, asking.controlsVisible)
+        assertEquals(Panel.Unfollow, asking.on(UiEvent.Tick(10_000)).first.panel)
+    }
+
+    @Test
+    fun backFromTheQuestionClosesIt() {
+        val asking = PlayerUi().on(UiEvent.Open(Panel.Unfollow)).first
+        val (closed, leave) = asking.on(UiEvent.Back)
+        assertEquals(Panel.None, closed.panel)
+        assertEquals(false, leave)
+    }
 }

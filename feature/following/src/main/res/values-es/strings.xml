@@ -17,4 +17,21 @@
         <item quantity="one">canal en directo</item>
         <item quantity="other">canales en directo</item>
     </plurals>
+    <string name="following_tab_live">En directo</string>
+    <string name="following_tab_videos">Vídeos</string>
+    <string name="following_tab_channels">Canales</string>
+    <string name="following_order">Orden</string>
+    <string name="following_order_last_live">Último directo</string>
+    <string name="following_order_name">Nombre</string>
+    <string name="following_order_followed">Seguido desde</string>
+    <string name="following_channel_live">En directo · %1$s</string>
+    <string name="following_never_live">Sin emisiones</string>
+    <string name="following_channels_none_title">Aún no sigues a nadie</string>
+    <string name="following_channels_none_body">Sigue un canal desde su página y aparecerá aquí, con la última vez que estuvo en directo.</string>
+    <string name="following_video_meta">%1$s · %2$s visualizaciones</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s visualizaciones</string>
+    <string name="following_video_highlight">Destacado</string>
+    <string name="following_video_upload">Subida</string>
+    <string name="following_videos_none_title">Aún no hay vídeos</string>
+    <string name="following_videos_none_body">Los canales que sigues no tienen emisiones pasadas, destacados ni subidas.</string>
 </resources>

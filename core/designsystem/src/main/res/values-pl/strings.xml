@@ -39,4 +39,10 @@
         <item quantity="other">%1$d roku temu</item>
     </plurals>
     <string name="designsystem_cancel">Anuluj</string>
+    <string name="designsystem_follow">Obserwuj</string>
+    <string name="designsystem_following">Obserwujesz</string>
+    <string name="designsystem_follow_retry">Spróbuj ponownie</string>
+    <string name="designsystem_unfollow_title">Przestać obserwować kanał %1$s?</string>
+    <string name="designsystem_unfollow_body">Kanał zniknie z Obserwowanych. Jeśli później znów zaczniesz go obserwować, data obserwowania zacznie się od nowa.</string>
+    <string name="designsystem_unfollow">Przestań obserwować</string>
 </resources>

@@ -27,4 +27,10 @@
         <item quantity="other">il y a %1$d ans</item>
     </plurals>
     <string name="designsystem_cancel">Annuler</string>
+    <string name="designsystem_follow">Suivre</string>
+    <string name="designsystem_following">Suivi</string>
+    <string name="designsystem_follow_retry">Réessayer</string>
+    <string name="designsystem_unfollow_title">Ne plus suivre %1$s ?</string>
+    <string name="designsystem_unfollow_body">La chaîne quitte vos Suivis. Si vous la suivez à nouveau plus tard, une nouvelle date de suivi commence.</string>
+    <string name="designsystem_unfollow">Ne plus suivre</string>
 </resources>

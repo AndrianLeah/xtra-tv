@@ -45,12 +45,16 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
+import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.twitch.FollowPress
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.pressed
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
@@ -90,6 +94,7 @@ fun PlayerScreen(
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
+    val follow by viewModel.follow.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
@@ -111,6 +116,8 @@ fun PlayerScreen(
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
     var stopped by remember { mutableStateOf(false) }
     LifecycleStartEffect(viewModel) {
+        // Also back from the channel's page (Info → Channel), where the follow may have changed.
+        viewModel.refreshFollow()
         if (stopped) {
             stopped = false
             viewModel.open()
@@ -210,6 +217,17 @@ fun PlayerScreen(
                     ),
                     zap = zap,
                     first = pill,
+                    follow = follow,
+                    onFollow = {
+                        (follow as? FollowState.Shown)?.let {
+                            when (it.pressed()) {
+                                FollowPress.Follow -> viewModel.follow()
+                                FollowPress.Ask -> send(UiEvent.Open(Panel.Unfollow))
+                                FollowPress.Retry -> viewModel.retryFollow()
+                                FollowPress.Ignore -> Unit
+                            }
+                        }
+                    },
                 )
             }
             is PlayerState.Offline -> Ended(
@@ -238,6 +256,12 @@ fun PlayerScreen(
             }
             Panel.Info -> InfoPanel((state as PlayerState.Playing).info, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
             Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
+            Panel.Unfollow -> UnfollowDialog(
+                (state as PlayerState.Playing).info?.displayName ?: viewModel.login,
+                onConfirm = { viewModel.unfollow(); send(UiEvent.Back) },
+                onCancel = { send(UiEvent.Back) },
+                modifier = Modifier.align(Alignment.Center).zIndex(COVER_LAYER),
+            )
             Panel.None -> Unit
         }
     }

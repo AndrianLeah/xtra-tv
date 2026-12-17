@@ -17,4 +17,21 @@
         <item quantity="one">kanaal live</item>
         <item quantity="other">kanalen live</item>
     </plurals>
+    <string name="following_tab_live">Live</string>
+    <string name="following_tab_videos">Video’s</string>
+    <string name="following_tab_channels">Kanalen</string>
+    <string name="following_order">Volgorde</string>
+    <string name="following_order_last_live">Laatst live</string>
+    <string name="following_order_name">Naam</string>
+    <string name="following_order_followed">Gevolgd sinds</string>
+    <string name="following_channel_live">Live · %1$s</string>
+    <string name="following_never_live">Nooit live</string>
+    <string name="following_channels_none_title">Je volgt nog niemand</string>
+    <string name="following_channels_none_body">Volg een kanaal vanaf zijn pagina, dan staat het hier met wanneer het voor het laatst live was.</string>
+    <string name="following_video_meta">%1$s · %2$s weergaven</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s weergaven</string>
+    <string name="following_video_highlight">Highlight</string>
+    <string name="following_video_upload">Upload</string>
+    <string name="following_videos_none_title">Nog geen video’s</string>
+    <string name="following_videos_none_body">De kanalen die je volgt hebben geen eerdere uitzendingen, highlights of uploads.</string>
 </resources>

@@ -17,7 +17,7 @@
 ## Watch, don't wait
 
 - **No ads, and no breaks.** When Twitch starts an ad break, the stream keeps playing from the channel's recording, about 15 seconds behind, and the chat stays live. Back to live is one press away.
-- **The people you follow, first.** Xtra TV opens on who is live now, four across. When nobody is, it shows who is popular. Browse, Search, channels, past broadcasts and clips are a press away.
+- **The people you follow, first.** Xtra TV opens on who is live now, four across. When nobody is, it shows who is popular. Their latest videos, and every channel you follow, offline too, are one tab away; the heart on a channel's page or in the player follows a new one. Browse, Search, channels, past broadcasts and clips are a press away.
 - **The chat where you want it.** Beside the video, or over it, see-through or solid, on the side and at the size you choose. BTTV, 7TV and FFZ emotes, animated too. Polls and predictions show in it live; past broadcasts replay their chat.
 - **Points while you watch.** Channel points are claimed by themselves.
 - **One TV, the whole house.** Up to five people, each with their own sign-in, settings and place in every past broadcast.

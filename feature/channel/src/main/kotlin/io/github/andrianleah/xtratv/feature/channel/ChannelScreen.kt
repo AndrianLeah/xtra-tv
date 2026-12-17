@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
@@ -44,6 +47,7 @@ import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.Tabs
+import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
@@ -54,6 +58,9 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.twitch.FollowPress
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -65,8 +72,10 @@ fun ChannelScreen(
     viewModel: ChannelViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val follow by viewModel.follow.collectAsStateWithLifecycle()
     LifecycleStartEffect(viewModel) {
         viewModel.refreshWatched()
+        viewModel.refreshFollow()
         onStopOrDispose { }
     }
     ChannelContent(
@@ -78,6 +87,10 @@ fun ChannelScreen(
         onVideo = { viewModel.opened(it.id); onVideo(it) },
         onClip = { viewModel.opened(it.slug); onClip(it) },
         onRetry = viewModel::retry,
+        follow = follow,
+        onFollow = viewModel::follow,
+        onUnfollow = viewModel::unfollow,
+        onRetryFollow = viewModel::retryFollow,
     )
 }
 
@@ -92,6 +105,10 @@ internal fun ChannelContent(
     onVideo: (Video) -> Unit,
     onClip: (Clip) -> Unit,
     onRetry: () -> Unit,
+    follow: FollowState = FollowState.Hidden,
+    onFollow: () -> Unit = {},
+    onUnfollow: () -> Unit = {},
+    onRetryFollow: () -> Unit = {},
 ) {
     val space = XtraTheme.space
     when (val header = state.header) {
@@ -103,7 +120,7 @@ internal fun ChannelContent(
             )
         }
         HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
-        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry)
+        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow)
     }
 }
 
@@ -126,17 +143,29 @@ private fun Page(
     onVideo: (Video) -> Unit,
     onClip: (Clip) -> Unit,
     onRetry: () -> Unit,
+    follow: FollowState,
+    onFollow: () -> Unit,
+    onUnfollow: () -> Unit,
+    onRetryFollow: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     val watchFocus = remember { FocusRequester() }
     val tabsFocus = remember { FocusRequester() }
+    val followFocus = remember { FocusRequester() }
+    var asking by rememberSaveable { mutableStateOf(false) }
     val space = XtraTheme.space
     // The list takes focus when it shows: at once on an offline channel or back from a video, and after picking a
     // tab; picking a period keeps focus on the period chips. A live channel starts on Watch live. Not saved with the
     // page: back from a video, the page is composed again and [lastOpened] decides.
     var listTakesFocus by remember(lastOpened) { mutableStateOf(page.live == null || lastOpened != null) }
     LaunchedEffect(Unit) { if (!listTakesFocus) watchFocus.requestFocus() }
+    // After the question, Follow has the focus again, whatever the answer.
+    var wasAsking by remember { mutableStateOf(false) }
+    LaunchedEffect(asking) {
+        if (!asking && wasAsking) followFocus.requestFocus()
+        wasAsking = asking
+    }
 
     ScreenScaffold(
         // The header is the page's title: the picture, then the name with what is live, the followers and the description.
@@ -177,8 +206,27 @@ private fun Page(
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                if (page.live != null) {
-                    PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
+                Row(horizontalArrangement = Arrangement.spacedBy(space.pills)) {
+                    if (page.live != null) {
+                        PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
+                    }
+                    if (follow is FollowState.Shown) {
+                        // Keyed by the channel: another channel's state never plays the press burst.
+                        key(follow.channelId) {
+                            FollowButton(
+                                followed = follow.followed, working = follow.working, failed = follow.failed,
+                                onClick = {
+                                    when (follow.pressed()) {
+                                        FollowPress.Follow -> onFollow()
+                                        FollowPress.Ask -> asking = true
+                                        FollowPress.Retry -> onRetryFollow()
+                                        FollowPress.Ignore -> Unit
+                                    }
+                                },
+                                modifier = Modifier.focusRequester(followFocus),
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -232,6 +280,9 @@ private fun Page(
                     )
                 }
             }
+        }
+        if (asking && follow is FollowState.Shown) {
+            UnfollowDialog(page.displayName, onConfirm = { asking = false; onUnfollow() }, onCancel = { asking = false })
         }
     }
 }

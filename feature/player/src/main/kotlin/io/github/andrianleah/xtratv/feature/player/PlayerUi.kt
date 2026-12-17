@@ -1,6 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
-enum class Panel { None, Quality, Info, Chat }
+enum class Panel { None, Quality, Info, Chat, /** The question before an unfollow, over the player. */ Unfollow }
 
 sealed interface UiEvent {
     /** OK on the remote. */

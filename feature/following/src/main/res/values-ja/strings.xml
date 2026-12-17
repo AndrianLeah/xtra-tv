@@ -15,4 +15,21 @@
     <plurals name="following_live_label">
         <item quantity="other">チャンネルが配信中</item>
     </plurals>
+    <string name="following_tab_live">ライブ</string>
+    <string name="following_tab_videos">ビデオ</string>
+    <string name="following_tab_channels">チャンネル</string>
+    <string name="following_order">並び順</string>
+    <string name="following_order_last_live">最後の配信</string>
+    <string name="following_order_name">名前</string>
+    <string name="following_order_followed">フォローした日</string>
+    <string name="following_channel_live">ライブ · %1$s</string>
+    <string name="following_never_live">配信なし</string>
+    <string name="following_channels_none_title">まだ誰もフォローしていません</string>
+    <string name="following_channels_none_body">チャンネルのページからフォローすると、最後に配信した日とともにここに表示されます。</string>
+    <string name="following_video_meta">%1$s · 視聴回数 %2$s回</string>
+    <string name="following_video_meta_type">%1$s · %2$s · 視聴回数 %3$s回</string>
+    <string name="following_video_highlight">ハイライト</string>
+    <string name="following_video_upload">アップロード</string>
+    <string name="following_videos_none_title">まだ動画がありません</string>
+    <string name="following_videos_none_body">フォロー中のチャンネルに、過去の配信、ハイライト、アップロードはまだありません。</string>
 </resources>

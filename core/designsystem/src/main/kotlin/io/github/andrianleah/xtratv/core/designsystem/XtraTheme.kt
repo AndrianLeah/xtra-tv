@@ -20,6 +20,8 @@ class XtraColorRoles {
     val live = Color(0xFFE5484D)
     val liveText = Color(0xFFFF6B81)
     val viewerDot = Color(0xFFFF4D6A)
+    val follow = Color(0xFFF0284A)
+    val onFollow = Color(0xFFFFFFFF)
     val adFree = Color(0xFF7EE2A8)
     val onVideo = Color(0xFFFFFFFF)
     val previewScrim = Color(0xA6000000)
@@ -77,6 +79,7 @@ class XtraSpace {
     val previewInset = 12.px
     val focusInset = 16.px
     val group = 8.px
+    val pills = 16.px
     val iconLabel = 16.px
     val navPadding = 8.px
     val rowX = 36.px
@@ -274,6 +277,7 @@ class XtraOpacity {
     val codeFaded = 0.3f
     val qrFaded = 0.12f
     val personLost = 0.45f
+    val working = 0.38f
 }
 
 /** xtra.typescale: the four styles that depend on something (a picture, the person's chat size) or sit beside the 15 roles. */

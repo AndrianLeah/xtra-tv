@@ -17,4 +17,21 @@
         <item quantity="one">chaîne en direct</item>
         <item quantity="other">chaînes en direct</item>
     </plurals>
+    <string name="following_tab_live">En direct</string>
+    <string name="following_tab_videos">Vidéos</string>
+    <string name="following_tab_channels">Chaînes</string>
+    <string name="following_order">Tri</string>
+    <string name="following_order_last_live">Dernier direct</string>
+    <string name="following_order_name">Nom</string>
+    <string name="following_order_followed">Suivi depuis</string>
+    <string name="following_channel_live">En direct · %1$s</string>
+    <string name="following_never_live">Aucun direct</string>
+    <string name="following_channels_none_title">Vous ne suivez encore personne</string>
+    <string name="following_channels_none_body">Suivez une chaîne depuis sa page et elle apparaîtra ici, avec la date de son dernier direct.</string>
+    <string name="following_video_meta">%1$s · %2$s vues</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s vues</string>
+    <string name="following_video_highlight">Moment fort</string>
+    <string name="following_video_upload">Import</string>
+    <string name="following_videos_none_title">Aucune vidéo pour l’instant</string>
+    <string name="following_videos_none_body">Les chaînes que vous suivez n’ont ni diffusions passées, ni moments forts, ni vidéos importées.</string>
 </resources>

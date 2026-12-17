@@ -38,6 +38,10 @@ import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
+import io.github.andrianleah.xtratv.core.twitch.FollowQueries
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
@@ -85,6 +89,10 @@ object TwitchModule {
     @Provides fun categoryStreams(gql: GqlClient): CategoryStreamsSource = gql
     @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)
     @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)
+    @Provides @Singleton fun followQueries(gql: GqlClient): FollowQueries = FollowQueries(gql)
+    @Provides fun followSource(q: FollowQueries): FollowSource = q
+    @Provides fun followedChannels(q: FollowQueries): FollowedChannelsSource = q
+    @Provides fun followedVideos(q: FollowQueries): FollowedVideosSource = q
     @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
     @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
     @Provides fun channel(q: ChannelQueries): ChannelSource = q

@@ -1,0 +1,207 @@
+# Xtra TV complete: Plans 12 to 15, then 1.0
+
+**Status:** approved by Andrian on 2026-12-16. Plan 12 built on 2026-12-17 (branch `plan-12-following`, plan
+`docs/superpowers/plans/2026-12-17-plan-12-following.md`); Plans 13 to 15 not started. Each plan starts with its own mockups and its own
+implementation plan; this document is the roadmap and what each plan must do.
+
+## Why
+
+v0.5.0 is "usable"; Andrian wants Xtra TV "complete" before 1.0. Using it, he looked for Follow, wanted to sort
+Browse, and wanted to see the channels he follows that are offline; then he asked for everything a complete TV client
+should have, not only those ("fai il piano per tutte").
+
+"Complete" here means what Twitch's site and Xtra (branch `master`) offer for watching, less what was turned down
+(the memory's decisions note) and what has no use with a remote.
+
+## Goals
+
+- Follow and unfollow channels and categories; see every followed channel, offline too, and their new videos.
+- Sort and filter live streams; lists that go on loading instead of stopping at 30, 40 or 60.
+- A category's videos and clips; a channel's highlights, uploads and schedule; past broadcasts in Search.
+- In the player: following a raid to its channel, speed for videos, chapters, positions synced with Twitch.
+- 1.0: a measured, faster start.
+
+## Out, and why
+
+- Turned down before: several streams, picture-in-picture, Drops, a web login, sending chat, even volume, and the
+  rest of the decisions note's list.
+- Turned down on 2026-12-16 by Andrian: Plan 11's proposals (focus colours, card size, a default quality, stream
+  details at start, the "ad skipped" chip) and links that open the app from outside ("inutile su una tv").
+- Voice search: Gboard's already works in the search field (Andrian, 2026-12-16).
+- Proposed by Claude and accepted with the scope: downloads (the Shield's storage; a TV is always online), live
+  notifications (barely visible on Android TV), sleep timer and audio only (the TV has its own timer; no use on a
+  TV), viewer list, teams and channel panels (no use with the remote), a tags filter (tags are chosen by typing).
+- A settings page for any of this: an order or a filter is chosen, and remembered, where it is used.
+
+## Anti-goals (a failure even if it works)
+
+- An unfollow, or a change of stream, by one press too many on the remote (a raid followed at the end of its
+  countdown is not one: it is what the person waited for).
+- A cost during playback on the Shield: the lists are network and UI only; the player's additions use the Hermes
+  socket that is already open and no second decoder.
+- Following or unfollowing on Andrian's account during tests without his OK: a follow notifies the streamer.
+- New mockups mixed into the existing Screens page, where Andrian cannot find them.
+
+## Constraints
+
+- `AGENTS.md`: tests first, the full suite before every commit, no warnings, every text in 15 languages, colours and
+  sizes only from `core/designsystem` (a missing token goes to `docs/design-system.md` first).
+- Mockups in `design/xtra-tv.figcraft`, approved by Andrian, before UI code. **Each plan has its own page in the file**
+  ("Plan 12 · Following", "Plan 13 · Browse and categories", "Plan 14 · Channel and search", "Plan 15 · Player"),
+  with all its screens and states (Andrian: "una sezione per ognuno di questi step"). New shared components still go
+  on Components; a plan's page keeps its screens after release *(Claude's call)*.
+- Twitch: plain GraphQL with the TV client's token, as today; Twitch's persisted queries where a mutation needs them
+  (as `PointsQueries`). The token is never logged and goes to Twitch only.
+- The arrows between live streams follow the list the stream was opened from: a sorted or filtered list is that list;
+  in a list that loads in pages they go through what is loaded *(Claude's call)*.
+- Plan 15 touches playback: CPU and memory measured on the Shield against v0.5.0, as for Plan 9.
+
+## Approaches (how to split it)
+
+- **A, one plan per screen group, each its own release (chosen: "dividila in piani").** Each part reaches the TV when
+  ready, the pull requests stay small, a stopped session loses little. Cost: a mockup round and a review per plan;
+  shared pieces are designed whole in the first plan that needs them.
+- B, one plan for 1.0: one mockup round and one review, but a very long branch, nothing on the TV until the end.
+- C, shared pieces first, then the screens: the first release shows almost nothing, and the pieces are designed
+  without the screens that use them.
+
+## Roadmap
+
+| Plan | What | Release |
+|---|---|---|
+| 12 · Following | Follow a channel; every followed channel; their videos | 0.6 |
+| 13 · Browse and categories | Order and language; a category's page; followed categories; lists that keep loading | 0.7 |
+| 14 · Channel and search | Video types and order; clips of the last 24 hours; schedule; recent searches, videos in Search | 0.8 |
+| 15 · Player | Raid, speed, chapters, positions synced with Twitch | 0.9 |
+| A faster start | Measure, baseline profile, measure again | 1.0 |
+
+Each plan: mockups on its page → Andrian's OK → implementation plan → build on a branch → one review → pull request
+→ release with Andrian's OK. Plan numbers 10 and 11 are retired: their parts went into this roadmap or were turned
+down.
+
+## Shared pieces
+
+Each is built by the first plan that needs it, designed in its whole shape so later plans only reuse it.
+
+- **Follow (Plan 12, categories in 13).** Whether the person follows a channel or a category, and the toggle. The
+  logic lives in a core module both the channel page and the player use (features never depend on each other).
+  Unfollow asks first: title and body, Cancel first and focused, as the app's other confirmations. Hidden when
+  nobody is signed in and on the person's own channel *(Claude's call)*.
+- **Order and filter panel (Plan 12, full shape).** A `SidePanel` opened by a pill beside the page's tabs, with groups
+  of rows: Order (one choice) and, where it applies, Language (one or more, "All languages" first) and video Type.
+  Plan 12 needs Order only, but its mockups also draw the panel with Language and Type, so 13 and 14 reuse it.
+  Choices are remembered per person and per list, like the selected tabs *(Claude's call)*. Languages: every
+  language Twitch offers for streams, the person's app language first, then the rest by name *(Claude's call)*.
+- **Lists that keep loading (Plan 13, everywhere).** Sources take a cursor and answer a page; a grid asks for
+  the next page when the focus reaches its last row, with a loading row while it comes and a retry when it fails.
+  *(Claude's call, 2026-12-17, writing Plan 12's plan: Following's Channels tab orders by last live, name or follow
+  date, which needs every follow, so it reads all pages at once as the Live tab does; the first list that keeps
+  loading is Browse's, in Plan 13.)*
+
+## Plan 12 · Following (0.6)
+
+1. **Check with Twitch first, before the mockups.** Debug-only code in the dev build on the emulator, never committed,
+   sent through `GqlClient` so the token stays in the app:
+   a. `FollowButton_FollowUser` for a channel id that does not exist: the kind of error says whether Twitch accepts
+      the TV token for it (no side effect);
+   b. with Andrian's OK, follow and unfollow one channel he picks;
+   c. `user.follows` (with `lastBroadcast` and `followedAt`) and `user.followedVideos` answer with the TV token.
+   If (a) or (b) fails, Follow leaves the plan and the lists stay. The dev build must be signed in with Andrian's
+   account on the emulator; signing in is his.
+   **Done 2026-12-17** (account `metricasystem`, channel `riotgames`, Andrian's choice of a big channel without
+   follow alerts): following, the follow state and unfollowing all work with the TV token; `user.follows` gives the
+   list with `followedAt` and `lastBroadcast`. Two findings change the build:
+   - every query sent with the token must be a named operation: an anonymous one answers `"service error"` on
+     `follows`, `followedLiveUsers` and `followedVideos`;
+   - `currentUser.followedVideos` answers `null` for the TV token, even while following a channel with videos. The
+     Videos tab is built instead from the followed channels most recently live (by `lastBroadcast`), asking
+     `users(ids: …) { videos(first: …, sort: TIME) }` for them in one request (up to 100 ids), newest first across
+     all *(Claude's call: the 30 most recently live channels, 5 videos each)*.
+2. **Following gets tabs, as Browse: Live · Videos · Channels.** The mockups also show the other way, one page with
+   the three as sections; Andrian chose the tabs when he approved the mockups (2026-12-17: "Approvati, a schede").
+   - Live: as today, with popular channels when nobody followed is live.
+   - Videos: the followed channels' latest videos of every type, newest first: the channel page's video card,
+     which says the type, plus the channel's name; opens the past-broadcast player *(Claude's call on the types)*.
+   - Channels: everyone followed, as the channel's shape with its picture, the name, and "Live now" or when they were
+     last live. Order: last live (first), name, followed since. Opens the channel page.
+3. **Follow on the channel page,** a pill in the header beside Watch live (Watch live keeps the first place and the
+   focus when live), there when offline too; states: Follow, Following, working, failed. **In the player,** a round
+   heart after Info in the controls (Andrian, 2026-12-17: "un mini follow con solo il cuore in line con gli altri
+   bottoni"). Follow is a playful button with its own red, not the accent (Andrian: "non per forza deve essere viola
+   come tutto, questo è un bottone particolare"): `FollowButton`, an empty heart on grey when not followed; followed,
+   red (`xtra.color` `follow` #F0284A, `on-follow` white, 4.1:1) with the heart full, and the round one in the
+   Cookie9 shape. Pressing it bursts the circle into red with six little hearts, then it settles into the cookie
+   (about 600 ms, a spring); unfollowing shrinks it back into the grey circle. Focused and followed, a white ring
+   keeps the red. New in the design system: the two colours, `Icon/Follow` (the empty heart) and `FollowButton`.
+4. Twitch, from Xtra (`master`): `SelfFollowingUser`, `UserFollowedUsers` (`app/src/main/graphql/`, sent as
+   named plain queries on `currentUser`/`user(login:)`); `FollowButton_FollowUser` (hash `800e7346…`) and
+   `FollowButton_UnfollowUser` (hash `f7dae976…`), persisted, input `targetID` and `disableNotifications`
+   (`app/src/main/java/com/github/andreyasadchy/xtra/repository/GraphQLRepository.kt`, around lines 2096 to 2130).
+   Not `UserFollowedVideos`: see step 1.
+
+## Plan 13 · Browse and categories (0.7)
+
+- **Order and Language** on Browse → Live and on a category's live streams. Order: Most viewers (first, today's
+  order), Fewest viewers, Recently started, Recommended (`StreamSort` `VIEWER_COUNT`, `VIEWER_COUNT_ASC`, `RECENT`,
+  `RELEVANCE`; check what Recommended gives with the TV token, and drop it if it equals Most viewers). Language:
+  `options.broadcasterLanguages` (Xtra's `GameStreams.graphql`, `TopStreams.graphql`).
+- **A category's page:** Live · Videos · Clips, and a Follow pill in its header. Videos: `GameVideos` (type and
+  order as in Plan 14); Clips: `GameClips` with the periods of Plan 14. Language applies to all three
+  *(Claude's call)*.
+- **Followed categories** in Browse (agreed in the old Plan 11): a tab beside Live and Categories in the mockups;
+  `FollowingGames_CurrentUser`, `FollowGameButton_FollowGame` and `_UnfollowGame` from Xtra.
+- **Lists that keep loading** everywhere: Browse (30 live, 60 categories), a category (60), a channel's videos and
+  clips (40), Search's results.
+- **The Order and filter panel moves into the design system** first: Plan 12 built it inside Following (`OrderPanel`
+  in `feature/following`), with the Order group only. Lift it into `core/designsystem` with its Order, Language and
+  Type groups, as "Shared pieces" says, so Browse, a category and the channel page use the same one (found by Plan
+  12's final review, 2026-12-17).
+- **A category's Follow** reuses Plan 12's `FollowButton` and `FollowToggle`'s states (with the game mutations).
+
+## Plan 14 · Channel and search (0.8)
+
+- **Videos:** Type (Past broadcasts first, Highlights, Uploads; `BroadcastType`) and Order (Newest first, Most
+  viewed; `VideoSort` `TIME`, `VIEWS`) in the panel (`UserVideos.graphql`).
+- **Clips:** "Last 24 hours" before Last week (`LAST_DAY`).
+- **Schedule:** a third tab with the coming segments (title, day and time, category), and an empty state
+  (`UserSchedule.graphql`).
+- **Search:** recent searches when the field is empty, per person, the last 8, one press to search again, a way to
+  clear them *(Claude's call on the numbers)*; past broadcasts as a third group of results (`SearchVideos.graphql`).
+
+## Plan 15 · Player (0.9)
+
+- **Raid: the player follows it by itself** (Andrian, 2026-12-16: "vorrei che il player cambiasse da solo se rimango
+  fino alla fine del timer"). As Twitch's site and Xtra do:
+  - the public Hermes topic `raid.<channel id>` on the socket that is already open (`HermesClient`), as Xtra's
+    `HermesWebSocket.kt`: `raid_update…` during the countdown, `raid_go…` when the raid leaves (fields in Xtra's
+    `PubSubUtils.onRaidUpdate`);
+  - during the countdown a card says where the raid goes (the target's picture and name, the time left from
+    `force_raid_now_seconds`; the streamer can send it sooner), with "Stay here";
+  - at `raid_go` the player opens the target's live, after Twitch's `transition_jitter_seconds` (a random wait up to
+    it, as the site spreads its viewers);
+  - after "Stay here", the stream plays on, and when it ends the end screen offers the target first;
+  - the arrows keep the list the first stream was opened from *(Claude's call)*.
+  This is the one exception to Plan 9's rule that a stream which ends never moves on by itself. The chat's raid
+  notice is for incoming raids only. Where the card sits (the chat column, as polls, or over the video) is for the
+  mockups.
+- **Speed** for past broadcasts and clips: 1×, 1.25×, 1.5×, 2×, in a panel; each video starts at 1×
+  *(Claude's call)*. Not on live.
+- **Chapters:** the categories of a past broadcast with their start time (`VideoMoments.graphql`, type
+  `GAME_CHANGE`); picking one seeks there. No button when there is one category.
+- **Positions synced with Twitch** (agreed in the old Plan 11): read `video.self.viewingHistory.position` when a
+  past broadcast opens, send `updateUserViewedVideo` while it plays and when it stops (Xtra's `GraphQLRepository.kt`
+  around lines 200 to 300). Twitch's position wins when there is one; the local one stays for when Twitch has none
+  *(Claude's call)*.
+- **Measure** on the Shield: a live with the raid topic, a past broadcast at 2×, against v0.5.0.
+
+## 1.0 · A faster start
+
+Measure the cold start to Following and to a playing live on the Shield; add a baseline profile (AndroidX's
+`profileinstaller` and baseline-profile Gradle plugin, generated on the emulator); measure again; release 1.0 with
+Andrian's OK.
+
+## Left to each plan
+
+- The look of every piece, on its mockup page; the wording in 15 languages.
+- Page sizes, how many rows ahead a list asks for the next page, retry and failure texts.
+- Which core module holds the follow logic and the paged sources.

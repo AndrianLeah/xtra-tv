@@ -15,4 +15,21 @@
     <plurals name="following_live_label">
         <item quantity="other">个频道正在直播</item>
     </plurals>
+    <string name="following_tab_live">直播</string>
+    <string name="following_tab_videos">视频</string>
+    <string name="following_tab_channels">频道</string>
+    <string name="following_order">排序</string>
+    <string name="following_order_last_live">最近直播</string>
+    <string name="following_order_name">名称</string>
+    <string name="following_order_followed">关注时间</string>
+    <string name="following_channel_live">直播 · %1$s</string>
+    <string name="following_never_live">暂无直播记录</string>
+    <string name="following_channels_none_title">你还没有关注任何频道</string>
+    <string name="following_channels_none_body">在频道页面关注频道后，它会显示在这里，并附上最近一次直播的时间。</string>
+    <string name="following_video_meta">%1$s · %2$s 次观看</string>
+    <string name="following_video_meta_type">%1$s · %2$s · %3$s 次观看</string>
+    <string name="following_video_highlight">精彩片段</string>
+    <string name="following_video_upload">上传</string>
+    <string name="following_videos_none_title">还没有视频</string>
+    <string name="following_videos_none_body">你关注的频道还没有往期直播、精彩片段或上传的视频。</string>
 </resources>

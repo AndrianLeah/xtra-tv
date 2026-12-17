@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -56,12 +57,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
+import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
@@ -209,6 +212,7 @@ private fun Results(
     opened: FocusRequester,
 ) {
     val channels = state.results.channels
+    val locale = LocalConfiguration.current.locales[0]
     fun focus(isFirst: Boolean, key: String) = Modifier
         .then(if (isFirst) Modifier.focusRequester(first) else Modifier)
         .then(if (key == lastOpened) Modifier.focusRequester(opened) else Modifier)
@@ -221,7 +225,13 @@ private fun Results(
             Spacer(Modifier.height(space.resultsLabel))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(space.resultsGap), verticalArrangement = Arrangement.spacedBy(space.resultsGap)) {
                 channels.forEachIndexed { i, channel ->
-                    ChannelResultCard(channel, { onChannel(channel.login) }, focus(i == 0, channelKey(channel.login)))
+                    val viewers = channel.viewers
+                    ChannelTile(
+                        channel.displayName, channel.avatarUrl, channel.colorHex, channel.login,
+                        if (viewers != null) stringResource(R.string.search_live, formatViewers(viewers, locale)) else stringResource(R.string.search_offline),
+                        live = viewers != null, onClick = { onChannel(channel.login) },
+                        modifier = Modifier.testTag(channelKey(channel.login)).then(focus(i == 0, channelKey(channel.login))),
+                    )
                 }
             }
         }

@@ -27,4 +27,10 @@
         <item quantity="other">%1$d jaar geleden</item>
     </plurals>
     <string name="designsystem_cancel">Annuleren</string>
+    <string name="designsystem_follow">Volgen</string>
+    <string name="designsystem_following">Volgend</string>
+    <string name="designsystem_follow_retry">Opnieuw proberen</string>
+    <string name="designsystem_unfollow_title">%1$s ontvolgen?</string>
+    <string name="designsystem_unfollow_body">Het kanaal verdwijnt uit Volgend. Volg je het later opnieuw, dan begint er een nieuwe volgdatum.</string>
+    <string name="designsystem_unfollow">Ontvolgen</string>
 </resources>

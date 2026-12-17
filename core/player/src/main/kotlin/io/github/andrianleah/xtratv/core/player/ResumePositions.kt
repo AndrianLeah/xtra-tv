@@ -15,6 +15,12 @@ interface ResumePositions {
     suspend fun set(videoId: String, ms: Long, durationMs: Long)
 }
 
+/** How much of a [lengthSeconds] video was watched, 0 to 1, from where it was left; null when no position is saved or the length is unknown. */
+suspend fun ResumePositions.share(videoId: String, lengthSeconds: Int): Float? {
+    val ms = get(videoId) ?: return null
+    return if (lengthSeconds <= 0) null else (ms / (lengthSeconds * 1_000f)).coerceIn(0f, 1f)
+}
+
 /** Worth offering to resume: past the first minute, and before the last 5 % (the credits, the raid). */
 fun shouldResume(savedMs: Long?, durationMs: Long): Boolean =
     savedMs != null && durationMs > 0 && savedMs >= 60_000 && savedMs * 100 < durationMs * 95

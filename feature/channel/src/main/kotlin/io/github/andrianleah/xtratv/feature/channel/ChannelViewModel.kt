@@ -9,8 +9,12 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.player.share
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -54,6 +58,7 @@ class ChannelViewModel @Inject constructor(
     private val channels: ChannelSource,
     private val videos: VideosSource,
     private val clips: ClipsSource,
+    follows: FollowSource,
     private val positions: ResumePositions,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -61,6 +66,10 @@ class ChannelViewModel @Inject constructor(
     private val _state = MutableStateFlow(ChannelState(login))
     val state: StateFlow<ChannelState> = _state.asStateFlow()
     private var clipsJob: Job? = null
+    private val toggle = FollowToggle(follows, viewModelScope)
+
+    /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */
+    val follow: StateFlow<FollowState> = toggle.state
 
     /** The video or clip opened last, so focus goes back to its card. */
     val lastOpened: String? get() = saved[LAST_OPENED]
@@ -68,7 +77,17 @@ class ChannelViewModel @Inject constructor(
     init {
         loadHeader()
         loadVideos()
+        toggle.load(login)
     }
+
+    fun follow() = toggle.follow()
+
+    fun unfollow() = toggle.unfollow()
+
+    fun retryFollow() = toggle.retry()
+
+    /** Back on the page: the follow may have changed in the player meanwhile, so Twitch is asked again. */
+    fun refreshFollow() = toggle.refresh(login)
 
     fun select(tab: ChannelTab) {
         _state.update { it.copy(tab = tab) }
@@ -86,6 +105,8 @@ class ChannelViewModel @Inject constructor(
         if (now.header == HeaderState.Unreachable) loadHeader()
         if (now.videos == ListState.Unreachable) loadVideos()
         if (now.clips == ListState.Unreachable) loadClips()
+        // Follow did not show if its state failed to load with the page.
+        toggle.refresh(login)
     }
 
     fun opened(key: String) {
@@ -139,10 +160,7 @@ class ChannelViewModel @Inject constructor(
     }
 
     private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video ->
-            val ms = positions.get(video.id) ?: return@mapNotNull null
-            if (video.lengthSeconds <= 0) null else video.id to (ms / (video.lengthSeconds * 1_000f)).coerceIn(0f, 1f)
-        }.toMap()
+        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

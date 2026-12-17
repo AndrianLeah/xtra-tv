@@ -68,6 +68,8 @@ The app's primary and tertiary roles come from a key through `focusTones()` (con
 | `xtra.color.live` | #E5484D | LIVE badge and mark |
 | `xtra.color.live-text` | #FF6B81 | red text on black ("Live · 980") |
 | `xtra.color.viewer-dot` | #FF4D6A | the dot before viewers |
+| `xtra.color.follow` | #F0284A | Follow's own red: the followed heart, not the live red |
+| `xtra.color.on-follow` | #FFFFFF | the heart and the label on it, 4.1:1 |
 | `xtra.color.ad-free` | #7EE2A8 | the ad-free chip's dot |
 | `xtra.color.on-video` | #FFFFFF | text on a red badge or a chip over a picture; the QR card |
 | `xtra.color.preview-scrim` | #000000A6 | chips over a preview |
@@ -139,7 +141,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `extra-extra-large` | 64 | large tiles |
 | `full` | full (height / 2) | pills and circles: height / 2 |
 
-Material's shapes (Cookie4/7/9/12, Clover4/8, Sunny, SoftBurst, Puffy) stay as they are: a person's or streamer's own shape, the loading shape, the messages' Puffy.
+Material's shapes (Cookie4/7/9/12, Clover4/8, Sunny, SoftBurst, Puffy) stay as they are: a person's or streamer's own shape, the loading shape, the messages' Puffy, the Follow heart's SoftBurst and Cookie9Sided.
 
 ## xtra.space (4 px grid)
 
@@ -189,6 +191,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.preview-inset` | 12 | a chip's distance from the edges of a preview |
 | `xtra.space.focus-inset` | 16 | the focused card's container around it |
 | `xtra.space.group` | 8 | between the members of a group |
+| `xtra.space.pills` | 16 | between pills side by side outside a group: Watch live and Follow, the tabs and Order |
 | `xtra.space.icon-label` | 16 | icon to label |
 | `xtra.space.nav-padding` | 8 | inside the navigation pill |
 | `xtra.space.row-x` | 36 | a row's horizontal padding |
@@ -383,9 +386,10 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.opacity.code-faded` | 0.3 | the sign-in code once it expired or failed |
 | `xtra.opacity.qr-faded` | 0.12 | the QR while there is no code, or it expired |
 | `xtra.opacity.person-lost` | 0.45 | a person who must sign in again, on Who's watching? |
+| `xtra.opacity.working` | 0.38 | a Follow button while Twitch answers |
 
 ## md.sys.motion and md.sys.state
 
-- `md.sys.motion.spring.*`: the M3 Expressive springs of `MotionScheme.expressive()` (material3 1.5.0), unchanged: fast spatial for the shape morphs of buttons, tabs and rows and the switch's thumb; default spatial for a card's focus and the points burst; effects for fades. `xtra.motion.opening`: the opening's 900 ms linear tween.
+- `md.sys.motion.spring.*`: the M3 Expressive springs of `MotionScheme.expressive()` (material3 1.5.0), unchanged: fast spatial for the shape morphs of buttons, tabs and rows and the switch's thumb; default spatial for a card's focus and the points burst; default then slow spatial for the Follow heart's burst and its settling into the cookie, slow effects for its six little hearts; effects for fades. `xtra.motion.opening`: the opening's 900 ms linear tween.
 - `md.sys.state`: not used. Focus on a TV is drawn by colour roles (the inverse-surface pill, primary-container rows, a card's focus container), never by a state layer, so no state-layer opacity is needed.
 

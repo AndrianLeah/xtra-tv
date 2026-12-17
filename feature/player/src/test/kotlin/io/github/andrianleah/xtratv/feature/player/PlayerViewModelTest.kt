@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
@@ -29,6 +30,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
@@ -73,6 +76,7 @@ class PlayerViewModelTest {
         login: String = "luna",
         zap: ZapList? = null,
         arrivedFrom: ZapDirection? = null,
+        follows: FollowSource = FakeFollows(),
     ) = PlayerViewModel(
         SavedStateHandle(
             mapOf(
@@ -80,10 +84,40 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions,
+        store, ChatEventSource { emptyFlow() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
+
+    @Test
+    fun theFollowStateLoadsForTheStream() = runTest(dispatcher) {
+        val follows = FakeFollows()
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), follows = follows)
+        assertEquals(FollowState.Hidden, vm.follow.value)
+        runCurrent()
+        assertEquals(listOf("status luna"), follows.asked)
+        assertEquals(FollowState.Shown("42", followed = false), vm.follow.value)
+        vm.follow()
+        runCurrent()
+        assertEquals(FollowState.Shown("42", followed = true), vm.follow.value)
+        vm.unfollow()
+        runCurrent()
+        assertEquals(listOf("status luna", "follow 42", "unfollow 42"), follows.asked)
+    }
+
+    /** Player → Info → Channel → Follow → Back: the player asks again, and the heart never hides meanwhile. */
+    @Test
+    fun theFollowStateIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val follows = FakeFollows()
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), follows = follows)
+        runCurrent()
+        follows.status = FollowStatus("42", own = false, followed = true)
+        vm.refreshFollow()
+        assertEquals(FollowState.Shown("42", followed = false), vm.follow.value)
+        runCurrent()
+        assertEquals(listOf("status luna", "status luna"), follows.asked)
+        assertEquals(FollowState.Shown("42", followed = true), vm.follow.value)
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()

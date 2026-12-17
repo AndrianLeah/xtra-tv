@@ -21,4 +21,10 @@
         <item quantity="other">%1$d년 전</item>
     </plurals>
     <string name="designsystem_cancel">취소</string>
+    <string name="designsystem_follow">팔로우</string>
+    <string name="designsystem_following">팔로잉</string>
+    <string name="designsystem_follow_retry">다시 시도</string>
+    <string name="designsystem_unfollow_title">%1$s 팔로우를 취소할까요?</string>
+    <string name="designsystem_unfollow_body">“팔로잉”에서 사라집니다. 나중에 다시 팔로우하면 팔로우한 날짜가 새로 시작됩니다.</string>
+    <string name="designsystem_unfollow">팔로우 취소</string>
 </resources>

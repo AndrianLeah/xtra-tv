@@ -1,0 +1,8 @@
+{"data":{"users":[
+{"login":"lunaplays","displayName":"LunaPlays","videos":{"edges":[
+{"node":{"id":"v1","title":"Night run","lengthSeconds":7200,"createdAt":"2026-12-16T22:00:00Z","viewCount":50,"broadcastType":"ARCHIVE","previewThumbnailURL":"https://cdn.example/v1.jpg"}},
+{"node":{"id":"v3","title":"Best of","lengthSeconds":300,"createdAt":"2026-12-10T09:00:00Z","viewCount":900,"broadcastType":"HIGHLIGHT","previewThumbnailURL":"https://cdn.example/v3.jpg"}}]}},
+{"login":"quietone","displayName":"QuietOne","videos":{"edges":[
+{"node":{"id":"v2","title":"Trailer","lengthSeconds":60,"createdAt":"2026-12-14T09:00:00Z","viewCount":10,"broadcastType":"UPLOAD","previewThumbnailURL":null}},
+{"node":{"id":"v4","title":"Premiere","lengthSeconds":600,"createdAt":"2026-12-12T09:00:00Z","viewCount":5,"broadcastType":"PAST_PREMIERE","previewThumbnailURL":null}}]}}
+]}}
