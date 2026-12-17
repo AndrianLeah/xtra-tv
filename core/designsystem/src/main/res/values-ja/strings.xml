@@ -21,4 +21,10 @@
         <item quantity="other">%1$d年前</item>
     </plurals>
     <string name="designsystem_cancel">キャンセル</string>
+    <string name="designsystem_follow">フォロー</string>
+    <string name="designsystem_following">フォロー中</string>
+    <string name="designsystem_follow_retry">再試行</string>
+    <string name="designsystem_unfollow_title">%1$sのフォローを解除しますか？</string>
+    <string name="designsystem_unfollow_body">「フォロー中」から外れます。あとで再びフォローすると、フォローした日は新しくなります。</string>
+    <string name="designsystem_unfollow">フォロー解除</string>
 </resources>

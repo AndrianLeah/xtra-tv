@@ -39,4 +39,10 @@
         <item quantity="other">%1$d года назад</item>
     </plurals>
     <string name="designsystem_cancel">Отмена</string>
+    <string name="designsystem_follow">Отслеживать</string>
+    <string name="designsystem_following">Отслеживается</string>
+    <string name="designsystem_follow_retry">Повторить</string>
+    <string name="designsystem_unfollow_title">Перестать отслеживать канал %1$s?</string>
+    <string name="designsystem_unfollow_body">Канал пропадёт из раздела «Отслеживаемое». Если позже снова начать его отслеживать, дата отслеживания начнётся заново.</string>
+    <string name="designsystem_unfollow">Перестать отслеживать</string>
 </resources>

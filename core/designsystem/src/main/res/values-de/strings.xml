@@ -27,4 +27,10 @@
         <item quantity="other">vor %1$d Jahren</item>
     </plurals>
     <string name="designsystem_cancel">Abbrechen</string>
+    <string name="designsystem_follow">Folgen</string>
+    <string name="designsystem_following">Gefolgt</string>
+    <string name="designsystem_follow_retry">Erneut versuchen</string>
+    <string name="designsystem_unfollow_title">%1$s nicht mehr folgen?</string>
+    <string name="designsystem_unfollow_body">Der Kanal verschwindet aus „Gefolgt“. Folgst du ihm später wieder, beginnt ein neues Folgedatum.</string>
+    <string name="designsystem_unfollow">Nicht mehr folgen</string>
 </resources>

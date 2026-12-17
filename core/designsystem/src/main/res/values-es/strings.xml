@@ -27,4 +27,10 @@
         <item quantity="other">hace %1$d años</item>
     </plurals>
     <string name="designsystem_cancel">Cancelar</string>
+    <string name="designsystem_follow">Seguir</string>
+    <string name="designsystem_following">Siguiendo</string>
+    <string name="designsystem_follow_retry">Reintentar</string>
+    <string name="designsystem_unfollow_title">¿Dejar de seguir a %1$s?</string>
+    <string name="designsystem_unfollow_body">Sale de Siguiendo. Si vuelves a seguirlo más adelante, empieza una nueva fecha de seguimiento.</string>
+    <string name="designsystem_unfollow">Dejar de seguir</string>
 </resources>
