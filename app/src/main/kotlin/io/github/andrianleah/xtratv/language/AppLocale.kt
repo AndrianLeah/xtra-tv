@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.language
 
+import io.github.andrianleah.xtratv.core.model.enumOrNull
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
@@ -23,7 +24,7 @@ import java.util.Locale
  */
 class AppLocale(store: SettingsStore, prefs: SharedPreferences, scope: CoroutineScope, device: Locale) {
     private val deviceLocale = MutableStateFlow(device)
-    private val last = prefs.getString(LAST, null)?.let { name -> AppLanguage.entries.find { it.name == name } } ?: AppLanguage.Device
+    private val last = enumOrNull<AppLanguage>(prefs.getString(LAST, null)) ?: AppLanguage.Device
 
     val locale: StateFlow<Locale> = combine(
         store.flow(LanguageSettings.language).onEach { prefs.edit { putString(LAST, it.name) } }, deviceLocale, ::appLocale,
