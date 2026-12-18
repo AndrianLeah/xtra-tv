@@ -6,5 +6,5 @@
 - **Every text in all 15 languages:** a string added to `values/strings.xml` goes to every `values-*` folder in the same commit (`TranslationsTest`).
 - **Design system:** nothing outside `core/designsystem` writes a colour, length, radius or text style by hand: use `MaterialTheme` and `XtraTheme`. Add a missing token to `docs/design-system.md` and `core/designsystem` first (`DesignSystemTest`).
 - **Geometry:** a size computed from the 1920×1080 frame (the video's, the chat's width, `videoTop`) is the one place an integer px may be derived outside the tokens.
-- **Routes:** a route's arguments are strings, numbers and booleans; an enum goes as its name (`PlayerRoute.arrivedFrom`), because R8 renames enum classes and a release build can't find them by name (`RoutesTest`).
+- **Routes:** every route lives in `core/navigation`'s `Routes.kt`, the file `RoutesTest` reads. A route's arguments are strings, numbers and booleans; an enum goes as its name (`PlayerRoute.arrivedFrom`), because R8 renames enum classes and a release build can't find them by name.
 - **See also:** `docs/design-system.md`, `RELEASING.md`, `UPSTREAM.md`.

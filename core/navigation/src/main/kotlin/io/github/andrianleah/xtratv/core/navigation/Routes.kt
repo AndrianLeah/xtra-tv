@@ -2,7 +2,10 @@ package io.github.andrianleah.xtratv.core.navigation
 
 import kotlinx.serialization.Serializable
 
-/** Routes more than one feature uses live here, so features never depend on each other. */
+/**
+ * Every route lives here, so features never depend on each other, and `RoutesTest` reads this file to check that no
+ * route carries an enum: a route declared anywhere else would escape that check.
+ */
 /**
  * Sign in. [back]: opened to add a person, so Back returns to where they came from (otherwise there is nothing behind
  * it). [personId]: that person must sign in again; the screen also offers to remove them from the TV.
