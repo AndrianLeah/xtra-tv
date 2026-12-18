@@ -329,7 +329,7 @@ private fun Page(
                     listTakesFocus, tabsFocus, onRetry,
                     // One short question, and no cards to stand for while it is asked: nothing shows until Twitch answers.
                     loading = {},
-                ) { segments, _ -> ScheduleList(segments, page.colorHex, listTakesFocus) }
+                ) { segments, _ -> ScheduleList(segments, page.colorHex, listTakesFocus, onWatchLive.takeIf { page.live != null }) }
             }
             if (asking && follow is FollowState.Shown) {
                 UnfollowDialog(page.displayName, onConfirm = { asking = false; onUnfollow() }, onCancel = { asking = false })
@@ -393,11 +393,11 @@ private fun <T> TabList(
 /**
  * Mockup "Channel — Schedule, the next streams, the first focused": the next streams, one row each in one group, in a
  * list that starts where the grids do and scrolls under the tabs. The first row takes the focus as a grid's first card
- * does, when the list shows and [takeFocus] is true; Up from it goes back to the tabs. A row does nothing when pressed
- * (Claude's call: the spec gives it no action).
+ * does, when the list shows and [takeFocus] is true; Up from it goes back to the tabs. OK on the stream under way opens
+ * it, as Watch live does, when the channel is live ([onWatchLive] is not null); any other row does nothing when pressed.
  */
 @Composable
-private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, takeFocus: Boolean) {
+private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, takeFocus: Boolean, onWatchLive: (() -> Unit)?) {
     val space = XtraTheme.space
     val locale = LocalConfiguration.current.locales[0]
     val now = remember(segments) { Instant.now() }
@@ -413,15 +413,16 @@ private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, tak
         modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop).testTag("schedule-list"),
     ) {
         itemsIndexed(segments, key = { _, segment -> segment.id }) { index, segment ->
+            val onAir = underWay(segment, now)
             ScheduleRow(
                 time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today, use24Hour),
                 title = segment.title,
                 category = segment.category,
                 boxArtUrl = segment.boxArtUrl,
-                nowLabel = if (underWay(segment, now)) stringResource(R.string.channel_schedule_now) else null,
+                nowLabel = if (onAir) stringResource(R.string.channel_schedule_now) else null,
                 cancelled = if (segment.cancelled) stringResource(R.string.channel_schedule_cancelled) else null,
                 colorHex = colorHex,
-                onClick = {},
+                onClick = { if (onAir) onWatchLive?.invoke() },
                 modifier = Modifier.testTag("schedule-${segment.id}").then(if (index == 0) Modifier.focusRequester(first) else Modifier),
                 first = index == 0,
                 last = index == segments.lastIndex,

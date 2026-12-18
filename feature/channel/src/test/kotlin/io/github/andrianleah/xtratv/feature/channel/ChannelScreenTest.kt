@@ -36,6 +36,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
@@ -601,6 +602,34 @@ class ChannelScreenTest {
         } finally {
             TimeZone.setDefault(zone)
         }
+    }
+
+    /** OK on the stream under way opens it, as Watch live does; on another row, or while the channel is offline, OK does nothing. */
+    @Test
+    fun okOnTheStreamUnderWayWatchesLive() {
+        val now = Instant.now()
+        val underWay = ScheduleSegment("0", "Ranked grind", now.minusSeconds(3_600), now.plusSeconds(7_200), false, "League of Legends", null)
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChannelState("luna", HeaderState.Ready(page(stream)), tab = ChannelTab.Schedule, schedule = Paged.Ready(listOf(underWay) + nextWeek, More.End)),
+        )
+        var watched = 0
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = { watched++ }, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-1").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("another row", 0, watched)
+
+        compose.onNodeWithTag("schedule-0").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("the row under way", 1, watched)
+
+        compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-0").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("offline, Now opens nothing", 1, watched)
     }
 
     /** The hours follow the TV's own 24-hour setting, also where its language would say AM and PM. */
