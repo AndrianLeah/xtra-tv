@@ -182,6 +182,9 @@ Found while mapping the copies; unchanged by this work, for Andrian to decide la
 1. A focused schedule row becomes a pill; a focused Settings row rounds to 24 (`large`, since Plan 13's 40 → 24).
 2. Stream and video grids keep `grid-top` room above their first row; tile and category grids do not, except
    Following's Channels tab, which has it today and keeps it (Search's Show all channels has none).
+3. Following's Channels tab lays its tiles at their own width, `grid-column` apart, as the mockup does; Search's Show
+   all spreads seven tiles across the row (about 36 px apart, Plan 14's call). Found while building: the two are not
+   the same, contrary to what this design first said.
 
 ## Tests and checks
 
@@ -200,7 +203,7 @@ A builder read this design before Andrian did; these are the calls made on what 
   that cannot be shared without a flag per caller stays apart, F1 included: the reason goes in the ledger and Andrian
   hears of it. Plan 15 can work on three player screens if it must.
 - **The frame.** The app draws a fixed 1920×1080 frame (the tokens are pixels of it), so `FixedSize(result)` and
-  `Fixed(7)` give the same seven columns on every TV.
+  `Fixed(7)` give the same seven columns on every TV, though not the same gaps (see "Look differences kept").
 - **Grids.** `resetKey` is a defaulted parameter of the public grids. Following's two tabs may change inside to fit the
   shared grids; their test tags and keys stay byte for byte, and the screen tests stay unchanged.
 - **B5's holder.** A plain class in `core/player`, `WatchedShares(scope, positions)`: a `StateFlow` of the shares by
