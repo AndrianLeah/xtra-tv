@@ -17,7 +17,7 @@ import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
-import io.github.andrianleah.xtratv.core.settings.picked
+import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
@@ -174,8 +174,8 @@ class CategoryViewModel @Inject constructor(
 
     /** Toggles [language] in or out of the languages of every list, or clears them (null: All languages). */
     fun pickLanguage(language: StreamLanguage?) {
-        val languages = _state.value.languages.picked(language)
-        viewModelScope.launch { settings.set(StreamLanguagesSetting, languages) }
+        val current = _state.value.languages
+        viewModelScope.launch { settings.pickStreamLanguage(current, language) }
     }
 
     /** The shown tab's next page, when a card of its last row has the focus. */

@@ -10,7 +10,7 @@ import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
-import io.github.andrianleah.xtratv.core.settings.picked
+import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.model.Paged
@@ -108,8 +108,8 @@ class BrowseViewModel @Inject constructor(
 
     /** Toggles [language] in or out of the languages of every list, or clears them (null: All languages). */
     fun pickLanguage(language: StreamLanguage?) {
-        val languages = _state.value.languages.picked(language)
-        viewModelScope.launch { settings.set(StreamLanguagesSetting, languages) }
+        val current = _state.value.languages
+        viewModelScope.launch { settings.pickStreamLanguage(current, language) }
     }
 
     /** The live streams' next page, when a card of their last row has the focus. */

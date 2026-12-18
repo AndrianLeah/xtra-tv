@@ -37,9 +37,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.designsystem.CardGrid
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
@@ -53,13 +51,16 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
-import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
+import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
-import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
+import io.github.andrianleah.xtratv.core.designsystem.streamOrderChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
+import io.github.andrianleah.xtratv.core.designsystem.videoOrderChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.videoTypeChoiceGroup
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
@@ -74,7 +75,6 @@ import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.twitch.FollowPress
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.pressed
-import java.text.Collator
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -276,25 +276,25 @@ internal fun CategoryContent(
         }
         if (choosing) {
             val panel = Modifier.align(Alignment.TopEnd)
-            val languages = languageGroup(state.languages, onLanguage)
+            val languages = languageChoiceGroup(state.languages, onLanguage)
             when (state.tab) {
                 CategoryTab.Live -> ChoicePanel(
                     stringResource(DesignR.string.designsystem_order_and_language),
-                    listOf(enumChoiceGroup(DesignR.string.designsystem_order, ORDER, StreamOrder.entries, state.order, { it.label }, onOrder), languages),
+                    listOf(streamOrderChoiceGroup(state.order, onOrder), languages),
                     closePanel, panel,
                 )
                 CategoryTab.Videos -> ChoicePanel(
                     stringResource(R.string.category_videos),
                     listOf(
-                        enumChoiceGroup(DesignR.string.designsystem_type, TYPE, VideoType.entries, state.videoType, { it.label }, onVideoType),
-                        enumChoiceGroup(DesignR.string.designsystem_order, VIDEO_ORDER, VideoOrder.entries, state.videoOrder, { it.label }, onVideoOrder),
+                        videoTypeChoiceGroup(state.videoType, onVideoType),
+                        videoOrderChoiceGroup(state.videoOrder, onVideoOrder),
                         languages,
                     ),
                     closePanel, panel,
                 )
                 CategoryTab.Clips -> ChoicePanel(
                     stringResource(R.string.category_clips),
-                    listOf(enumChoiceGroup(DesignR.string.designsystem_period, PERIOD, ClipPeriod.entries, state.period, { it.label }, onPeriod), languages),
+                    listOf(clipPeriodChoiceGroup(state.period, onPeriod), languages),
                     closePanel, panel,
                 )
             }
@@ -430,24 +430,3 @@ private fun ListCard(
         modifier = modifier,
     )
 }
-
-/** Every panel's Language group, as Browse's: All languages, the app's language, the others by their own names, Other last. */
-@Composable
-private fun languageGroup(languages: Set<StreamLanguage>, onLanguage: (StreamLanguage?) -> Unit): ChoiceGroup {
-    val locale = LocalConfiguration.current.locales[0]
-    val names = StreamLanguage.entries.associateWith { stringResource(it.label) }
-    val shown = panelLanguages(StreamLanguage.of(locale), Collator.getInstance(locale)) { names.getValue(it) }
-    val all = ChoiceRow(ALL_LANGUAGES, stringResource(DesignR.string.designsystem_all_languages), languages.isEmpty())
-    return ChoiceGroup(
-        stringResource(DesignR.string.designsystem_language),
-        listOf(all) + shown.map { ChoiceRow(LANGUAGE + it.name, names.getValue(it), it in languages) },
-    ) { key -> onLanguage(if (key == ALL_LANGUAGES) null else StreamLanguage.valueOf(key.removePrefix(LANGUAGE))) }
-}
-
-/** The panels' row keys, unique across a panel's groups. */
-private const val ORDER = "order-"
-private const val TYPE = "type-"
-private const val VIDEO_ORDER = "video-order-"
-private const val PERIOD = "period-"
-private const val LANGUAGE = "lang-"
-private const val ALL_LANGUAGES = "lang-all"

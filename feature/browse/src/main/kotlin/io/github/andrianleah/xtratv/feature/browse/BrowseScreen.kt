@@ -15,15 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
@@ -34,7 +31,8 @@ import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.label
-import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
+import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.streamOrderChoiceGroup
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
@@ -43,7 +41,6 @@ import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
-import java.text.Collator
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
@@ -256,22 +253,7 @@ private fun OrderAndLanguagePanel(
     onClose: () -> Unit,
     modifier: Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val names = StreamLanguage.entries.associateWith { stringResource(it.label) }
-    val shown = panelLanguages(StreamLanguage.of(locale), Collator.getInstance(locale)) { names.getValue(it) }
-    val orders = ChoiceGroup(
-        stringResource(DesignR.string.designsystem_order),
-        StreamOrder.entries.map { ChoiceRow(ORDER + it.name, stringResource(it.label), it == order) },
-    ) { key -> onOrder(StreamOrder.valueOf(key.removePrefix(ORDER))) }
-    val all = ChoiceRow(ALL_LANGUAGES, stringResource(DesignR.string.designsystem_all_languages), languages.isEmpty())
-    val languageRows = ChoiceGroup(
-        stringResource(DesignR.string.designsystem_language),
-        listOf(all) + shown.map { ChoiceRow(LANGUAGE + it.name, names.getValue(it), it in languages) },
-    ) { key -> onLanguage(if (key == ALL_LANGUAGES) null else StreamLanguage.valueOf(key.removePrefix(LANGUAGE))) }
+    val orders = streamOrderChoiceGroup(order, onOrder)
+    val languageRows = languageChoiceGroup(languages, onLanguage)
     ChoicePanel(stringResource(DesignR.string.designsystem_order_and_language), listOf(orders, languageRows), onClose, modifier)
 }
-
-/** The panel's row keys, unique across its groups. */
-private const val ORDER = "order-"
-private const val LANGUAGE = "lang-"
-private const val ALL_LANGUAGES = "lang-all"

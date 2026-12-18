@@ -56,12 +56,14 @@ import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
-import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
+import io.github.andrianleah.xtratv.core.designsystem.videoOrderChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.videoTypeChoiceGroup
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
@@ -338,14 +340,14 @@ private fun Page(
                 ChannelTab.Videos -> ChoicePanel(
                     stringResource(R.string.channel_videos),
                     listOf(
-                        enumChoiceGroup(DesignR.string.designsystem_type, TYPE, VideoType.entries, state.videoType, { it.label }, onVideoType),
-                        enumChoiceGroup(DesignR.string.designsystem_order, VIDEO_ORDER, VideoOrder.entries, state.videoOrder, { it.label }, onVideoOrder),
+                        videoTypeChoiceGroup(state.videoType, onVideoType),
+                        videoOrderChoiceGroup(state.videoOrder, onVideoOrder),
                     ),
                     closePanel, panel,
                 )
                 ChannelTab.Clips -> ChoicePanel(
                     stringResource(R.string.channel_clips),
-                    listOf(enumChoiceGroup(DesignR.string.designsystem_period, PERIOD, ClipPeriod.entries, state.period, { it.label }, onPeriod)),
+                    listOf(clipPeriodChoiceGroup(state.period, onPeriod)),
                     closePanel, panel,
                 )
                 // Schedule has no pill, so no panel.
@@ -416,8 +418,3 @@ private fun Unreachable(onRetry: () -> Unit, top: Dp) {
         body = stringResource(R.string.channel_unreachable_body), action = stringResource(R.string.channel_retry), onAction = onRetry,
     )
 }
-
-/** The panels' row keys, unique across a panel's groups. */
-private const val TYPE = "type-"
-private const val VIDEO_ORDER = "video-order-"
-private const val PERIOD = "period-"
