@@ -26,7 +26,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +108,33 @@ class ScheduleRowTest {
         val second = XtraTheme.space.page + XtraTheme.size.cardWidth + XtraTheme.space.gridColumn
         listOf("LCK", "LEC", "Christmas Q&A").forEach { assertEquals(it, second.value, bounds(it).left.value, 0.5f) }
         assertEquals("the time", (XtraTheme.space.page + XtraTheme.space.rowX).value, bounds("Today · 09:30 – 13:30").left.value, 0.5f)
+    }
+
+    /**
+     * A time longer than its column (American English, 12 hours) shows whole on one line, and pushes the title on,
+     * `icon-label` after it; a short one keeps the title where the grid's second column starts.
+     */
+    @Test
+    fun aLongTimeIsNeverCut() {
+        val long = "Fri, Dec 19 · 10:00 AM – 12:30 PM"
+        val short = "Today · 09:30 – 13:30"
+        compose.setContent {
+            XtraTvTheme {
+                Column(Modifier.fillMaxWidth().padding(horizontal = XtraTheme.space.page), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group)) {
+                    ScheduleRow(long, "Morning show", "Just Chatting", null, nowLabel = null, cancelled = null, colorHex = BRAND, onClick = {}, last = false)
+                    ScheduleRow(short, "LCK", "League of Legends", null, nowLabel = null, cancelled = null, colorHex = BRAND, onClick = {}, first = false)
+                }
+            }
+        }
+        val time = layout(long)
+        assertEquals("one line", 1, time.lineCount)
+        val whole = with(compose.density) { time.multiParagraph.intrinsics.maxIntrinsicWidth.toDp() }
+        assertTrue("as wide as the whole time: ${bounds(long).width} of $whole", bounds(long).width.value >= whole.value - 0.5f)
+        assertFalse("no ellipsis", time.isLineEllipsized(0))
+        assertEquals("the title after the time", XtraTheme.space.iconLabel.value, (bounds("Morning show").left - bounds(long).right).value, 0.5f)
+        val second = XtraTheme.space.page + XtraTheme.size.cardWidth + XtraTheme.space.gridColumn
+        assertTrue("the long time is wider than its column", bounds("Morning show").left > second)
+        assertEquals("a short time keeps the column", second.value, bounds("LCK").left.value, 0.5f)
     }
 
     /** The focused row takes the channel's focus tones, as its tile does: the time and the title in the focus text. OK presses it. */

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,10 +38,11 @@ import coil3.compose.AsyncImage
  * Mockup "Channel — Schedule, the next streams, the first focused": one stream a channel planned, as a row of a group
  * (`row` high, `row-x` in; the group's ends `large` and its inner corners `small`, as [first] and [last] say, as
  * [GroupRow]'s). [time] fills a column a grid card and `grid-column` wide from the row's start, so a row at the page
- * margin has its [title] where the grid's second column starts. After the title, the LIVE badge reading [nowLabel] (the
- * stream under way) or [cancelled] in `on-surface-meta`; at the end, the [category]'s box art ([boxArtUrl]) and its name.
- * The focused row turns into a pill in the channel's focus tones ([colorHex]), its time and title in their text colour,
- * as the channel's tile does; OK presses it.
+ * margin has its [title] where the grid's second column starts; a longer time shows whole, on one line, and the title
+ * follows it `icon-label` on. After the title, the LIVE badge reading [nowLabel] (the stream under way) or [cancelled]
+ * in `on-surface-meta`; at the end, the [category]'s box art ([boxArtUrl]) and its name. The focused row turns into a
+ * pill in the channel's focus tones ([colorHex]), its time and title in their text colour, as the channel's tile does;
+ * OK presses it.
  */
 @Composable
 fun ScheduleRow(
@@ -87,9 +88,10 @@ fun ScheduleRow(
             .padding(horizontal = space.rowX),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // At least the column; a longer time (a 12-hour clock) is never cut: it pushes the title on, `icon-label` after it.
         Text(
-            time, style = typography.titleMedium, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(sizes.cardWidth + space.gridColumn - space.rowX),
+            time, style = typography.titleMedium, color = text, maxLines = 1,
+            modifier = Modifier.widthIn(min = sizes.cardWidth + space.gridColumn - space.rowX).padding(end = space.iconLabel),
         )
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = typography.bodyLarge, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
