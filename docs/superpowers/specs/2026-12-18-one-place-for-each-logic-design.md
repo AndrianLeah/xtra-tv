@@ -1,6 +1,6 @@
 # One place for each piece of logic
 
-**Status:** draft for Andrian's approval, 2026-12-18. Branch `no-duplicates`, from `main` d0c10885e (v0.8.0).
+**Status:** approved by Andrian on 2026-12-18. Branch `no-duplicates`, from `main` d0c10885e (v0.8.0).
 
 ## Why
 
@@ -185,6 +185,9 @@ Found while mapping the copies; unchanged by this work, for Andrian to decide la
 3. Following's Channels tab lays its tiles at their own width, `grid-column` apart, as the mockup does; Search's Show
    all spreads seven tiles across the row (about 36 px apart, Plan 14's call). Found while building: the two are not
    the same, contrary to what this design first said.
+4. The video and clip tabs of Channel and Category, and Following's Videos tab, load with the stream skeleton
+   (`StreamGridSkeleton`: stream-card placeholders, `grid-row` apart) but show a `CardGrid` (video cards, `video-row`
+   apart); Search's Show all loads with `CardGridSkeleton`. Found in the final review.
 
 ## Tests and checks
 
@@ -207,8 +210,10 @@ A builder read this design before Andrian did; these are the calls made on what 
 - **Grids.** `resetKey` is a defaulted parameter of the public grids. Following's two tabs may change inside to fit the
   shared grids; their test tags and keys stay byte for byte, and the screen tests stay unchanged.
 - **B5's holder.** A plain class in `core/player`, `WatchedShares(scope, positions)`: a `StateFlow` of the shares by
-  video id, `refresh(videos: List<Video>)` that skips the list it refreshed last and cancels a refresh still running,
-  and a forced refresh for Back from a video. It never sees `Paged`.
+  video id, `show(videos: Paged<Video>)` that asks for each new list that is Ready, skipping the list it asked last and
+  cancelling a request still running, and `refreshAgain()` for Back from a video, which asks again for the last list
+  while the one shown is Ready. Changed while building: it first took a plain list, and the rules on Ready that Channel
+  and Category both wrote around it moved in.
 - **C4.** The holder takes what the three pages share; what one page needs alone stays in that page.
 - **D2.** The shared clock starts at `Instant.now()` when first composed and ticks every 1000 ms, as all five do
   today: no first frame changes.
