@@ -47,7 +47,7 @@ import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import java.text.Collator
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 

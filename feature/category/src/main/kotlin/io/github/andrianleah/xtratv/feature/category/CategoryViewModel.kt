@@ -22,7 +22,7 @@ import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job

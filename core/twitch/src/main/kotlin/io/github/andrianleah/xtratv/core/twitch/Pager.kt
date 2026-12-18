@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -9,17 +10,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-
-/** What a list that loads page after page shows. */
-sealed interface Paged<out T> {
-    data object Loading : Paged<Nothing>
-
-    data class Ready<T>(val items: List<T>, val more: More) : Paged<T>
-
-    data object Empty : Paged<Nothing>
-
-    data object Unreachable : Paged<Nothing>
-}
 
 /**
  * Holds a list's state and loads it page after page: appends the next page, drops the repeats Twitch sends, ends at
