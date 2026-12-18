@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,18 +23,13 @@ import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.CardGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGridSkeleton
-import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
-import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.ageText
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.SearchGroup
@@ -93,18 +87,10 @@ internal fun SearchAllContent(
         val top = space.gridTop
         when (state.group) {
             SearchGroup.Channels -> GroupGrid(state.channels, query, onRetry, loading = { TileGridSkeleton(top) }) { channels, more ->
-                val locale = LocalConfiguration.current.locales[0]
                 TileGrid(
                     channels, key = { channelKey(it.login) }, focusKey = lastOpened, takeFocus = true, top = top,
                     more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_channels), onRetryMore = onRetryMore,
-                ) { channel, modifier ->
-                    val viewers = channel.viewers
-                    ChannelTile(
-                        channel.displayName, channel.avatarUrl, channel.colorHex, channel.login,
-                        if (viewers != null) stringResource(R.string.search_live, formatViewers(viewers, locale)) else stringResource(R.string.search_offline),
-                        live = viewers != null, onClick = { onChannel(channel.login) }, modifier = modifier,
-                    )
-                }
+                ) { channel, modifier -> FoundChannel(channel, { onChannel(channel.login) }, modifier) }
             }
             SearchGroup.Categories -> GroupGrid(state.categories, query, onRetry, loading = { CategoryGridSkeleton(top) }) { categories, more ->
                 CategoryGrid(
@@ -117,20 +103,7 @@ internal fun SearchAllContent(
                 CardGrid(
                     videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = true, top = top,
                     more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_videos), onRetryMore = onRetryMore,
-                ) { video, modifier ->
-                    // As in Search's Videos row: the channel's name, the length and the age, no watched bar.
-                    VideoCard(
-                        title = video.title,
-                        meta = video.channelName,
-                        previewUrl = video.previewUrl,
-                        duration = formatDuration(video.lengthSeconds.toLong()),
-                        age = ageText(video.createdAt, now),
-                        watched = null,
-                        brandHex = null,
-                        onClick = { onVideo(video) },
-                        modifier = modifier,
-                    )
-                }
+                ) { video, modifier -> FoundVideo(video, now, { onVideo(video) }, modifier) }
             }
         }
     }

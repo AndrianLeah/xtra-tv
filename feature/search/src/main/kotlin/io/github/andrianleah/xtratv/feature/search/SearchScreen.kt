@@ -70,6 +70,7 @@ import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
@@ -300,7 +301,6 @@ private fun Results(
     lastOpened: String?,
     opened: FocusRequester,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     fun focus(key: String) = Modifier
         .then(if (key == rows.first) Modifier.focusRequester(first) else Modifier)
@@ -318,13 +318,7 @@ private fun Results(
             GroupLabel(SearchGroup.Channels, space.resultsLabel)
             Row(horizontalArrangement = Arrangement.spacedBy(space.resultsGap)) {
                 channels.forEach { channel ->
-                    val viewers = channel.viewers
-                    ChannelTile(
-                        channel.displayName, channel.avatarUrl, channel.colorHex, channel.login,
-                        if (viewers != null) stringResource(R.string.search_live, formatViewers(viewers, locale)) else stringResource(R.string.search_offline),
-                        live = viewers != null, onClick = { onChannel(channel.login) },
-                        modifier = Modifier.testTag(channelKey(channel.login)).then(focus(channelKey(channel.login))),
-                    )
+                    FoundChannel(channel, { onChannel(channel.login) }, Modifier.testTag(channelKey(channel.login)).then(focus(channelKey(channel.login))))
                 }
                 if (allChannels) ShowAllTile(SearchGroup.Channels, { onShowAll(SearchGroup.Channels) }, showAll(SearchGroup.Channels))
             }
@@ -342,22 +336,40 @@ private fun Results(
             GroupLabel(SearchGroup.Videos, space.resultsCategories)
             Row(horizontalArrangement = Arrangement.spacedBy(space.gridColumn)) {
                 videos.forEach { video ->
-                    VideoCard(
-                        title = video.title,
-                        meta = video.channelName,
-                        previewUrl = video.previewUrl,
-                        duration = formatDuration(video.lengthSeconds.toLong()),
-                        age = ageText(video.createdAt, now),
-                        watched = null,
-                        brandHex = null,
-                        onClick = { onVideo(video) },
-                        modifier = Modifier.testTag(videoKey(video.id)).then(focus(videoKey(video.id))),
-                    )
+                    FoundVideo(video, now, { onVideo(video) }, Modifier.testTag(videoKey(video.id)).then(focus(videoKey(video.id))))
                 }
                 if (allVideos) ShowAllTile(SearchGroup.Videos, { onShowAll(SearchGroup.Videos) }, showAll(SearchGroup.Videos))
             }
         }
     }
+}
+
+/** A channel found, here and on Show all: its tile, live with its viewers or offline. */
+@Composable
+internal fun FoundChannel(channel: ChannelResult, onClick: () -> Unit, modifier: Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    val viewers = channel.viewers
+    ChannelTile(
+        channel.displayName, channel.avatarUrl, channel.colorHex, channel.login,
+        if (viewers != null) stringResource(R.string.search_live, formatViewers(viewers, locale)) else stringResource(R.string.search_offline),
+        live = viewers != null, onClick = onClick, modifier = modifier,
+    )
+}
+
+/** A video found, here and on Show all: the channel's name, its length and its age ([now] dates it), no watched bar. */
+@Composable
+internal fun FoundVideo(video: Video, now: Instant, onClick: () -> Unit, modifier: Modifier) {
+    VideoCard(
+        title = video.title,
+        meta = video.channelName,
+        previewUrl = video.previewUrl,
+        duration = formatDuration(video.lengthSeconds.toLong()),
+        age = ageText(video.createdAt, now),
+        watched = null,
+        brandHex = null,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 /** A group's label in the results' label style, [below] above its row. */
