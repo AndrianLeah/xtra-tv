@@ -155,6 +155,28 @@ class ChannelScreenTest {
         compose.onNodeWithTag("tab-0").assertIsFocused()
     }
 
+    /** No highlights or no uploads is said as such: only an empty Past broadcasts says there are none of those. */
+    @Test
+    fun anEmptyTypeSaysWhichKindIsMissing() {
+        val state = androidx.compose.runtime.mutableStateOf(ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Empty, videoType = VideoType.Highlight))
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("No videos of this kind yet").assertExists()
+        compose.onNodeWithText("No past broadcasts yet").assertDoesNotExist()
+
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Upload) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No videos of this kind yet").assertExists()
+        compose.onNodeWithText("No past broadcasts yet").assertDoesNotExist()
+
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Archive) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No past broadcasts yet").assertExists()
+        compose.onNodeWithText("No videos of this kind yet").assertDoesNotExist()
+    }
+
     @Test
     fun unknownChannelSaysSo() {
         show(ChannelState("luna", HeaderState.Unknown))

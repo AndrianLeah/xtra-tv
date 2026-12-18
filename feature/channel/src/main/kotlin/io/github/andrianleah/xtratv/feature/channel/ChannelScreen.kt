@@ -283,8 +283,10 @@ private fun Page(
                 modifier = Modifier.padding(start = space.page, top = space.tabsTop),
             )
 
+            // No highlights or no uploads says so, as a category's page does: only past broadcasts have a word of their own.
+            val noVideos = stringResource(if (state.videoType == VideoType.Archive) R.string.channel_no_videos else R.string.channel_no_videos_of_kind)
             when (state.tab) {
-                ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, stringResource(R.string.channel_no_videos), "", listTakesFocus, tabsFocus, onRetry) { videos, more ->
+                ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", listTakesFocus, tabsFocus, onRetry) { videos, more ->
                     CardGrid(videos, key = { "video-${it.id}" }, focusKey = lastOpened?.let { "video-$it" }, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
@@ -354,7 +356,7 @@ private fun Page(
                 // Schedule has no pill, so no panel.
                 ChannelTab.Schedule -> Unit
             }
-    }
+        }
     }
 }
 

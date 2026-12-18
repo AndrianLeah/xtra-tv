@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Guarda la diretta</string>
     <string name="channel_videos">Video</string>
     <string name="channel_clips">Clip</string>
-    <string name="channel_last_week">Ultimi 7 giorni</string>
-    <string name="channel_last_month">Ultimi 30 giorni</string>
-    <string name="channel_all_time">Da sempre</string>
     <string name="channel_views">%1$s visualizzazioni</string>
     <string name="channel_clipped_by">Clip di %1$s · %2$s visualizzazioni</string>
     <string name="channel_no_videos">Ancora nessuna trasmissione passata</string>
+    <string name="channel_no_videos_of_kind">Ancora nessun video di questo tipo</string>
     <string name="channel_no_clips">Nessuna clip in questo periodo</string>
     <string name="channel_unknown">Nessun canale chiamato “%1$s”</string>
     <string name="channel_unreachable_title">Impossibile raggiungere Twitch</string>
