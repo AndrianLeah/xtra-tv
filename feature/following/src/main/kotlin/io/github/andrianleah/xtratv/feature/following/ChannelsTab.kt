@@ -43,7 +43,7 @@ internal fun ChannelsTab(
     onRetry: () -> Unit,
 ) {
     when (state) {
-        TabState.Loading -> TileGridSkeleton(top = XtraTheme.space.gridTabs, topRoom = true)
+        TabState.Loading -> TileGridSkeleton(top = XtraTheme.space.gridTabs, topRoom = true, packed = true)
         is TabState.Ready -> Channels(state.items, order, lastChannel, ordering, onChannel)
         TabState.Empty -> {
             val topNav = LocalTopNav.current
@@ -68,19 +68,19 @@ internal fun ChannelsTab(
 }
 
 /**
- * Every followed channel as a tile, the first row under the tabs with `grid-top` of room above it. [lastChannel]'s tile
- * has the focus on return; a new [order] shows the list from its first tile.
+ * Every followed channel as a tile, `result` wide and `grid-column` apart from the left, the first row under the tabs with
+ * `grid-top` of room above it. [lastChannel]'s tile has the focus on return; a new [order] shows the list from its first tile.
  */
 @Composable
 private fun Channels(channels: List<FollowedChannel>, order: FollowedOrder, lastChannel: String?, ordering: Boolean, onChannel: (String) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
-    // Once, when the list shows: it takes the focus unless the Order panel has it. Never later: the panel closing gives
-    // the focus to Order, not to the list.
+    // Read once, when the list shows: it takes the focus unless the Order panel has it. The grid takes the focus again
+    // whenever takeFocus turns true, so `!ordering` itself would take it from the Order pill as the panel closes.
     val takeFocus = remember { !ordering }
     TileGrid(
         channels, key = { channelKey(it.login) }, focusKey = lastChannel?.let(::channelKey), takeFocus = takeFocus,
-        top = XtraTheme.space.gridTabs, resetKey = order, topRoom = true,
+        top = XtraTheme.space.gridTabs, resetKey = order, topRoom = true, packed = true,
     ) { channel, modifier ->
         val viewers = channel.viewers
         ChannelTile(

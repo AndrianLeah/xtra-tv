@@ -113,6 +113,31 @@ class TileGridTest {
         assertEquals("the eighth starts the next row", first.left.value, placeholders[7].getUnclippedBoundsInRoot().left.value, 0.5f)
     }
 
+    /** Following's Channels: packed, each cell a tile's own `result` width, `grid-column` apart from the left (Show all spreads seven across the row). */
+    @Test
+    fun packedTilesStandGridColumnApart() {
+        compose.setContent {
+            TvKeys { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 0.px, packed = true) { channel, modifier -> Tile(channel, modifier) } } }
+        }
+        compose.waitForIdle()
+        val first = compose.onNodeWithTag("c1").getUnclippedBoundsInRoot()
+        assertEquals("the page margin", 116.px.value, first.left.value, 0.5f)
+        assertEquals("`result` and `grid-column` apart", (210.px + 32.px).value, (compose.onNodeWithTag("c2").getUnclippedBoundsInRoot().left - first.left).value, 0.5f)
+        assertEquals("still seven a row", first.top.value, compose.onNodeWithTag("c7").getUnclippedBoundsInRoot().top.value, 0.5f)
+        assertEquals("the eighth starts the next row", first.left.value, compose.onNodeWithTag("c8").getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
+
+    /** Its skeleton draws the same packed cells. */
+    @Test
+    fun aPackedSkeletonStandsWhereThePackedTilesGo() {
+        compose.setContent { TvKeys { XtraTvTheme { TileGridSkeleton(top = 0.px, packed = true) } } }
+        val placeholders = compose.onAllNodesWithTag("grid-placeholder")
+        placeholders.assertCountEquals(14)
+        val first = placeholders[0].getUnclippedBoundsInRoot()
+        assertEquals("`result` and `grid-column` apart", (210.px + 32.px).value, (placeholders[1].getUnclippedBoundsInRoot().left - first.left).value, 0.5f)
+        assertEquals("the eighth starts the next row", first.left.value, placeholders[7].getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
+
     /** Following's Channels keep `grid-top` of room above their first row, as the stream grids do: the grid starts that much higher. */
     @Test
     fun withRoomTheGridStartsGridTopAboveItsFirstRow() {
