@@ -26,13 +26,13 @@ class ScheduleTextTest {
     private fun segment(start: String, end: String?, cancelled: Boolean = false) =
         ScheduleSegment("1", "Ranked grind", Instant.parse(start), end?.let(Instant::parse), cancelled, "League of Legends", null)
 
-    /** A segment seen at [now] on a TV in [zone] and [locale]. */
-    private data class Case(val segment: ScheduleSegment, val now: String, val zone: ZoneId, val locale: Locale = Locale.UK)
+    /** A segment seen at [now] on a TV in [zone] and [locale], its clock set to 24 hours or not ([use24Hour]). */
+    private data class Case(val segment: ScheduleSegment, val now: String, val zone: ZoneId, val locale: Locale = Locale.UK, val use24Hour: Boolean = true)
 
     /** What [scheduleTime] says in each case, composed once. */
     private fun shown(vararg cases: Case): List<String> {
         var texts = emptyList<String>()
-        compose.setContent { texts = cases.map { scheduleTime(it.segment, Instant.parse(it.now), it.zone, it.locale, "Today") } }
+        compose.setContent { texts = cases.map { scheduleTime(it.segment, Instant.parse(it.now), it.zone, it.locale, "Today", it.use24Hour) } }
         compose.waitForIdle()
         return texts
     }
@@ -64,6 +64,17 @@ class ScheduleTextTest {
     fun theDayIsInTheTvsLanguage() {
         val segment = segment("2026-12-18T13:00:00Z", "2026-12-18T20:00:00Z")
         assertEquals(listOf("ven 18 dic · 14:00 – 21:00"), shown(Case(segment, "2026-12-16T12:00:00Z", rome, Locale.ITALIAN)))
+    }
+
+    /** The hours follow the TV's 24-hour setting, not only its language: an American TV can show 21:00. */
+    @Test
+    fun theHoursFollowTheTvsClock() {
+        val segment = segment("2026-12-18T21:00:00Z", "2026-12-18T23:30:00Z")
+        val wednesday = "2026-12-16T12:00:00Z"
+        assertEquals(
+            listOf("Fri, Dec 18 · 21:00 – 23:30", "Fri, Dec 18 · 9:00 PM – 11:30 PM"),
+            shown(Case(segment, wednesday, utc, Locale.US, use24Hour = true), Case(segment, wednesday, utc, Locale.US, use24Hour = false)),
+        )
     }
 
     @Test

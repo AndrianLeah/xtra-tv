@@ -42,7 +42,9 @@ import io.github.andrianleah.xtratv.core.model.VideoType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.provider.Settings
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -596,6 +598,22 @@ class ChannelScreenTest {
             compose.onNodeWithTag("schedule-2").assertTextEquals("Sat, 5 Jan · from 19:00", "Q&A", "Cancelled")
             compose.onNodeWithTag("schedule-0").assert(hasText("Ranked grind")).assert(hasText("Now"))
             compose.onAllNodesWithText("Now").assertCountEquals(1)
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    /** The hours follow the TV's own 24-hour setting, also where its language would say AM and PM. */
+    @Test
+    @Config(qualifiers = "en-rUS-w960dp-h540dp-xhdpi")
+    fun theScheduleFollowsTheTvsClock() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "24")
+            show(schedule)
+            compose.waitForIdle()
+            compose.onNodeWithTag("schedule-1").assert(hasText("Fri, Jan 4 · 14:00 – 21:00"))
         } finally {
             TimeZone.setDefault(zone)
         }

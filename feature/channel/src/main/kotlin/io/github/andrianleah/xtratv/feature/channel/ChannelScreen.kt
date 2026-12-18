@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.channel
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -400,6 +402,8 @@ private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, tak
     val locale = LocalConfiguration.current.locales[0]
     val now = remember(segments) { Instant.now() }
     val today = stringResource(R.string.channel_schedule_today)
+    // The TV's own clock setting, not only its language's habit: an American TV set to 24 hours shows 21:00.
+    val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val list = rememberLazyListState()
     val first = remember { FocusRequester() }
     LazyColumn(
@@ -410,7 +414,7 @@ private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, tak
     ) {
         itemsIndexed(segments, key = { _, segment -> segment.id }) { index, segment ->
             ScheduleRow(
-                time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today),
+                time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today, use24Hour),
                 title = segment.title,
                 category = segment.category,
                 boxArtUrl = segment.boxArtUrl,

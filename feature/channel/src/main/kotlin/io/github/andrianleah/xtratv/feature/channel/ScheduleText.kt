@@ -12,13 +12,15 @@ import java.util.Locale
 /**
  * A schedule row's day and time in the TV's [zone] and [locale] (mockup "Channel — Schedule, the next streams"):
  * "Today · 09:30 – 13:30", "Fri, 19 Dec · 14:00 – 21:00" in British English, or "… · from 20:00" with no end. The day
- * is [today] when the stream starts on the day [now] is in [zone].
+ * is [today] when the stream starts on the day [now] is in [zone]. The hours are 0 to 23 when the TV's clock is set to
+ * 24 hours ([use24Hour], `DateFormat.is24HourFormat`), whatever its language's habit: "21:00" or "9:00 PM" in American
+ * English.
  */
 @Composable
-internal fun scheduleTime(segment: ScheduleSegment, now: Instant, zone: ZoneId, locale: Locale, today: String): String {
+internal fun scheduleTime(segment: ScheduleSegment, now: Instant, zone: ZoneId, locale: Locale, today: String, use24Hour: Boolean): String {
     val start = segment.startAt.atZone(zone)
     val day = if (start.toLocalDate() == now.atZone(zone).toLocalDate()) today else start.format(formatter(locale, DAY))
-    val time = formatter(locale, TIME)
+    val time = formatter(locale, if (use24Hour) HOURS_24 else HOURS_12)
     val end = segment.endAt ?: return stringResource(R.string.channel_schedule_from, day, start.format(time))
     return stringResource(R.string.channel_schedule_time, day, start.format(time), end.atZone(zone).format(time))
 }
@@ -31,6 +33,9 @@ internal fun underWay(segment: ScheduleSegment, now: Instant): Boolean =
 private fun formatter(locale: Locale, skeleton: String): DateTimeFormatter =
     DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 
-/** The weekday, the day and the month, short; the hour (12 or 24 as the locale has it) and the minutes. */
+/** The weekday, the day and the month, short. */
 private const val DAY = "EEEdMMM"
-private const val TIME = "jm"
+
+/** The hour and the minutes, on a 24-hour clock or a 12-hour one with the locale's AM and PM. */
+private const val HOURS_24 = "Hm"
+private const val HOURS_12 = "hm"
