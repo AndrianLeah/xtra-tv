@@ -8,6 +8,7 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
@@ -152,7 +153,7 @@ class BrowseViewModel @Inject constructor(
     /** The saved tab, but Live for a saved Followed when nobody is signed in. */
     private fun firstState(): BrowseState {
         val signedIn = tokens.signedIn()
-        val tab = saved.get<String>(TAB)?.let { name -> BrowseTab.entries.find { it.name == name } }?.takeIf { signedIn || it != BrowseTab.Followed }
+        val tab = saved.enumOrNull<BrowseTab>(TAB)?.takeIf { signedIn || it != BrowseTab.Followed }
         return BrowseState(tab = tab ?: BrowseTab.Live, followed = if (signedIn) TabState.Loading else null)
     }
 

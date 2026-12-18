@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,10 +31,10 @@ import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
-import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 
 /** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
 internal const val CHAT_LAYER = 1f
@@ -78,9 +76,8 @@ private fun QualityRow(label: String, now: String?, chosen: Boolean, first: Bool
 @Composable
 internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
-    val started = info?.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
+    val started = info?.startedAt.toInstantOrNull()
+    val now by rememberTickingNow()
     val focus = remember { FocusRequester() }
     // With the stream known, focus sits on the Channel button; without it, on the panel itself.
     SidePanel(stringResource(R.string.player_info), if (info == null) modifier.focusRequester(focus).focusable() else modifier, text = true) {
@@ -93,7 +90,7 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
             Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             if (started != null) {
                 Text(
-                    stringResource(R.string.player_live_for, formatUptime(started, Instant.ofEpochMilli(now)), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
+                    stringResource(R.string.player_live_for, formatUptime(started, now), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )

@@ -21,11 +21,10 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 
 /** Mockups "Sign in" and "Sign in · code expired": code and QR for twitch.tv/activate, no typing on the TV. */
 @Composable
@@ -72,8 +71,7 @@ fun SignInScreen(onDone: () -> Unit, onBack: (() -> Unit)?, onRemoved: () -> Uni
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: () -> Unit, onRemove: (() -> Unit)? = null) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() / 1000 } }
+    val now by rememberTickingNow()
     val code = when (state) {
         is SignInState.Showing -> state.code
         is SignInState.Expired -> state.code
@@ -100,7 +98,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             is SignInState.Showing -> if (state.unreachable) {
                 Waiting(stringResource(R.string.signin_unreachable), null)
             } else {
-                Waiting(stringResource(R.string.signin_waiting), stringResource(R.string.signin_expires_in, countdown(now, state.expiresAtEpochSec)))
+                Waiting(stringResource(R.string.signin_waiting), stringResource(R.string.signin_expires_in, countdown(now.epochSecond, state.expiresAtEpochSec)))
             }
             is SignInState.Expired -> Problem(stringResource(R.string.signin_expired), stringResource(R.string.signin_expired_body), stringResource(R.string.signin_new_code), onNewCode, focus)
             SignInState.Failed -> Problem(stringResource(R.string.signin_failed), stringResource(R.string.signin_failed_body), stringResource(R.string.signin_retry), onRetry, focus)

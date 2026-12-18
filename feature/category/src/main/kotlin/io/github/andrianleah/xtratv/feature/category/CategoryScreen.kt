@@ -39,11 +39,9 @@ import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
 import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
@@ -146,6 +144,7 @@ internal fun CategoryContent(
     onMore: () -> Unit = {},
 ) {
     val space = XtraTheme.space
+    val locale = LocalConfiguration.current.locales[0]
     val name = state.info?.displayName ?: title
     val choices = rememberChoicesFocus()
     val question = rememberFollowQuestion()
@@ -211,7 +210,11 @@ internal fun CategoryContent(
                         videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
-                        ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
+                        val now = remember { Instant.now() }
+                        VideoCard(
+                            video, stringResource(R.string.category_card_meta, video.channelName, formatViewers(video.views, locale)), now,
+                            { onVideo(video) }, modifier, watched = state.watched[video.id],
+                        )
                     }
                 }
                 CategoryTab.Clips -> TabList(
@@ -233,7 +236,8 @@ internal fun CategoryContent(
                         clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
-                        ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
+                        val now = remember { Instant.now() }
+                        VideoCard(clip, stringResource(R.string.category_card_meta, clip.channelName, formatViewers(clip.views, locale)), now, { onClip(clip) }, modifier)
                     }
                 }
             }
@@ -359,36 +363,5 @@ private fun Message(
     FocusedMessage(
         title = title, icon = icon, top = XtraTheme.space.stateList, body = body,
         action = action, onAction = onAction, takeFocus = takeFocus, fallbackFocus = tabFocus,
-    )
-}
-
-/**
- * Mockup "Category — Videos": a video or a clip, with whose it is and how often it was watched ("rookplays · 9.1K views");
- * a video's bar shows the share [watched] (a clip has none, as on the channel page).
- */
-@Composable
-private fun ListCard(
-    title: String,
-    channel: String,
-    views: Int,
-    previewUrl: String?,
-    seconds: Int,
-    createdAt: String?,
-    watched: Float?,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val now = remember { Instant.now() }
-    VideoCard(
-        title = title,
-        meta = stringResource(R.string.category_card_meta, channel, formatViewers(views, locale)),
-        previewUrl = previewUrl,
-        duration = formatDuration(seconds.toLong()),
-        age = ageText(createdAt, now),
-        watched = watched,
-        brandHex = null,
-        onClick = onClick,
-        modifier = modifier,
     )
 }

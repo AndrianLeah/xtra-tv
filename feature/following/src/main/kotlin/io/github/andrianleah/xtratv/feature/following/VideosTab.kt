@@ -10,8 +10,6 @@ import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.ageText
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Video
@@ -60,19 +58,17 @@ private fun Videos(videos: List<Video>, colors: Map<String, String?>, watched: M
     CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastVideo?.let(::videoKey), takeFocus = true, top = XtraTheme.space.gridTabs, resetKey = Unit) { video, modifier ->
         val views = formatViewers(video.views, locale)
         VideoCard(
-            title = video.title,
+            video = video,
             meta = when (video.type) {
                 VideoType.Archive -> stringResource(R.string.following_video_meta, video.channelName, views)
                 VideoType.Highlight -> stringResource(R.string.following_video_meta_type, video.channelName, stringResource(R.string.following_video_highlight), views)
                 VideoType.Upload -> stringResource(R.string.following_video_meta_type, video.channelName, stringResource(R.string.following_video_upload), views)
             },
-            previewUrl = video.previewUrl,
-            duration = formatDuration(video.lengthSeconds.toLong()),
-            age = ageText(video.createdAt, now),
-            watched = watched[video.id],
-            brandHex = colors[video.channelLogin],
+            now = now,
             onClick = { onVideo(video) },
             modifier = modifier,
+            watched = watched[video.id],
+            brandHex = colors[video.channelLogin],
         )
     }
 }

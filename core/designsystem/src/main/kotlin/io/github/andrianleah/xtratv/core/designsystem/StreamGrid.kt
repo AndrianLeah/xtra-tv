@@ -8,11 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -22,8 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
-import kotlinx.coroutines.delay
-import java.time.Instant
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 
 /**
  * Live streams as the 4-column grid of the mockups (Following, Browse, a category's streams): the cards of `card/stream`
@@ -46,8 +41,7 @@ fun StreamGrid(
     onOpen: (LiveStream) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
+    val now by rememberTickingNow()
     FocusGrid(
         streams, { it.login }, focusLogin, takeFocus, top, streamLayout(), "stream-grid",
         more, onMore, moreFailed, onRetryMore,
@@ -56,7 +50,7 @@ fun StreamGrid(
         StreamCard(
             stream = stream,
             viewers = formatViewers(stream.viewers, locale),
-            uptime = formatUptime(stream.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }, now),
+            uptime = formatUptime(stream.startedAt.toInstantOrNull(), now),
             onClick = { onOpen(stream) },
             modifier = Modifier.testTag("card-${stream.login}").then(modifier),
         )

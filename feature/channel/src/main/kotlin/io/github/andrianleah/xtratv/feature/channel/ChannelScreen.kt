@@ -51,7 +51,6 @@ import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
@@ -257,15 +256,13 @@ private fun Page(
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         VideoCard(
-                            title = video.title,
+                            video = video,
                             meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
-                            previewUrl = video.previewUrl,
-                            duration = formatDuration(video.lengthSeconds.toLong()),
-                            age = ageText(video.createdAt, now),
-                            watched = state.watched[video.id],
-                            brandHex = page.colorHex,
+                            now = now,
                             onClick = { onVideo(video) },
                             modifier = modifier,
+                            watched = state.watched[video.id],
+                            brandHex = page.colorHex,
                         )
                     }
                 }
@@ -274,16 +271,14 @@ private fun Page(
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         val views = formatViewers(clip.views, locale)
+                        // A channel's clips carry no age, as before.
                         VideoCard(
-                            title = clip.title,
+                            clip = clip,
                             meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
-                            previewUrl = clip.thumbnailUrl,
-                            duration = formatDuration(clip.durationSeconds.toLong()),
-                            age = null,
-                            watched = null,
-                            brandHex = page.colorHex,
+                            now = null,
                             onClick = { onClip(clip) },
                             modifier = modifier,
+                            brandHex = page.colorHex,
                         )
                     }
                 }

@@ -66,9 +66,7 @@ import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.channelKey
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Category
@@ -353,17 +351,7 @@ internal fun FoundChannel(channel: ChannelResult, onClick: () -> Unit, modifier:
 /** A video found, here and on Show all: the channel's name, its length and its age ([now] dates it), no watched bar. */
 @Composable
 internal fun FoundVideo(video: Video, now: Instant, onClick: () -> Unit, modifier: Modifier) {
-    VideoCard(
-        title = video.title,
-        meta = video.channelName,
-        previewUrl = video.previewUrl,
-        duration = formatDuration(video.lengthSeconds.toLong()),
-        age = ageText(video.createdAt, now),
-        watched = null,
-        brandHex = null,
-        onClick = onClick,
-        modifier = modifier,
-    )
+    VideoCard(video, video.channelName, now, onClick, modifier)
 }
 
 /** A group's label in the results' label style, [below] above its row. */

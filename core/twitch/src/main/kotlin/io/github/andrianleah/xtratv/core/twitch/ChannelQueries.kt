@@ -8,8 +8,7 @@ import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import java.time.Instant
-import java.time.format.DateTimeParseException
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -67,13 +66,11 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         return response.data?.user?.channel?.schedule?.segmentList?.edges.orEmpty().mapNotNull { edge ->
             val n = edge.node ?: return@mapNotNull null
             val id = n.id ?: return@mapNotNull null
-            val start = n.startAt.toInstant() ?: return@mapNotNull null
+            val start = n.startAt.toInstantOrNull() ?: return@mapNotNull null
             val category = n.categories.orEmpty().firstOrNull()
-            ScheduleSegment(id, n.title.orEmpty(), start, n.endAt.toInstant(), n.isCancelled ?: false, category?.displayName, category?.boxArtURL)
+            ScheduleSegment(id, n.title.orEmpty(), start, n.endAt.toInstantOrNull(), n.isCancelled ?: false, category?.displayName, category?.boxArtURL)
         }
     }
-
-    private fun String?.toInstant(): Instant? = try { this?.let(Instant::parse) } catch (_: DateTimeParseException) { null }
 
     override suspend fun recording(login: String): String? {
         val user = gqlJson.decodeFromString<UserResponse<RecordingUser>>(gql.query(RECORDING_QUERY, buildJsonObject { put("login", login) })).data?.user

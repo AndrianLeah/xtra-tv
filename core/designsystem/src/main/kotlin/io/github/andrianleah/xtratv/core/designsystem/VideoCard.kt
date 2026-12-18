@@ -26,6 +26,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
+import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.model.Video
+import java.time.Instant
 
 /**
  * A past broadcast or a clip in a grid (mockup component "Video card", 398 × 302: `card/video`): a 16:9 preview with its age
@@ -56,6 +59,39 @@ fun VideoCard(
             }
         }
     }
+}
+
+/** A [video] as a card: its title, preview, length and age (as of [now]); the caller builds [meta]. */
+@Composable
+fun VideoCard(
+    video: Video,
+    meta: String,
+    now: Instant,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    watched: Float? = null,
+    brandHex: String? = null,
+) {
+    VideoCard(
+        title = video.title, meta = meta, previewUrl = video.previewUrl, duration = formatDuration(video.lengthSeconds.toLong()),
+        age = ageText(video.createdAt, now), watched = watched, brandHex = brandHex, onClick = onClick, modifier = modifier,
+    )
+}
+
+/** A [clip] as a card: its title, thumbnail and length, and its age as of [now] (a list that shows no age passes null); the caller builds [meta]. A clip has no watched bar. */
+@Composable
+fun VideoCard(
+    clip: Clip,
+    meta: String,
+    now: Instant?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    brandHex: String? = null,
+) {
+    VideoCard(
+        title = clip.title, meta = meta, previewUrl = clip.thumbnailUrl, duration = formatDuration(clip.durationSeconds.toLong()),
+        age = now?.let { ageText(clip.createdAt, it) }, watched = null, brandHex = brandHex, onClick = onClick, modifier = modifier,
+    )
 }
 
 /** Show all at the end of a row of [VideoCard]s: the card in the app's own tones, the chevron for a preview, [label] ("Show all") for the title and [group] (the group's name) for the meta. */

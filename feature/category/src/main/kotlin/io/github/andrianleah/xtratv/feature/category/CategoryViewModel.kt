@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.category
 
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -266,7 +267,7 @@ class CategoryViewModel @Inject constructor(
     }
 
     /** The tab saved with the page, else Live. */
-    private fun savedTab(): CategoryTab = saved.get<String>(TAB)?.let { tab -> CategoryTab.entries.find { it.name == tab } } ?: CategoryTab.Live
+    private fun savedTab(): CategoryTab = saved.enumOrNull<CategoryTab>(TAB) ?: CategoryTab.Live
 
     private companion object {
         const val TAB = "tab"

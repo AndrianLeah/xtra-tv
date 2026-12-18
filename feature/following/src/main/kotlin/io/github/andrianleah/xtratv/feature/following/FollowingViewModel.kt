@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.following
 
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -74,7 +75,7 @@ class FollowingViewModel @Inject constructor(
     val state: StateFlow<FollowingState> = _state.asStateFlow()
     private var job: Job? = null
 
-    private val _tabs = MutableStateFlow(FollowingTabs(tab = saved.get<String>(TAB)?.let { name -> FollowingTab.entries.find { it.name == name } } ?: FollowingTab.Live))
+    private val _tabs = MutableStateFlow(FollowingTabs(tab = saved.enumOrNull<FollowingTab>(TAB) ?: FollowingTab.Live))
     val tabs: StateFlow<FollowingTabs> = _tabs.asStateFlow()
 
     /** Loads the selected tab's list, and tries again while Twitch cannot be reached. */

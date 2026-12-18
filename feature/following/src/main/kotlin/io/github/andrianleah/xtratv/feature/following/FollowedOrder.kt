@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.following
 
 import androidx.annotation.StringRes
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import io.github.andrianleah.xtratv.core.settings.ChoiceSetting
 import io.github.andrianleah.xtratv.core.settings.enumChoice
 import java.text.Collator
@@ -27,7 +28,7 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
     val byName = compareBy(collator) { channel: FollowedChannel -> channel.displayName }.thenBy { it.login }
     return when (order) {
         FollowedOrder.Name -> sortedWith(byName)
-        FollowedOrder.LastLive -> map { it to it.lastLiveAt.instant() }
+        FollowedOrder.LastLive -> map { it to it.lastLiveAt.toInstantOrNull() }
             .sortedWith(
                 compareBy<Pair<FollowedChannel, Instant?>> { (channel, lastLive) -> if (channel.viewers != null) 0 else if (lastLive != null) 1 else 2 }
                     .thenByDescending { (channel, _) -> channel.viewers }
@@ -35,7 +36,7 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
                     .thenBy(byName) { (channel, _) -> channel },
             )
             .map { it.first }
-        FollowedOrder.FollowedSince -> map { it to it.followedAt.instant() }
+        FollowedOrder.FollowedSince -> map { it to it.followedAt.toInstantOrNull() }
             .sortedWith(
                 compareBy<Pair<FollowedChannel, Instant?>> { (_, followed) -> followed == null }
                     .thenByDescending { (_, followed) -> followed }
@@ -50,7 +51,7 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
  * were last live, newest first. A channel that never streamed has no videos to ask for, so it is left out.
  */
 fun recentlyLive(channels: List<FollowedChannel>, count: Int = 30): List<String> =
-    channels.map { it to it.lastLiveAt.instant() }
+    channels.map { it to it.lastLiveAt.toInstantOrNull() }
         .filter { (channel, lastLive) -> channel.viewers != null || lastLive != null }
         .sortedWith(
             compareBy<Pair<FollowedChannel, Instant?>> { (channel, _) -> channel.viewers == null }
@@ -62,4 +63,3 @@ fun recentlyLive(channels: List<FollowedChannel>, count: Int = 30): List<String>
         .map { (channel, _) -> channel.id }
 
 /** An ISO time from Twitch; null when there is none or it does not parse. */
-private fun String?.instant(): Instant? = this?.let { runCatching { Instant.parse(it) }.getOrNull() }
