@@ -7,6 +7,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -420,6 +421,21 @@ class FollowingScreenTest {
         compose.onNodeWithText("Try again").assertIsFocused()
         press(Key.DirectionCenter)
         assertTrue(retried)
+    }
+
+    /** Try again's focus is frozen at its first show (`Unreachable`), so closing the Order panel over it leaves Order focused. */
+    @Test
+    fun closingTheOrderPanelOverAnUnreachableTabLeavesOrderFocused() {
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Unreachable(10)))
+        compose.onNodeWithText("Try again").assertIsFocused()
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
+
+        press(Key.Back)
+        compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
+        compose.onNodeWithText("Try again").assertIsNotFocused()
     }
 
     /** Fix round 1: the list arriving under the open Order panel takes no focus from it; Back still closes it. */
