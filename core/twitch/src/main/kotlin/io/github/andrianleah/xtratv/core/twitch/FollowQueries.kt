@@ -5,12 +5,11 @@ import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 
 /**
  * Following on Twitch: whether the person follows a channel, following and unfollowing it, every channel they follow and
@@ -25,24 +24,18 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
     }
 
     override suspend fun follow(channelId: String): Boolean {
-        val text = gql.persistedQuery("FollowButton_FollowUser", FOLLOW_HASH, buildJsonObject {
-            putJsonObject("input") {
-                put("targetID", channelId)
-                put("disableNotifications", false)
-            }
+        val answer = gql.mutate("FollowButton_FollowUser", FOLLOW_HASH, buildJsonObject {
+            put("targetID", channelId)
+            put("disableNotifications", false)
         })
-        val answer = gqlJson.decodeFromString<MutationResponse>(text)
         // Done only when Twitch answers with the follow it made.
-        return answer.errors.isNullOrEmpty() && answer.data?.followUser?.let { it.follow != null && it.error == null } == true
+        return answer.errors.isNullOrEmpty() && (answer.result("followUser") as? JsonObject)?.let { it.present("follow") && !it.present("error") } == true
     }
 
     override suspend fun unfollow(channelId: String): Boolean {
-        val text = gql.persistedQuery("FollowButton_UnfollowUser", UNFOLLOW_HASH, buildJsonObject {
-            putJsonObject("input") { put("targetID", channelId) }
-        })
-        val answer = gqlJson.decodeFromString<MutationResponse>(text)
+        val answer = gql.mutate("FollowButton_UnfollowUser", UNFOLLOW_HASH, buildJsonObject { put("targetID", channelId) })
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
-        return answer.errors.isNullOrEmpty() && answer.data?.unfollowUser?.let { it.error == null } == true
+        return answer.errors.isNullOrEmpty() && (answer.result("unfollowUser") as? JsonObject)?.let { !it.present("error") } == true
     }
 
     override suspend fun followedChannels(): List<FollowedChannel> {
@@ -62,9 +55,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
                     lastLiveAt = node.lastBroadcast?.startedAt, viewers = node.stream?.viewersCount,
                 )
             }
-            // The last channel's cursor is "": asking again from it would never end.
-            cursor = follows.edges.lastOrNull()?.cursor?.takeIf { it.isNotEmpty() }
-        } while (follows.pageInfo?.hasNextPage == true && cursor != null)
+            cursor = follows.next(cursor)
+        } while (cursor != null)
         return channels
     }
 
@@ -90,15 +82,12 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
     @Serializable private class UserSelf(val follower: FollowerJson? = null)
     @Serializable private class FollowerJson(val followedAt: String? = null)
 
-    @Serializable private class MutationResponse(val data: MutationData? = null, val errors: List<JsonElement>? = null)
-    @Serializable private class MutationData(val followUser: MutationResult? = null, val unfollowUser: MutationResult? = null)
-    @Serializable private class MutationResult(val follow: JsonElement? = null, val error: JsonElement? = null)
-
     @Serializable private class FollowsResponse(val data: FollowsData? = null)
     @Serializable private class FollowsData(val currentUser: FollowsUser? = null)
     @Serializable private class FollowsUser(val follows: FollowsJson? = null)
-    @Serializable private class FollowsJson(val edges: List<FollowEdge> = emptyList(), val pageInfo: PageJson? = null)
-    @Serializable private class PageJson(val hasNextPage: Boolean = false)
+    @Serializable private class FollowsJson(val edges: List<FollowEdge> = emptyList(), val pageInfo: PageInfoJson? = null) {
+        fun next(asked: String?): String? = nextCursor(edges.lastOrNull()?.cursor, pageInfo?.hasNextPage == true, edges.isNotEmpty(), asked)
+    }
     @Serializable private class FollowEdge(val cursor: String? = null, val followedAt: String? = null, val node: FollowNode? = null)
     @Serializable private class FollowNode(
         val id: String? = null, val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null,

@@ -14,11 +14,11 @@ import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlinx.serialization.json.putJsonObject
 
 /**
  * A category: its header, live streams, videos and clips in pages, following it and the categories a person follows
@@ -81,22 +81,17 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
 
     /** [channelId] is the game's id. */
     override suspend fun follow(channelId: String): Boolean {
-        val text = gql.persistedQuery("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject {
-            putJsonObject("input") { put("gameID", channelId) }
-        })
-        val answer = gqlJson.decodeFromString<MutationResponse>(text)
+        val answer = gql.mutate("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject { put("gameID", channelId) })
         // Done only when Twitch answers with the follow it made.
-        return answer.errors.isNullOrEmpty() && answer.data?.followGame?.game?.self?.follow != null
+        val self = ((answer.result("followGame") as? JsonObject)?.get("game") as? JsonObject)?.get("self") as? JsonObject
+        return answer.errors.isNullOrEmpty() && self?.present("follow") == true
     }
 
     /** [channelId] is the game's id. */
     override suspend fun unfollow(channelId: String): Boolean {
-        val text = gql.persistedQuery("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject {
-            putJsonObject("input") { put("gameID", channelId) }
-        })
-        val answer = gqlJson.decodeFromString<MutationResponse>(text)
+        val answer = gql.mutate("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject { put("gameID", channelId) })
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
-        return answer.errors.isNullOrEmpty() && answer.data?.unfollowGame != null
+        return answer.errors.isNullOrEmpty() && answer.result("unfollowGame") != null
     }
 
     override suspend fun followedCategories(): List<Category> {
@@ -130,10 +125,6 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
     @Serializable private class IdJson(val id: String? = null)
     @Serializable private class StatusGame(val id: String? = null, val self: GameSelf? = null)
     @Serializable private class GameSelf(val follow: JsonElement? = null)
-
-    @Serializable private class MutationResponse(val data: MutationData? = null, val errors: List<JsonElement>? = null)
-    @Serializable private class MutationData(val followGame: FollowPayload? = null, val unfollowGame: JsonElement? = null)
-    @Serializable private class FollowPayload(val game: StatusGame? = null)
 
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: FollowedUser? = null)

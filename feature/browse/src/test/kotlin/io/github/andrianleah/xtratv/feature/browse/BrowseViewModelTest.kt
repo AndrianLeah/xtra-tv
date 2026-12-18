@@ -216,10 +216,10 @@ class BrowseViewModelTest {
     }
 
     @Test
-    fun followedMostWatchedFirst() = runTest(dispatcher) {
-        val vm = viewModel(followed = { listOf(category("Retro", 100), category("Minecraft", 64_800), category("Chess", 8_700)) })
+    fun followedCategoriesKeepTheSourcesOrder() = runTest(dispatcher) {
+        val vm = viewModel(followed = { listOf(category("Retro", 5), category("Minecraft", 50), category("Chess", 10)) })
         runCurrent()
-        assertEquals(TabState.Ready(listOf(category("Minecraft", 64_800), category("Chess", 8_700), category("Retro", 100))), vm.state.value.followed)
+        assertEquals(TabState.Ready(listOf(category("Retro", 5), category("Minecraft", 50), category("Chess", 10))), vm.state.value.followed)
 
         val none = viewModel(followed = { emptyList() })
         runCurrent()

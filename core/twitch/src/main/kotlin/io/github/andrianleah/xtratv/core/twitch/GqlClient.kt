@@ -7,7 +7,6 @@ import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -33,18 +32,18 @@ class GqlClient(
         var cursor: String? = null
         do {
             val text = send(plain(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }), withAuth = true)
-            val users = json.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedLiveUsers
+            val users = gqlJson.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedLiveUsers
                 ?: throw TwitchHttpException(200, "no followed channels in the answer: $text")
-            users.edges.mapNotNullTo(streams) { it.node.toLiveStream() }
-            cursor = users.edges.lastOrNull()?.cursor
-        } while (users.pageInfo?.hasNextPage == true && cursor != null)
+            users.edges.mapNotNullTo(streams) { it.node?.toLiveStream() }
+            cursor = users.next(cursor)
+        } while (cursor != null)
         return streams
     }
 
     /** The channel's stream details, or null when it is offline or does not exist. */
     override suspend fun streamInfo(login: String): LiveStream? {
         val text = send(plain(STREAM_INFO_QUERY, buildJsonObject { put("login", login) }), withAuth = true)
-        return json.decodeFromString<StreamInfoResponse>(text).data?.user?.toLiveStream()
+        return gqlJson.decodeFromString<StreamInfoResponse>(text).data?.user?.toLiveStream()
     }
 
     /** Sent with [token] itself, not the app's current one: no refresh and no second try. */
@@ -52,7 +51,7 @@ class GqlClient(
         val (code, text) = post(plain(IDENTITY_QUERY, buildJsonObject { }), token, deviceId)
         if (code == 401) return null
         if (code !in 200..299) throw TwitchHttpException(code, text)
-        val me = json.decodeFromString<IdentityResponse>(text).data?.currentUser ?: return null
+        val me = gqlJson.decodeFromString<IdentityResponse>(text).data?.currentUser ?: return null
         val id = me.id ?: return null
         val login = me.login ?: return null
         return TwitchIdentity(id, login, me.displayName ?: login, me.profileImageURL)
@@ -60,14 +59,14 @@ class GqlClient(
 
     override suspend fun currentUser(): String? = try {
         val text = send(plain(CURRENT_USER_QUERY, buildJsonObject { }), withAuth = true)
-        json.decodeFromString<MeResponse>(text).data?.currentUser?.displayName
+        gqlJson.decodeFromString<MeResponse>(text).data?.currentUser?.displayName
     } catch (e: TwitchHttpException) {
         if (e.code == 401) null else throw e
     }
 
     override suspend fun badges(channelLogin: String): List<Badge> {
         val text = send(plain(BADGES_QUERY, buildJsonObject { put("login", channelLogin) }), withAuth = false)
-        val data = json.decodeFromString<BadgesResponse>(text).data
+        val data = gqlJson.decodeFromString<BadgesResponse>(text).data
         fun List<BadgeJson>?.mapped() = orEmpty().mapNotNull { b ->
             val set = b.setID ?: return@mapNotNull null
             val version = b.version ?: return@mapNotNull null
@@ -98,7 +97,7 @@ class GqlClient(
             withAuth = withAuth,
             deviceId = deviceId,
         )
-        val token = json.decodeFromString<PlaybackTokenResponse>(text).data?.streamPlaybackAccessToken
+        val token = gqlJson.decodeFromString<PlaybackTokenResponse>(text).data?.streamPlaybackAccessToken
             ?: throw TwitchHttpException(200, "no playback token in the answer: $text")
         return PlaybackToken(token.value, token.signature)
     }
@@ -119,7 +118,7 @@ class GqlClient(
             }),
             withAuth = true,
         )
-        val token = json.decodeFromString<VodTokenResponse>(text).data?.videoPlaybackAccessToken
+        val token = gqlJson.decodeFromString<VodTokenResponse>(text).data?.videoPlaybackAccessToken
             ?: throw TwitchHttpException(200, "no VOD playback token in the answer")
         return PlaybackToken(token.value, token.signature)
     }
@@ -163,25 +162,6 @@ class GqlClient(
         http.newCall(request).execute().use { it.code to it.body.string() }
     }
 
-    private fun FollowedUser.toLiveStream(): LiveStream? {
-        val stream = stream ?: return null
-        val login = login ?: return null
-        return LiveStream(
-            userId = id.orEmpty(),
-            login = login,
-            displayName = displayName ?: login,
-            avatarUrl = profileImageURL,
-            title = stream.title.orEmpty(),
-            category = stream.game?.displayName,
-            viewers = stream.viewersCount ?: 0,
-            startedAt = stream.createdAt,
-            previewUrl = stream.previewImageURL,
-            colorHex = primaryColorHex?.takeIf { it.isNotBlank() },
-            streamId = stream.id,
-            categoryId = stream.game?.id,
-        )
-    }
-
     @Serializable private class MeResponse(val data: MeData? = null)
     @Serializable private class MeData(val currentUser: Me? = null)
     @Serializable private class IdentityResponse(val data: IdentityData? = null)
@@ -190,36 +170,13 @@ class GqlClient(
     @Serializable private class Me(val displayName: String? = null)
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: CurrentUser? = null)
-    @Serializable private class CurrentUser(val followedLiveUsers: FollowedUsers? = null)
-    @Serializable private class FollowedUsers(val edges: List<FollowedEdge> = emptyList(), val pageInfo: PageInfo? = null)
-    @Serializable private class PageInfo(val hasNextPage: Boolean = false)
-    @Serializable private class FollowedEdge(val node: FollowedUser, val cursor: String? = null)
-    @Serializable private class FollowedUser(
-        val id: String? = null,
-        val login: String? = null,
-        val displayName: String? = null,
-        val profileImageURL: String? = null,
-        val primaryColorHex: String? = null,
-        val stream: FollowedStream? = null,
-    )
-    @Serializable private class FollowedStream(
-        val id: String? = null,
-        val title: String? = null,
-        val game: Game? = null,
-        val viewersCount: Int? = null,
-        val createdAt: String? = null,
-        val previewImageURL: String? = null,
-    )
-    @Serializable private class Game(val id: String? = null, val displayName: String? = null)
-    @Serializable private class CategoryResponse(val data: CategoryData? = null)
-    @Serializable private class CategoryData(val game: CategoryGame? = null)
-    @Serializable private class CategoryGame(val streams: NodeEdgesJson<StreamNodeJson>? = null)
+    @Serializable private class CurrentUser(val followedLiveUsers: NodeEdgesJson<CasterJson>? = null)
     @Serializable private class BadgesResponse(val data: BadgesData? = null)
     @Serializable private class BadgesData(val badges: List<BadgeJson>? = null, val user: BadgesUser? = null)
     @Serializable private class BadgesUser(val broadcastBadges: List<BadgeJson>? = null)
     @Serializable private class BadgeJson(val setID: String? = null, val version: String? = null, val imageURL: String? = null, val title: String? = null)
     @Serializable private class StreamInfoResponse(val data: StreamInfoData? = null)
-    @Serializable private class StreamInfoData(val user: FollowedUser? = null)
+    @Serializable private class StreamInfoData(val user: CasterJson? = null)
 
     @Serializable private class PlaybackTokenResponse(val data: PlaybackTokenData? = null)
     @Serializable private class PlaybackTokenData(val streamPlaybackAccessToken: PlaybackTokenValue? = null)
@@ -240,6 +197,5 @@ class GqlClient(
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
         private val JSON = "application/json".toMediaType()
-        private val json = Json { ignoreUnknownKeys = true }
     }
 }

@@ -178,8 +178,7 @@ class BrowseViewModel @Inject constructor(
                 return@launch
             }
             ensureActive()
-            val sorted = categories.sortedByDescending { it.viewers }
-            _state.update { it.copy(followed = if (sorted.isEmpty()) TabState.Empty else TabState.Ready(sorted)) }
+            _state.update { it.copy(followed = if (categories.isEmpty()) TabState.Empty else TabState.Ready(categories)) }
         }
     }
 

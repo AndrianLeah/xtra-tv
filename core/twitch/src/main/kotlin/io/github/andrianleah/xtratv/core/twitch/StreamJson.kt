@@ -12,6 +12,7 @@ internal val gqlJson = Json { ignoreUnknownKeys = true }
 /** A stream as category, Browse and channel queries return it. */
 @Serializable
 internal class StreamNodeJson(
+    val id: String? = null,
     val title: String? = null,
     val viewersCount: Int? = null,
     val createdAt: String? = null,
@@ -21,7 +22,7 @@ internal class StreamNodeJson(
 )
 
 @Serializable
-internal class GameNameJson(val displayName: String? = null)
+internal class GameNameJson(val id: String? = null, val displayName: String? = null)
 
 @Serializable
 internal class CasterJson(
@@ -30,6 +31,7 @@ internal class CasterJson(
     val displayName: String? = null,
     val profileImageURL: String? = null,
     val primaryColorHex: String? = null,
+    val stream: StreamNodeJson? = null,
 )
 
 /** A video as every list of videos returns it; [owner] is asked for by the lists that do not know the channel. */
@@ -91,7 +93,7 @@ internal class PageInfoJson(val hasNextPage: Boolean? = null)
 internal fun nextCursor(lastCursor: String?, hasNextPage: Boolean, hasEdges: Boolean, asked: String?): String? =
     lastCursor?.takeIf { hasNextPage && hasEdges && it.isNotBlank() && it != asked }
 
-/** The stream of [caster] (the node's own broadcaster when null); null without a login. */
+/** The stream of [caster] (the node's own broadcaster when null); null without a login. [id] and the game's id are those Twitch gave. */
 internal fun StreamNodeJson.toLiveStream(caster: CasterJson? = broadcaster): LiveStream? {
     val who = caster ?: return null
     val login = who.login ?: return null
@@ -100,8 +102,12 @@ internal fun StreamNodeJson.toLiveStream(caster: CasterJson? = broadcaster): Liv
         avatarUrl = who.profileImageURL, title = title.orEmpty(), category = game?.displayName,
         viewers = viewersCount ?: 0, startedAt = createdAt, previewUrl = previewImageURL,
         colorHex = who.primaryColorHex?.takeIf { it.isNotBlank() },
+        streamId = id, categoryId = game?.id,
     )
 }
+
+/** The stream [this] channel is live with; null when it is offline or has no login. */
+internal fun CasterJson.toLiveStream(): LiveStream? = stream?.toLiveStream(this)
 
 /** The video of the channel [login] / [displayName]; null without an id. */
 internal fun VideoNodeJson.toVideo(login: String, displayName: String): Video? {

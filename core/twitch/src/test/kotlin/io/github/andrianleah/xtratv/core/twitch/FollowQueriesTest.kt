@@ -146,6 +146,13 @@ class FollowQueriesTest {
     }
 
     @Test
+    fun followedChannelsStopOnARepeatedCursor() = runTest {
+        repeat(5) { answer("follows_repeat_cursor.json") }
+        assertEquals(listOf("riotgames", "riotgames"), follows.followedChannels().map { it.login })
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
     fun aChannelThatNeverStreamedHasNoLastLive() = runTest {
         answer("follows_page1.json")
         answer("follows_page2.json")
