@@ -115,7 +115,7 @@ fun GroupRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (panel) XtraTheme.size.rowPanel else XtraTheme.size.row)
-            .groupRowBackground(first, last, round, container, toPill = false)
+            .groupRowBackground(first, last, { round }, container, toPill = false)
             .semantics {
                 val chosen = if (trailing == RowTrailing.Chosen) true else selected
                 if (chosen != null) this.selected = chosen
@@ -172,11 +172,11 @@ fun GroupRow(
  * focus), or every corner to half the row's height, a pill ([toPill]: a [ScheduleRow]'s).
  */
 @Composable
-internal fun Modifier.groupRowBackground(first: Boolean, last: Boolean, focus: Float, color: Color, toPill: Boolean): Modifier {
+internal fun Modifier.groupRowBackground(first: Boolean, last: Boolean, focus: () -> Float, color: Color, toPill: Boolean): Modifier {
     val outside = MaterialTheme.shapes.large.topStart
     val inside = MaterialTheme.shapes.small.topStart
     return drawBehind {
-        val round = focus.coerceIn(0f, 1f)
+        val round = focus().coerceIn(0f, 1f)
         val full = if (toPill) size.height / 2 else outside.toPx(size, this)
         val end = if (toPill) lerp(outside.toPx(size, this), full, round) else full
         val between = lerp(inside.toPx(size, this), full, round)

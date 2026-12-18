@@ -65,7 +65,7 @@ fun ScheduleRow(
         modifier
             .fillMaxWidth()
             .height(sizes.row)
-            .groupRowBackground(first, last, pill, container, toPill = true)
+            .groupRowBackground(first, last, { pill }, container, toPill = true)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = space.rowX),
         verticalAlignment = Alignment.CenterVertically,
