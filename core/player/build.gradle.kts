@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":core:adblock"))
+    api(project(":core:model"))
     api(libs.media3.exoplayer)
     api(libs.okhttp)
     implementation(libs.media3.exoplayer.hls)

@@ -14,7 +14,7 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.player.share
+import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.picked
@@ -25,7 +25,6 @@ import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,9 +114,7 @@ class CategoryViewModel @Inject constructor(
     private var videosShown = false
     private var clipsShown = false
 
-    /** The videos the bars were last asked for, and the job asking. */
-    private var watchedFor: List<Video>? = null
-    private var watchedJob: Job? = null
+    private val watchedShares = WatchedShares(viewModelScope, positions)
 
     /** The header did not load: Try again asks for it again. */
     private var infoFailed = false
@@ -131,10 +128,11 @@ class CategoryViewModel @Inject constructor(
             videosPager.state.collect { videos ->
                 _state.update { it.copy(videos = videos) }
                 // A first or a next page brings videos whose bars are not known yet.
-                if (videos is Paged.Ready && videos.items !== watchedFor) refreshWatched()
+                if (videos is Paged.Ready) watchedShares.refresh(videos.items)
             }
         }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }
+        viewModelScope.launch { watchedShares.shares.collect { shares -> _state.update { it.copy(watched = shares) } } }
         viewModelScope.launch {
             combine(
                 settings.flow(CategoryOrderSetting),
@@ -209,13 +207,7 @@ class CategoryViewModel @Inject constructor(
 
     /** Back from a video: the bars show where each video loaded was left now. */
     fun refreshWatched() {
-        val shown = (_state.value.videos as? Paged.Ready)?.items ?: return
-        watchedFor = shown
-        watchedJob?.cancel()
-        watchedJob = viewModelScope.launch {
-            val result = watched(shown)
-            _state.update { it.copy(watched = result) }
-        }
+        if (_state.value.videos is Paged.Ready) watchedShares.refreshAgain()
     }
 
     /** [key] as [lastOpened] says it. */
@@ -255,14 +247,6 @@ class CategoryViewModel @Inject constructor(
                 if (asked != null) clipsPager.load()
             }
         }
-    }
-
-    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        emptyMap()
     }
 
     private fun loadInfo() {

@@ -202,22 +202,6 @@ class BrowseChannelQueriesTest {
         assertEquals(listOf("seg3"), channels.schedule("luna").map { it.id })
     }
 
-    /** The list is keyed by the segment's id: one Twitch answers twice shows once, as it came first. */
-    @Test
-    fun aRepeatedSegmentShowsOnce() = runTest {
-        fun edge(id: String, title: String, start: String) =
-            """{"cursor":"","node":{"id":"$id","title":"$title","startAt":"$start","endAt":null,"isCancelled":false,"categories":[]}}"""
-        val edges = listOf(
-            edge("seg1", "LCK", "2026-12-18T08:30:00Z"),
-            edge("seg2", "Just Chatting", "2026-12-19T18:00:00Z"),
-            edge("seg1", "LCK again", "2026-12-20T08:30:00Z"),
-        ).joinToString(",")
-        server.enqueue(MockResponse().setBody("""{"data":{"user":{"channel":{"schedule":{"segmentList":{"edges":[$edges]}}}}}}"""))
-        val segments = channels.schedule("lck")
-        assertEquals(listOf("seg1", "seg2"), segments.map { it.id })
-        assertEquals(listOf("LCK", "Just Chatting"), segments.map { it.title })
-    }
-
     @Test
     fun clipsGiveTheCursorOnTheLastEdge() = runTest {
         server.enqueue(ok("clips_page.json"))

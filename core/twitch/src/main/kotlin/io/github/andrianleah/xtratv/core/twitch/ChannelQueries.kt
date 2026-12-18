@@ -70,7 +70,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
             val start = n.startAt.toInstant() ?: return@mapNotNull null
             val category = n.categories.orEmpty().firstOrNull()
             ScheduleSegment(id, n.title.orEmpty(), start, n.endAt.toInstant(), n.isCancelled ?: false, category?.displayName, category?.boxArtURL)
-        }.distinctBy { it.id } // A list keyed by the id: a segment Twitch repeats shows once, as it came first.
+        }
     }
 
     private fun String?.toInstant(): Instant? = try { this?.let(Instant::parse) } catch (_: DateTimeParseException) { null }
