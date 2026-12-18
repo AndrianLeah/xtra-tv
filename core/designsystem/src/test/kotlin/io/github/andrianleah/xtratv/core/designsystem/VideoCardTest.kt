@@ -22,6 +22,7 @@ import coil3.SingletonImageLoader
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import java.time.Instant
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class VideoCardTest {
     @get:Rule val compose = createComposeRule()
+
+    /** The recording loader is process-wide: put Coil's default back after each test. */
+    @OptIn(coil3.annotation.DelicateCoilApi::class)
+    @After
+    fun resetImageLoader() = SingletonImageLoader.reset()
 
     /** One height, the token's and the design file's: 398 × 302 px. */
     @Test
@@ -76,6 +82,15 @@ class VideoCardTest {
         compose.onNodeWithText("0:45").assertIsDisplayed()
         compose.onNodeWithText("A clip").assertIsDisplayed()
         assertEquals(listOf<Any>("https://cdn/clip.jpg"), requested.distinct())
+    }
+
+    /** A channel's clips carry no age: no `now`, no age chip. */
+    @Test
+    fun clipOverloadWithoutNowShowsNoAge() {
+        val clip = Clip("slug", "A clip", 45, 10, "Rick", null, "2026-12-17T08:00:00Z", "luna", "Luna")
+        compose.setContent { XtraTvTheme { VideoCard(clip, "Luna", null, {}) } }
+        compose.onNodeWithText("0:45").assertIsDisplayed()
+        compose.onNodeWithText("1 day ago").assertDoesNotExist()
     }
 
     @Test
