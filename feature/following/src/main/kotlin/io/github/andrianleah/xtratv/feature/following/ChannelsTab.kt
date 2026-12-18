@@ -1,22 +1,15 @@
 package io.github.andrianleah.xtratv.feature.following
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -47,21 +40,12 @@ internal fun ChannelsTab(
         is TabState.Ready -> Channels(state.items, order, lastChannel, ordering, onChannel)
         TabState.Empty -> {
             val topNav = LocalTopNav.current
-            val focus = remember { FocusRequester() }
-            StateMessage(
-                title = stringResource(R.string.following_channels_none_title),
-                body = stringResource(R.string.following_channels_none_body),
-                modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
-                content = { StateIcon(DesignR.drawable.ic_following) },
-                action = {
-                    PillButton(
-                        stringResource(R.string.following_search), { topNav.navigate(SearchRoute) }, Modifier.focusRequester(focus),
-                        icon = DesignR.drawable.ic_search, size = PillButtonSize.Large,
-                    )
-                },
-            )
             // Emptied under the open panel, the list has no Order pill to go back to: Search takes the focus when it closes.
-            LaunchedEffect(ordering) { if (!ordering) focus.requestFocus() }
+            FocusedMessage(
+                title = stringResource(R.string.following_channels_none_title), icon = DesignR.drawable.ic_following, top = XtraTheme.space.stateTabs,
+                body = stringResource(R.string.following_channels_none_body), action = stringResource(R.string.following_search),
+                onAction = { topNav.navigate(SearchRoute) }, actionIcon = DesignR.drawable.ic_search, takeFocus = !ordering,
+            )
         }
         is TabState.Unreachable -> Unreachable(state.retryInSec, onRetry, takeFocus = !ordering)
     }

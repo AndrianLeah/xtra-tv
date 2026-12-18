@@ -1,16 +1,12 @@
 package io.github.andrianleah.xtratv.feature.following
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.CardGrid
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -42,14 +38,11 @@ internal fun VideosTab(
         TabState.Loading -> StreamGridSkeleton(top = XtraTheme.space.gridTabs)
         is TabState.Ready -> Videos(state.items, colors, watched, lastVideo, onVideo)
         TabState.Empty -> {
-            StateMessage(
-                title = stringResource(R.string.following_videos_none_title),
-                body = stringResource(R.string.following_videos_none_body),
-                modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
-                content = { StateIcon(DesignR.drawable.ic_video) },
-            )
             // Nothing to focus below: the focus goes to the Videos tab, so Right still reaches the others.
-            LaunchedEffect(Unit) { tabFocus.requestFocus() }
+            FocusedMessage(
+                title = stringResource(R.string.following_videos_none_title), icon = DesignR.drawable.ic_video, top = XtraTheme.space.stateTabs,
+                body = stringResource(R.string.following_videos_none_body), fallbackFocus = tabFocus,
+            )
         }
         is TabState.Unreachable -> Unreachable(state.retryInSec, onRetry)
     }

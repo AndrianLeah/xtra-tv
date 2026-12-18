@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,12 +40,10 @@ import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
@@ -59,8 +56,8 @@ import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
-import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.label
+import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
@@ -68,6 +65,7 @@ import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
@@ -75,7 +73,6 @@ import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.twitch.FollowPress
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.text.Collator
 import java.time.Instant
@@ -369,15 +366,18 @@ private fun <T> TabList(
     empty: @Composable () -> Unit,
     ready: @Composable (List<T>, More) -> Unit,
 ) {
-    when (state) {
-        Paged.Loading -> StreamGridSkeleton(top = listTopUnderTabs())
-        is Paged.Ready -> ready(state.items, state.more)
-        Paged.Empty -> empty()
-        Paged.Unreachable -> Message(
-            stringResource(R.string.category_unreachable_title), DesignR.drawable.ic_info, takeFocus, tabFocus,
-            body = stringResource(R.string.category_unreachable_body), action = stringResource(R.string.category_retry), onAction = onRetry,
-        )
-    }
+    PagedContent(
+        state,
+        loading = { StreamGridSkeleton(top = listTopUnderTabs()) },
+        empty = empty,
+        unreachable = {
+            Message(
+                stringResource(R.string.category_unreachable_title), DesignR.drawable.ic_info, takeFocus, tabFocus,
+                body = stringResource(R.string.category_unreachable_body), action = stringResource(R.string.category_retry), onAction = onRetry,
+            )
+        },
+        ready = ready,
+    )
 }
 
 /**
@@ -394,15 +394,10 @@ private fun Message(
     action: String? = null,
     onAction: () -> Unit = {},
 ) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = title,
-        body = body,
-        modifier = Modifier.padding(top = XtraTheme.space.stateList),
-        content = { StateIcon(icon) },
-        action = action?.let { text -> @Composable { PillButton(text, onAction, Modifier.focusRequester(focus), size = PillButtonSize.Large) } },
+    FocusedMessage(
+        title = title, icon = icon, top = XtraTheme.space.stateList, body = body,
+        action = action, onAction = onAction, takeFocus = takeFocus, fallbackFocus = tabFocus,
     )
-    LaunchedEffect(takeFocus) { if (takeFocus) (if (action != null) focus else tabFocus).requestFocus() }
 }
 
 /**

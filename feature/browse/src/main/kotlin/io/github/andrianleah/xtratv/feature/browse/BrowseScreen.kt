@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -27,11 +24,9 @@ import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
+import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
@@ -43,11 +38,11 @@ import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
-import io.github.andrianleah.xtratv.core.model.Paged
 import java.text.Collator
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -209,15 +204,18 @@ private fun <T> TabContent(
     empty: @Composable () -> Unit,
     ready: @Composable (List<T>, More) -> Unit,
 ) {
-    when (state) {
-        Paged.Loading -> StreamGridSkeleton(top = XtraTheme.space.gridTabs)
-        is Paged.Ready -> ready(state.items, state.more)
-        Paged.Empty -> empty()
-        Paged.Unreachable -> Message(
-            stringResource(R.string.browse_unreachable_title), DesignR.drawable.ic_info, takeFocus,
-            body = stringResource(R.string.browse_unreachable_body), action = stringResource(R.string.browse_retry), onAction = onRetry,
-        )
-    }
+    PagedContent(
+        state,
+        loading = { StreamGridSkeleton(top = XtraTheme.space.gridTabs) },
+        empty = empty,
+        unreachable = {
+            Message(
+                stringResource(R.string.browse_unreachable_title), DesignR.drawable.ic_info, takeFocus,
+                body = stringResource(R.string.browse_unreachable_body), action = stringResource(R.string.browse_retry), onAction = onRetry,
+            )
+        },
+        ready = ready,
+    )
 }
 
 /** Followed, one list without pages, as the other tabs' lists; nothing while nobody is signed in. */
@@ -239,15 +237,10 @@ private fun Message(
     actionIcon: Int? = null,
     onAction: () -> Unit = {},
 ) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = title,
-        body = body,
-        modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
-        content = { StateIcon(icon) },
-        action = action?.let { text -> @Composable { PillButton(text, onAction, Modifier.focusRequester(focus), icon = actionIcon, size = PillButtonSize.Large) } },
+    FocusedMessage(
+        title = title, icon = icon, top = XtraTheme.space.stateTabs, body = body,
+        action = action, onAction = onAction, actionIcon = actionIcon, takeFocus = takeFocus,
     )
-    if (action != null) LaunchedEffect(takeFocus) { if (takeFocus) focus.requestFocus() }
 }
 
 /**

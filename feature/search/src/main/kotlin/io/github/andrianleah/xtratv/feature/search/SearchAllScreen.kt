@@ -8,13 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -23,10 +20,10 @@ import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.CardGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGridSkeleton
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
+import io.github.andrianleah.xtratv.core.designsystem.PagedContent
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -34,9 +31,9 @@ import io.github.andrianleah.xtratv.core.designsystem.channelKey
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.model.Paged
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -138,27 +135,25 @@ private fun <T> GroupGrid(
     loading: @Composable () -> Unit,
     ready: @Composable (List<T>, More) -> Unit,
 ) {
-    when (state) {
-        Paged.Loading -> loading()
-        is Paged.Ready -> ready(state.items, state.more)
-        Paged.Empty -> Message(stringResource(R.string.search_no_results, query), DesignR.drawable.ic_search)
-        Paged.Unreachable -> Message(
-            stringResource(R.string.search_unreachable_title), DesignR.drawable.ic_info,
-            body = stringResource(R.string.search_unreachable_body), action = stringResource(R.string.search_retry), onAction = onRetry,
-        )
-    }
+    PagedContent(
+        state,
+        loading = loading,
+        empty = { Message(stringResource(R.string.search_no_results, query), DesignR.drawable.ic_search) },
+        unreachable = {
+            Message(
+                stringResource(R.string.search_unreachable_title), DesignR.drawable.ic_info,
+                body = stringResource(R.string.search_unreachable_body), action = stringResource(R.string.search_retry), onAction = onRetry,
+            )
+        },
+        ready = ready,
+    )
 }
 
 /** A message `state-top` under content-top, nothing being above it; its [action], if any, takes the focus. */
 @Composable
 private fun Message(title: String, @DrawableRes icon: Int, body: String = "", action: String? = null, onAction: () -> Unit = {}) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = title,
-        body = body,
-        modifier = Modifier.padding(top = XtraTheme.space.stateTop),
-        content = { StateIcon(icon) },
-        action = action?.let { text -> @Composable { PillButton(text, onAction, Modifier.focusRequester(focus)) } },
+    FocusedMessage(
+        title = title, icon = icon, top = XtraTheme.space.stateTop, body = body,
+        action = action, onAction = onAction, actionSize = PillButtonSize.Regular,
     )
-    if (action != null) LaunchedEffect(Unit) { focus.requestFocus() }
 }

@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -40,11 +39,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
@@ -182,15 +178,10 @@ private fun LiveTab(state: FollowingState, lastOpened: String?, onOpen: (LiveStr
         FollowingState.Loading -> StreamGridSkeleton(top = space.gridTabs)
         is FollowingState.Live -> StreamGrid(state.streams, lastOpened, top = space.gridTabs) { onOpen(it, state.streams) }
         is FollowingState.NobodyLive -> if (state.popular.isEmpty()) {
-            val focus = remember { FocusRequester() }
-            StateMessage(
-                title = stringResource(R.string.following_none_title),
-                body = stringResource(R.string.following_none_body),
-                modifier = Modifier.padding(top = space.stateTabs),
-                content = { StateIcon(DesignR.drawable.ic_following) },
-                action = { PillButton(stringResource(R.string.following_search), { topNav.navigate(SearchRoute) }, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+            FocusedMessage(
+                title = stringResource(R.string.following_none_title), icon = DesignR.drawable.ic_following, top = space.stateTabs,
+                body = stringResource(R.string.following_none_body), action = stringResource(R.string.following_search), onAction = { topNav.navigate(SearchRoute) },
             )
-            LaunchedEffect(Unit) { focus.requestFocus() }
         } else {
             PopularInstead(state.popular, lastOpened) { onOpen(it, state.popular) }
         }
@@ -202,15 +193,12 @@ private fun LiveTab(state: FollowingState, lastOpened: String?, onOpen: (LiveStr
 /** "Can't reach Twitch" under the tabs, with Try again, which takes the focus when it appears if [takeFocus] (Live and Channels). */
 @Composable
 internal fun Unreachable(retryInSec: Int, onRetry: () -> Unit, takeFocus: Boolean = true) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = stringResource(R.string.following_unreachable_title),
-        body = stringResource(R.string.following_unreachable_body, retryInSec),
-        modifier = Modifier.padding(top = XtraTheme.space.stateTabs),
-        content = { StateIcon(DesignR.drawable.ic_info) },
-        action = { PillButton(stringResource(R.string.following_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+    FocusedMessage(
+        title = stringResource(R.string.following_unreachable_title), icon = DesignR.drawable.ic_info, top = XtraTheme.space.stateTabs,
+        body = stringResource(R.string.following_unreachable_body, retryInSec), action = stringResource(R.string.following_retry), onAction = onRetry,
+        // Frozen at first show: Channels passes !ordering, and closing the Order panel must not move the focus.
+        takeFocus = remember { takeFocus },
     )
-    LaunchedEffect(Unit) { if (takeFocus) focus.requestFocus() }
 }
 
 /**

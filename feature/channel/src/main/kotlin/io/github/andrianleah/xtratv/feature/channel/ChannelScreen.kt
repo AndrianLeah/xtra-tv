@@ -17,9 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,8 +36,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
+import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.RowGroupList
@@ -55,22 +57,22 @@ import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.twitch.FollowPress
-import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.pressed
 import java.time.Instant
 import java.time.ZoneId
@@ -366,19 +368,14 @@ private fun <T> TabList(
     loading: @Composable () -> Unit = { StreamGridSkeleton(top = listTopUnderTabs()) },
     ready: @Composable (List<T>, More) -> Unit,
 ) {
-    when (state) {
-        Paged.Loading -> loading()
-        is Paged.Ready -> ready(state.items, state.more)
-        Paged.Empty -> {
-            StateMessage(
-                title = emptyTitle, body = emptyBody,
-                modifier = Modifier.padding(top = XtraTheme.space.stateList), content = { StateIcon(emptyIcon) },
-            )
-            // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one.
-            LaunchedEffect(Unit) { if (takeFocus) tabsFocus.requestFocus() }
-        }
-        Paged.Unreachable -> Unreachable(onRetry, XtraTheme.space.stateList)
-    }
+    PagedContent(
+        state,
+        loading = loading,
+        // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one. Frozen at first show, as the focus is taken once.
+        empty = { FocusedMessage(emptyTitle, emptyIcon, XtraTheme.space.stateList, emptyBody, takeFocus = remember { takeFocus }, fallbackFocus = tabsFocus) },
+        unreachable = { Unreachable(onRetry, XtraTheme.space.stateList) },
+        ready = ready,
+    )
 }
 
 /**
@@ -414,15 +411,10 @@ private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, tak
 
 @Composable
 private fun Unreachable(onRetry: () -> Unit, top: Dp) {
-    val focus = remember { FocusRequester() }
-    StateMessage(
-        title = stringResource(R.string.channel_unreachable_title),
-        body = stringResource(R.string.channel_unreachable_body),
-        modifier = Modifier.padding(top = top),
-        content = { StateIcon(DesignR.drawable.ic_info) },
-        action = { PillButton(stringResource(R.string.channel_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Large) },
+    FocusedMessage(
+        title = stringResource(R.string.channel_unreachable_title), icon = DesignR.drawable.ic_info, top = top,
+        body = stringResource(R.string.channel_unreachable_body), action = stringResource(R.string.channel_retry), onAction = onRetry,
     )
-    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 /** The panels' row keys, unique across a panel's groups. */
