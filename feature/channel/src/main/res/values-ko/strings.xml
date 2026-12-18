@@ -7,12 +7,10 @@
     <string name="channel_watch_live">생방송 보기</string>
     <string name="channel_videos">동영상</string>
     <string name="channel_clips">클립</string>
-    <string name="channel_last_week">최근 7일</string>
-    <string name="channel_last_month">최근 30일</string>
-    <string name="channel_all_time">전체 기간</string>
     <string name="channel_views">조회수 %1$s회</string>
     <string name="channel_clipped_by">클립 제작 %1$s · 조회수 %2$s회</string>
     <string name="channel_no_videos">아직 지난 방송이 없습니다</string>
+    <string name="channel_no_videos_of_kind">아직 이 종류의 동영상이 없습니다</string>
     <string name="channel_no_clips">이 기간에는 클립이 없습니다</string>
     <string name="channel_unknown">“%1$s” 채널이 없습니다</string>
     <string name="channel_unreachable_title">Twitch에 연결할 수 없습니다</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">다시 시도</string>
     <string name="channel_more_failed_videos">동영상을 더 불러오지 못했습니다</string>
     <string name="channel_more_failed_clips">클립을 더 불러오지 못했습니다</string>
+    <string name="channel_schedule">일정</string>
+    <string name="channel_schedule_today">오늘</string>
+    <string name="channel_schedule_time">%1$s · %2$s~%3$s</string>
+    <string name="channel_schedule_from">%1$s · %2$s부터</string>
+    <string name="channel_schedule_now">진행 중</string>
+    <string name="channel_schedule_cancelled">취소됨</string>
+    <string name="channel_schedule_none">%1$s의 일정이 없습니다</string>
+    <string name="channel_schedule_none_body">예정된 방송이 여기에 표시됩니다.</string>
 </resources>

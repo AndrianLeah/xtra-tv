@@ -7,12 +7,10 @@
     <string name="channel_watch_live">ライブを見る</string>
     <string name="channel_videos">ビデオ</string>
     <string name="channel_clips">クリップ</string>
-    <string name="channel_last_week">過去7日間</string>
-    <string name="channel_last_month">過去30日間</string>
-    <string name="channel_all_time">全期間</string>
     <string name="channel_views">視聴回数 %1$s回</string>
     <string name="channel_clipped_by">クリップ作成者 %1$s · 視聴回数 %2$s回</string>
     <string name="channel_no_videos">過去の配信はまだありません</string>
+    <string name="channel_no_videos_of_kind">この種類のビデオはまだありません</string>
     <string name="channel_no_clips">この期間のクリップはありません</string>
     <string name="channel_unknown">「%1$s」というチャンネルはありません</string>
     <string name="channel_unreachable_title">Twitchに接続できません</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">再試行</string>
     <string name="channel_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
     <string name="channel_more_failed_clips">これ以上クリップを読み込めませんでした</string>
+    <string name="channel_schedule">スケジュール</string>
+    <string name="channel_schedule_today">今日</string>
+    <string name="channel_schedule_time">%1$s %2$s～%3$s</string>
+    <string name="channel_schedule_from">%1$s %2$sから</string>
+    <string name="channel_schedule_now">配信中</string>
+    <string name="channel_schedule_cancelled">中止</string>
+    <string name="channel_schedule_none">%1$sの配信スケジュールはありません</string>
+    <string name="channel_schedule_none_body">予定された配信がここに表示されます。</string>
 </resources>

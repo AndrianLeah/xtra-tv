@@ -1,0 +1,1 @@
+{"data":{"user":{"channel":{"schedule":{"segmentList":{"edges":[{"cursor":"","node":{"id":"seg3","title":"Open end","startAt":"2026-12-20T10:00:00Z","endAt":null,"isCancelled":false,"categories":[]}},{"cursor":"","node":{"id":"seg4","title":"No start","startAt":null,"endAt":"2026-12-20T12:00:00Z","isCancelled":false,"categories":[]}}],"pageInfo":{"hasNextPage":false}}}}}}}

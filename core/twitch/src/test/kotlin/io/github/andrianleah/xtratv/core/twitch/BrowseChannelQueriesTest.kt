@@ -3,6 +3,9 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
+import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -114,6 +117,7 @@ class BrowseChannelQueriesTest {
         val page = channels.channel("pokimane")!!
         assertEquals(9422902, page.followers)
         assertNull(page.live)
+        assertEquals("2026-12-10T19:30:00Z", page.lastLiveAt)
     }
 
     @Test
@@ -125,7 +129,7 @@ class BrowseChannelQueriesTest {
     @Test
     fun videosComeInPages() = runTest {
         server.enqueue(ok("videos_page.json"))
-        val page = channels.videos("lirik", "abc")
+        val page = channels.videos("lirik", VideoType.Archive, VideoOrder.Newest, "abc")
         assertEquals(listOf("2957775038", "2955747194"), page.items.map { it.id })
         assertEquals(23280, page.items[1].lengthSeconds)
         assertEquals(187961, page.items[1].views)
@@ -138,9 +142,80 @@ class BrowseChannelQueriesTest {
     @Test
     fun noVideosIsEmpty() = runTest {
         server.enqueue(ok("videos_empty.json"))
-        val page = channels.videos("luna", null)
+        val page = channels.videos("luna", VideoType.Archive, VideoOrder.Newest, null)
         assertTrue(page.items.isEmpty())
         assertNull(page.next)
+    }
+
+    @Test
+    fun videosSendTheTypeAndOrder() = runTest {
+        server.enqueue(ok("videos_highlights.json"))
+        val page = channels.videos("lirik", VideoType.Highlight, VideoOrder.MostViewed, null)
+        val v = variables()
+        assertEquals("""["HIGHLIGHT"]""", v.getValue("types").toString())
+        assertEquals("VIEWS", v.getValue("sort").jsonPrimitive.content)
+        assertEquals(VideoType.Highlight, page.items[0].type)
+        assertEquals("2922946401|29472|2026-11-08T07:51:37Z|14391", page.next)
+    }
+
+    @Test
+    fun aVideoKeepsItsType() = runTest {
+        server.enqueue(ok("videos_highlights.json"))
+        val page = channels.videos("lirik", VideoType.Highlight, VideoOrder.Newest, null)
+        assertEquals(VideoType.Upload, page.items[1].type)
+    }
+
+    @Test
+    fun theScheduleListsTheComingSegments() = runTest {
+        server.enqueue(ok("schedule.json"))
+        val segments = channels.schedule("lck")
+        assertEquals("lck", variables().getValue("login").jsonPrimitive.content)
+        assertEquals(listOf("seg1", "seg2"), segments.map { it.id })
+        assertEquals(listOf("LCK", "Just Chatting"), segments.map { it.title })
+        assertEquals(Instant.parse("2026-12-18T08:30:00Z"), segments[0].startAt)
+        assertEquals(Instant.parse("2026-12-18T12:30:00Z"), segments[0].endAt)
+        assertEquals(listOf(false, true), segments.map { it.cancelled })
+        assertEquals("League of Legends", segments[0].category)
+        assertEquals("https://static-cdn.jtvnw.net/ttv-boxart/21779-144x192.jpg", segments[0].boxArtUrl)
+    }
+
+    @Test
+    fun noScheduleIsEmpty() = runTest {
+        server.enqueue(ok("schedule_none.json"))
+        server.enqueue(ok("schedule_empty.json"))
+        assertTrue(channels.schedule("luna").isEmpty())
+        assertTrue(channels.schedule("luna").isEmpty())
+    }
+
+    @Test
+    fun aSegmentWithoutEndOrCategory() = runTest {
+        server.enqueue(ok("schedule_partial.json"))
+        val segment = channels.schedule("luna").single()
+        assertNull(segment.endAt)
+        assertNull(segment.category)
+        assertNull(segment.boxArtUrl)
+    }
+
+    @Test
+    fun aSegmentWithoutStartIsDropped() = runTest {
+        server.enqueue(ok("schedule_partial.json"))
+        assertEquals(listOf("seg3"), channels.schedule("luna").map { it.id })
+    }
+
+    /** The list is keyed by the segment's id: one Twitch answers twice shows once, as it came first. */
+    @Test
+    fun aRepeatedSegmentShowsOnce() = runTest {
+        fun edge(id: String, title: String, start: String) =
+            """{"cursor":"","node":{"id":"$id","title":"$title","startAt":"$start","endAt":null,"isCancelled":false,"categories":[]}}"""
+        val edges = listOf(
+            edge("seg1", "LCK", "2026-12-18T08:30:00Z"),
+            edge("seg2", "Just Chatting", "2026-12-19T18:00:00Z"),
+            edge("seg1", "LCK again", "2026-12-20T08:30:00Z"),
+        ).joinToString(",")
+        server.enqueue(MockResponse().setBody("""{"data":{"user":{"channel":{"schedule":{"segmentList":{"edges":[$edges]}}}}}}"""))
+        val segments = channels.schedule("lck")
+        assertEquals(listOf("seg1", "seg2"), segments.map { it.id })
+        assertEquals(listOf("LCK", "Just Chatting"), segments.map { it.title })
     }
 
     @Test

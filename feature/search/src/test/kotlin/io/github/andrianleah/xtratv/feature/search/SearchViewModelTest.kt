@@ -1,7 +1,9 @@
 package io.github.andrianleah.xtratv.feature.search
 
 import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +32,7 @@ class SearchViewModelTest {
     @Test
     fun debouncesTyping() = runTest(dispatcher) {
         val asked = mutableListOf<Pair<String, Long>>()
-        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) })
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore())
 
         vm.query("m"); advanceTimeBy(100)
         vm.query("mi"); advanceTimeBy(100)
@@ -43,7 +45,7 @@ class SearchViewModelTest {
 
     @Test
     fun onlyTheLatestQueryWins() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) })
+        val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) }, MemorySettingsStore())
 
         vm.query("min"); advanceTimeBy(500)
         vm.query("minecraft"); advanceTimeBy(500)
@@ -54,7 +56,7 @@ class SearchViewModelTest {
 
     @Test
     fun blankIsIdle() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { results(it) })
+        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore())
         vm.query("minecraft"); advanceTimeBy(500)
         vm.query("  "); advanceTimeBy(500)
         assertEquals(SearchState.Idle, vm.state.value)
@@ -62,15 +64,24 @@ class SearchViewModelTest {
 
     @Test
     fun noResults() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) })
+        val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) }, MemorySettingsStore())
         vm.query("zzzz"); advanceTimeBy(500)
         assertEquals(SearchState.NoResults("zzzz"), vm.state.value)
+    }
+
+    /** Past broadcasts alone are results: the page shows their row, not "No results". */
+    @Test
+    fun onlyVideosIsNotNoResults() = runTest(dispatcher) {
+        val found = SearchResults(emptyList(), emptyList(), listOf(Video("v1", "Day 214", 3_600, null, 10, null, "mara", "Mara")))
+        val vm = SearchViewModel(SearchSource { found }, MemorySettingsStore())
+        vm.query("day 214"); advanceTimeBy(500)
+        assertEquals(SearchState.Results(found), vm.state.value)
     }
 
     @Test
     fun tryAgainRepeatsTheSameQuery() = runTest(dispatcher) {
         var calls = 0
-        val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) })
+        val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) }, MemorySettingsStore())
         vm.query("min"); advanceTimeBy(500)
         vm.retry(); advanceTimeBy(500)
         assertEquals(SearchState.Results(results("min")), vm.state.value)
@@ -78,8 +89,23 @@ class SearchViewModelTest {
 
     @Test
     fun errorIsUnreachable() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { throw IOException("offline") })
+        val vm = SearchViewModel(SearchSource { throw IOException("offline") }, MemorySettingsStore())
         vm.query("min"); advanceTimeBy(500)
         assertEquals(SearchState.Unreachable, vm.state.value)
+    }
+
+    @Test
+    fun recentSearchesAreRememberedAndCleared() = runTest(dispatcher) {
+        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore())
+        runCurrent()
+        assertEquals(emptyList<String>(), vm.recent.value)
+
+        vm.rememberSearch("chess"); vm.rememberSearch(" Minecraft "); vm.rememberSearch("CHESS")
+        runCurrent()
+        assertEquals(listOf("CHESS", "Minecraft"), vm.recent.value)
+
+        vm.clearRecent()
+        runCurrent()
+        assertEquals(emptyList<String>(), vm.recent.value)
     }
 }

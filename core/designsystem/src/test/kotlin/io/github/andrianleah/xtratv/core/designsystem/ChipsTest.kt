@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
@@ -30,6 +31,21 @@ class ChipsTest {
     fun theLiveBadgeIs38High() {
         compose.setContent { XtraTvTheme { LiveBadge() } }
         compose.onNodeWithTag("live-badge").assertHeightIsEqualTo(38.px)
+    }
+
+    /** The schedule's segment under way: the same red badge, reading "Now". */
+    @Test
+    fun liveBadgeTakesALabel() {
+        compose.setContent {
+            XtraTvTheme {
+                Column {
+                    LiveBadge()
+                    LiveBadge(label = "Now")
+                }
+            }
+        }
+        compose.onNodeWithText("LIVE").assertExists()
+        compose.onNodeWithText("Now").assertHeightIsEqualTo(38.px)
     }
 
     @Test

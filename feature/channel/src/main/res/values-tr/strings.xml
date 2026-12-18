@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Canlı izle</string>
     <string name="channel_videos">Videolar</string>
     <string name="channel_clips">Klipler</string>
-    <string name="channel_last_week">Son 7 gün</string>
-    <string name="channel_last_month">Son 30 gün</string>
-    <string name="channel_all_time">Tüm zamanlar</string>
     <string name="channel_views">%1$s görüntüleme</string>
     <string name="channel_clipped_by">Klibi oluşturan: %1$s · %2$s görüntüleme</string>
     <string name="channel_no_videos">Henüz geçmiş yayın yok</string>
+    <string name="channel_no_videos_of_kind">Henüz bu türde video yok</string>
     <string name="channel_no_clips">Bu dönemde klip yok</string>
     <string name="channel_unknown">“%1$s” adında bir kanal yok</string>
     <string name="channel_unreachable_title">Twitch’e ulaşılamıyor</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">Tekrar dene</string>
     <string name="channel_more_failed_videos">Daha fazla video yüklenemedi</string>
     <string name="channel_more_failed_clips">Daha fazla klip yüklenemedi</string>
+    <string name="channel_schedule">Program</string>
+    <string name="channel_schedule_today">Bugün</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · %2$s itibarıyla</string>
+    <string name="channel_schedule_now">Şimdi</string>
+    <string name="channel_schedule_cancelled">İptal edildi</string>
+    <string name="channel_schedule_none">%1$s için program yok</string>
+    <string name="channel_schedule_none_body">Planlanan yayınlar burada görünür.</string>
 </resources>

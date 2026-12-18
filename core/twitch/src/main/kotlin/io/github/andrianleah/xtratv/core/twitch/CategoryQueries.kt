@@ -61,7 +61,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             val login = v.owner?.login ?: return@mapNotNull null
             Video(
                 id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL,
-                login, v.owner.displayName ?: login, typeOf(v.broadcastType),
+                login, v.owner.displayName ?: login, videoType(v.broadcastType),
             )
         }
         return Page(items, videos?.next(cursor))
@@ -125,12 +125,6 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             val name = game?.name ?: return@mapNotNull null
             Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
         }.sortedByDescending { it.viewers }
-    }
-
-    private fun typeOf(broadcastType: String?) = when (broadcastType) {
-        "HIGHLIGHT" -> VideoType.Highlight
-        "UPLOAD", "PAST_PREMIERE" -> VideoType.Upload
-        else -> VideoType.Archive
     }
 
     @Serializable private class InfoResponse(val data: InfoData? = null)

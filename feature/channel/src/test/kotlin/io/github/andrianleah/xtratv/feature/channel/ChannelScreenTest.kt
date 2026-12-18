@@ -16,6 +16,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.Paged
@@ -24,14 +27,29 @@ import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.provider.Settings
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -140,6 +158,28 @@ class ChannelScreenTest {
         compose.onNodeWithTag("tab-0").assertIsFocused()
     }
 
+    /** No highlights or no uploads is said as such: only an empty Past broadcasts says there are none of those. */
+    @Test
+    fun anEmptyTypeSaysWhichKindIsMissing() {
+        val state = androidx.compose.runtime.mutableStateOf(ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Empty, videoType = VideoType.Highlight))
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("No videos of this kind yet").assertExists()
+        compose.onNodeWithText("No past broadcasts yet").assertDoesNotExist()
+
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Upload) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No videos of this kind yet").assertExists()
+        compose.onNodeWithText("No past broadcasts yet").assertDoesNotExist()
+
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Archive) }
+        compose.waitForIdle()
+        compose.onNodeWithText("No past broadcasts yet").assertExists()
+        compose.onNodeWithText("No videos of this kind yet").assertDoesNotExist()
+    }
+
     @Test
     fun unknownChannelSaysSo() {
         show(ChannelState("luna", HeaderState.Unknown))
@@ -158,6 +198,8 @@ class ChannelScreenTest {
             ChannelState("luna", HeaderState.Unreachable),
             ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Empty),
             ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Unreachable),
+            ChannelState("luna", HeaderState.Ready(page(null)), tab = ChannelTab.Schedule, schedule = Paged.Empty),
+            ChannelState("luna", HeaderState.Ready(page(null)), tab = ChannelTab.Schedule, schedule = Paged.Unreachable),
         ).forEach { next ->
             compose.runOnIdle { state.value = next }
             compose.waitForIdle()
@@ -165,7 +207,7 @@ class ChannelScreenTest {
         }
     }
 
-    /** The tabs sit 28 px under content-top and the first row of cards 40 px under them; the picture ends at content-top. */
+    /** The tabs sit 28 px under content-top and the first row of cards 384, under the taller pill; the picture ends at content-top. */
     @Test
     fun theHeaderTabsAndListSitOnTheScaffold() {
         show(ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1"), video("2")), More.End)))
@@ -173,11 +215,11 @@ class ChannelScreenTest {
         val tabs = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
         assertEquals(268.px.value, tabs.top.value, 1f)
         assertEquals(116.px.value, tabs.left.value, 1f)
-        assertEquals(380.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
+        assertEquals(384.px.value, compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value, 1f)
         assertEquals(84.px.value, compose.onNodeWithText("Luna").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
-    /** The list's viewport starts where the tabs end, so scrolled cards never draw over the tabs or the periods. */
+    /** The list's viewport starts where the tabs and the pill end, so scrolled cards never draw over them. */
     @Test
     fun theListStartsUnderTheTabs() {
         val clips = listOf(
@@ -190,19 +232,18 @@ class ChannelScreenTest {
             TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
         }
         compose.waitForIdle()
-        val tabsBottom = compose.onNodeWithTag("tab-0").getUnclippedBoundsInRoot().bottom.value
-        assertTrue("Videos: grid at ${compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top}, tabs end at $tabsBottom",
-            compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value >= tabsBottom - 0.5f)
+        fun check(what: String) {
+            val start = compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value
+            for (tag in listOf("tab-0", "choice-pill")) {
+                val bottom = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().bottom.value
+                assertTrue("$what: grid at $start, $tag ends at $bottom", start >= bottom - 0.5f)
+            }
+        }
+        check("Videos")
 
         compose.runOnIdle { state.value = state.value.copy(tab = ChannelTab.Clips, clips = Paged.Ready(clips, More.End)) }
         compose.waitForIdle()
-        val tabs = compose.onAllNodesWithTag("tab-0")
-        tabs.assertCountEquals(2)
-        val grid = compose.onNodeWithTag("card-grid").getUnclippedBoundsInRoot().top.value
-        for (i in 0..1) {
-            val bottom = tabs[i].getUnclippedBoundsInRoot().bottom.value
-            assertTrue("Clips: grid at $grid, tab row $i ends at $bottom", grid >= bottom - 0.5f)
-        }
+        check("Clips")
     }
 
     /** The message starts `state-top` under content-top (unknown channel) or `state-list` (an empty list under the tabs). */
@@ -399,5 +440,254 @@ class ChannelScreenTest {
         compose.onNodeWithTag("more-retry").performClick()
         assertEquals(1, retried)
         assertEquals(0, page)
+    }
+
+    private val calls = mutableListOf<String>()
+
+    private fun showChoices(state: ChannelState): androidx.compose.runtime.MutableState<ChannelState> {
+        val shown = androidx.compose.runtime.mutableStateOf(state)
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(
+                        shown.value, null, onTab = {}, onPeriod = { calls += "period $it" }, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
+                        onVideoType = { calls += "type $it" }, onVideoOrder = { calls += "order $it" },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        return shown
+    }
+
+    private fun top(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top.value
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    private val offline get() = ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End))
+
+    @Test
+    fun thePillSaysTypeAndOrder() {
+        val state = showChoices(offline)
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Past broadcasts · Newest first")
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Highlight, videoOrder = VideoOrder.MostViewed) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Highlights · Most viewed")
+        compose.runOnIdle { state.value = state.value.copy(tab = ChannelTab.Clips, clips = Paged.Empty) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-pill").assertTextEquals("Last week")
+    }
+
+    @Test
+    fun thePanelHasTypeAndOrderButNoLanguage() {
+        showChoices(offline)
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-type-Archive").assertIsFocused().assertIsSelected()
+        compose.onNodeWithTag("choice-type-Highlight").assertTextEquals("Highlights")
+        compose.onNodeWithTag("choice-type-Upload").assertTextEquals("Uploads")
+        compose.onNodeWithTag("choice-video-order-Newest").assertIsSelected()
+        compose.onNodeWithTag("choice-video-order-MostViewed").assertTextEquals("Most viewed")
+        assertTrue(top("choice-type-Upload") < top("choice-video-order-Newest"))
+        compose.onNodeWithText("Type").assertIsDisplayed()
+        compose.onNodeWithText("Order").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertDoesNotExist()
+        compose.onNodeWithText("Language").assertDoesNotExist()
+
+        compose.onNodeWithTag("choice-type-Highlight").performClick()
+        compose.onNodeWithTag("choice-video-order-MostViewed").performClick()
+        assertEquals(listOf("type Highlight", "order MostViewed"), calls)
+    }
+
+    @Test
+    fun theClipsPanelStartsWithLast24Hours() {
+        showChoices(offline.copy(tab = ChannelTab.Clips, clips = Paged.Empty))
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-period-LastDay").assertTextEquals("Last 24 hours")
+        compose.onNodeWithTag("choice-period-LastWeek").assertIsFocused().assertIsSelected()
+        assertTrue(top("choice-period-LastDay") < top("choice-period-LastWeek"))
+        assertTrue(top("choice-period-LastWeek") < top("choice-period-LastMonth"))
+        assertTrue(top("choice-period-LastMonth") < top("choice-period-AllTime"))
+        compose.onNodeWithText("Period").assertIsDisplayed()
+        compose.onNodeWithText("All languages").assertDoesNotExist()
+
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
+    }
+
+    @Test
+    fun noPeriodChips() {
+        showChoices(offline.copy(tab = ChannelTab.Clips, clips = Paged.Empty))
+        compose.onAllNodesWithTag("tab-0").assertCountEquals(1)
+        compose.onNodeWithText("Last month").assertDoesNotExist()
+        compose.onNodeWithText("All time").assertDoesNotExist()
+    }
+
+    @Test
+    fun closingThePanelPutsTheFocusOnThePill() {
+        showChoices(offline)
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
+        press(Key.Back)
+        compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
+    }
+
+    /** The header's "last live" is the channel's own, whatever type or order the list shows. */
+    @Test
+    fun lastLiveDoesNotDependOnTheList() {
+        val offline = ChannelState(
+            "luna", HeaderState.Ready(page(null).copy(lastLiveAt = "2020-01-01T00:00:00Z")),
+            videos = Paged.Ready(listOf(video("1").copy(createdAt = "2026-12-11T10:00:00Z")), More.End),
+            videoType = VideoType.Highlight, videoOrder = VideoOrder.MostViewed,
+        )
+        val state = androidx.compose.runtime.mutableStateOf(offline)
+        compose.setContent { TvMode { XtraTvTheme { ChannelContent(state.value, null, {}, {}, {}, {}, {}, {}) } } }
+        compose.waitForIdle()
+        val line = compose.onNodeWithText("182K followers", substring = true)
+        line.assertExists()
+        val shown = line.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+        assertTrue(shown, shown.startsWith("182K followers · last live ") && shown.endsWith("years ago"))
+
+        // While the list reloads, it stays.
+        compose.runOnIdle { state.value = state.value.copy(videos = Paged.Loading) }
+        compose.waitForIdle()
+        val during = compose.onNodeWithText("182K followers", substring = true).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].first().text
+        assertEquals(shown, during)
+    }
+
+    /** Two streams of January 2030: Friday afternoon, and a cancelled Saturday evening with no end and no category. */
+    private val nextWeek = listOf(
+        ScheduleSegment("1", "LEC Finals", Instant.parse("2030-01-04T14:00:00Z"), Instant.parse("2030-01-04T21:00:00Z"), false, "League of Legends", null),
+        ScheduleSegment("2", "Q&A", Instant.parse("2030-01-05T18:00:00Z"), null, true, null, null),
+    )
+
+    private val schedule get() = offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Ready(nextWeek, More.End))
+
+    /** Schedule has nothing to choose; its list starts where the grids do, so nothing jumps between the tabs. */
+    @Test
+    fun theScheduleTabHasNoPill() {
+        val state = showChoices(offline)
+        val grid = top("card-grid")
+        val card = top("video-1")
+        compose.runOnIdle { state.value = schedule }
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-2").assertTextEquals("Schedule")
+        compose.onNodeWithTag("choice-pill").assertDoesNotExist()
+        assertEquals(grid, top("schedule-list"), 0.5f)
+        assertEquals(card, top("schedule-1"), 0.5f)
+    }
+
+    /** In the TV's time zone and language (here Rome and British English); the stream under way says Now. */
+    @Test
+    @Config(qualifiers = "en-rGB-w960dp-h540dp-xhdpi")
+    fun rowsShowTimeTitleAndCategory() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            val now = Instant.now()
+            val underWay = ScheduleSegment("0", "Ranked grind", now.minusSeconds(3_600), now.plusSeconds(7_200), false, "League of Legends", null)
+            show(offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Ready(listOf(underWay) + nextWeek, More.End)))
+            compose.waitForIdle()
+            compose.onNodeWithTag("schedule-1").assertTextEquals("Fri, 4 Jan · 15:00 – 22:00", "LEC Finals", "League of Legends")
+            compose.onNodeWithTag("schedule-2").assertTextEquals("Sat, 5 Jan · from 19:00", "Q&A", "Cancelled")
+            compose.onNodeWithTag("schedule-0").assert(hasText("Ranked grind")).assert(hasText("Now"))
+            compose.onAllNodesWithText("Now").assertCountEquals(1)
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    /** OK on the stream under way opens it, as Watch live does; on another row, or while the channel is offline, OK does nothing. */
+    @Test
+    fun okOnTheStreamUnderWayWatchesLive() {
+        val now = Instant.now()
+        val underWay = ScheduleSegment("0", "Ranked grind", now.minusSeconds(3_600), now.plusSeconds(7_200), false, "League of Legends", null)
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChannelState("luna", HeaderState.Ready(page(stream)), tab = ChannelTab.Schedule, schedule = Paged.Ready(listOf(underWay) + nextWeek, More.End)),
+        )
+        var watched = 0
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, null, onTab = {}, onPeriod = {}, onWatchLive = { watched++ }, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-1").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("another row", 0, watched)
+
+        compose.onNodeWithTag("schedule-0").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("the row under way", 1, watched)
+
+        compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-0").requestFocus()
+        press(Key.DirectionCenter)
+        assertEquals("offline, Now opens nothing", 1, watched)
+    }
+
+    /** The hours follow the TV's own 24-hour setting, also where its language would say AM and PM. */
+    @Test
+    @Config(qualifiers = "en-rUS-w960dp-h540dp-xhdpi")
+    fun theScheduleFollowsTheTvsClock() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, "24")
+            show(schedule)
+            compose.waitForIdle()
+            compose.onNodeWithTag("schedule-1").assert(hasText("Fri, Jan 4 · 14:00 – 21:00"))
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    /** Mockup "Channel — Schedule, no schedule": the page's empty message, and the focus stays on the tabs. */
+    @Test
+    fun noScheduleSaysSo() {
+        val xqc = page(null).copy(login = "xqc", displayName = "xQc")
+        show(ChannelState("xqc", HeaderState.Ready(xqc), tab = ChannelTab.Schedule, videos = Paged.Ready(listOf(video("1")), More.End), schedule = Paged.Empty))
+        compose.waitForIdle()
+        compose.onNodeWithText("xQc has no schedule").assertExists()
+        compose.onNodeWithText("Streams they plan show up here.").assertExists()
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+    }
+
+    @Test
+    fun aFailedScheduleSaysSoAndRetries() {
+        var retried = 0
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(offline.copy(tab = ChannelTab.Schedule, schedule = Paged.Unreachable), null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = { retried++ })
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Can’t reach Twitch").assertExists()
+        compose.onNodeWithText("Try again").assertIsFocused().performClick()
+        assertEquals(1, retried)
+    }
+
+    /** The first row takes the focus as a grid's first card does; the D-pad moves through the rows, and Up from the first goes back to the tabs. */
+    @Test
+    fun upFromTheFirstRowGoesBackToTheTabs() {
+        show(schedule)
+        compose.waitForIdle()
+        compose.onNodeWithTag("schedule-1").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("schedule-2").assertIsFocused()
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("tab-2").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("schedule-1").assertIsFocused()
     }
 }

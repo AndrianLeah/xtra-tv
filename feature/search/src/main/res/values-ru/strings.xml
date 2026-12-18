@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Поиск</string>
-    <string name="search_hint">Каналы и категории</string>
+    <string name="search_hint">Каналы, категории и видео</string>
     <string name="search_channels">Каналы</string>
     <string name="search_categories">Категории</string>
+    <string name="search_videos">Видео</string>
+    <string name="search_show_all">Показать все</string>
     <string name="search_live">В эфире · %1$s</string>
     <string name="search_offline">Не в сети</string>
     <string name="search_no_results">Ничего не найдено по запросу «%1$s»</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">Не удаётся связаться с Twitch</string>
     <string name="search_unreachable_body">Проверьте сетевое подключение телевизора.</string>
     <string name="search_retry">Повторить</string>
+    <string name="search_recent">Недавние запросы</string>
+    <string name="search_clear_recent">Очистить недавние запросы</string>
+    <string name="search_all_query">«%1$s»</string>
+    <string name="search_more_failed_channels">Не удалось загрузить ещё каналы</string>
+    <string name="search_more_failed_categories">Не удалось загрузить ещё категории</string>
+    <string name="search_more_failed_videos">Не удалось загрузить ещё видео</string>
 </resources>

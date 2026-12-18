@@ -1,7 +1,6 @@
 package io.github.andrianleah.xtratv.feature.category
 
 import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +55,7 @@ import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
+import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
@@ -280,21 +280,21 @@ internal fun CategoryContent(
             when (state.tab) {
                 CategoryTab.Live -> ChoicePanel(
                     stringResource(DesignR.string.designsystem_order_and_language),
-                    listOf(enumGroup(DesignR.string.designsystem_order, ORDER, StreamOrder.entries, state.order, { it.label }, onOrder), languages),
+                    listOf(enumChoiceGroup(DesignR.string.designsystem_order, ORDER, StreamOrder.entries, state.order, { it.label }, onOrder), languages),
                     closePanel, panel,
                 )
                 CategoryTab.Videos -> ChoicePanel(
                     stringResource(R.string.category_videos),
                     listOf(
-                        enumGroup(DesignR.string.designsystem_type, TYPE, VideoType.entries, state.videoType, { it.label }, onVideoType),
-                        enumGroup(DesignR.string.designsystem_order, VIDEO_ORDER, VideoOrder.entries, state.videoOrder, { it.label }, onVideoOrder),
+                        enumChoiceGroup(DesignR.string.designsystem_type, TYPE, VideoType.entries, state.videoType, { it.label }, onVideoType),
+                        enumChoiceGroup(DesignR.string.designsystem_order, VIDEO_ORDER, VideoOrder.entries, state.videoOrder, { it.label }, onVideoOrder),
                         languages,
                     ),
                     closePanel, panel,
                 )
                 CategoryTab.Clips -> ChoicePanel(
                     stringResource(R.string.category_clips),
-                    listOf(enumGroup(DesignR.string.designsystem_period, PERIOD, ClipPeriod.entries, state.period, { it.label }, onPeriod), languages),
+                    listOf(enumChoiceGroup(DesignR.string.designsystem_period, PERIOD, ClipPeriod.entries, state.period, { it.label }, onPeriod), languages),
                     closePanel, panel,
                 )
             }
@@ -439,13 +439,6 @@ private fun ListCard(
         modifier = modifier,
     )
 }
-
-/** A panel's group of one choice among [values], its rows keyed [prefix] and the value's name. */
-@Composable
-private fun <E : Enum<E>> enumGroup(@StringRes title: Int, prefix: String, values: List<E>, chosen: E, label: (E) -> Int, onPick: (E) -> Unit): ChoiceGroup =
-    ChoiceGroup(stringResource(title), values.map { ChoiceRow(prefix + it.name, stringResource(label(it)), it == chosen) }) { key ->
-        values.firstOrNull { prefix + it.name == key }?.let(onPick)
-    }
 
 /** Every panel's Language group, as Browse's: All languages, the app's language, the others by their own names, Other last. */
 @Composable

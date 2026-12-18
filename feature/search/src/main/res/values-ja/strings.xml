@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">検索</string>
-    <string name="search_hint">チャンネルとカテゴリー</string>
+    <string name="search_hint">チャンネル、カテゴリー、ビデオ</string>
     <string name="search_channels">チャンネル</string>
     <string name="search_categories">カテゴリー</string>
+    <string name="search_videos">ビデオ</string>
+    <string name="search_show_all">すべて表示</string>
     <string name="search_live">ライブ · %1$s</string>
     <string name="search_offline">オフライン</string>
     <string name="search_no_results">「%1$s」の検索結果はありません</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">Twitchに接続できません</string>
     <string name="search_unreachable_body">テレビのネットワーク接続を確認してください。</string>
     <string name="search_retry">再試行</string>
+    <string name="search_recent">最近の検索</string>
+    <string name="search_clear_recent">最近の検索を消去</string>
+    <string name="search_all_query">「%1$s」</string>
+    <string name="search_more_failed_channels">これ以上チャンネルを読み込めませんでした</string>
+    <string name="search_more_failed_categories">これ以上カテゴリーを読み込めませんでした</string>
+    <string name="search_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
 </resources>

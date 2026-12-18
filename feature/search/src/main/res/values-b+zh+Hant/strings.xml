@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">搜尋</string>
-    <string name="search_hint">頻道和類別</string>
+    <string name="search_hint">頻道、類別和影片</string>
     <string name="search_channels">頻道</string>
     <string name="search_categories">類別</string>
+    <string name="search_videos">影片</string>
+    <string name="search_show_all">查看全部</string>
     <string name="search_live">直播 · %1$s</string>
     <string name="search_offline">離線</string>
     <string name="search_no_results">找不到「%1$s」的結果</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">無法連線至 Twitch</string>
     <string name="search_unreachable_body">請檢查電視的網路連線。</string>
     <string name="search_retry">重試</string>
+    <string name="search_recent">最近搜尋</string>
+    <string name="search_clear_recent">清除最近搜尋</string>
+    <string name="search_all_query">「%1$s」</string>
+    <string name="search_more_failed_channels">無法載入更多頻道</string>
+    <string name="search_more_failed_categories">無法載入更多類別</string>
+    <string name="search_more_failed_videos">無法載入更多影片</string>
 </resources>

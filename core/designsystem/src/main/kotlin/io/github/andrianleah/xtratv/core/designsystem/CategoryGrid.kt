@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.More
@@ -49,6 +50,22 @@ fun CategoryGrid(
             CategoryCard(category, { onOpen(category) }, focus.card(category.name))
         }
         moreRow(more, COLUMNS, space.categoryRow, moreFailed, onRetryMore, focus) { CategoryPlaceholder(it) }
+    }
+}
+
+/** [CategoryGrid] before its first page: its box-art placeholders where its first rows go, from [top]; still, never focused. */
+@Composable
+fun CategoryGridSkeleton(top: Dp) {
+    val space = XtraTheme.space
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(COLUMNS),
+        contentPadding = PaddingValues(start = space.page, end = space.page),
+        horizontalArrangement = Arrangement.spacedBy(space.categoryColumn),
+        verticalArrangement = Arrangement.spacedBy(space.categoryRow),
+        userScrollEnabled = false,
+        modifier = Modifier.fillMaxSize().padding(top = top),
+    ) {
+        items(COLUMNS * SKELETON_ROWS) { CategoryPlaceholder(Modifier.testTag(GRID_PLACEHOLDER)) }
     }
 }
 

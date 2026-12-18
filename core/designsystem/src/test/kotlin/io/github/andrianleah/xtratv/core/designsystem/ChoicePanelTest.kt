@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import io.github.andrianleah.xtratv.core.model.VideoOrder
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -141,5 +142,27 @@ class ChoicePanelTest {
     fun aChosenRowFarDownComesIntoView() {
         show(ChoiceGroup("Language", (0 until 36).map { ChoiceRow("l$it", "Language $it", it == 30) }) { picks += it })
         compose.onNodeWithTag("choice-l30").assertIsFocused().assertIsDisplayed()
+    }
+
+    /** A category's and a channel's panels: a group of an enum's values, each row keyed by the prefix and the value's name. */
+    @Test
+    fun enumChoiceGroupKeysAndPicks() {
+        val picked = mutableListOf<VideoOrder>()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                val order = enumChoiceGroup(R.string.designsystem_order, "order-", VideoOrder.entries, VideoOrder.MostViewed, { it.label }) { picked += it }
+                ChoicePanel("Videos", listOf(order), onClose = { closes++ })
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Order").assertIsDisplayed()
+        compose.onNodeWithTag("choice-order-Newest").assertTextEquals("Newest first").assertIsNotSelected()
+        compose.onNodeWithTag("choice-order-MostViewed").assertTextEquals("Most viewed").assertIsSelected().assertIsFocused()
+        press(Key.DirectionUp)
+        press(Key.DirectionCenter)
+        assertEquals(listOf(VideoOrder.Newest), picked)
+        assertEquals("a pick does not close the panel", 0, closes)
     }
 }

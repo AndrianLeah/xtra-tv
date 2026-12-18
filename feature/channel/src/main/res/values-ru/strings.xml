@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Смотреть эфир</string>
     <string name="channel_videos">Видео</string>
     <string name="channel_clips">Клипы</string>
-    <string name="channel_last_week">Последние 7 дней</string>
-    <string name="channel_last_month">Последние 30 дней</string>
-    <string name="channel_all_time">За всё время</string>
     <string name="channel_views">Просмотров: %1$s</string>
     <string name="channel_clipped_by">Автор клипа: %1$s · просмотров: %2$s</string>
     <string name="channel_no_videos">Прошлых трансляций пока нет</string>
+    <string name="channel_no_videos_of_kind">Видео такого типа пока нет</string>
     <string name="channel_no_clips">За этот период клипов нет</string>
     <string name="channel_unknown">Канала «%1$s» не существует</string>
     <string name="channel_unreachable_title">Не удаётся связаться с Twitch</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">Повторить</string>
     <string name="channel_more_failed_videos">Не удалось загрузить ещё видео</string>
     <string name="channel_more_failed_clips">Не удалось загрузить ещё клипы</string>
+    <string name="channel_schedule">Расписание</string>
+    <string name="channel_schedule_today">Сегодня</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · с %2$s</string>
+    <string name="channel_schedule_now">Сейчас</string>
+    <string name="channel_schedule_cancelled">Отменено</string>
+    <string name="channel_schedule_none">У %1$s нет расписания</string>
+    <string name="channel_schedule_none_body">Здесь появятся запланированные трансляции.</string>
 </resources>

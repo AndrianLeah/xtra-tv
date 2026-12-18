@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
@@ -14,6 +15,7 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -55,9 +57,15 @@ interface MasterResolver {
     suspend fun resolve(login: String, playerType: String = "site"): MasterResult
 }
 
-data class SearchResults(val channels: List<ChannelResult>, val categories: List<Category>)
+/** What Search finds: the first 10 of each group; [more] holds each group that has a next page. */
+data class SearchResults(
+    val channels: List<ChannelResult>,
+    val categories: List<Category>,
+    val videos: List<Video> = emptyList(),
+    val more: Set<SearchGroup> = emptySet(),
+)
 
-/** Channels (live first) and categories matching a query. */
+/** Channels, categories and videos matching a query, each group in Twitch's own order. */
 fun interface SearchSource {
     suspend fun search(query: String): SearchResults
 }
@@ -117,9 +125,14 @@ fun interface ChannelSource {
     suspend fun channel(login: String): ChannelPage?
 }
 
-/** A channel's past broadcasts, newest first, a page after [cursor] (null: the first). */
+/** A channel's videos of one [type], in an [order], a page after [cursor] (null: the first). */
 fun interface VideosSource {
-    suspend fun videos(login: String, cursor: String?): Page<Video>
+    suspend fun videos(login: String, type: VideoType, order: VideoOrder, cursor: String?): Page<Video>
+}
+
+/** A channel's coming streams, soonest first; empty when it has no schedule. */
+fun interface ScheduleSource {
+    suspend fun schedule(login: String): List<ScheduleSegment>
 }
 
 /** A channel's most viewed clips of [period], a page after [cursor] (null: the first). */
@@ -152,4 +165,11 @@ fun interface FollowedChannelsSource {
 /** The latest [perChannel] videos of each of [channelIds], newest first across all of them. */
 fun interface FollowedVideosSource {
     suspend fun latestVideos(channelIds: List<String>, perChannel: Int): List<Video>
+}
+
+/** One Search group continued ("Show all"): 30 a page after [cursor] (null: the first), in Twitch's order. */
+interface SearchGroupSource {
+    suspend fun channels(query: String, cursor: String?): Page<ChannelResult>
+    suspend fun categories(query: String, cursor: String?): Page<Category>
+    suspend fun videos(query: String, cursor: String?): Page<Video>
 }

@@ -50,5 +50,21 @@ fun <T> CardGrid(
     }
 }
 
+/** [CardGrid] before its first page: its card placeholders where its first rows go, from [top]; still, never focused. */
+@Composable
+fun CardGridSkeleton(top: Dp) {
+    val space = XtraTheme.space
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(COLUMNS),
+        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop),
+        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
+        verticalArrangement = Arrangement.spacedBy(space.videoRow),
+        userScrollEnabled = false,
+        modifier = Modifier.fillMaxSize().viewportAt(top - space.gridTop),
+    ) {
+        items(COLUMNS * SKELETON_ROWS) { CardPlaceholder(XtraTheme.size.cardVideo, Modifier.testTag(GRID_PLACEHOLDER)) }
+    }
+}
+
 /** Four cards across. */
 private const val COLUMNS = 4

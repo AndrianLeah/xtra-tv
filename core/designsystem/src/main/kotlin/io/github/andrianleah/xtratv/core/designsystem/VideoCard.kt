@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +44,36 @@ fun VideoCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    VideoCardFrame(title, meta, brandHex, onClick, modifier) {
+        if (previewUrl != null) {
+            AsyncImage(previewUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        }
+        if (age != null) PreviewChip(age, Modifier.align(Alignment.BottomStart).padding(XtraTheme.space.previewInset))
+        PreviewChip(duration, Modifier.align(Alignment.BottomEnd).padding(XtraTheme.space.previewInset))
+        if (watched != null && watched > 0f) {
+            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.cardWatched).background(XtraTheme.colors.track)) {
+                Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+            }
+        }
+    }
+}
+
+/** Show all at the end of a row of [VideoCard]s: the card in the app's own tones, the chevron for a preview, [label] ("Show all") for the title and [group] (the group's name) for the meta. */
+@Composable
+fun VideoCardShowAll(label: String, group: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    VideoCardFrame(label, group, brandHex = null, onClick, modifier) { ShowAllPicture() }
+}
+
+/** The card around its [preview]: the preview's place, then [title] and [meta]; focus grows the container in [brandHex]'s tones. */
+@Composable
+private fun VideoCardFrame(
+    title: String,
+    meta: String,
+    brandHex: String?,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    preview: @Composable BoxScope.() -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val brand = remember(brandHex) { brandColor(brandHex) }
@@ -57,18 +88,7 @@ fun VideoCard(
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText),
     ) {
-        Box(Modifier.size(XtraTheme.size.cardWidth, XtraTheme.size.cardPreview).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow)) {
-            if (previewUrl != null) {
-                AsyncImage(previewUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-            if (age != null) PreviewChip(age, Modifier.align(Alignment.BottomStart).padding(XtraTheme.space.previewInset))
-            PreviewChip(duration, Modifier.align(Alignment.BottomEnd).padding(XtraTheme.space.previewInset))
-            if (watched != null && watched > 0f) {
-                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.cardWatched).background(XtraTheme.colors.track)) {
-                    Box(Modifier.fillMaxWidth(watched.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
-                }
-            }
-        }
+        Box(Modifier.size(XtraTheme.size.cardWidth, XtraTheme.size.cardPreview).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow), content = preview)
         Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
             Text(title, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(meta, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

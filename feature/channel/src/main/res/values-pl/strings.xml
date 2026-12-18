@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Oglądaj na żywo</string>
     <string name="channel_videos">Filmy</string>
     <string name="channel_clips">Klipy</string>
-    <string name="channel_last_week">Ostatnie 7 dni</string>
-    <string name="channel_last_month">Ostatnie 30 dni</string>
-    <string name="channel_all_time">Od początku</string>
     <string name="channel_views">Wyświetlenia: %1$s</string>
     <string name="channel_clipped_by">Klip: %1$s · wyświetlenia: %2$s</string>
     <string name="channel_no_videos">Nie ma jeszcze wcześniejszych transmisji</string>
+    <string name="channel_no_videos_of_kind">Nie ma jeszcze filmów tego rodzaju</string>
     <string name="channel_no_clips">Brak klipów z tego okresu</string>
     <string name="channel_unknown">Nie ma kanału o nazwie „%1$s”</string>
     <string name="channel_unreachable_title">Nie można połączyć się z Twitchem</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">Spróbuj ponownie</string>
     <string name="channel_more_failed_videos">Nie udało się wczytać kolejnych filmów</string>
     <string name="channel_more_failed_clips">Nie udało się wczytać kolejnych klipów</string>
+    <string name="channel_schedule">Harmonogram</string>
+    <string name="channel_schedule_today">Dzisiaj</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · od %2$s</string>
+    <string name="channel_schedule_now">Teraz</string>
+    <string name="channel_schedule_cancelled">Odwołano</string>
+    <string name="channel_schedule_none">%1$s nie ma harmonogramu</string>
+    <string name="channel_schedule_none_body">Tu pojawią się zaplanowane transmisje.</string>
 </resources>

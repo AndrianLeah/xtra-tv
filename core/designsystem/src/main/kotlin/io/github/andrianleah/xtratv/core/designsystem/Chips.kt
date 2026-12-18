@@ -18,11 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 
-/** The red LIVE badge of the player. */
+/** The red LIVE badge of the player and the channel page; [label] says something else in it, as the schedule's "Now". */
 @Composable
-fun LiveBadge(modifier: Modifier = Modifier) {
+fun LiveBadge(modifier: Modifier = Modifier, label: String = stringResource(R.string.designsystem_live)) {
     Text(
-        stringResource(R.string.designsystem_live),
+        label,
         style = MaterialTheme.typography.labelMedium,
         color = XtraTheme.colors.onVideo,
         modifier = modifier.testTag("live-badge").height(XtraTheme.size.liveBadge).background(XtraTheme.colors.live, MaterialTheme.shapes.small).padding(horizontal = XtraTheme.space.chipX).wrapContentHeight(Alignment.CenterVertically),

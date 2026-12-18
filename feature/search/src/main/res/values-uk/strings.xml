@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Пошук</string>
-    <string name="search_hint">Канали й категорії</string>
+    <string name="search_hint">Канали, категорії та відео</string>
     <string name="search_channels">Канали</string>
     <string name="search_categories">Категорії</string>
+    <string name="search_videos">Відео</string>
+    <string name="search_show_all">Показати всі</string>
     <string name="search_live">Наживо · %1$s</string>
     <string name="search_offline">Не в мережі</string>
     <string name="search_no_results">Нічого не знайдено за запитом «%1$s»</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">Не вдається з’єднатися з Twitch</string>
     <string name="search_unreachable_body">Перевірте мережеве з’єднання телевізора.</string>
     <string name="search_retry">Спробувати ще раз</string>
+    <string name="search_recent">Нещодавні пошуки</string>
+    <string name="search_clear_recent">Очистити нещодавні пошуки</string>
+    <string name="search_all_query">«%1$s»</string>
+    <string name="search_more_failed_channels">Не вдалося завантажити ще канали</string>
+    <string name="search_more_failed_categories">Не вдалося завантажити ще категорії</string>
+    <string name="search_more_failed_videos">Не вдалося завантажити ще відео</string>
 </resources>

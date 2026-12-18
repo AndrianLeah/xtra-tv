@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">Search</string>
-    <string name="search_hint">Channels and categories</string>
+    <string name="search_hint">Channels, categories and videos</string>
     <string name="search_channels">Channels</string>
     <string name="search_categories">Categories</string>
+    <string name="search_videos">Videos</string>
+    <string name="search_show_all">Show all</string>
     <string name="search_live">Live · %1$s</string>
     <string name="search_offline">Offline</string>
     <string name="search_no_results">No results for “%1$s”</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">Can’t reach Twitch</string>
     <string name="search_unreachable_body">Check the TV’s network connection.</string>
     <string name="search_retry">Try again</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_clear_recent">Clear recent searches</string>
+    <string name="search_all_query">“%1$s”</string>
+    <string name="search_more_failed_channels">Couldn’t load more channels</string>
+    <string name="search_more_failed_categories">Couldn’t load more categories</string>
+    <string name="search_more_failed_videos">Couldn’t load more videos</string>
 </resources>

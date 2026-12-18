@@ -7,12 +7,10 @@
     <string name="channel_watch_live">觀看直播</string>
     <string name="channel_videos">影片</string>
     <string name="channel_clips">剪輯</string>
-    <string name="channel_last_week">過去 7 天</string>
-    <string name="channel_last_month">過去 30 天</string>
-    <string name="channel_all_time">所有時間</string>
     <string name="channel_views">觀看次數 %1$s</string>
     <string name="channel_clipped_by">剪輯者 %1$s · 觀看次數 %2$s</string>
     <string name="channel_no_videos">還沒有過去的直播</string>
+    <string name="channel_no_videos_of_kind">還沒有這類影片</string>
     <string name="channel_no_clips">這段期間沒有剪輯</string>
     <string name="channel_unknown">沒有名為「%1$s」的頻道</string>
     <string name="channel_unreachable_title">無法連線至 Twitch</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">重試</string>
     <string name="channel_more_failed_videos">無法載入更多影片</string>
     <string name="channel_more_failed_clips">無法載入更多剪輯</string>
+    <string name="channel_schedule">時間表</string>
+    <string name="channel_schedule_today">今天</string>
+    <string name="channel_schedule_time">%1$s · %2$s–%3$s</string>
+    <string name="channel_schedule_from">%1$s · %2$s起</string>
+    <string name="channel_schedule_now">進行中</string>
+    <string name="channel_schedule_cancelled">已取消</string>
+    <string name="channel_schedule_none">%1$s 尚無時間表</string>
+    <string name="channel_schedule_none_body">預定的直播會顯示在這裡。</string>
 </resources>

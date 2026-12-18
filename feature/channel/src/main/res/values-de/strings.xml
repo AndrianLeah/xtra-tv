@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Live ansehen</string>
     <string name="channel_videos">Videos</string>
     <string name="channel_clips">Clips</string>
-    <string name="channel_last_week">Letzte 7 Tage</string>
-    <string name="channel_last_month">Letzte 30 Tage</string>
-    <string name="channel_all_time">Gesamter Zeitraum</string>
     <string name="channel_views">%1$s Aufrufe</string>
     <string name="channel_clipped_by">Clip von %1$s · %2$s Aufrufe</string>
     <string name="channel_no_videos">Noch keine vergangenen Streams</string>
+    <string name="channel_no_videos_of_kind">Noch keine Videos dieser Art</string>
     <string name="channel_no_clips">Keine Clips in diesem Zeitraum</string>
     <string name="channel_unknown">Kein Kanal namens „%1$s“</string>
     <string name="channel_unreachable_title">Twitch ist nicht erreichbar</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">Erneut versuchen</string>
     <string name="channel_more_failed_videos">Weitere Videos konnten nicht geladen werden</string>
     <string name="channel_more_failed_clips">Weitere Clips konnten nicht geladen werden</string>
+    <string name="channel_schedule">Zeitplan</string>
+    <string name="channel_schedule_today">Heute</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · ab %2$s</string>
+    <string name="channel_schedule_now">Jetzt</string>
+    <string name="channel_schedule_cancelled">Abgesagt</string>
+    <string name="channel_schedule_none">%1$s hat keinen Zeitplan</string>
+    <string name="channel_schedule_none_body">Geplante Streams erscheinen hier.</string>
 </resources>

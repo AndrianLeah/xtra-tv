@@ -37,6 +37,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
@@ -49,6 +50,8 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.SearchGroupSource
+import io.github.andrianleah.xtratv.core.twitch.SearchQueries
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
@@ -87,7 +90,9 @@ object TwitchModule {
 
     @Provides fun followedLive(gql: GqlClient): FollowedLiveSource = gql
     @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
-    @Provides fun search(gql: GqlClient): SearchSource = gql
+    @Provides @Singleton fun searchQueries(gql: GqlClient): SearchQueries = SearchQueries(gql)
+    @Provides fun search(q: SearchQueries): SearchSource = q
+    @Provides fun searchGroups(q: SearchQueries): SearchGroupSource = q
     @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun identity(gql: GqlClient): IdentitySource = gql
     @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)
@@ -106,6 +111,7 @@ object TwitchModule {
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q
     @Provides fun clips(q: ChannelQueries): ClipsSource = q
+    @Provides fun schedule(q: ChannelQueries): ScheduleSource = q
     @Provides @Singleton
     fun vodSource(gql: GqlClient, http: OkHttpClient): VodSource = VodSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
     @Provides fun vodResolver(source: VodSource): VodResolver = source

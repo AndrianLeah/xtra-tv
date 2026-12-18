@@ -59,7 +59,6 @@ class XtraSpace {
     val resultsCategories = 12.px
     val resultsGap = 16.px
     val resultsCategoryColumn = 32.px
-    val resultsCategoryRow = 24.px
     val resultX = 12.px
     val resultY = 24.px
     val resultGap = 12.px
@@ -231,6 +230,8 @@ class XtraSize {
     val result = 210.px
     val categoryWidth = 180.px
     val categoryHeight = 240.px
+    val scheduleBoxArtWidth = 48.px
+    val scheduleBoxArtHeight = 64.px
     val panelWidth = 479.px
     val dialogWidth = 880.px
     val messageTitle = 1600.px

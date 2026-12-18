@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">搜索</string>
-    <string name="search_hint">频道和分类</string>
+    <string name="search_hint">频道、分类和视频</string>
     <string name="search_channels">频道</string>
     <string name="search_categories">分类</string>
+    <string name="search_videos">视频</string>
+    <string name="search_show_all">查看全部</string>
     <string name="search_live">直播 · %1$s</string>
     <string name="search_offline">离线</string>
     <string name="search_no_results">没有找到“%1$s”的结果</string>
@@ -11,4 +13,10 @@
     <string name="search_unreachable_title">无法连接 Twitch</string>
     <string name="search_unreachable_body">请检查电视的网络连接。</string>
     <string name="search_retry">重试</string>
+    <string name="search_recent">最近搜索</string>
+    <string name="search_clear_recent">清除最近搜索</string>
+    <string name="search_all_query">“%1$s”</string>
+    <string name="search_more_failed_channels">无法加载更多频道</string>
+    <string name="search_more_failed_categories">无法加载更多分类</string>
+    <string name="search_more_failed_videos">无法加载更多视频</string>
 </resources>

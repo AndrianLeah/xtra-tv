@@ -230,6 +230,45 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   clear them *(Claude's call on the numbers)*; past broadcasts as a third group of results (`SearchVideos.graphql`).
   Results that keep loading, moved here from Plan 13: `searchUsers` and `searchCategories` give 30 a page, with the
   cursor on the last edge only.
+- **Checked with Twitch, 2026-12-17** (anonymous plain queries from the PC with the TV client id, reads only; the
+  app sends the same queries with the token when someone is signed in):
+  - A channel's videos: `user.videos(first, after, types: [BroadcastType!], sort: TIME | VIEWS)` works for
+    `HIGHLIGHT` and `UPLOAD` too. Every edge carries the last edge's cursor.
+  - Schedule: `user.channel.schedule.segmentList(first: 10) { edges { node { id title startAt endAt isCancelled
+    categories { displayName boxArtURL } } } pageInfo { hasNextPage } }` gives the coming segments, the one under way
+    first; `segments` (no arguments) starts at the beginning of the week instead, so it is not used. A channel with no
+    schedule answers `schedule: null` (xQc, Kai Cenat, Pokimane) or no segments; Caedrel, HasanAbi, Shroud and elxokas
+    have one. Times are UTC.
+  - Search: `searchFor(userQuery, platform: "web")` already answers a `videos` group of 10 beside `channels` and
+    `games`. The same `searchFor` with `target: { index: CHANNEL | GAME | VOD, cursor, limit: 30 }` continues one
+    group 30 at a time, its cursor on the group (`"MTA="` after the first 10, `""` at the end), and its first 10 are
+    exactly the group's, in the same order. `searchUsers` and `searchCategories` order by name, not as the groups
+    do, so "Show all" uses `searchFor`'s targets instead.
+- **Decided with Andrian on 2026-12-17:**
+  - Search's results are **groups with Show all** (Andrian's pick, over tabs): Channels, Categories, Videos, each
+    one row; "Show all" is the row's last item, so Right reaches it, and opens a page ("minecraft · Channels") whose
+    grid keeps loading. *(Claude's calls, approved with the sketch: one row per group, Show all as the last item.)*
+  - Recent searches: a search is remembered when one of its results or a Show all is opened, not at each letter;
+    the last 8 per person, newest first, under the empty field, with "Clear recent searches" last.
+  - The channel page takes the category page's pill and `ChoicePanel` beside its tabs: "Past broadcasts · Newest
+    first" on Videos (Type, Order), the period on Clips (Last 24 hours first); the period chips go. The choices are
+    the same for every channel and remembered per person.
+  - Schedule: a third tab, one row per segment with the day and time in the TV's time zone, the title and the
+    category; the segment under way is marked, a cancelled one stays with "Cancelled". The next 10.
+- **Mockups approved by Andrian on 2026-12-17** ("Approvati"; page "Plan 14 · Channel and search", 12 frames: six of
+  a channel's page, six of Search). What they settle *(Claude's calls, shown in them and approved with them)*:
+  - The channel's Videos panel has Type and Order only (no Language on a channel); the Clips panel has Period only.
+  - Schedule rows: the day and time on the left ("Today · 09:30 – 13:30", "Fri 19 Dec · 14:00 – 21:00"), the title
+    in line with the grid's second column, the category with its small box art on the right. The segment under way
+    has the LIVE badge reading "Now"; "Cancelled" follows the title in the meta colour. No schedule: "xQc has no
+    schedule", "Streams they plan show up here.", with the video icon.
+  - Recent searches: "Recent searches" over two columns of four rows, each with the search icon (the file has no
+    clock icon); "Clear recent searches" is a quieter pill below. The empty field reads "Channels, categories and
+    videos".
+  - Results: "Channels", "Categories", "Videos" over one row each (channel tiles, box art, video cards); Show all is
+    a tile of the row's size with a chevron, "Show all" and the group's name. The page scrolls down; the field stays.
+  - Show all: a page without the top bar, its title the group ("Channels") with the query beside it ("minecraft"),
+    and a grid that keeps loading with the placeholder cards and Try again of Plan 13.
 
 ## Plan 15 · Player (0.9)
 

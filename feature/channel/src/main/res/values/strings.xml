@@ -7,12 +7,10 @@
     <string name="channel_watch_live">Watch live</string>
     <string name="channel_videos">Videos</string>
     <string name="channel_clips">Clips</string>
-    <string name="channel_last_week">Last 7 days</string>
-    <string name="channel_last_month">Last 30 days</string>
-    <string name="channel_all_time">All time</string>
     <string name="channel_views">%1$s views</string>
     <string name="channel_clipped_by">Clipped by %1$s · %2$s views</string>
     <string name="channel_no_videos">No past broadcasts yet</string>
+    <string name="channel_no_videos_of_kind">No videos of this kind yet</string>
     <string name="channel_no_clips">No clips in this period</string>
     <string name="channel_unknown">No channel called “%1$s”</string>
     <string name="channel_unreachable_title">Can’t reach Twitch</string>
@@ -20,4 +18,12 @@
     <string name="channel_retry">Try again</string>
     <string name="channel_more_failed_videos">Couldn’t load more videos</string>
     <string name="channel_more_failed_clips">Couldn’t load more clips</string>
+    <string name="channel_schedule">Schedule</string>
+    <string name="channel_schedule_today">Today</string>
+    <string name="channel_schedule_time">%1$s · %2$s – %3$s</string>
+    <string name="channel_schedule_from">%1$s · from %2$s</string>
+    <string name="channel_schedule_now">Now</string>
+    <string name="channel_schedule_cancelled">Cancelled</string>
+    <string name="channel_schedule_none">%1$s has no schedule</string>
+    <string name="channel_schedule_none_body">Streams they plan show up here.</string>
 </resources>

@@ -239,42 +239,6 @@ class GqlClientTest {
     }
 
     @Test
-    fun searchMapsChannelsAndCategories() = runTest {
-        server.enqueue(ok("search.json"))
-
-        val results = gql.search("minecraft")
-
-        val yogscast = results.channels.first { it.login == "yogscast" }
-        assertEquals(3427, yogscast.viewers)
-        assertEquals("Minecraft", yogscast.category)
-        assertEquals("1D1C59", yogscast.colorHex)
-        val offline = results.channels.first { it.login == "minecraft" }
-        assertEquals(null, offline.viewers)
-        assertEquals(
-            Category("Minecraft", "Minecraft", "https://static-cdn.jtvnw.net/ttv-boxart/27471_IGDB-180x240.jpg", 46098),
-            results.categories.first(),
-        )
-        val body = server.takeRequest()
-        assertTrue(body.body.readUtf8().contains("searchFor"))
-    }
-
-    @Test
-    fun searchSortsLiveChannelsFirst() = runTest {
-        server.enqueue(ok("search.json"))
-
-        val logins = gql.search("minecraft").channels.map { it.login }
-
-        assertEquals("minecraft", logins.last())
-    }
-
-    @Test
-    fun searchWithNoResults() = runTest {
-        server.enqueue(ok("search_empty.json"))
-
-        assertEquals(SearchResults(emptyList(), emptyList()), gql.search("zzzz"))
-    }
-
-    @Test
     fun badgesMergeChannelOverGlobal() = runTest {
         server.enqueue(ok("badges.json"))
 

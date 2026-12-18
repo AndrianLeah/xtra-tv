@@ -3,8 +3,6 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Badge
-import io.github.andrianleah.xtratv.core.model.Category
-import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,7 +26,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource, SearchSource, BadgeSource, CurrentUserSource, IdentitySource {
+) : FollowedLiveSource, StreamInfoSource, BadgeSource, CurrentUserSource, IdentitySource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         val streams = mutableListOf<LiveStream>()
@@ -47,23 +45,6 @@ class GqlClient(
     override suspend fun streamInfo(login: String): LiveStream? {
         val text = send(plain(STREAM_INFO_QUERY, buildJsonObject { put("login", login) }), withAuth = true)
         return json.decodeFromString<StreamInfoResponse>(text).data?.user?.toLiveStream()
-    }
-
-    override suspend fun search(query: String): SearchResults {
-        val text = send(plain(SEARCH_QUERY, buildJsonObject { put("q", query) }), withAuth = false)
-        val found = json.decodeFromString<SearchResponse>(text).data?.searchFor
-        val channels = found?.channels?.edges.orEmpty().mapNotNull { edge ->
-            val user = edge.item ?: return@mapNotNull null
-            val login = user.login ?: return@mapNotNull null
-            ChannelResult(login, user.displayName ?: login, user.profileImageURL, user.primaryColorHex?.takeIf { it.isNotBlank() },
-                user.stream?.viewersCount, user.stream?.game?.displayName)
-        }.sortedBy { it.viewers == null }
-        val categories = found?.games?.edges.orEmpty().mapNotNull { edge ->
-            val game = edge.item ?: return@mapNotNull null
-            val name = game.name ?: return@mapNotNull null
-            Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
-        }
-        return SearchResults(channels, categories)
     }
 
     /** Sent with [token] itself, not the app's current one: no refresh and no second try. */
@@ -230,20 +211,6 @@ class GqlClient(
         val previewImageURL: String? = null,
     )
     @Serializable private class Game(val id: String? = null, val displayName: String? = null)
-    @Serializable private class SearchResponse(val data: SearchData? = null)
-    @Serializable private class SearchData(val searchFor: SearchFor? = null)
-    @Serializable private class SearchFor(val channels: Edges<SearchUser>? = null, val games: Edges<SearchGame>? = null)
-    @Serializable private class Edges<T>(val edges: List<Item<T>> = emptyList())
-    @Serializable private class Item<T>(val item: T? = null)
-    @Serializable private class SearchUser(
-        val login: String? = null,
-        val displayName: String? = null,
-        val profileImageURL: String? = null,
-        val primaryColorHex: String? = null,
-        val stream: SearchStream? = null,
-    )
-    @Serializable private class SearchStream(val viewersCount: Int? = null, val game: Game? = null)
-    @Serializable private class SearchGame(val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null)
     @Serializable private class CategoryResponse(val data: CategoryData? = null)
     @Serializable private class CategoryData(val game: CategoryGame? = null)
     @Serializable private class CategoryGame(val streams: NodeEdgesJson<StreamNodeJson>? = null)
@@ -266,9 +233,6 @@ class GqlClient(
         // Plain queries, checked against Twitch with the TV client id on 2026-12-13.
         const val FOLLOWED_LIVE_QUERY = "query FollowedLive(\$cursor: Cursor) { currentUser { followedLiveUsers(first: 100, " +
             "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
-        const val SEARCH_QUERY = "query Search(\$q: String!) { searchFor(userQuery: \$q, platform: \"web\") { channels { edges { item { " +
-            "... on User { login displayName profileImageURL(width: 150) primaryColorHex stream { viewersCount game { displayName } } } } } } " +
-            "games { edges { item { ... on Game { name displayName boxArtURL(width: 180, height: 240) viewersCount } } } } } }"
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
         const val CURRENT_USER_QUERY = "query { currentUser { displayName } }"
