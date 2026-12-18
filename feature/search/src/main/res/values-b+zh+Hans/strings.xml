@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="search_title">搜索</string>
-    <string name="search_hint">频道、类别和视频</string>
+    <string name="search_hint">频道、分类和视频</string>
     <string name="search_channels">频道</string>
     <string name="search_categories">分类</string>
     <string name="search_videos">视频</string>
