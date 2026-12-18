@@ -161,7 +161,7 @@ class VodScreenTest {
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
-    /** Untouched, the controls hide after 5 seconds; the screen has the focus again, so OK brings them back. */
+    /** Untouched, the controls hide after 5 seconds, and OK brings them back. */
     @Test
     fun theControlsHideOnTheirOwn() {
         show()
@@ -174,6 +174,40 @@ class VodScreenTest {
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
         press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    /** Paused, the controls stay however long nobody touches the remote; playing again, they hide after their 5 seconds. */
+    @Test
+    fun theControlsStayWhilePaused() {
+        val player = show()
+        press(Key.DirectionCenter)
+        player.paused.value = true
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Play").assertExists()
+        player.paused.value = false
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
+    }
+
+    /** While Right is held on the seek bar (a seek target shows), the controls stay; let go, they hide after their 5 seconds. */
+    @Test
+    fun theControlsStayWhileSeeking() {
+        show()
+        press(Key.DirectionCenter)
+        compose.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+        compose.onRoot().performKeyInput { keyUp(Key.DirectionRight) }
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(5_500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
     }
 
     /** While the controls show, the time follows the video every half second. */

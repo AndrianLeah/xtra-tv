@@ -152,7 +152,7 @@ class PlayerScreenTest {
         compose.onNodeWithContentDescription("Chat").assertExists()
     }
 
-    /** Untouched, the controls hide after 5 seconds; the screen has the focus again, so OK brings them back. */
+    /** Untouched, the controls hide after 5 seconds, and OK brings them back. */
     @Test
     fun theControlsHideOnTheirOwn() {
         show()

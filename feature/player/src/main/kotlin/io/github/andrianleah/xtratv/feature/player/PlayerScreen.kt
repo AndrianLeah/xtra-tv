@@ -102,7 +102,7 @@ fun PlayerScreen(
             behindMs = viewModel.behindMs()
             positionMs = viewModel.positionMs()
             durationMs = viewModel.durationMs()
-            delay(500)
+            delay(PLAYER_TICK_MS)
         }
     }
 

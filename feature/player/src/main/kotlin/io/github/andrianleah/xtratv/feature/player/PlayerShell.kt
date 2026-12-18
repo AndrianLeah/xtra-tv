@@ -40,6 +40,9 @@ private val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, 
 
 private val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
+/** The players' beat: the controls' timer ticks, and the time under the video is read again, this often. */
+internal const val PLAYER_TICK_MS = 500L
+
 /** What shows over the video ([ui]); [send] moves it on, and leaves the screen through [onLeave] when it says so. */
 @Stable
 internal class PlayerShell(private val onLeave: () -> Unit) {
@@ -70,13 +73,13 @@ internal fun rememberPlayerShell(onLeave: () -> Unit): PlayerShell {
 /**
  * The player's black full-screen root, around the screen's [content].
  *
- * While the controls show, a tick every 500 ms counts towards hiding them, unless [tickPaused] (read at each tick: paused,
- * or seeking). The remote's keys come here first: Back on its key up, before the focus system (left to it, the first
- * Back only clears focus from a panel row). Nothing else while [keysTaken]: an end screen, or the question where to
- * start, has its own buttons, keeps the focus and takes the keys itself. Otherwise OK or the D-pad shows hidden controls,
- * and while they show starts their 5 seconds again. For OK and the D-pad the root takes the focus on start, whenever the
- * controls hide, and when the keys come back to it, always unless [keysTaken]. [modifier] comes after the keys and
- * before the root's focus.
+ * While the controls show, a tick every [PLAYER_TICK_MS] counts towards hiding them, unless [tickPaused] (read at each
+ * tick: paused, or seeking). The remote's keys come here first: Back on its key up, before the focus system (left to it,
+ * the first Back only clears focus from a panel row). Nothing else while [keysTaken]: an end screen, or the question
+ * where to start, has its own buttons, keeps the focus and takes the keys itself. Otherwise OK or the D-pad shows hidden
+ * controls, and while they show starts their 5 seconds again. For OK and the D-pad the root takes the focus on start,
+ * whenever the controls hide, and when the keys come back to it, always unless [keysTaken]. [modifier] comes after the
+ * keys and before the root's focus.
  */
 @Composable
 internal fun PlayerRoot(
@@ -89,8 +92,8 @@ internal fun PlayerRoot(
     val isTickPaused by rememberUpdatedState(tickPaused)
     LaunchedEffect(shell.ui.controlsVisible) {
         while (shell.ui.controlsVisible) {
-            delay(500)
-            if (!isTickPaused()) shell.send(UiEvent.Tick(500))
+            delay(PLAYER_TICK_MS)
+            if (!isTickPaused()) shell.send(UiEvent.Tick(PLAYER_TICK_MS))
         }
     }
     val root = remember { FocusRequester() }
@@ -136,17 +139,21 @@ internal class PlaybackTime {
     var durationMs by mutableLongStateOf(0L)
 }
 
-/** The video's [PlaybackTime], read from [position] and [duration] at once and then every 500 ms while [active]. */
+/**
+ * The video's [PlaybackTime], read from [position] and [duration] at once and then every [PLAYER_TICK_MS] while
+ * [active]; when [active] changes, the reading stops or starts again.
+ */
 @Composable
 internal fun rememberPlaybackTime(active: Boolean, position: () -> Long, duration: () -> Long): PlaybackTime {
     val time = remember { PlaybackTime() }
     val readPosition by rememberUpdatedState(position)
     val readDuration by rememberUpdatedState(duration)
     LaunchedEffect(active) {
-        while (active) {
+        if (!active) return@LaunchedEffect
+        while (true) {
             time.positionMs = readPosition()
             time.durationMs = readDuration()
-            delay(500)
+            delay(PLAYER_TICK_MS)
         }
     }
     return time
