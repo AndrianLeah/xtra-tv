@@ -148,8 +148,18 @@ class FollowQueriesTest {
     @Test
     fun followedChannelsStopOnARepeatedCursor() = runTest {
         repeat(5) { answer("follows_repeat_cursor.json") }
-        assertEquals(listOf("riotgames", "riotgames"), follows.followedChannels().map { it.login })
+        assertEquals(listOf("riotgames"), follows.followedChannels().map { it.login })
         assertEquals(2, server.requestCount)
+    }
+
+    /** A channel on two pages shows once, as and where it came first. */
+    @Test
+    fun aChannelOnTwoPagesIsFollowedOnce() = runTest {
+        answer("follows_page1.json")
+        answer("follows_overlap.json")
+        val channels = follows.followedChannels()
+        assertEquals(listOf("lunaplays", "quietone", "nevershown"), channels.map { it.login })
+        assertEquals(1234, channels.first().viewers)
     }
 
     @Test

@@ -28,13 +28,13 @@ class GqlClient(
 ) : FollowedLiveSource, StreamInfoSource, BadgeSource, CurrentUserSource, IdentitySource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
-        val streams = mutableListOf<LiveStream>()
+        var streams = emptyList<LiveStream>()
         var cursor: String? = null
         do {
             val text = send(plain(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }), withAuth = true)
             val users = gqlJson.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedLiveUsers
                 ?: throw TwitchHttpException(200, "no followed channels in the answer: $text")
-            users.edges.mapNotNullTo(streams) { it.node?.toLiveStream() }
+            streams = streams.plusNew(users.edges.mapNotNull { it.node?.toLiveStream() }) { it.login }
             cursor = users.next(cursor)
         } while (cursor != null)
         return streams

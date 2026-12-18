@@ -41,22 +41,23 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
     }
 
     override suspend fun followedChannels(): List<FollowedChannel> {
-        val channels = mutableListOf<FollowedChannel>()
+        var channels = emptyList<FollowedChannel>()
         var cursor: String? = null
         do {
             val text = gql.query(FOLLOWED_CHANNELS_QUERY, buildJsonObject { put("cursor", cursor) })
             val follows = gqlJson.decodeFromString<FollowsResponse>(text).data?.currentUser?.follows
                 ?: throw TwitchHttpException(200, "no followed channels in the answer: $text")
-            follows.edges.mapNotNullTo(channels) { edge ->
-                val node = edge.node ?: return@mapNotNullTo null
-                val id = node.id ?: return@mapNotNullTo null
-                val login = node.login ?: return@mapNotNullTo null
+            val page = follows.edges.mapNotNull { edge ->
+                val node = edge.node ?: return@mapNotNull null
+                val id = node.id ?: return@mapNotNull null
+                val login = node.login ?: return@mapNotNull null
                 FollowedChannel(
                     id = id, login = login, displayName = node.displayName ?: login, avatarUrl = node.profileImageURL,
                     colorHex = node.primaryColorHex?.takeIf { it.isNotBlank() }, followedAt = edge.followedAt,
                     lastLiveAt = node.lastBroadcast?.startedAt, viewers = node.stream?.viewersCount,
                 )
             }
+            channels = channels.plusNew(page) { it.login }
             cursor = follows.next(cursor)
         } while (cursor != null)
         return channels

@@ -83,11 +83,20 @@ class Pager<T>(
     }
 
     private fun append(page: Page<T>, asked: String?) {
-        val known = items.mapTo(HashSet(), key)
-        items = items + page.items.filter { known.add(key(it)) }
+        items = items.plusNew(page.items, key)
         val next = page.next
         val ends = next.isNullOrBlank() || page.items.isEmpty() || next == asked
         cursor = if (ends) null else next
         mutableState.value = Paged.Ready(items, if (ends) More.End else More.Idle)
     }
+}
+
+/**
+ * This list, then those of [more] whose [key] no item before has: the first of each key stays, where it came. Twitch
+ * sends an item twice when its list moves while it is read page by page (a channel changing places in a list sorted
+ * by viewers) or when it answers a cursor with the same page, and the grids that show these lists allow no repeated key.
+ */
+internal fun <T> List<T>.plusNew(more: List<T>, key: (T) -> String): List<T> {
+    val known = mapTo(HashSet(), key)
+    return this + more.filter { known.add(key(it)) }
 }
