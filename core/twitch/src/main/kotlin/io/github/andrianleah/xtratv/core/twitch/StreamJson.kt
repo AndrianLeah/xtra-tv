@@ -72,14 +72,28 @@ internal class GameNodeJson(
 @Serializable
 internal class PersonJson(val login: String? = null, val displayName: String? = null)
 
-@Serializable
-internal class NodeEdgesJson<T>(val edges: List<NodeEdgeJson<T>> = emptyList(), val pageInfo: PageInfoJson? = null) {
+/** An edge of a page of a Twitch list, with the cursor that asks for the page after it. */
+internal interface CursorEdge {
+    val cursor: String?
+}
+
+/** A page of a Twitch list: its edges and whether Twitch has more. */
+internal interface EdgePage {
+    val edges: List<CursorEdge>
+    val pageInfo: PageInfoJson?
+
     /** The cursor of the page after this one, asked with [asked]; see [nextCursor]. */
     fun next(asked: String?): String? = nextCursor(edges.lastOrNull()?.cursor, pageInfo?.hasNextPage == true, edges.isNotEmpty(), asked)
 }
 
 @Serializable
-internal class NodeEdgeJson<T>(val node: T? = null, val cursor: String? = null)
+internal class NodeEdgesJson<T>(
+    override val edges: List<NodeEdgeJson<T>> = emptyList(),
+    override val pageInfo: PageInfoJson? = null,
+) : EdgePage
+
+@Serializable
+internal class NodeEdgeJson<T>(val node: T? = null, override val cursor: String? = null) : CursorEdge
 
 @Serializable
 internal class PageInfoJson(val hasNextPage: Boolean? = null)

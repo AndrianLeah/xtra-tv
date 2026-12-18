@@ -29,13 +29,15 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             put("disableNotifications", false)
         })
         // Done only when Twitch answers with the follow it made.
-        return answer.errors.isNullOrEmpty() && (answer.result("followUser") as? JsonObject)?.let { it.present("follow") && !it.present("error") } == true
+        val result = answer.result("followUser") as? JsonObject
+        return answer.errors.isNullOrEmpty() && result?.let { it.present("follow") && !it.present("error") } == true
     }
 
     override suspend fun unfollow(channelId: String): Boolean {
         val answer = gql.mutate("FollowButton_UnfollowUser", UNFOLLOW_HASH, buildJsonObject { put("targetID", channelId) })
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
-        return answer.errors.isNullOrEmpty() && (answer.result("unfollowUser") as? JsonObject)?.let { !it.present("error") } == true
+        val result = answer.result("unfollowUser") as? JsonObject
+        return answer.errors.isNullOrEmpty() && result?.let { !it.present("error") } == true
     }
 
     override suspend fun followedChannels(): List<FollowedChannel> {
@@ -85,10 +87,12 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
     @Serializable private class FollowsResponse(val data: FollowsData? = null)
     @Serializable private class FollowsData(val currentUser: FollowsUser? = null)
     @Serializable private class FollowsUser(val follows: FollowsJson? = null)
-    @Serializable private class FollowsJson(val edges: List<FollowEdge> = emptyList(), val pageInfo: PageInfoJson? = null) {
-        fun next(asked: String?): String? = nextCursor(edges.lastOrNull()?.cursor, pageInfo?.hasNextPage == true, edges.isNotEmpty(), asked)
-    }
-    @Serializable private class FollowEdge(val cursor: String? = null, val followedAt: String? = null, val node: FollowNode? = null)
+    @Serializable private class FollowsJson(
+        override val edges: List<FollowEdge> = emptyList(), override val pageInfo: PageInfoJson? = null,
+    ) : EdgePage
+    @Serializable private class FollowEdge(
+        override val cursor: String? = null, val followedAt: String? = null, val node: FollowNode? = null,
+    ) : CursorEdge
     @Serializable private class FollowNode(
         val id: String? = null, val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null,
         val primaryColorHex: String? = null, val lastBroadcast: LastBroadcast? = null, val stream: ViewersJson? = null,
