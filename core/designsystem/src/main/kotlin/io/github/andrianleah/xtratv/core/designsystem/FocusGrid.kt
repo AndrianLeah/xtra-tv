@@ -1,0 +1,99 @@
+package io.github.andrianleah.xtratv.core.designsystem
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.andrianleah.xtratv.core.model.More
+
+/**
+ * How a grid lays out its cards: [columns] across, [columnGap] and [rowGap] apart. [topRoom]: the grid keeps `grid-top`
+ * above its first row for the focused card's container (streams and videos), so it starts `grid-top` above its box;
+ * without it (tiles and categories, whose focus container lies inside the cell) it starts at the box's top.
+ */
+internal class GridLayout(val columns: Int, val columnGap: Dp, val rowGap: Dp, val topRoom: Boolean)
+
+/** Streams: four across, `grid-column` apart across and `grid-row` down. */
+@Composable
+internal fun streamLayout(): GridLayout = XtraTheme.space.let { GridLayout(4, it.gridColumn, it.gridRow, topRoom = true) }
+
+/** Past broadcasts and clips: four across, `grid-column` apart across and `video-row` down. */
+@Composable
+internal fun cardLayout(): GridLayout = XtraTheme.space.let { GridLayout(4, it.gridColumn, it.videoRow, topRoom = true) }
+
+/** Channel tiles: seven across, `grid-column` apart across and `grid-row` down. */
+@Composable
+internal fun tileLayout(): GridLayout = XtraTheme.space.let { GridLayout(7, it.gridColumn, it.gridRow, topRoom = false) }
+
+/** Categories: eight across, `category-column` apart across and `category-row` down. */
+@Composable
+internal fun categoryLayout(): GridLayout = XtraTheme.space.let { GridLayout(8, it.categoryColumn, it.categoryRow, topRoom = false) }
+
+/**
+ * The body every grid of cards shares: [layout]'s columns of [items], each told apart by its [key], with the focus
+ * ([rememberGridFocus]: [focusKey], [takeFocus]) and the next page ([moreRow]: [more], [onMore], [moreFailed],
+ * [onRetryMore], with [placeholder] for the cards loading). [item] gets the card's modifier, which carries its focus;
+ * [top] is where the first row starts under the box the grid is in. [tag] is the grid's test tag, when it has one.
+ */
+@Composable
+internal fun <T> FocusGrid(
+    items: List<T>,
+    key: (T) -> String,
+    focusKey: String?,
+    takeFocus: Boolean,
+    top: Dp,
+    layout: GridLayout,
+    tag: String?,
+    more: More,
+    onMore: () -> Unit,
+    moreFailed: String,
+    onRetryMore: () -> Unit,
+    placeholder: @Composable (Modifier) -> Unit,
+    item: @Composable (T, Modifier) -> Unit,
+) {
+    val space = XtraTheme.space
+    val focus = rememberGridFocus(items, key, focusKey, takeFocus, layout.columns, more, onMore)
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(layout.columns),
+        state = focus.state,
+        contentPadding = PaddingValues(start = space.page, end = space.page, top = if (layout.topRoom) space.gridTop else 0.dp, bottom = space.gridBottom),
+        horizontalArrangement = Arrangement.spacedBy(layout.columnGap),
+        verticalArrangement = Arrangement.spacedBy(layout.rowGap),
+        modifier = Modifier.fillMaxSize().placedAt(top, layout).let { if (tag != null) it.testTag(tag) else it },
+    ) {
+        items(items, key = key) { item(it, focus.card(key(it))) }
+        moreRow(more, layout.columns, layout.rowGap, moreFailed, onRetryMore, focus, placeholder)
+    }
+}
+
+/**
+ * [FocusGrid] before its first page: [layout]'s first [SKELETON_ROWS] rows of [placeholder]s, each tagged [GRID_PLACEHOLDER],
+ * from [top]; still, never focused, with no room under them.
+ */
+@Composable
+internal fun GridSkeleton(top: Dp, layout: GridLayout, placeholder: @Composable (Modifier) -> Unit) {
+    val space = XtraTheme.space
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(layout.columns),
+        contentPadding = PaddingValues(start = space.page, end = space.page, top = if (layout.topRoom) space.gridTop else 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(layout.columnGap),
+        verticalArrangement = Arrangement.spacedBy(layout.rowGap),
+        userScrollEnabled = false,
+        modifier = Modifier.fillMaxSize().placedAt(top, layout),
+    ) {
+        items(layout.columns * SKELETON_ROWS) { placeholder(Modifier.testTag(GRID_PLACEHOLDER)) }
+    }
+}
+
+/** The grid starts [top] under its box: `grid-top` above that when it keeps room for its first row's container, else at [top]. */
+@Composable
+private fun Modifier.placedAt(top: Dp, layout: GridLayout): Modifier =
+    if (layout.topRoom) viewportAt(top - XtraTheme.space.gridTop) else padding(top = top)

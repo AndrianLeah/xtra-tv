@@ -1,12 +1,5 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -34,39 +27,13 @@ fun <T> TileGrid(
     onRetryMore: () -> Unit = {},
     tile: @Composable (T, Modifier) -> Unit,
 ) {
-    val space = XtraTheme.space
-    val focus = rememberGridFocus(items, key, focusKey, takeFocus, COLUMNS, more, onMore)
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(COLUMNS),
-        state = focus.state,
-        contentPadding = PaddingValues(start = space.page, end = space.page, bottom = space.gridBottom),
-        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
-        verticalArrangement = Arrangement.spacedBy(space.gridRow),
-        modifier = Modifier.fillMaxSize().padding(top = top).testTag("tile-grid"),
-    ) {
-        items(items, key = key) { item ->
-            val tag = key(item)
-            tile(item, Modifier.testTag(tag).then(focus.card(tag)))
-        }
-        moreRow(more, COLUMNS, space.gridRow, moreFailed, onRetryMore, focus) { ChannelTileSkeleton(it) }
-    }
+    FocusGrid(
+        items, key, focusKey, takeFocus, top, tileLayout(), "tile-grid",
+        more, onMore, moreFailed, onRetryMore,
+        placeholder = { ChannelTileSkeleton(it) },
+    ) { item, modifier -> tile(item, Modifier.testTag(key(item)).then(modifier)) }
 }
 
 /** [TileGrid] before its first page: its tile skeletons where its first rows go, from [top]; still, never focused. */
 @Composable
-fun TileGridSkeleton(top: Dp) {
-    val space = XtraTheme.space
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(COLUMNS),
-        contentPadding = PaddingValues(start = space.page, end = space.page),
-        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
-        verticalArrangement = Arrangement.spacedBy(space.gridRow),
-        userScrollEnabled = false,
-        modifier = Modifier.fillMaxSize().padding(top = top),
-    ) {
-        items(COLUMNS * SKELETON_ROWS) { ChannelTileSkeleton(Modifier.testTag(GRID_PLACEHOLDER)) }
-    }
-}
-
-/** Seven channel tiles across: the page holds seven `result`-wide tiles `grid-column` apart. */
-private const val COLUMNS = 7
+fun TileGridSkeleton(top: Dp) = GridSkeleton(top, tileLayout()) { ChannelTileSkeleton(it) }
