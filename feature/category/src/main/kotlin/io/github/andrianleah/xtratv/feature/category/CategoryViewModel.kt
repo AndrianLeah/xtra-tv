@@ -128,7 +128,7 @@ class CategoryViewModel @Inject constructor(
             videosPager.state.collect { videos ->
                 _state.update { it.copy(videos = videos) }
                 // A first or a next page brings videos whose bars are not known yet.
-                if (videos is Paged.Ready) watchedShares.refresh(videos.items)
+                watchedShares.show(videos)
             }
         }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }
@@ -207,7 +207,7 @@ class CategoryViewModel @Inject constructor(
 
     /** Back from a video: the bars show where each video loaded was left now. */
     fun refreshWatched() {
-        if (_state.value.videos is Paged.Ready) watchedShares.refreshAgain()
+        watchedShares.refreshAgain()
     }
 
     /** [key] as [lastOpened] says it. */

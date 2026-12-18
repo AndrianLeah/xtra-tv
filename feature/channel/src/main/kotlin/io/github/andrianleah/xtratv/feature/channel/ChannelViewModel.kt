@@ -107,7 +107,7 @@ class ChannelViewModel @Inject constructor(
             videosPager.state.collect { list ->
                 _state.update { it.copy(videos = list) }
                 // A first or a next page brings videos whose bars are not known yet.
-                if (list is Paged.Ready) watchedShares.refresh(list.items)
+                watchedShares.show(list)
             }
         }
         viewModelScope.launch { clipsPager.state.collect { list -> _state.update { it.copy(clips = list) } } }
@@ -186,7 +186,7 @@ class ChannelViewModel @Inject constructor(
 
     /** Back from a video: the bars show where each one was left now. */
     fun refreshWatched() {
-        if (_state.value.videos is Paged.Ready) watchedShares.refreshAgain()
+        watchedShares.refreshAgain()
     }
 
     private fun loadHeader() {
