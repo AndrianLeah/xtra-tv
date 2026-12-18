@@ -79,14 +79,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             ?: throw TwitchHttpException(200, "no followed channels' videos in the answer: $text")
         return users.filterNotNull().flatMap { user ->
             val login = user.login ?: return@flatMap emptyList()
-            user.videos?.edges.orEmpty().mapNotNull { edge ->
-                val v = edge.node ?: return@mapNotNull null
-                val id = v.id ?: return@mapNotNull null
-                Video(
-                    id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL,
-                    login, user.displayName ?: login, videoType(v.broadcastType),
-                )
-            }
+            user.videos?.edges.orEmpty().mapNotNull { it.node?.toVideo(login, user.displayName ?: login) }
         }.sortedByDescending { it.createdAt.orEmpty() }
     }
 
@@ -116,11 +109,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
 
     @Serializable private class VideosResponse(val data: VideosData? = null)
     @Serializable private class VideosData(val users: List<VideosUser?>? = null)
-    @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<FollowVideoJson>? = null)
-    @Serializable private class FollowVideoJson(
-        val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,
-        val viewCount: Int? = null, val broadcastType: String? = null, val previewThumbnailURL: String? = null,
-    )
+    @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoNodeJson>? = null)
 
     companion object {
         const val STATUS_QUERY = "query FollowStatus(\$login: String!) { currentUser { id } user(login: \$login) { id self { follower { followedAt } } } }"
@@ -128,8 +117,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
             "edges { cursor followedAt node { id login displayName profileImageURL(width: 150) primaryColorHex " +
             "lastBroadcast { startedAt } stream { viewersCount } } } pageInfo { hasNextPage } } } }"
         const val FOLLOWED_VIDEOS_QUERY = "query FollowedVideos(\$ids: [ID!], \$first: Int) { users(ids: \$ids) { login displayName " +
-            "videos(first: \$first, sort: TIME) { edges { node { id title lengthSeconds createdAt viewCount broadcastType " +
-            "previewThumbnailURL(width: 640, height: 360) } } } } }"
+            "videos(first: \$first, sort: TIME) { edges { node { $VIDEO_FIELDS } } } } }"
         const val FOLLOW_HASH = "800e7346bdf7e5278a3c1d3f21b2b56e2639928f86815677a7126b093b2fdd08"
         const val UNFOLLOW_HASH = "f7dae976ebf41c755ae2d758546bfd176b4eeb856656098bb40e0a672ca0d880"
     }

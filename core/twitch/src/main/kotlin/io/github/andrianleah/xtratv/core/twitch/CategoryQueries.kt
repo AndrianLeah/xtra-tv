@@ -56,13 +56,9 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
         val videos = gqlJson.decodeFromString<VideosResponse>(gql.query(VIDEOS_QUERY, variables)).data?.game?.videos
         val items = videos?.edges.orEmpty().mapNotNull { edge ->
             val v = edge.node ?: return@mapNotNull null
-            val id = v.id ?: return@mapNotNull null
             // A video's channel is its owner; without one it belongs to no channel to open.
             val login = v.owner?.login ?: return@mapNotNull null
-            Video(
-                id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL,
-                login, v.owner.displayName ?: login, videoType(v.broadcastType),
-            )
+            v.toVideo(login, v.owner.displayName ?: login)
         }
         return Page(items, videos?.next(cursor))
     }
@@ -77,13 +73,9 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
         val clips = gqlJson.decodeFromString<ClipsResponse>(gql.query(CLIPS_QUERY, variables)).data?.game?.clips
         val items = clips?.edges.orEmpty().mapNotNull { edge ->
             val c = edge.node ?: return@mapNotNull null
-            val slug = c.slug ?: return@mapNotNull null
             // A clip's channel is its broadcaster.
             val login = c.broadcaster?.login ?: return@mapNotNull null
-            Clip(
-                slug, c.title.orEmpty(), c.durationSeconds ?: 0, c.viewCount ?: 0, c.curator?.displayName, c.thumbnailURL,
-                c.createdAt, login, c.broadcaster.displayName ?: login,
-            )
+            c.toClip(login, c.broadcaster.displayName ?: login)
         }
         return Page(items, clips?.next(cursor))
     }
@@ -121,10 +113,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
         val text = gql.query(FOLLOWED_QUERY, buildJsonObject { })
         val games = gqlJson.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedGames
             ?: throw TwitchHttpException(200, "no followed categories in the answer: $text")
-        return games.nodes.orEmpty().mapNotNull { game ->
-            val name = game?.name ?: return@mapNotNull null
-            Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
-        }.sortedByDescending { it.viewers }
+        return games.nodes.orEmpty().mapNotNull { it?.toCategory() }.sortedByDescending { it.viewers }
     }
 
     @Serializable private class InfoResponse(val data: InfoData? = null)
@@ -140,20 +129,11 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
 
     @Serializable private class VideosResponse(val data: VideosData? = null)
     @Serializable private class VideosData(val game: VideosGame? = null)
-    @Serializable private class VideosGame(val videos: NodeEdgesJson<VideoJson>? = null)
-    @Serializable private class VideoJson(
-        val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,
-        val viewCount: Int? = null, val broadcastType: String? = null, val previewThumbnailURL: String? = null, val owner: PersonJson? = null,
-    )
+    @Serializable private class VideosGame(val videos: NodeEdgesJson<VideoNodeJson>? = null)
 
     @Serializable private class ClipsResponse(val data: ClipsData? = null)
     @Serializable private class ClipsData(val game: ClipsGame? = null)
-    @Serializable private class ClipsGame(val clips: NodeEdgesJson<ClipJson>? = null)
-    @Serializable private class ClipJson(
-        val slug: String? = null, val title: String? = null, val durationSeconds: Int? = null, val viewCount: Int? = null,
-        val createdAt: String? = null, val thumbnailURL: String? = null, val curator: PersonJson? = null, val broadcaster: PersonJson? = null,
-    )
-    @Serializable private class PersonJson(val login: String? = null, val displayName: String? = null)
+    @Serializable private class ClipsGame(val clips: NodeEdgesJson<ClipNodeJson>? = null)
 
     @Serializable private class StatusResponse(val data: StatusData? = null)
     @Serializable private class StatusData(val currentUser: IdJson? = null, val game: StatusGame? = null)
@@ -168,10 +148,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: FollowedUser? = null)
     @Serializable private class FollowedUser(val followedGames: FollowedGames? = null)
-    @Serializable private class FollowedGames(val nodes: List<FollowedGame?>? = null)
-    @Serializable private class FollowedGame(
-        val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null,
-    )
+    @Serializable private class FollowedGames(val nodes: List<GameNodeJson?>? = null)
 
     companion object {
         private const val STREAM = BrowseQueries.STREAM
@@ -183,12 +160,10 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             "edges { cursor node { $STREAM } } pageInfo { hasNextPage } } } }"
         const val VIDEOS_QUERY = "query CategoryVideos(\$name: String!, \$types: [BroadcastType!], \$sort: VideoSort, \$languages: [String!], " +
             "\$cursor: Cursor) { game(name: \$name) { videos(first: 30, after: \$cursor, types: \$types, sort: \$sort, languages: \$languages) { " +
-            "edges { cursor node { id title lengthSeconds createdAt viewCount broadcastType previewThumbnailURL(width: 640, height: 360) " +
-            "owner { login displayName } } } pageInfo { hasNextPage } } } }"
+            "edges { cursor node { $VIDEO_FIELDS owner { login displayName } } } pageInfo { hasNextPage } } } }"
         const val CLIPS_QUERY = "query CategoryClips(\$name: String!, \$period: ClipsPeriod, \$languages: [Language!], \$cursor: Cursor) { " +
             "game(name: \$name) { clips(first: 30, after: \$cursor, criteria: { period: \$period, languages: \$languages }) { " +
-            "edges { cursor node { slug title durationSeconds viewCount createdAt thumbnailURL curator { displayName } " +
-            "broadcaster { login displayName } } } pageInfo { hasNextPage } } } }"
+            "edges { cursor node { $CLIP_FIELDS broadcaster { login displayName } } } pageInfo { hasNextPage } } } }"
         const val FOLLOW_QUERY = "query CategoryFollow(\$name: String!) { currentUser { id } game(name: \$name) { id self { follow { followedAt } } } }"
         const val FOLLOWED_QUERY = "query FollowedCategories { currentUser { followedGames(first: 100, type: ALL) { nodes { name displayName " +
             "boxArtURL(width: 180, height: 240) viewersCount } } } }"

@@ -40,11 +40,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         val user = gqlJson.decodeFromString<UserResponse<VideosUser>>(gql.query(VIDEOS_QUERY, variables)).data?.user
             ?: return Page(emptyList(), null)
         val channelLogin = user.login ?: login
-        val videos = user.videos?.edges.orEmpty().mapNotNull { edge ->
-            val v = edge.node ?: return@mapNotNull null
-            val id = v.id ?: return@mapNotNull null
-            Video(id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, v.previewThumbnailURL, channelLogin, user.displayName ?: channelLogin, videoType(v.broadcastType))
-        }
+        val videos = user.videos?.edges.orEmpty().mapNotNull { it.node?.toVideo(channelLogin, user.displayName ?: channelLogin) }
         return Page(videos, user.videos?.next(cursor))
     }
 
@@ -53,11 +49,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         val user = gqlJson.decodeFromString<UserResponse<ClipsUser>>(gql.query(CLIPS_QUERY, variables)).data?.user
             ?: return Page(emptyList(), null)
         val channelLogin = user.login ?: login
-        val clips = user.clips?.edges.orEmpty().mapNotNull { edge ->
-            val c = edge.node ?: return@mapNotNull null
-            val slug = c.slug ?: return@mapNotNull null
-            Clip(slug, c.title.orEmpty(), c.durationSeconds ?: 0, c.viewCount ?: 0, c.curator?.displayName, c.thumbnailURL, c.createdAt, channelLogin, user.displayName ?: channelLogin)
-        }
+        val clips = user.clips?.edges.orEmpty().mapNotNull { it.node?.toClip(channelLogin, user.displayName ?: channelLogin) }
         return Page(clips, user.clips?.next(cursor))
     }
 
@@ -87,17 +79,8 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     )
     @Serializable private class LastBroadcastJson(val startedAt: String? = null)
     @Serializable private class Followers(val totalCount: Int? = null)
-    @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoJson>? = null)
-    @Serializable private class VideoJson(
-        val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,
-        val viewCount: Int? = null, val previewThumbnailURL: String? = null, val broadcastType: String? = null,
-    )
-    @Serializable private class ClipsUser(val login: String? = null, val displayName: String? = null, val clips: NodeEdgesJson<ClipJson>? = null)
-    @Serializable private class ClipJson(
-        val slug: String? = null, val title: String? = null, val durationSeconds: Int? = null, val viewCount: Int? = null,
-        val createdAt: String? = null, val thumbnailURL: String? = null, val curator: Curator? = null,
-    )
-    @Serializable private class Curator(val displayName: String? = null)
+    @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoNodeJson>? = null)
+    @Serializable private class ClipsUser(val login: String? = null, val displayName: String? = null, val clips: NodeEdgesJson<ClipNodeJson>? = null)
     @Serializable private class ScheduleResponse(val data: ScheduleData? = null)
     @Serializable private class ScheduleData(val user: ScheduleUser? = null)
     @Serializable private class ScheduleUser(val channel: ScheduleChannel? = null)
@@ -118,8 +101,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
             "primaryColorHex followers { totalCount } lastBroadcast { startedAt } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
         const val VIDEOS_QUERY = "query ChannelVideos(\$login: String!, \$types: [BroadcastType!], \$sort: VideoSort, \$cursor: Cursor) { " +
             "user(login: \$login) { login displayName " +
-            "videos(first: 40, after: \$cursor, types: \$types, sort: \$sort) { edges { cursor node { id title broadcastType lengthSeconds createdAt viewCount " +
-            "previewThumbnailURL(width: 640, height: 360) } } pageInfo { hasNextPage } } } }"
+            "videos(first: 40, after: \$cursor, types: \$types, sort: \$sort) { edges { cursor node { $VIDEO_FIELDS } } pageInfo { hasNextPage } } } }"
         /** The segments from now on (`segmentList`, never `segments`, which starts at the beginning of the week). */
         const val SCHEDULE_QUERY = "query ChannelSchedule(\$login: String!) { user(login: \$login) { channel { schedule { segmentList(first: 10) { " +
             "edges { node { id title startAt endAt isCancelled categories { displayName boxArtURL(width: 144, height: 192) } } } } } } } }"
@@ -127,7 +109,6 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
         const val RECORDING_QUERY = "query Recording(\$login: String!) { user(login: \$login) { videos(first: 1, type: ARCHIVE, sort: TIME) { " +
             "edges { node { id status } } } } }"
         const val CLIPS_QUERY = "query Clips(\$login: String!, \$period: ClipsPeriod, \$cursor: Cursor) { user(login: \$login) { login displayName " +
-            "clips(first: 40, after: \$cursor, criteria: { period: \$period, sort: VIEWS_DESC }) { edges { cursor node { slug title durationSeconds " +
-            "viewCount createdAt thumbnailURL curator { displayName } } } pageInfo { hasNextPage } } } }"
+            "clips(first: 40, after: \$cursor, criteria: { period: \$period, sort: VIEWS_DESC }) { edges { cursor node { $CLIP_FIELDS } } pageInfo { hasNextPage } } } }"
     }
 }

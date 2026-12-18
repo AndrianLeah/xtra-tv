@@ -1,6 +1,9 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Video
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -28,6 +31,44 @@ internal class CasterJson(
     val profileImageURL: String? = null,
     val primaryColorHex: String? = null,
 )
+
+/** A video as every list of videos returns it; [owner] is asked for by the lists that do not know the channel. */
+@Serializable
+internal class VideoNodeJson(
+    val id: String? = null,
+    val title: String? = null,
+    val lengthSeconds: Int? = null,
+    val createdAt: String? = null,
+    val viewCount: Int? = null,
+    val broadcastType: String? = null,
+    val previewThumbnailURL: String? = null,
+    val owner: PersonJson? = null,
+)
+
+/** A clip as the channel's and a category's lists return it; [broadcaster] is asked for by the category's. */
+@Serializable
+internal class ClipNodeJson(
+    val slug: String? = null,
+    val title: String? = null,
+    val durationSeconds: Int? = null,
+    val viewCount: Int? = null,
+    val createdAt: String? = null,
+    val thumbnailURL: String? = null,
+    val curator: PersonJson? = null,
+    val broadcaster: PersonJson? = null,
+)
+
+/** A game as Browse, Search and the followed categories return it. */
+@Serializable
+internal class GameNodeJson(
+    val name: String? = null,
+    val displayName: String? = null,
+    val boxArtURL: String? = null,
+    val viewersCount: Int? = null,
+)
+
+@Serializable
+internal class PersonJson(val login: String? = null, val displayName: String? = null)
 
 @Serializable
 internal class NodeEdgesJson<T>(val edges: List<NodeEdgeJson<T>> = emptyList(), val pageInfo: PageInfoJson? = null) {
@@ -61,3 +102,30 @@ internal fun StreamNodeJson.toLiveStream(caster: CasterJson? = broadcaster): Liv
         colorHex = who.primaryColorHex?.takeIf { it.isNotBlank() },
     )
 }
+
+/** The video of the channel [login] / [displayName]; null without an id. */
+internal fun VideoNodeJson.toVideo(login: String, displayName: String): Video? {
+    val videoId = id ?: return null
+    return Video(
+        videoId, title.orEmpty(), lengthSeconds ?: 0, createdAt, viewCount ?: 0, previewThumbnailURL,
+        login, displayName, videoType(broadcastType),
+    )
+}
+
+/** The clip of the channel [login] / [displayName]; null without a slug. */
+internal fun ClipNodeJson.toClip(login: String, displayName: String): Clip? {
+    val clipSlug = slug ?: return null
+    return Clip(clipSlug, title.orEmpty(), durationSeconds ?: 0, viewCount ?: 0, curator?.displayName, thumbnailURL, createdAt, login, displayName)
+}
+
+/** The category; null without a name. */
+internal fun GameNodeJson.toCategory(): Category? {
+    val gameName = name ?: return null
+    return Category(gameName, displayName ?: gameName, boxArtURL, viewersCount ?: 0)
+}
+
+/** What every list of videos asks of a video; a list that asks for more (an `owner`) adds it after this. */
+internal const val VIDEO_FIELDS = "id title lengthSeconds createdAt viewCount broadcastType previewThumbnailURL(width: 640, height: 360)"
+
+/** What every list of clips asks of a clip; a list that asks for more (a `broadcaster`) adds it after this. */
+internal const val CLIP_FIELDS = "slug title durationSeconds viewCount createdAt thumbnailURL curator { displayName }"
