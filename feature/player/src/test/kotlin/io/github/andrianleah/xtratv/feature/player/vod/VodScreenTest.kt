@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
@@ -96,6 +97,132 @@ class VodScreenTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Back to Luna").assertIsFocused()
+    }
+
+    private val day2 = VideoDetails(Video("1", "Day 2", 3_600, null, 18_000, null, "luna", "Luna"), "", null, null, null)
+    private var leaves = 0
+
+    /** The past broadcast "Day 2" of luna, playing on [player]; [saved] is where it was left last time. */
+    private fun show(player: Player = Player(), saved: Long? = null): Player {
+        val vm = VodViewModel(
+            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+            VideoDetailsSource { day2 }, StoryboardSource { null },
+            object : ResumePositions {
+                override suspend fun get(videoId: String): Long? = saved
+                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+            },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+        )
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { VodScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
+        }
+        compose.waitForIdle()
+        return player
+    }
+
+    private fun press(key: Key) {
+        compose.onRoot().performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun backLeavesThePastBroadcast() {
+        show()
+        press(Key.Back)
+        assertEquals(1, leaves)
+    }
+
+    @Test
+    fun okOnHiddenControlsShowsThem() {
+        show()
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    @Test
+    fun dpadOnHiddenControlsShowsThem() {
+        show()
+        press(Key.DirectionDown)
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    /** A key while the controls show starts their 5 seconds again. */
+    @Test
+    fun aKeyWhileTheControlsShowKeepsThemUp() {
+        show()
+        press(Key.DirectionCenter)
+        compose.mainClock.advanceTimeBy(4_000)
+        press(Key.DirectionDown)
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    /** Untouched, the controls hide after 5 seconds; the screen has the focus again, so OK brings them back. */
+    @Test
+    fun theControlsHideOnTheirOwn() {
+        show()
+        press(Key.DirectionCenter)
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    /** While the controls show, the time follows the video every half second. */
+    @Test
+    fun theTimeFollowsTheVideoWhileTheControlsShow() {
+        val player = show()
+        player.position = 754_000
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("12:34").assertExists()
+        player.position = 755_000
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithText("12:35").assertExists()
+    }
+
+    /**
+     * At the end, the D-pad and OK go to the end screen's buttons, not to the hidden controls; once it plays again, OK
+     * shows the controls.
+     */
+    @Test
+    fun keysGoToTheEndScreen() {
+        val player = show()
+        player.position = 3_600_000
+        player.ended.tryEmit(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithText("Back to Luna").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithText("Watch again").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(2, player.vods)
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    /** The question where to start takes the D-pad and OK the same way, and gives them back once the video plays. */
+    @Test
+    fun keysGoToTheResumePrompt() {
+        val player = show(saved = 600_000)
+        compose.onNodeWithText("Resume").assertIsFocused()
+        press(Key.DirectionRight)
+        compose.onNodeWithText("Start over").assertIsFocused()
+        press(Key.DirectionLeft)
+        compose.onNodeWithText("Resume").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(600_000, player.position)
+        compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
     /** Info -> Channel takes the screen out of composition, Back brings it in again: the video plays again. */

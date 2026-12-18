@@ -125,6 +125,59 @@ class PlayerScreenTest {
         assertEquals(listOf("zoe"), zaps.map { it.login })
     }
 
+    @Test
+    fun backLeavesThePlayer() {
+        show()
+        press(Key.Back)
+        assertEquals(1, leaves)
+    }
+
+    @Test
+    fun okOnHiddenControlsShowsThem() {
+        show()
+        compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chat").assertExists()
+    }
+
+    /** A key while the controls show starts their 5 seconds again. */
+    @Test
+    fun aKeyWhileTheControlsShowKeepsThemUp() {
+        show()
+        press(Key.DirectionCenter)
+        compose.mainClock.advanceTimeBy(4_000)
+        press(Key.DirectionRight)
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Chat").assertExists()
+    }
+
+    /** Untouched, the controls hide after 5 seconds; the screen has the focus again, so OK brings them back. */
+    @Test
+    fun theControlsHideOnTheirOwn() {
+        show()
+        press(Key.DirectionCenter)
+        compose.mainClock.advanceTimeBy(4_000)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Chat").assertExists()
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chat").assertExists()
+    }
+
+    /** Offline, the D-pad and OK go to the end screen's buttons, not to the hidden controls. */
+    @Test
+    fun keysGoToTheEndScreen() {
+        show(answers = FakeResolver(MasterResult.Offline))
+        compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
+        press(Key.DirectionLeft)
+        compose.onNodeWithContentDescription("Previous stream: anna").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals(listOf("anna"), zaps.map { it.login })
+    }
+
     /** The next stream is highlighted: the first OK opens it. */
     @Test
     fun okOnAnEndedStreamOpensTheNextAtOnce() {
