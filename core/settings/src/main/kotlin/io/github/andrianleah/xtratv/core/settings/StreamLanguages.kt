@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.settings
 
+import io.github.andrianleah.xtratv.core.model.enumOrNull
 import io.github.andrianleah.xtratv.core.designsystem.R
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 
@@ -14,7 +15,7 @@ val StreamLanguagesSetting: ChoiceSetting<Set<StreamLanguage>> = ChoiceSetting(
     options = listOf(emptySet()),
     label = { R.string.designsystem_all_languages },
     encode = { languages -> languages.joinToString(",") { it.name } },
-    decode = { text -> text.split(',').mapNotNull { name -> StreamLanguage.entries.firstOrNull { it.name == name } }.toSet() },
+    decode = { text -> text.split(',').mapNotNull { name -> enumOrNull<StreamLanguage>(name) }.toSet() },
 )
 
 /** These languages after a choice in the panel: null (All languages) clears them, a language toggles in or out. */
@@ -22,4 +23,9 @@ fun Set<StreamLanguage>.picked(language: StreamLanguage?): Set<StreamLanguage> =
     language == null -> emptySet()
     language in this -> this - language
     else -> this + language
+}
+
+/** Saves the languages of every list after a choice in a panel: [language] picked from the [current] ones ([picked]). */
+suspend fun SettingsStore.pickStreamLanguage(current: Set<StreamLanguage>, language: StreamLanguage?) {
+    set(StreamLanguagesSetting, current.picked(language))
 }

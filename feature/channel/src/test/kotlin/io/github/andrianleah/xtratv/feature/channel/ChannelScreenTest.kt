@@ -21,7 +21,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.More
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme

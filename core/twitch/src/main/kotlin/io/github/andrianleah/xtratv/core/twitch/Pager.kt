@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -9,17 +10,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-
-/** What a list that loads page after page shows. */
-sealed interface Paged<out T> {
-    data object Loading : Paged<Nothing>
-
-    data class Ready<T>(val items: List<T>, val more: More) : Paged<T>
-
-    data object Empty : Paged<Nothing>
-
-    data object Unreachable : Paged<Nothing>
-}
 
 /**
  * Holds a list's state and loads it page after page: appends the next page, drops the repeats Twitch sends, ends at
@@ -93,11 +83,20 @@ class Pager<T>(
     }
 
     private fun append(page: Page<T>, asked: String?) {
-        val known = items.mapTo(HashSet(), key)
-        items = items + page.items.filter { known.add(key(it)) }
+        items = items.plusNew(page.items, key)
         val next = page.next
         val ends = next.isNullOrBlank() || page.items.isEmpty() || next == asked
         cursor = if (ends) null else next
         mutableState.value = Paged.Ready(items, if (ends) More.End else More.Idle)
     }
+}
+
+/**
+ * This list, then those of [more] whose [key] no item before has: the first of each key stays, where it came. Twitch
+ * sends an item twice when its list moves while it is read page by page (a channel changing places in a list sorted
+ * by viewers) or when it answers a cursor with the same page, and the grids that show these lists allow no repeated key.
+ */
+internal fun <T> List<T>.plusNew(more: List<T>, key: (T) -> String): List<T> {
+    val known = mapTo(HashSet(), key)
+    return this + more.filter { known.add(key(it)) }
 }

@@ -147,6 +147,38 @@ class GqlClientTest {
         assertTrue(second, second.contains("\"cursor\":\"c100\""))
     }
 
+    /** Twitch answering the same cursor twice (a list that would never end) ends the list, with each channel once. */
+    @Test
+    fun followedLiveStopsOnARepeatedCursor() = runTest {
+        repeat(5) { server.enqueue(ok("followed_repeat_cursor.json")) }
+
+        val streams = gql.followedLive()
+
+        assertEquals(2, server.requestCount)
+        assertEquals(listOf("lunaplays"), streams.map { it.login })
+    }
+
+    /** A channel on two pages (it moved while the list is sorted by viewers) shows once, as and where it came first. */
+    @Test
+    fun aChannelOnTwoPagesIsLiveOnce() = runTest {
+        server.enqueue(ok("followed_repeat_cursor.json"))
+        server.enqueue(ok("followed_overlap.json"))
+
+        val streams = gql.followedLive()
+
+        assertEquals(listOf("lunaplays", "novaplays"), streams.map { it.login })
+        assertEquals(4200, streams.first().viewers)
+    }
+
+    @Test
+    fun followedLiveStopsOnABlankCursor() = runTest {
+        repeat(5) { server.enqueue(ok("followed_blank_cursor.json")) }
+
+        assertEquals(1, gql.followedLive().size)
+
+        assertEquals(1, server.requestCount)
+    }
+
     @Test
     fun sendsTvClientIdAndOAuth() = runTest {
         server.enqueue(ok("followed_single.json"))

@@ -51,10 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ownShape
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingItem
@@ -78,7 +77,6 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
     var open by rememberSaveable { mutableIntStateOf(0) }
     val sectionFocus = remember(sorted.size) { List(sorted.size) { FocusRequester() } }
     val panelFirst = remember { FocusRequester() }
-    val topNav = LocalTopNav.current
     // A question before something that cannot be undone (mockup "sign-out confirmation"), answered by the dialog below.
     val asking = remember { mutableStateOf<Question?>(null) }
     val asks = remember(actions) {
@@ -97,11 +95,7 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
     }
     ScreenScaffold(
         title = { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface) },
-        navigation = {
-            if (topNav.items.isNotEmpty()) {
-                TopNavigation(topNav.items, SettingsRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
-            }
-        },
+        navigation = { TopNavigationBar(SettingsRoute) },
     ) {
         Row(Modifier.fillMaxSize().padding(horizontal = XtraTheme.space.page)) {
             Column(

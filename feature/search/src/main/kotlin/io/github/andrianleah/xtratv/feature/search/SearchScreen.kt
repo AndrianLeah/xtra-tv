@@ -57,23 +57,21 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.ageText
-import io.github.andrianleah.xtratv.core.designsystem.formatDuration
+import io.github.andrianleah.xtratv.core.designsystem.channelKey
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import java.time.Instant
@@ -106,9 +104,7 @@ fun SearchScreen(
     )
 }
 
-internal fun channelKey(login: String) = "channel-$login"
 internal fun categoryKey(name: String) = "category-$name"
-internal fun videoKey(id: String) = "video-$id"
 internal fun allKey(group: SearchGroup) = "all-${group.name}"
 
 /** A group's places in its row: the grids' columns of each kind of tile (channel tiles, box art, video cards). */
@@ -163,7 +159,6 @@ internal fun SearchContent(
     onShowAll: (query: String, SearchGroup) -> Unit = { _, _ -> },
     onRemember: (query: String) -> Unit = {},
 ) {
-    val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
     val opened = remember { FocusRequester() }
@@ -188,11 +183,7 @@ internal fun SearchContent(
                 )
             }
         },
-        navigation = {
-            if (topNav.items.isNotEmpty()) {
-                TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
-            }
-        },
+        navigation = { TopNavigationBar(SearchRoute) },
     ) {
         if (showRecent) {
             Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {
@@ -217,18 +208,15 @@ internal fun SearchContent(
                     first = firstResult, lastOpened = lastOpened.takeIf { canReturn }, opened = opened,
                 )
             }
-            is SearchState.NoResults -> StateMessage(
-                title = stringResource(R.string.search_no_results, current.query),
+            is SearchState.NoResults -> FocusedMessage(
+                title = stringResource(R.string.search_no_results, current.query), icon = DesignR.drawable.ic_search, top = space.stateField,
                 body = stringResource(R.string.search_no_results_body),
-                modifier = Modifier.padding(top = space.stateField),
-                content = { StateIcon(DesignR.drawable.ic_search) },
             )
-            SearchState.Unreachable -> StateMessage(
-                title = stringResource(R.string.search_unreachable_title),
-                body = stringResource(R.string.search_unreachable_body),
-                modifier = Modifier.padding(top = space.stateField),
-                content = { StateIcon(DesignR.drawable.ic_info) },
-                action = { PillButton(stringResource(R.string.search_retry), onRetry) },
+            // Takes no focus: it shows while the person types, and the field keeps it.
+            SearchState.Unreachable -> FocusedMessage(
+                title = stringResource(R.string.search_unreachable_title), icon = DesignR.drawable.ic_info, top = space.stateField,
+                body = stringResource(R.string.search_unreachable_body), action = stringResource(R.string.search_retry), onAction = onRetry,
+                actionSize = PillButtonSize.Regular, takeFocus = false,
             )
         }
     }
@@ -359,17 +347,7 @@ internal fun FoundChannel(channel: ChannelResult, onClick: () -> Unit, modifier:
 /** A video found, here and on Show all: the channel's name, its length and its age ([now] dates it), no watched bar. */
 @Composable
 internal fun FoundVideo(video: Video, now: Instant, onClick: () -> Unit, modifier: Modifier) {
-    VideoCard(
-        title = video.title,
-        meta = video.channelName,
-        previewUrl = video.previewUrl,
-        duration = formatDuration(video.lengthSeconds.toLong()),
-        age = ageText(video.createdAt, now),
-        watched = null,
-        brandHex = null,
-        onClick = onClick,
-        modifier = modifier,
-    )
+    VideoCard(video, video.channelName, now, onClick, modifier)
 }
 
 /** A group's label in the results' label style, [below] above its row. */

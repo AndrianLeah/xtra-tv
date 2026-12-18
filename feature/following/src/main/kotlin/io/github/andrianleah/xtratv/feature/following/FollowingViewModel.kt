@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.following
 
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,7 +9,7 @@ import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.player.share
+import io.github.andrianleah.xtratv.core.player.shares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
@@ -74,7 +75,7 @@ class FollowingViewModel @Inject constructor(
     val state: StateFlow<FollowingState> = _state.asStateFlow()
     private var job: Job? = null
 
-    private val _tabs = MutableStateFlow(FollowingTabs(tab = saved.get<String>(TAB)?.let { name -> FollowingTab.entries.find { it.name == name } } ?: FollowingTab.Live))
+    private val _tabs = MutableStateFlow(FollowingTabs(tab = saved.enumOrNull<FollowingTab>(TAB) ?: FollowingTab.Live))
     val tabs: StateFlow<FollowingTabs> = _tabs.asStateFlow()
 
     /** Loads the selected tab's list, and tries again while Twitch cannot be reached. */
@@ -212,7 +213,7 @@ class FollowingViewModel @Inject constructor(
             _tabs.update { it.copy(videos = TabState.Unreachable(RETRY_SEC)) }
             return true
         }
-        val shares = watched(videos)
+        val shares = positions.shares(videos)
         _tabs.update {
             it.copy(
                 videos = if (videos.isEmpty()) TabState.Empty else TabState.Ready(videos),
@@ -221,15 +222,6 @@ class FollowingViewModel @Inject constructor(
             )
         }
         return false
-    }
-
-    /** Each video's watched share, 0 to 1, from where it was left. */
-    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        emptyMap()
     }
 
     private suspend fun channels(): TabState<FollowedChannel> = try {

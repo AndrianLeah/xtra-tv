@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 
 /**
  * Mockup "Following — Channels tab", and Browse's and a category's: a page's [Tabs], then the [pill] that opens its choices
@@ -49,4 +50,14 @@ fun TabsWithPill(
             )
         }
     }
+}
+
+/**
+ * Where a list's viewport starts under content-top, for a page whose [TabsWithPill] is at the top: where the tabs and their
+ * pill end (the pill is taller than the tabs, centred on them) plus `grid-top`, so the cards scroll under both.
+ */
+@Composable
+fun listTopUnderTabs(): Dp {
+    val size = XtraTheme.size
+    return XtraTheme.space.tabsTop + (size.tab + maxOf(size.tab, size.controlRegular)) / 2 + XtraTheme.space.gridTop
 }

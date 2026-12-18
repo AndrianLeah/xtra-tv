@@ -16,12 +16,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -51,8 +49,8 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
-import java.time.Instant
-import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 
 // The stream info and the controls pill, laid out for each chat position.
 /** Stream info and the controls pill, over a bottom scrim (mockup "Player · chat over video, solid"). */
@@ -83,9 +81,8 @@ internal fun Controls(
     // Where the video's area ends on the right: before the chat column when it lies over the video's right side.
     val right = 1920 - if (layout == ControlsLayout.OverWithChat && chatSide == ChatSide.Right) chatWidth else 0
     val locale = LocalConfiguration.current.locales[0]
-    var now by remember { mutableStateOf(Instant.now()) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = Instant.now() } }
-    val startedAt = info?.startedAt?.let { runCatching { Instant.parse(it) }.getOrNull() }
+    val now by rememberTickingNow()
+    val startedAt = info?.startedAt.toInstantOrNull()
     val brand = brandColor(info?.colorHex)
     val shown = info ?: LiveStream(login, login, login, null, "", null, 0, null, null)
     val meta = listOfNotNull(

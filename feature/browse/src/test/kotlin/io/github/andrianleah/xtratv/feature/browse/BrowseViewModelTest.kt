@@ -13,7 +13,7 @@ import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.Dispatchers
@@ -207,23 +207,23 @@ class BrowseViewModelTest {
         assertEquals(0, asked)
 
         val signedIn = viewModel(followed = source, saved = SavedStateHandle(mapOf("tab" to "Followed")))
-        assertEquals(TabState.Loading, signedIn.state.value.followed)
+        assertEquals(Paged.Loading, signedIn.state.value.followed)
         runCurrent()
 
-        assertEquals(TabState.Ready(listOf(category("Chess"))), signedIn.state.value.followed)
+        assertEquals(Paged.Ready(listOf(category("Chess")), More.End), signedIn.state.value.followed)
         assertEquals(BrowseTab.Followed, signedIn.state.value.tab)
         assertEquals(1, asked)
     }
 
     @Test
-    fun followedMostWatchedFirst() = runTest(dispatcher) {
-        val vm = viewModel(followed = { listOf(category("Retro", 100), category("Minecraft", 64_800), category("Chess", 8_700)) })
+    fun followedCategoriesKeepTheSourcesOrder() = runTest(dispatcher) {
+        val vm = viewModel(followed = { listOf(category("Retro", 5), category("Minecraft", 50), category("Chess", 10)) })
         runCurrent()
-        assertEquals(TabState.Ready(listOf(category("Minecraft", 64_800), category("Chess", 8_700), category("Retro", 100))), vm.state.value.followed)
+        assertEquals(Paged.Ready(listOf(category("Retro", 5), category("Minecraft", 50), category("Chess", 10)), More.End), vm.state.value.followed)
 
         val none = viewModel(followed = { emptyList() })
         runCurrent()
-        assertEquals(TabState.Empty, none.state.value.followed)
+        assertEquals(Paged.Empty, none.state.value.followed)
     }
 
     /**
@@ -245,7 +245,7 @@ class BrowseViewModelTest {
                 }
             },
         )
-        val seen = mutableListOf<TabState<Category>?>()
+        val seen = mutableListOf<Paged<Category>?>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.map { it.followed }.distinctUntilChanged().toList(seen) }
 
         vm.refreshFollowed() // Browse shows for the first time while the first load is on its way
@@ -258,7 +258,7 @@ class BrowseViewModelTest {
         runCurrent()
 
         assertEquals(3, asked)
-        assertEquals(listOf(TabState.Loading, TabState.Ready(listOf(chess, art)), TabState.Ready(listOf(art))), seen)
+        assertEquals(listOf(Paged.Loading, Paged.Ready(listOf(chess, art), More.End), Paged.Ready(listOf(art), More.End)), seen)
     }
 
     /** Try again acts on the tab shown: its first page, its next page, or Followed; the other tabs ask nothing. */
@@ -281,7 +281,7 @@ class BrowseViewModelTest {
         runCurrent()
         assertEquals(Paged.Unreachable, vm.state.value.live)
         assertEquals(Paged.Unreachable, vm.state.value.categories)
-        assertEquals(TabState.Unreachable, vm.state.value.followed)
+        assertEquals(Paged.Unreachable, vm.state.value.followed)
 
         vm.retry()
         runCurrent()
@@ -305,7 +305,7 @@ class BrowseViewModelTest {
         vm.select(BrowseTab.Followed)
         vm.retry()
         runCurrent()
-        assertEquals(TabState.Ready(listOf(category("Art"))), vm.state.value.followed)
+        assertEquals(Paged.Ready(listOf(category("Art")), More.End), vm.state.value.followed)
         assertEquals(listOf(4, 2, 2), listOf(liveCalls, topCalls, followedCalls))
     }
 

@@ -20,7 +20,7 @@ import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.model.More
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.Dispatchers
@@ -380,16 +380,26 @@ class ChannelViewModelTest {
     }
 
     @Test
-    fun noScheduleIsEmpty() = runTest(dispatcher) {
+    fun anEmptyScheduleIsEmpty() = runTest(dispatcher) {
         val vm = viewModel(schedule = ScheduleSource { emptyList() })
         vm.select(ChannelTab.Schedule)
         runCurrent()
         assertEquals(Paged.Empty, vm.state.value.schedule)
     }
 
+    /** The list is keyed by the segment's id: one Twitch answers twice shows once, as it came first. */
+    @Test
+    fun repeatedScheduleSegmentsShowOnce() = runTest(dispatcher) {
+        val b = segment.copy(id = "s2", title = "Just Chatting")
+        val vm = viewModel(schedule = ScheduleSource { listOf(segment, b, segment.copy(title = "again")) })
+        vm.select(ChannelTab.Schedule)
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(segment, b), More.End), vm.state.value.schedule)
+    }
+
     /** Try again asks for the schedule again when it failed, and only then. */
     @Test
-    fun aFailedScheduleRetries() = runTest(dispatcher) {
+    fun scheduleRetryAfterAFailureLoadsIt() = runTest(dispatcher) {
         var calls = 0
         val vm = viewModel(schedule = ScheduleSource { calls++; if (calls == 1) throw IOException("offline") else listOf(segment) })
         vm.select(ChannelTab.Schedule)

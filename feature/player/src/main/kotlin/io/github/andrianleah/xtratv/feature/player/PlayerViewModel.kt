@@ -13,6 +13,7 @@ import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
@@ -232,7 +233,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     private fun offlineOnOpening() {
-        val direction = saved.get<String>(ARRIVED_FROM)?.let { name -> ZapDirection.entries.find { it.name == name } }
+        val direction = saved.enumOrNull<ZapDirection>(ARRIVED_FROM)
         val further = direction?.let(::zap)
         if (further != null) _autoZap.trySend(further) else _state.value = PlayerState.Offline(login)
     }

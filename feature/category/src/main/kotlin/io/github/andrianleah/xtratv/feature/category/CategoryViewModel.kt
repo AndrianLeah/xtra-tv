@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.category
 
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -14,18 +15,17 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.player.share
+import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
-import io.github.andrianleah.xtratv.core.settings.picked
+import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,9 +115,7 @@ class CategoryViewModel @Inject constructor(
     private var videosShown = false
     private var clipsShown = false
 
-    /** The videos the bars were last asked for, and the job asking. */
-    private var watchedFor: List<Video>? = null
-    private var watchedJob: Job? = null
+    private val watchedShares = WatchedShares(viewModelScope, positions)
 
     /** The header did not load: Try again asks for it again. */
     private var infoFailed = false
@@ -131,10 +129,11 @@ class CategoryViewModel @Inject constructor(
             videosPager.state.collect { videos ->
                 _state.update { it.copy(videos = videos) }
                 // A first or a next page brings videos whose bars are not known yet.
-                if (videos is Paged.Ready && videos.items !== watchedFor) refreshWatched()
+                watchedShares.show(videos)
             }
         }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }
+        viewModelScope.launch { watchedShares.shares.collect { shares -> _state.update { it.copy(watched = shares) } } }
         viewModelScope.launch {
             combine(
                 settings.flow(CategoryOrderSetting),
@@ -176,8 +175,8 @@ class CategoryViewModel @Inject constructor(
 
     /** Toggles [language] in or out of the languages of every list, or clears them (null: All languages). */
     fun pickLanguage(language: StreamLanguage?) {
-        val languages = _state.value.languages.picked(language)
-        viewModelScope.launch { settings.set(StreamLanguagesSetting, languages) }
+        val current = _state.value.languages
+        viewModelScope.launch { settings.pickStreamLanguage(current, language) }
     }
 
     /** The shown tab's next page, when a card of its last row has the focus. */
@@ -209,13 +208,7 @@ class CategoryViewModel @Inject constructor(
 
     /** Back from a video: the bars show where each video loaded was left now. */
     fun refreshWatched() {
-        val shown = (_state.value.videos as? Paged.Ready)?.items ?: return
-        watchedFor = shown
-        watchedJob?.cancel()
-        watchedJob = viewModelScope.launch {
-            val result = watched(shown)
-            _state.update { it.copy(watched = result) }
-        }
+        watchedShares.refreshAgain()
     }
 
     /** [key] as [lastOpened] says it. */
@@ -257,14 +250,6 @@ class CategoryViewModel @Inject constructor(
         }
     }
 
-    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        emptyMap()
-    }
-
     private fun loadInfo() {
         infoFailed = false
         viewModelScope.launch {
@@ -282,7 +267,7 @@ class CategoryViewModel @Inject constructor(
     }
 
     /** The tab saved with the page, else Live. */
-    private fun savedTab(): CategoryTab = saved.get<String>(TAB)?.let { tab -> CategoryTab.entries.find { it.name == tab } } ?: CategoryTab.Live
+    private fun savedTab(): CategoryTab = saved.enumOrNull<CategoryTab>(TAB) ?: CategoryTab.Live
 
     private companion object {
         const val TAB = "tab"

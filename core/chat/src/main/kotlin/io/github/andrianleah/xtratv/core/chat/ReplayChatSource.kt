@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import io.github.andrianleah.xtratv.core.twitch.VodComment
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import kotlinx.coroutines.CancellationException
@@ -8,7 +9,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
-import java.time.Instant
 
 /**
  * A past broadcast's chat, replayed in step with the video: every [tickMs] it emits the comments the playhead
@@ -83,6 +83,6 @@ fun VodComment.toMessage(): ChatEvent.Message {
         text.append(part)
         at += length
     }
-    val sentAt = createdAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
+    val sentAt = createdAt.toInstantOrNull()?.toEpochMilli() ?: 0L
     return ChatEvent.Message(id, login, displayName, color, badges, text.toString(), ranges, action = false, sentAt = sentAt)
 }

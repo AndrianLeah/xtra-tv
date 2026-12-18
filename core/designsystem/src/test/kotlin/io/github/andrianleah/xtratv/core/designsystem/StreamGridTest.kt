@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -196,3 +197,7 @@ internal fun ComposeContentTestRule.press(key: Key, times: Int = 1) {
 
 /** A node the focus can never land on: it has no focus state at all. */
 internal val notFocusable = SemanticsMatcher.keyNotDefined(SemanticsProperties.Focused)
+
+/** Whether [tag]'s card is on the screen: one scrolled far enough away is not even composed. */
+internal fun ComposeContentTestRule.shows(tag: String): Boolean =
+    onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() && onNodeWithTag(tag).isDisplayed()

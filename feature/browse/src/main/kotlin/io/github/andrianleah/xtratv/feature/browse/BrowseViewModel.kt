@@ -6,14 +6,16 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
-import io.github.andrianleah.xtratv.core.settings.picked
+import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
@@ -31,23 +33,16 @@ import javax.inject.Inject
 
 enum class BrowseTab { Live, Categories, Followed }
 
-/** The Followed tab's list, asked in one request. */
-sealed interface TabState<out T> {
-    data object Loading : TabState<Nothing>
-    data class Ready<T>(val items: List<T>) : TabState<T>
-    data object Empty : TabState<Nothing>
-    data object Unreachable : TabState<Nothing>
-}
-
 /**
  * What Browse shows: the [tab], the [live] streams in [order] and [languages] and the [categories], both in pages, and the
- * categories the person follows, most watched first ([followed]; null while nobody is signed in, and the tab is hidden).
+ * categories the person follows, most watched first ([followed]: asked in one request, so a list that is Ready has no
+ * more; null while nobody is signed in, and the tab is hidden).
  */
 data class BrowseState(
     val tab: BrowseTab = BrowseTab.Live,
     val live: Paged<LiveStream> = Paged.Loading,
     val categories: Paged<Category> = Paged.Loading,
-    val followed: TabState<Category>? = null,
+    val followed: Paged<Category>? = null,
     val order: StreamOrder = StreamOrder.MostViewers,
     val languages: Set<StreamLanguage> = emptySet(),
 )
@@ -108,8 +103,8 @@ class BrowseViewModel @Inject constructor(
 
     /** Toggles [language] in or out of the languages of every list, or clears them (null: All languages). */
     fun pickLanguage(language: StreamLanguage?) {
-        val languages = _state.value.languages.picked(language)
-        viewModelScope.launch { settings.set(StreamLanguagesSetting, languages) }
+        val current = _state.value.languages
+        viewModelScope.launch { settings.pickStreamLanguage(current, language) }
     }
 
     /** The live streams' next page, when a card of their last row has the focus. */
@@ -122,7 +117,7 @@ class BrowseViewModel @Inject constructor(
         when (_state.value.tab) {
             BrowseTab.Live -> livePager.retry()
             BrowseTab.Categories -> categoriesPager.retry()
-            BrowseTab.Followed -> if (_state.value.followed == TabState.Unreachable) loadFollowed(quiet = false)
+            BrowseTab.Followed -> if (_state.value.followed == Paged.Unreachable) loadFollowed(quiet = false)
         }
     }
 
@@ -137,7 +132,7 @@ class BrowseViewModel @Inject constructor(
             return
         }
         val followed = _state.value.followed
-        if (followed == TabState.Loading && followedJob?.isActive == true) return
+        if (followed == Paged.Loading && followedJob?.isActive == true) return
         loadFollowed(quiet = followed != null)
     }
 
@@ -152,14 +147,14 @@ class BrowseViewModel @Inject constructor(
     /** The saved tab, but Live for a saved Followed when nobody is signed in. */
     private fun firstState(): BrowseState {
         val signedIn = tokens.signedIn()
-        val tab = saved.get<String>(TAB)?.let { name -> BrowseTab.entries.find { it.name == name } }?.takeIf { signedIn || it != BrowseTab.Followed }
-        return BrowseState(tab = tab ?: BrowseTab.Live, followed = if (signedIn) TabState.Loading else null)
+        val tab = saved.enumOrNull<BrowseTab>(TAB)?.takeIf { signedIn || it != BrowseTab.Followed }
+        return BrowseState(tab = tab ?: BrowseTab.Live, followed = if (signedIn) Paged.Loading else null)
     }
 
     /** Loads Followed, most watched first; [quiet]: the list shown stays meanwhile, and a failure keeps it. */
     private fun loadFollowed(quiet: Boolean) {
         followedJob?.cancel()
-        if (!quiet) _state.update { it.copy(followed = TabState.Loading) }
+        if (!quiet) _state.update { it.copy(followed = Paged.Loading) }
         followedJob = viewModelScope.launch {
             val categories = try {
                 followedCategories.followedCategories()
@@ -170,15 +165,14 @@ class BrowseViewModel @Inject constructor(
                 _state.update {
                     when {
                         !tokens.signedIn() -> it.signedOut()
-                        it.followed == TabState.Loading -> it.copy(followed = TabState.Unreachable)
+                        it.followed == Paged.Loading -> it.copy(followed = Paged.Unreachable)
                         else -> it
                     }
                 }
                 return@launch
             }
             ensureActive()
-            val sorted = categories.sortedByDescending { it.viewers }
-            _state.update { it.copy(followed = if (sorted.isEmpty()) TabState.Empty else TabState.Ready(sorted)) }
+            _state.update { it.copy(followed = if (categories.isEmpty()) Paged.Empty else Paged.Ready(categories, More.End)) }
         }
     }
 

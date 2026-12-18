@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.platform.testTag
@@ -105,8 +106,6 @@ fun GroupRow(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val round by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-    val outside = MaterialTheme.shapes.large.topStart
-    val inside = MaterialTheme.shapes.small.topStart
     val container = when {
         focused -> colors.primaryContainer
         trailing == RowTrailing.Chosen -> XtraTheme.colors.chosenContainer
@@ -116,13 +115,7 @@ fun GroupRow(
         modifier
             .fillMaxWidth()
             .heightIn(min = if (panel) XtraTheme.size.rowPanel else XtraTheme.size.row)
-            .drawBehind {
-                val end = outside.toPx(size, this)
-                val between = lerp(inside.toPx(size, this), end, round.coerceIn(0f, 1f))
-                val top = CornerRadius(if (first) end else between)
-                val bottom = CornerRadius(if (last) end else between)
-                drawOutline(Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom)), container)
-            }
+            .groupRowBackground(first, last, { round }, container, toPill = false)
             .semantics {
                 val chosen = if (trailing == RowTrailing.Chosen) true else selected
                 if (chosen != null) this.selected = chosen
@@ -170,6 +163,30 @@ fun GroupRow(
         }
         }
         }
+    }
+}
+
+/**
+ * The background of a row of a group, in [color]: its outside corners `large` (the group's ends, as [first] and [last] say),
+ * its inside corners `small`. With [focus] going to 1 the inside corners grow to `large` ([toPill] false: a [GroupRow]'s
+ * focus), or every corner to half the row's height, a pill ([toPill]: a [ScheduleRow]'s).
+ *
+ * It is `@Composable` because it reads `MaterialTheme.shapes` (the `large` and `small` corners) while composing. [focus] is
+ * a lambda read only at draw time, so an animation redraws the row without recomposing it on every frame: do not turn it
+ * back into a Float.
+ */
+@Composable
+internal fun Modifier.groupRowBackground(first: Boolean, last: Boolean, focus: () -> Float, color: Color, toPill: Boolean): Modifier {
+    val outside = MaterialTheme.shapes.large.topStart
+    val inside = MaterialTheme.shapes.small.topStart
+    return drawBehind {
+        val round = focus().coerceIn(0f, 1f)
+        val full = if (toPill) size.height / 2 else outside.toPx(size, this)
+        val end = if (toPill) lerp(outside.toPx(size, this), full, round) else full
+        val between = lerp(inside.toPx(size, this), full, round)
+        val top = CornerRadius(if (first) end else between)
+        val bottom = CornerRadius(if (last) end else between)
+        drawOutline(Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom)), color)
     }
 }
 

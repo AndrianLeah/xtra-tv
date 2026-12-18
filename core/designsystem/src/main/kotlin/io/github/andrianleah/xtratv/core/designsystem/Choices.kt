@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
@@ -102,4 +103,49 @@ fun choiceText(vararg parts: String, languages: Set<StreamLanguage>): String {
         else -> pluralStringResource(R.plurals.designsystem_languages_count, languages.size, languages.size)
     }
     return (parts.toList() + listOfNotNull(languagePart)).joinToString(" · ")
+}
+
+// The row keys of the panels' groups, unique across a panel's groups; fixed, because the screens' tests assert them.
+private const val ORDER = "order-"
+private const val TYPE = "type-"
+private const val VIDEO_ORDER = "video-order-"
+private const val PERIOD = "period-"
+private const val LANGUAGE = "lang-"
+private const val ALL_LANGUAGES = "lang-all"
+
+/** The Order group of the live streams' panels. */
+@Composable
+fun streamOrderChoiceGroup(order: StreamOrder, onOrder: (StreamOrder) -> Unit): ChoiceGroup =
+    enumChoiceGroup(R.string.designsystem_order, ORDER, StreamOrder.entries, order, { it.label }, onOrder)
+
+/** The Type group of the videos' panels. */
+@Composable
+fun videoTypeChoiceGroup(type: VideoType, onType: (VideoType) -> Unit): ChoiceGroup =
+    enumChoiceGroup(R.string.designsystem_type, TYPE, VideoType.entries, type, { it.label }, onType)
+
+/** The Order group of the videos' panels. */
+@Composable
+fun videoOrderChoiceGroup(order: VideoOrder, onOrder: (VideoOrder) -> Unit): ChoiceGroup =
+    enumChoiceGroup(R.string.designsystem_order, VIDEO_ORDER, VideoOrder.entries, order, { it.label }, onOrder)
+
+/** The Period group of the clips' panels. */
+@Composable
+fun clipPeriodChoiceGroup(period: ClipPeriod, onPeriod: (ClipPeriod) -> Unit): ChoiceGroup =
+    enumChoiceGroup(R.string.designsystem_period, PERIOD, ClipPeriod.entries, period, { it.label }, onPeriod)
+
+/**
+ * The Language group of every panel: All languages, the app's language, the others by their own names, Other last
+ * ([panelLanguages]); the [languages] chosen have the check, All languages when there are none. A pick calls [onLanguage]
+ * with the language, or null for All languages.
+ */
+@Composable
+fun languageChoiceGroup(languages: Set<StreamLanguage>, onLanguage: (StreamLanguage?) -> Unit): ChoiceGroup {
+    val locale = LocalConfiguration.current.locales[0]
+    val names = StreamLanguage.entries.associateWith { stringResource(it.label) }
+    val shown = panelLanguages(StreamLanguage.of(locale), Collator.getInstance(locale)) { names.getValue(it) }
+    val all = ChoiceRow(ALL_LANGUAGES, stringResource(R.string.designsystem_all_languages), languages.isEmpty())
+    return ChoiceGroup(
+        stringResource(R.string.designsystem_language),
+        listOf(all) + shown.map { ChoiceRow(LANGUAGE + it.name, names.getValue(it), it in languages) },
+    ) { key -> onLanguage(if (key == ALL_LANGUAGES) null else StreamLanguage.valueOf(key.removePrefix(LANGUAGE))) }
 }

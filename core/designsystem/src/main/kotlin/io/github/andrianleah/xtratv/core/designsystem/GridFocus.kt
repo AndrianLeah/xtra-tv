@@ -28,7 +28,11 @@ import io.github.andrianleah.xtratv.core.model.More
  * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away;
  * - when the card with the focus leaves [items] (a category unfollowed on its page, a list that shrinks), the focus goes to
  *   the card now in its place, or to the last card when the list got shorter than that; an empty list leaves it to the
- *   screen's message.
+ *   screen's message;
+ * - with a [resetKey] (Following's tabs, whose lists reload under them): a new [resetKey] (an order), or a later list that
+ *   comes while no card has the focus, shows the grid from its first card, which it would otherwise keep where the old
+ *   first card went; the focus never moves for it, and a card that leaves hands the focus on as above. Without one, a later
+ *   list leaves the grid where it is.
  * Put [GridFocus.state] on the grid and [GridFocus.card] on each card.
  */
 @Composable
@@ -40,6 +44,7 @@ internal fun <T> rememberGridFocus(
     columns: Int,
     more: More,
     onMore: () -> Unit,
+    resetKey: Any? = null,
 ): GridFocus {
     val grid = rememberLazyGridState()
     val requester = remember { FocusRequester() }
@@ -75,6 +80,16 @@ internal fun <T> rememberGridFocus(
             withFrameNanos { }
         }
         requester.requestFocus()
+    }
+    val before = remember { ShownList(items, resetKey) }
+    LaunchedEffect(items, resetKey) {
+        val reordered = resetKey != before.resetKey
+        val reloaded = items != before.items
+        before.items = items
+        before.resetKey = resetKey
+        // A card that left hands the focus on in its place (above): the grid follows the focus there, not to the top.
+        if (resetKey == null || (reloaded && left >= 0)) return@LaunchedEffect
+        if (reordered || (reloaded && focus.focused == null)) grid.scrollToItem(0)
     }
     return focus
 }
@@ -125,3 +140,6 @@ internal class GridFocus(val state: LazyGridState, private val requester: FocusR
         if (state.layoutInfo.visibleItemsInfo.any { it.key == target }) requester.requestFocus()
     }
 }
+
+/** The list and the reset key the grid showed last, to tell what changed from the first time. */
+private class ShownList(var items: List<*>, var resetKey: Any?)

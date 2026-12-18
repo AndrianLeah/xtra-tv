@@ -1,0 +1,4 @@
+{"data":{"currentUser":{"follows":{"edges":[
+{"cursor":"c3","followedAt":"2025-01-15T20:00:00Z","node":{"id":"3003","login":"nevershown","displayName":"NeverShown","profileImageURL":"https://cdn.example/never.png","primaryColorHex":"FF8800","lastBroadcast":{"startedAt":null},"stream":null}},
+{"cursor":"","followedAt":"2024-03-02T10:00:00Z","node":{"id":"36029255","login":"lunaplays","displayName":"LunaPlays","profileImageURL":"https://cdn.example/luna.png","primaryColorHex":"9146FF","lastBroadcast":{"startedAt":"2026-12-16T18:00:00Z"},"stream":{"viewersCount":1290}}}
+],"pageInfo":{"hasNextPage":false}}}}}

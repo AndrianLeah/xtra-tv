@@ -2,6 +2,8 @@ package io.github.andrianleah.xtratv.core.settings
 
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class StreamLanguagesTest {
@@ -29,5 +31,18 @@ class StreamLanguagesTest {
         assertEquals(setOf(StreamLanguage.IT), one)
         assertEquals(setOf(StreamLanguage.IT, StreamLanguage.EN), one.picked(StreamLanguage.EN))
         assertEquals(setOf(StreamLanguage.EN), one.picked(StreamLanguage.EN).picked(StreamLanguage.IT))
+    }
+
+    @Test
+    fun pickStreamLanguageAddsRemovesAndClears() = runTest {
+        val store = MemorySettingsStore()
+        store.pickStreamLanguage(emptySet(), StreamLanguage.IT)
+        assertEquals(setOf(StreamLanguage.IT), store.flow(setting).first())
+        store.pickStreamLanguage(setOf(StreamLanguage.IT), StreamLanguage.EN)
+        assertEquals(setOf(StreamLanguage.IT, StreamLanguage.EN), store.flow(setting).first())
+        store.pickStreamLanguage(setOf(StreamLanguage.IT, StreamLanguage.EN), StreamLanguage.IT)
+        assertEquals(setOf(StreamLanguage.EN), store.flow(setting).first())
+        store.pickStreamLanguage(setOf(StreamLanguage.EN), null)
+        assertEquals(emptySet<StreamLanguage>(), store.flow(setting).first())
     }
 }

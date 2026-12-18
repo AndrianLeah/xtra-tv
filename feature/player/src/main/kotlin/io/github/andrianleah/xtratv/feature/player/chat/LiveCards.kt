@@ -19,12 +19,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,10 +46,10 @@ import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.feature.player.R
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 
 // The channel's poll and prediction, read-only, at the top of the chat column.
 
@@ -74,12 +72,11 @@ internal fun LiveCards(
     modifier: Modifier = Modifier,
 ) {
     if (poll == null && prediction == null) return
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
+    val now by rememberTickingNow()
     Column(modifier.testTag("live-cards"), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.liveCardGap)) {
-        if (poll != null) PollCard(poll, now, Modifier, poll.id in collapsed, buttons, { collapsed.toggle(poll.id) }, onClosePoll)
+        if (poll != null) PollCard(poll, now.toEpochMilli(), Modifier, poll.id in collapsed, buttons, { collapsed.toggle(poll.id) }, onClosePoll)
         if (prediction != null) {
-            PredictionCard(prediction, now, Modifier, prediction.id in collapsed, buttons, { collapsed.toggle(prediction.id) }, onClosePrediction)
+            PredictionCard(prediction, now.toEpochMilli(), Modifier, prediction.id in collapsed, buttons, { collapsed.toggle(prediction.id) }, onClosePrediction)
         }
     }
 }

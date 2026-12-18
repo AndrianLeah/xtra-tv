@@ -31,9 +31,7 @@ class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreams
         val variables = buildJsonObject { cursor?.let { put("cursor", it) } }
         val games = gqlJson.decodeFromString<TopResponse>(gql.query(TOP_CATEGORIES_QUERY, variables)).data?.games
         val categories = games?.edges.orEmpty().mapNotNull { edge ->
-            val game = edge.node ?: return@mapNotNull null
-            val name = game.name ?: return@mapNotNull null
-            Category(name, game.displayName ?: name, game.boxArtURL, game.viewersCount ?: 0)
+            edge.node?.toCategory()
         }
         return Page(categories, games?.next(cursor))
     }
@@ -41,8 +39,7 @@ class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreams
     @Serializable private class PopularResponse(val data: PopularData? = null)
     @Serializable private class PopularData(val streams: NodeEdgesJson<StreamNodeJson>? = null)
     @Serializable private class TopResponse(val data: TopData? = null)
-    @Serializable private class TopData(val games: NodeEdgesJson<GameJson>? = null)
-    @Serializable private class GameJson(val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null, val viewersCount: Int? = null)
+    @Serializable private class TopData(val games: NodeEdgesJson<GameNodeJson>? = null)
 
     companion object {
         internal const val STREAM = "title viewersCount createdAt previewImageURL(width: 640, height: 360) " +

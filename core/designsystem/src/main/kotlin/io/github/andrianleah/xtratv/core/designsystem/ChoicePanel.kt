@@ -82,13 +82,13 @@ fun ChoicePanel(title: String, groups: List<ChoiceGroup>, onClose: () -> Unit, m
 }
 
 /**
- * A panel's group of one choice among [values] (an order, a type, a period) under [title]: each row reads [label] of its
- * value, the [chosen] one has the check, and its key is [prefix] and the value's name, so the keys of a panel's groups
- * stay apart; a pick calls [onPick] with the value.
+ * A panel's group of one choice among [values] (an order, a type, a period) under [title] (none for a panel of one
+ * group): each row reads [label] of its value, the [chosen] one has the check, and its key is [prefix] and the value's
+ * name, so the keys of a panel's groups stay apart; a pick calls [onPick] with the value.
  */
 @Composable
-fun <E : Enum<E>> enumChoiceGroup(@StringRes title: Int, prefix: String, values: List<E>, chosen: E, label: (E) -> Int, onPick: (E) -> Unit): ChoiceGroup =
-    ChoiceGroup(stringResource(title), values.map { ChoiceRow(prefix + it.name, stringResource(label(it)), it == chosen) }) { key ->
+fun <E : Enum<E>> enumChoiceGroup(@StringRes title: Int?, prefix: String, values: List<E>, chosen: E, label: (E) -> Int, onPick: (E) -> Unit): ChoiceGroup =
+    ChoiceGroup(title?.let { stringResource(it) }, values.map { ChoiceRow(prefix + it.name, stringResource(label(it)), it == chosen) }) { key ->
         values.firstOrNull { prefix + it.name == key }?.let(onPick)
     }
 

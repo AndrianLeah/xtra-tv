@@ -7,25 +7,24 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
-import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.player.share
+import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.core.twitch.Paged
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,8 +83,7 @@ class ChannelViewModel @Inject constructor(
 
     /** The choices the lists were last asked in; null until the settings are known. */
     private var asked: Choices? = null
-    private var watchedFor: List<Video>? = null
-    private var watchedJob: Job? = null
+    private val watchedShares = WatchedShares(viewModelScope, positions)
     private val toggle = FollowToggle(follows, viewModelScope)
 
     /** The pagers' keys are the grid's: a video's id, a clip's slug. Each asks in the choices shown. */
@@ -94,6 +92,9 @@ class ChannelViewModel @Inject constructor(
         videos.videos(login, shown.videoType, shown.videoOrder, cursor)
     }
     private val clipsPager = Pager<Clip>(viewModelScope, { it.slug }) { cursor -> clips.clips(login, _state.value.period, cursor) }
+
+    /** The schedule is one page, keyed by the segment's id: a segment Twitch repeats shows once, as it came first. */
+    private val schedulePager = Pager<ScheduleSegment>(viewModelScope, { it.id }) { Page(schedules.schedule(login), next = null) }
 
     /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */
     val follow: StateFlow<FollowState> = toggle.state
@@ -106,10 +107,12 @@ class ChannelViewModel @Inject constructor(
             videosPager.state.collect { list ->
                 _state.update { it.copy(videos = list) }
                 // A first or a next page brings videos whose bars are not known yet.
-                if (list is Paged.Ready && list.items !== watchedFor) refreshWatched()
+                watchedShares.show(list)
             }
         }
         viewModelScope.launch { clipsPager.state.collect { list -> _state.update { it.copy(clips = list) } } }
+        viewModelScope.launch { schedulePager.state.collect { list -> _state.update { it.copy(schedule = list) } } }
+        viewModelScope.launch { watchedShares.shares.collect { shares -> _state.update { it.copy(watched = shares) } } }
         viewModelScope.launch {
             combine(
                 settings.flow(ChannelVideoTypeSetting),
@@ -153,18 +156,18 @@ class ChannelViewModel @Inject constructor(
         viewModelScope.launch { settings.set(ChannelClipPeriodSetting, period) }
     }
 
-    /** The shown tab's next page, when a card of its last row has the focus; the schedule is one page. */
+    /** The shown tab's next page, when a card of its last row has the focus; the schedule is one page, so it has none. */
     fun more() = when (_state.value.tab) {
         ChannelTab.Videos -> videosPager.more()
         ChannelTab.Clips -> clipsPager.more()
-        ChannelTab.Schedule -> Unit
+        ChannelTab.Schedule -> schedulePager.more()
     }
 
     /** Try again under a list that failed to load its next page: only that list asks again. */
     fun retryMore() = when (_state.value.tab) {
         ChannelTab.Videos -> videosPager.retry()
         ChannelTab.Clips -> clipsPager.retry()
-        ChannelTab.Schedule -> Unit
+        ChannelTab.Schedule -> schedulePager.retry()
     }
 
     fun retry() {
@@ -172,7 +175,7 @@ class ChannelViewModel @Inject constructor(
         if (now.header == HeaderState.Unreachable) loadHeader()
         if (now.videos == Paged.Unreachable) videosPager.retry()
         if (now.clips == Paged.Unreachable) clipsPager.retry()
-        if (now.schedule == Paged.Unreachable) loadSchedule()
+        if (now.schedule == Paged.Unreachable) schedulePager.retry()
         // Follow did not show if its state failed to load with the page.
         toggle.refresh(login)
     }
@@ -183,10 +186,7 @@ class ChannelViewModel @Inject constructor(
 
     /** Back from a video: the bars show where each one was left now. */
     fun refreshWatched() {
-        val shown = (_state.value.videos as? Paged.Ready)?.items ?: return
-        watchedFor = shown
-        watchedJob?.cancel()
-        watchedJob = viewModelScope.launch { watched(shown).let { result -> _state.update { it.copy(watched = result) } } }
+        watchedShares.refreshAgain()
     }
 
     private fun loadHeader() {
@@ -223,29 +223,7 @@ class ChannelViewModel @Inject constructor(
     private fun showSchedule() {
         if (scheduleShown) return
         scheduleShown = true
-        loadSchedule()
-    }
-
-    private fun loadSchedule() {
-        _state.update { it.copy(schedule = Paged.Loading) }
-        viewModelScope.launch {
-            val schedule: Paged<ScheduleSegment> = try {
-                schedules.schedule(login).let { if (it.isEmpty()) Paged.Empty else Paged.Ready(it, More.End) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Paged.Unreachable
-            }
-            _state.update { it.copy(schedule = schedule) }
-        }
-    }
-
-    private suspend fun watched(shown: List<Video>): Map<String, Float> = try {
-        shown.mapNotNull { video -> positions.share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        emptyMap()
+        schedulePager.load()
     }
 
     private companion object {

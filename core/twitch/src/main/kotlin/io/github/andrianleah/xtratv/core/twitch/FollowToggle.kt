@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -35,6 +36,19 @@ fun FollowState.Shown.pressed(): FollowPress = when {
 }
 
 /**
+ * Does what [pressed] says, on a channel page, a category's and in the player: [onFollow], [onAsk] (the question before
+ * an unfollow) or [onRetry]; nothing while Twitch answers.
+ */
+fun FollowState.Shown.press(onFollow: () -> Unit, onAsk: () -> Unit, onRetry: () -> Unit) {
+    when (pressed()) {
+        FollowPress.Follow -> onFollow()
+        FollowPress.Ask -> onAsk()
+        FollowPress.Retry -> onRetry()
+        FollowPress.Ignore -> Unit
+    }
+}
+
+/**
  * The follow button of one channel: hidden until Twitch says whether the signed-in person follows it, then
  * shown at once as the person's press wants it, and back to what Twitch has when Twitch refuses.
  */
@@ -51,13 +65,7 @@ class FollowToggle(
         job?.cancel()
         mutable.value = FollowState.Hidden
         job = scope.launch {
-            val status = try {
-                source.followStatus(login)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            val status = status(login)
             mutable.value = if (status == null || status.own) {
                 FollowState.Hidden
             } else {
@@ -76,19 +84,22 @@ class FollowToggle(
         val now = mutable.value
         if (job?.isActive == true || now is FollowState.Shown && (now.working || now.failed)) return
         job = scope.launch {
-            val status = try {
-                source.followStatus(login)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            val status = status(login)
             if (status == null || status.own) return@launch
             mutable.value = when (val shown = mutable.value) {
                 is FollowState.Shown -> shown.copy(followed = status.followed)
                 FollowState.Hidden -> FollowState.Shown(status.channelId, status.followed)
             }
         }
+    }
+
+    /** What Twitch says of [login], or null when it does not answer. */
+    private suspend fun status(login: String): FollowStatus? = try {
+        source.followStatus(login)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     fun follow() = change(to = true)

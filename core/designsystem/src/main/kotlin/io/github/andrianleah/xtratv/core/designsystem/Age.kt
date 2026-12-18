@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import java.time.Duration
 import java.time.Instant
 
@@ -24,7 +25,7 @@ fun relativeAge(from: Instant, now: Instant): Pair<AgeUnit, Long> {
 /** "2 days ago" ("2 giorni fa") for an ISO time; null when there is none. */
 @Composable
 fun ageText(createdAt: String?, now: Instant): String? {
-    val from = createdAt?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
+    val from = createdAt.toInstantOrNull() ?: return null
     val (unit, count) = relativeAge(from, now)
     val plural = when (unit) {
         AgeUnit.Minutes -> R.plurals.designsystem_minutes_ago

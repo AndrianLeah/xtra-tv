@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.feature.player.OkKeys
 
 /** 10 seconds a press; 30 once a key has been held for a second. */
 fun seekStep(heldMs: Long): Long = if (heldMs >= HOLD_MS) 30_000 else 10_000
@@ -31,8 +32,6 @@ private const val HOLD_MS = 1_000L
 
 /** A seek asked this recently still counts as the position: the player has not caught up with it yet. */
 private const val SEEK_SETTLE_MS = 2_000L
-
-private val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /**
  * The design's "Wavy bar", [width] wide and a bar row high: the played part up to the thumb, a wave while it is [moving] (it plays, and

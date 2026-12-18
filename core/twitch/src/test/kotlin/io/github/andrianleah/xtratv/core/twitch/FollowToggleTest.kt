@@ -150,6 +150,18 @@ class FollowToggleTest {
         assertEquals(FollowPress.Follow, shown(followed = false).pressed())
     }
 
+    /** A press does what [pressed] says, the same on a channel page, a category's and in the player: one callback, or none. */
+    @Test
+    fun pressCallsTheRightCallback() {
+        fun called(state: FollowState.Shown): List<String> = buildList {
+            state.press(onFollow = { add("follow") }, onAsk = { add("ask") }, onRetry = { add("retry") })
+        }
+        assertEquals(listOf("follow"), called(shown(followed = false)))
+        assertEquals(listOf("ask"), called(shown(followed = true)))
+        assertEquals(listOf("retry"), called(shown(followed = true, failed = true)))
+        assertEquals(emptyList<String>(), called(shown(followed = true, working = true)))
+    }
+
     /** The next status question waits for an answer of its own. */
     private fun nextStatus() = CompletableDeferred<FollowStatus?>().also { source.status = it }
 
