@@ -29,7 +29,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Search's Show all channels: channel tiles seven a row that keep loading, as the other grids do. */
+/**
+ * Search's Show all channels: channel tiles seven a row that keep loading, as the other grids do; also Following's packed
+ * tiles, their `grid-top` room and their reset key.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class TileGridTest {

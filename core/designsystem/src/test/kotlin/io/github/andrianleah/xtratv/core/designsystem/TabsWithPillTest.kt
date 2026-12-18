@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -124,6 +125,22 @@ class TabsWithPillTest {
         compose.onNodeWithTag("choice-Name").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals("the tabs were not picked", null, picked)
+    }
+
+    /** The list under the tabs starts where the pill ends (it is taller than the tabs, centred on them), plus `grid-top`. */
+    @Test
+    fun listTopUnderTabsIsWhereThePillEndsPlusGridTop() {
+        var top: Dp? = null
+        var expected: Dp? = null
+        compose.setContent {
+            XtraTvTheme {
+                val size = XtraTheme.size
+                top = listTopUnderTabs()
+                expected = XtraTheme.space.tabsTop + (size.tab + maxOf(size.tab, size.controlRegular)) / 2 + XtraTheme.space.gridTop
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(expected!!.value, top!!.value, 0.001f)
     }
 
     private companion object {

@@ -22,16 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.geometry.toRect
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.util.lerp
 import coil3.compose.AsyncImage
 
 /**
@@ -66,24 +59,13 @@ fun ScheduleRow(
     val focused by interaction.collectIsFocusedAsState()
     val pill by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
     val tones = remember(colorHex) { XtraTheme.focus(brandColor(colorHex)) }
-    val outside = MaterialTheme.shapes.large.topStart
-    val inside = MaterialTheme.shapes.small.topStart
     val container = if (focused) tones.container else colors.surfaceContainer
     val text = if (focused) tones.text else colors.onSurface
     Row(
         modifier
             .fillMaxWidth()
             .height(sizes.row)
-            .drawBehind {
-                // Every corner rounds toward half the row's height: the pill.
-                val round = pill.coerceIn(0f, 1f)
-                val full = size.height / 2
-                val end = lerp(outside.toPx(size, this), full, round)
-                val between = lerp(inside.toPx(size, this), full, round)
-                val top = CornerRadius(if (first) end else between)
-                val bottom = CornerRadius(if (last) end else between)
-                drawOutline(Outline.Rounded(RoundRect(size.toRect(), top, top, bottom, bottom)), container)
-            }
+            .groupRowBackground(first, last, pill, container, toPill = true)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = space.rowX),
         verticalAlignment = Alignment.CenterVertically,

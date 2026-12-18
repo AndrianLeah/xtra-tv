@@ -5,16 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,14 +21,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -46,6 +40,7 @@ import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.RowGroupList
 import io.github.andrianleah.xtratv.core.designsystem.ScheduleRow
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
@@ -63,6 +58,7 @@ import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
@@ -139,7 +135,7 @@ internal fun ChannelContent(
 ) {
     val space = XtraTheme.space
     when (val header = state.header) {
-        HeaderState.Loading -> Bare { StreamGridSkeleton(top = listTop()) }
+        HeaderState.Loading -> Bare { StreamGridSkeleton(top = listTopUnderTabs()) }
         HeaderState.Unknown -> Bare {
             StateMessage(
                 title = stringResource(R.string.channel_unknown, state.login), body = "",
@@ -154,13 +150,6 @@ internal fun ChannelContent(
 /** A page with no header yet or none to show (the channel is loading, unknown or did not load): no title, no navigation. */
 @Composable
 private fun Bare(content: @Composable BoxScope.() -> Unit) = ScreenScaffold(title = {}, navigation = {}, content = content)
-
-/** Where the list's viewport starts under content-top: where the tabs and their pill end (the pill is taller than the tabs, centred on them), so the cards scroll under both. */
-@Composable
-private fun listTop(): Dp {
-    val size = XtraTheme.size
-    return XtraTheme.space.tabsTop + (size.tab + maxOf(size.tab, size.controlRegular)) / 2 + XtraTheme.space.gridTop
-}
 
 @Composable
 private fun Page(
@@ -291,7 +280,7 @@ private fun Page(
             val noVideos = stringResource(if (state.videoType == VideoType.Archive) R.string.channel_no_videos else R.string.channel_no_videos_of_kind)
             when (state.tab) {
                 ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", listTakesFocus, tabsFocus, onRetry) { videos, more ->
-                    CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = listTakesFocus, top = listTop(),
+                    CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         VideoCard(
@@ -308,7 +297,7 @@ private fun Page(
                     }
                 }
                 ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", listTakesFocus, tabsFocus, onRetry) { clips, more ->
-                    CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = listTakesFocus, top = listTop(),
+                    CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         val views = formatViewers(clip.views, locale)
@@ -374,7 +363,7 @@ private fun <T> TabList(
     takeFocus: Boolean,
     tabsFocus: FocusRequester,
     onRetry: () -> Unit,
-    loading: @Composable () -> Unit = { StreamGridSkeleton(top = listTop()) },
+    loading: @Composable () -> Unit = { StreamGridSkeleton(top = listTopUnderTabs()) },
     ready: @Composable (List<T>, More) -> Unit,
 ) {
     when (state) {
@@ -400,42 +389,26 @@ private fun <T> TabList(
  */
 @Composable
 private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, takeFocus: Boolean, onWatchLive: (() -> Unit)?) {
-    val space = XtraTheme.space
     val locale = LocalConfiguration.current.locales[0]
     val now = remember(segments) { Instant.now() }
     val today = stringResource(R.string.channel_schedule_today)
     // The TV's own clock setting, not only its language's habit: an American TV set to 24 hours shows 21:00.
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    val list = rememberLazyListState()
-    val first = remember { FocusRequester() }
-    LazyColumn(
-        state = list,
-        contentPadding = PaddingValues(start = space.page, end = space.page, top = space.gridTop, bottom = space.gridBottom),
-        verticalArrangement = Arrangement.spacedBy(space.group),
-        modifier = Modifier.fillMaxSize().padding(top = listTop() - space.gridTop).testTag("schedule-list"),
-    ) {
-        itemsIndexed(segments, key = { _, segment -> segment.id }) { index, segment ->
-            val onAir = underWay(segment, now)
-            ScheduleRow(
-                time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today, use24Hour),
-                title = segment.title,
-                category = segment.category,
-                boxArtUrl = segment.boxArtUrl,
-                nowLabel = if (onAir) stringResource(R.string.channel_schedule_now) else null,
-                cancelled = if (segment.cancelled) stringResource(R.string.channel_schedule_cancelled) else null,
-                colorHex = colorHex,
-                onClick = { if (onAir) onWatchLive?.invoke() },
-                modifier = Modifier.testTag("schedule-${segment.id}").then(if (index == 0) Modifier.focusRequester(first) else Modifier),
-                first = index == 0,
-                last = index == segments.lastIndex,
-            )
-        }
-    }
-    LaunchedEffect(takeFocus) {
-        if (!takeFocus) return@LaunchedEffect
-        list.scrollToItem(0)
-        withFrameNanos { }
-        first.requestFocus()
+    RowGroupList(segments, key = { "schedule-${it.id}" }, takeFocus = takeFocus, top = listTopUnderTabs(), tag = "schedule-list") { segment, first, last, modifier ->
+        val onAir = underWay(segment, now)
+        ScheduleRow(
+            time = scheduleTime(segment, now, ZoneId.systemDefault(), locale, today, use24Hour),
+            title = segment.title,
+            category = segment.category,
+            boxArtUrl = segment.boxArtUrl,
+            nowLabel = if (onAir) stringResource(R.string.channel_schedule_now) else null,
+            cancelled = if (segment.cancelled) stringResource(R.string.channel_schedule_cancelled) else null,
+            colorHex = colorHex,
+            onClick = { if (onAir) onWatchLive?.invoke() },
+            modifier = modifier,
+            first = first,
+            last = last,
+        )
     }
 }
 

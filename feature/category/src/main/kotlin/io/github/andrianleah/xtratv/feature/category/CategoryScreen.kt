@@ -59,6 +59,7 @@ import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
@@ -225,7 +226,7 @@ internal fun CategoryContent(
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastOpened, top = listTop(), takeFocus = listTakesFocus,
+                        streams, lastOpened, top = listTopUnderTabs(), takeFocus = listTakesFocus,
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetryMore,
                         onOpen = { onStream(it, streams) },
                     )
@@ -246,7 +247,7 @@ internal fun CategoryContent(
                     },
                 ) { videos, more ->
                     CardGrid(
-                        videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
+                        videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
@@ -268,7 +269,7 @@ internal fun CategoryContent(
                     },
                 ) { clips, more ->
                     CardGrid(
-                        clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
+                        clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
@@ -358,13 +359,6 @@ private fun pillText(state: CategoryState): String = when (state.tab) {
     CategoryTab.Clips -> choiceText(stringResource(state.period.label), languages = state.languages)
 }
 
-/** Where the list's viewport starts under content-top: where the tabs and their pill end (the pill is taller than the tabs, centred on them), so the cards scroll under both. */
-@Composable
-private fun listTop(): Dp {
-    val size = XtraTheme.size
-    return XtraTheme.space.tabsTop + (size.tab + maxOf(size.tab, size.controlRegular)) / 2 + XtraTheme.space.gridTop
-}
-
 /** A tab's list: placeholders while it loads, then its items and what follows them, or a message. */
 @Composable
 private fun <T> TabList(
@@ -376,7 +370,7 @@ private fun <T> TabList(
     ready: @Composable (List<T>, More) -> Unit,
 ) {
     when (state) {
-        Paged.Loading -> StreamGridSkeleton(top = listTop())
+        Paged.Loading -> StreamGridSkeleton(top = listTopUnderTabs())
         is Paged.Ready -> ready(state.items, state.more)
         Paged.Empty -> empty()
         Paged.Unreachable -> Message(

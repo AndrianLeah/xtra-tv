@@ -16,7 +16,8 @@ import io.github.andrianleah.xtratv.core.model.More
 
 /**
  * How a grid lays out its cards: [columns] across, [columnGap] and [rowGap] apart, in [cells] (by default the [columns]
- * share the row). [topRoom]: the grid keeps `grid-top` above its first row for the focused card's container (streams and
+ * share the row; [cells] must give [columns] a row, as the focus logic counts them: Following's packed tiles draw with
+ * `FixedSize(result)`, which fits seven in the 1920 frame). [topRoom]: the grid keeps `grid-top` above its first row for the focused card's container (streams and
  * videos, and Following's channel tiles), so it starts `grid-top` above its box; without it (categories and Search's
  * channel tiles, whose focus container lies inside the cell) it starts at the box's top.
  */
