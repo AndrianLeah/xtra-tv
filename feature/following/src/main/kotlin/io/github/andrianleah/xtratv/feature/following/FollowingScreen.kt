@@ -22,13 +22,10 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -46,6 +43,7 @@ import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.rememberChoicesFocus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
@@ -122,13 +120,8 @@ internal fun FollowingContent(
     onVideo: (Video) -> Unit = {},
 ) {
     val space = XtraTheme.space
-    var ordering by remember { mutableStateOf(false) }
-    val orderPill = remember { FocusRequester() }
-    val selectedTab = remember { FocusRequester() }
-    val closeOrder = {
-        orderPill.requestFocus()
-        ordering = false
-    }
+    // The Order panel's focus. Following's lists go by whether the panel is open (`choosing`), not by `listTakesFocus`.
+    val choices = rememberChoicesFocus()
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             // The tabs sit above content-top, under the title: they are part of the title's block, as on Browse.
@@ -145,10 +138,11 @@ internal fun FollowingContent(
                         onSelect = { onTab(FollowingTab.entries[it]) },
                         // The Order pill on Channels only, and not when nobody is followed (mockup "Following — follows nobody"),
                         // but it stays while its panel is open: the focus goes back to it.
-                        pill = if (tabs.tab == FollowingTab.Channels && (tabs.channels != TabState.Empty || ordering)) stringResource(tabs.order.label) else null,
-                        onPill = { ordering = true },
-                        pillFocus = orderPill,
-                        selectedFocus = selectedTab,
+                        pill = if (tabs.tab == FollowingTab.Channels && (tabs.channels != TabState.Empty || choices.choosing)) stringResource(tabs.order.label) else null,
+                        // Only opens the panel, as it always has: openPanel()'s listTakesFocus has no reader here.
+                        onPill = { choices.choosing = true },
+                        pillFocus = choices.pillFocus,
+                        selectedFocus = choices.selectedTab,
                     )
                 }
             },
@@ -156,11 +150,12 @@ internal fun FollowingContent(
         ) {
             when (tabs.tab) {
                 FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)
-                FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab, selectedTab)
-                FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, ordering, onChannel, onRetryTab)
+                FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab, choices.selectedTab)
+                FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, choices.choosing, onChannel, onRetryTab)
             }
         }
-        if (ordering) OrderPanel(tabs.order, onPick = { onOrder(it); closeOrder() }, onClose = closeOrder, Modifier.align(Alignment.TopEnd))
+        // A pick closes the panel, after the order is chosen.
+        if (choices.choosing) OrderPanel(tabs.order, onPick = { onOrder(it); choices.closePanel() }, onClose = choices::closePanel, Modifier.align(Alignment.TopEnd))
     }
 }
 

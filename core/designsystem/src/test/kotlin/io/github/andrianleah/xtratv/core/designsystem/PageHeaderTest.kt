@@ -35,7 +35,7 @@ class PageHeaderTest {
                                 picture = { Box(it.size(XtraTheme.size.pictureXLarge).testTag("picture")) },
                                 lines = {
                                     Text("Luna", Modifier.testTag("name"))
-                                    Text("1.2K followers")
+                                    Text("1.2K followers", Modifier.testTag("followers"))
                                 },
                                 actions = { Box(Modifier.size(200.px, 80.px).testTag("follow")) },
                             )
@@ -59,7 +59,10 @@ class PageHeaderTest {
         assertEquals(compose.onNodeWithTag("content").getBoundsInRoot().top, header.bottom)
     }
 
-    /** Taller than the row, the picture rises above it, its bottom on content-top; the lines and the buttons follow `row-x` apart, the buttons a page margin from the right. */
+    /**
+     * Taller than the row, the picture rises above it, its bottom on content-top; the lines and the buttons follow `row-x`
+     * apart, the lines `group` apart, the buttons a page margin from the right.
+     */
     @Test
     fun pictureBottomMeetsTheRowBottom() {
         show()
@@ -69,7 +72,9 @@ class PageHeaderTest {
         assertEquals(header.bottom, picture.bottom)
         assertTrue("$picture rises above $header", picture.top < header.top)
 
-        assertEquals(picture.right + space.rowX, compose.onNodeWithTag("name").getBoundsInRoot().left)
+        val name = compose.onNodeWithTag("name").getBoundsInRoot()
+        assertEquals(picture.right + space.rowX, name.left)
+        assertEquals(name.bottom + space.group, compose.onNodeWithTag("followers").getBoundsInRoot().top)
         assertEquals(compose.onNodeWithTag("content").getBoundsInRoot().right - space.page, compose.onNodeWithTag("follow").getBoundsInRoot().right)
     }
 }

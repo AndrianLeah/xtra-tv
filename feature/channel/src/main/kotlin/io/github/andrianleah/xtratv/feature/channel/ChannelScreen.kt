@@ -340,6 +340,7 @@ private fun <T> TabList(
         loading = loading,
         // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one. Frozen at first show, as the focus is taken once.
         empty = { FocusedMessage(emptyTitle, emptyIcon, XtraTheme.space.stateList, emptyBody, takeFocus = remember { takeFocus }, fallbackFocus = tabsFocus) },
+        // Try again reloads without ChoicesFocus.startOver, unlike Browse and a category: kept as it is, since starting over would move the focus.
         unreachable = { Unreachable(onRetry, XtraTheme.space.stateList) },
         ready = ready,
     )
