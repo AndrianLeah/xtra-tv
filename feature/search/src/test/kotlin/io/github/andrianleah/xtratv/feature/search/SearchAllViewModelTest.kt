@@ -68,7 +68,7 @@ class SearchAllViewModelTest {
 
     /**
      * The handle Navigation gives Show all's page: the app's own destinations (SearchEntry's) on a real controller,
-     * navigated to [route], so the group (an enum) goes through the argument types the graph really uses.
+     * navigated to [route], so the group's name goes through the argument types the graph really uses.
      */
     private fun saved(route: SearchAllRoute): SavedStateHandle {
         val nav = NavHostController(ApplicationProvider.getApplicationContext())
@@ -79,7 +79,7 @@ class SearchAllViewModelTest {
         return checkNotNull(nav.currentBackStackEntry).savedStateHandle
     }
 
-    private fun viewModel(source: SearchGroupSource, group: SearchGroup = SearchGroup.Channels, handle: SavedStateHandle = saved(SearchAllRoute("minecraft", group))) =
+    private fun viewModel(source: SearchGroupSource, group: SearchGroup = SearchGroup.Channels, handle: SavedStateHandle = saved(SearchAllRoute("minecraft", group.name))) =
         SearchAllViewModel(handle, source)
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
@@ -210,7 +210,7 @@ class SearchAllViewModelTest {
     /** What was opened is kept with the page, so Back lands on it even after the app was put away. */
     @Test
     fun theOpenedItemIsKept() = runTest(dispatcher) {
-        val handle = saved(SearchAllRoute("minecraft", SearchGroup.Channels))
+        val handle = saved(SearchAllRoute("minecraft", SearchGroup.Channels.name))
         val vm = viewModel(FakeGroups(), handle = handle)
         assertEquals(null, vm.lastOpened)
         vm.opened("channel-mara")

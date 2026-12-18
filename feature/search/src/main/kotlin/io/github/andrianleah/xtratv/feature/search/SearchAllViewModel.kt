@@ -41,10 +41,13 @@ class SearchAllViewModel @Inject constructor(private val saved: SavedStateHandle
     /** What was searched: the title says it beside the group's name. */
     val query: String = route.query
 
-    private val _state = MutableStateFlow(SearchAllState(route.group))
+    /** The route carries the group's name: a route never carries an enum. */
+    private val group = SearchGroup.valueOf(route.group)
+
+    private val _state = MutableStateFlow(SearchAllState(group))
     val state: StateFlow<SearchAllState> = _state.asStateFlow()
 
-    private val pager: Pager<*> = when (route.group) {
+    private val pager: Pager<*> = when (group) {
         SearchGroup.Channels -> pager({ it.login }, { source.channels(query, it) }) { shown, channels -> shown.copy(channels = channels) }
         SearchGroup.Categories -> pager({ it.name }, { source.categories(query, it) }) { shown, categories -> shown.copy(categories = categories) }
         SearchGroup.Videos -> pager({ it.id }, { source.videos(query, it) }) { shown, videos -> shown.copy(videos = videos) }

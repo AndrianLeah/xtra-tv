@@ -31,7 +31,7 @@ object SearchEntry : FeatureEntry {
         val onCategory = { category: Category -> navController.navigate(CategoryRoute(category.name, category.displayName)) }
         val onVideo = { video: Video -> navController.navigate(VodRoute(video.id, video.channelLogin)) }
         composable<SearchRoute> {
-            SearchScreen(onChannel, onCategory, onVideo, onShowAll = { query, group -> navController.navigate(SearchAllRoute(query, group)) })
+            SearchScreen(onChannel, onCategory, onVideo, onShowAll = { query, group -> navController.navigate(SearchAllRoute(query, group.name)) })
         }
         composable<SearchAllRoute> { SearchAllScreen(onChannel, onCategory, onVideo) }
     }

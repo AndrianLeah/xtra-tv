@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.core.navigation
 
-import io.github.andrianleah.xtratv.core.model.SearchGroup
 import kotlinx.serialization.Serializable
 
 /** Routes more than one feature uses live here, so features never depend on each other. */
@@ -46,9 +45,12 @@ data class ChannelRoute(val login: String)
 @Serializable
 data class VodRoute(val videoId: String, val login: String)
 
-/** Search's Show all: the whole [group] of what [query] finds, a page that keeps loading. */
+/**
+ * Search's Show all: the whole [group] of what [query] finds, a page that keeps loading. [group] is a `SearchGroup`'s
+ * name: a route never carries an enum, which R8 renames (`RoutesTest`).
+ */
 @Serializable
-data class SearchAllRoute(val query: String, val group: SearchGroup)
+data class SearchAllRoute(val query: String, val group: String)
 
 /** A clip of [login]'s channel. */
 @Serializable
