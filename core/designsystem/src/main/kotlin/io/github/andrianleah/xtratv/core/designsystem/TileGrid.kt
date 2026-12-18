@@ -52,5 +52,21 @@ fun <T> TileGrid(
     }
 }
 
+/** [TileGrid] before its first page: its tile skeletons where its first rows go, from [top]; still, never focused. */
+@Composable
+fun TileGridSkeleton(top: Dp) {
+    val space = XtraTheme.space
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(COLUMNS),
+        contentPadding = PaddingValues(start = space.page, end = space.page),
+        horizontalArrangement = Arrangement.spacedBy(space.gridColumn),
+        verticalArrangement = Arrangement.spacedBy(space.gridRow),
+        userScrollEnabled = false,
+        modifier = Modifier.fillMaxSize().padding(top = top),
+    ) {
+        items(COLUMNS * SKELETON_ROWS) { ChannelTileSkeleton(Modifier.testTag(GRID_PLACEHOLDER)) }
+    }
+}
+
 /** Seven channel tiles across: the page holds seven `result`-wide tiles `grid-column` apart. */
 private const val COLUMNS = 7

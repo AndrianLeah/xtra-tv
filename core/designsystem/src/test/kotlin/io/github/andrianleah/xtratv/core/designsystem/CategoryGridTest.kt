@@ -5,6 +5,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -100,5 +101,20 @@ class CategoryGridTest {
     fun noFocusWhenNotTaking() {
         show(takeFocus = false)
         compose.onAllNodes(isFocused()).assertCountEquals(0)
+    }
+
+    /** Before the first page: two rows of box-art placeholders where the cards go, from [top], that never take the focus. */
+    @Test
+    fun skeletonStandsWhereTheCardsGo() {
+        compose.setContent { TvKeys { XtraTvTheme { CategoryGridSkeleton(top = 40.px) } } }
+        val placeholders = compose.onAllNodesWithTag("grid-placeholder")
+        placeholders.assertCountEquals(16)
+        (0 until 16).forEach { placeholders[it].assert(notFocusable) }
+        val first = placeholders[0].getUnclippedBoundsInRoot()
+        assertEquals("the page margin", 116.px.value, first.left.value, 0.5f)
+        assertEquals("the first row at top", 40.px.value, first.top.value, 0.5f)
+        assertEquals("box art", 180.px.value, (first.right - first.left).value, 0.5f)
+        assertEquals("eight a row", first.top.value, placeholders[7].getUnclippedBoundsInRoot().top.value, 0.5f)
+        assertEquals("the ninth starts the next row", first.left.value, placeholders[8].getUnclippedBoundsInRoot().left.value, 0.5f)
     }
 }

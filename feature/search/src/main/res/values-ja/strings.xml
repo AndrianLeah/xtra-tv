@@ -15,4 +15,8 @@
     <string name="search_retry">再試行</string>
     <string name="search_recent">最近の検索</string>
     <string name="search_clear_recent">最近の検索を消去</string>
+    <string name="search_all_query">「%1$s」</string>
+    <string name="search_more_failed_channels">これ以上チャンネルを読み込めませんでした</string>
+    <string name="search_more_failed_categories">これ以上カテゴリーを読み込めませんでした</string>
+    <string name="search_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
 </resources>

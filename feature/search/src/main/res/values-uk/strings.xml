@@ -15,4 +15,8 @@
     <string name="search_retry">Спробувати ще раз</string>
     <string name="search_recent">Нещодавні пошуки</string>
     <string name="search_clear_recent">Очистити нещодавні пошуки</string>
+    <string name="search_all_query">«%1$s»</string>
+    <string name="search_more_failed_channels">Не вдалося завантажити ще канали</string>
+    <string name="search_more_failed_categories">Не вдалося завантажити ще категорії</string>
+    <string name="search_more_failed_videos">Не вдалося завантажити ще відео</string>
 </resources>

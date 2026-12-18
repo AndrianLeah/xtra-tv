@@ -15,4 +15,8 @@
     <string name="search_retry">다시 시도</string>
     <string name="search_recent">최근 검색</string>
     <string name="search_clear_recent">최근 검색 지우기</string>
+    <string name="search_all_query">“%1$s”</string>
+    <string name="search_more_failed_channels">채널을 더 불러오지 못했습니다</string>
+    <string name="search_more_failed_categories">카테고리를 더 불러오지 못했습니다</string>
+    <string name="search_more_failed_videos">동영상을 더 불러오지 못했습니다</string>
 </resources>

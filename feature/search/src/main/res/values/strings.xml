@@ -15,4 +15,8 @@
     <string name="search_retry">Try again</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_clear_recent">Clear recent searches</string>
+    <string name="search_all_query">“%1$s”</string>
+    <string name="search_more_failed_channels">Couldn’t load more channels</string>
+    <string name="search_more_failed_categories">Couldn’t load more categories</string>
+    <string name="search_more_failed_videos">Couldn’t load more videos</string>
 </resources>

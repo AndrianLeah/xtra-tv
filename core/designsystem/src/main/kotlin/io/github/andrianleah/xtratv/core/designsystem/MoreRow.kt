@@ -78,3 +78,10 @@ private fun MoreFailed(text: String, rowGap: Dp, onRetry: () -> Unit, focus: Gri
 /** Keys of what follows the cards: never a login, a category's name or a card's key. */
 private const val PLACEHOLDER = "xtra:more:placeholder:"
 private const val FAILED = "xtra:more:failed"
+
+/**
+ * Before a grid's first page ([TileGridSkeleton], [CategoryGridSkeleton], [CardGridSkeleton]): this many rows of the
+ * placeholders its next page shows, each tagged [GRID_PLACEHOLDER].
+ */
+internal const val SKELETON_ROWS = 2
+internal const val GRID_PLACEHOLDER = "grid-placeholder"

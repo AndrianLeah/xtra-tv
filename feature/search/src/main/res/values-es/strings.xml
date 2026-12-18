@@ -15,4 +15,8 @@
     <string name="search_retry">Reintentar</string>
     <string name="search_recent">Búsquedas recientes</string>
     <string name="search_clear_recent">Borrar búsquedas recientes</string>
+    <string name="search_all_query">«%1$s»</string>
+    <string name="search_more_failed_channels">No se pudieron cargar más canales</string>
+    <string name="search_more_failed_categories">No se pudieron cargar más categorías</string>
+    <string name="search_more_failed_videos">No se pudieron cargar más vídeos</string>
 </resources>

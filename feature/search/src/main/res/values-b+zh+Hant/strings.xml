@@ -15,4 +15,8 @@
     <string name="search_retry">重試</string>
     <string name="search_recent">最近搜尋</string>
     <string name="search_clear_recent">清除最近搜尋</string>
+    <string name="search_all_query">「%1$s」</string>
+    <string name="search_more_failed_channels">無法載入更多頻道</string>
+    <string name="search_more_failed_categories">無法載入更多類別</string>
+    <string name="search_more_failed_videos">無法載入更多影片</string>
 </resources>

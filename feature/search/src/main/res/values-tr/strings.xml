@@ -15,4 +15,8 @@
     <string name="search_retry">Tekrar dene</string>
     <string name="search_recent">Son aramalar</string>
     <string name="search_clear_recent">Son aramaları temizle</string>
+    <string name="search_all_query">“%1$s”</string>
+    <string name="search_more_failed_channels">Daha fazla kanal yüklenemedi</string>
+    <string name="search_more_failed_categories">Daha fazla kategori yüklenemedi</string>
+    <string name="search_more_failed_videos">Daha fazla video yüklenemedi</string>
 </resources>

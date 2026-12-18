@@ -82,4 +82,18 @@ class TileGridTest {
         compose.press(Key.DirectionDown, times = 2)
         compose.onNodeWithTag("c8").assertIsFocused()
     }
+
+    /** Before the first page: two rows of tile skeletons where the tiles go, from [top], that never take the focus. */
+    @Test
+    fun tileGridSkeletonStandsWhereTheTilesGo() {
+        compose.setContent { TvKeys { XtraTvTheme { TileGridSkeleton(top = 40.px) } } }
+        val placeholders = compose.onAllNodesWithTag("grid-placeholder")
+        placeholders.assertCountEquals(14)
+        (0 until 14).forEach { placeholders[it].assert(notFocusable) }
+        val first = placeholders[0].getUnclippedBoundsInRoot()
+        assertEquals("the page margin", 116.px.value, first.left.value, 0.5f)
+        assertEquals("the first row at top", 40.px.value, first.top.value, 0.5f)
+        assertEquals("seven a row", first.top.value, placeholders[6].getUnclippedBoundsInRoot().top.value, 0.5f)
+        assertEquals("the eighth starts the next row", first.left.value, placeholders[7].getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
 }
