@@ -1,21 +1,35 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
+import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -77,5 +91,52 @@ class TopNavigationTest {
             compose.waitForIdle()
             assertTrue("place $index wraps to $same: ${circle()}", near(people[same], circle()))
         }
+    }
+
+    /** Before the shell has items (sign-in, a screen shown alone), the bar draws nothing, not even the person. */
+    @Test
+    fun barDrawsNothingWithoutItems() {
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides TopNav(emptyList(), person = TopNavPerson("Andrian", null, 0)) {}) {
+                XtraTvTheme { Box(Modifier.testTag("bar")) { TopNavigationBar(FollowingRoute) } }
+            }
+        }
+        compose.onNodeWithTag("top-person").assertDoesNotExist()
+        compose.onNodeWithTag("bar").assertWidthIsEqualTo(0.dp).assertHeightIsEqualTo(0.dp)
+    }
+
+    /**
+     * The shell's items with the screen's route selected and the person after them, drawn as the screens drew the pill;
+     * each goes where the shell says.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun barShowsTheItemsWithTheRouteSelected() {
+        val went = mutableListOf<Any>()
+        var opened = 0
+        val person = TopNavPerson("Andrian", null, 0)
+        compose.setContent {
+            CompositionLocalProvider(LocalTopNav provides TopNav(items, person, onPerson = { opened++ }) { went += it }) {
+                XtraTvTheme {
+                    Column {
+                        Box(Modifier.testTag("bar")) { TopNavigationBar(SettingsRoute) }
+                        Box(Modifier.testTag("settings")) { TopNavigation(items, SettingsRoute, {}, person = person) }
+                        Box(Modifier.testTag("following")) { TopNavigation(items, FollowingRoute, {}, person = person) }
+                    }
+                }
+            }
+        }
+        fun pixels(tag: String): IntArray = compose.onNodeWithTag(tag).captureToImage().toPixelMap().buffer
+        // Drawn at another height, a pixel's channel may round a step or two apart.
+        fun alike(a: IntArray, b: IntArray) = a.size == b.size && a.indices.all { i ->
+            listOf(0, 8, 16, 24).all { shift -> kotlin.math.abs((a[i] shr shift and 0xff) - (b[i] shr shift and 0xff)) <= 2 }
+        }
+        assertTrue("the bar draws the pill with Settings selected", alike(pixels("settings"), pixels("bar")))
+        assertFalse("which item is selected shows", alike(pixels("following"), pixels("bar")))
+
+        compose.onNode(hasContentDescription("Cancel") and hasAnyAncestor(hasTestTag("bar"))).performClick()
+        assertEquals(listOf<Any>(SettingsRoute), went)
+        compose.onNode(hasTestTag("top-person") and hasAnyAncestor(hasTestTag("bar"))).performClick()
+        assertEquals(1, opened)
     }
 }

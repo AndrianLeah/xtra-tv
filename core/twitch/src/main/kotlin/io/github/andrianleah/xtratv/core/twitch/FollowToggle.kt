@@ -35,6 +35,19 @@ fun FollowState.Shown.pressed(): FollowPress = when {
 }
 
 /**
+ * Does what [pressed] says, on a channel page, a category's and in the player: [onFollow], [onAsk] (the question before
+ * an unfollow) or [onRetry]; nothing while Twitch answers.
+ */
+fun FollowState.Shown.press(onFollow: () -> Unit, onAsk: () -> Unit, onRetry: () -> Unit) {
+    when (pressed()) {
+        FollowPress.Follow -> onFollow()
+        FollowPress.Ask -> onAsk()
+        FollowPress.Retry -> onRetry()
+        FollowPress.Ignore -> Unit
+    }
+}
+
+/**
  * The follow button of one channel: hidden until Twitch says whether the signed-in person follows it, then
  * shown at once as the person's press wants it, and back to what Twitch has when Twitch refuses.
  */

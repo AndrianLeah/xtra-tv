@@ -44,7 +44,7 @@ import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
@@ -121,7 +121,6 @@ internal fun FollowingContent(
     lastVideo: String? = null,
     onVideo: (Video) -> Unit = {},
 ) {
-    val topNav = LocalTopNav.current
     val space = XtraTheme.space
     var ordering by remember { mutableStateOf(false) }
     val orderPill = remember { FocusRequester() }
@@ -153,11 +152,7 @@ internal fun FollowingContent(
                     )
                 }
             },
-            navigation = {
-                if (topNav.items.isNotEmpty()) {
-                    TopNavigation(topNav.items, FollowingRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
-                }
-            },
+            navigation = { TopNavigationBar(FollowingRoute) },
         ) {
             when (tabs.tab) {
                 FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)

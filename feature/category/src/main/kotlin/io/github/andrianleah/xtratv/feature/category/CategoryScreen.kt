@@ -2,26 +2,16 @@ package io.github.andrianleah.xtratv.feature.category
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +30,7 @@ import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
+import io.github.andrianleah.xtratv.core.designsystem.PageHeader
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
@@ -57,6 +48,8 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
+import io.github.andrianleah.xtratv.core.designsystem.rememberChoicesFocus
+import io.github.andrianleah.xtratv.core.designsystem.rememberFollowQuestion
 import io.github.andrianleah.xtratv.core.designsystem.streamOrderChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.designsystem.videoOrderChoiceGroup
@@ -72,9 +65,8 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import io.github.andrianleah.xtratv.core.twitch.FollowPress
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.pressed
+import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
@@ -155,38 +147,13 @@ internal fun CategoryContent(
 ) {
     val space = XtraTheme.space
     val name = state.info?.displayName ?: title
-    var choosing by remember { mutableStateOf(false) }
-    var asking by rememberSaveable { mutableStateOf(false) }
-    // As on Browse: the list takes the focus when it shows (on arrival, after a tab is pressed, after a button in its
-    // place that starts it over), but not once the panel has opened: closing it puts the focus on the pill.
-    var listTakesFocus by remember { mutableStateOf(true) }
-    val pillFocus = remember { FocusRequester() }
-    val selectedTab = remember { FocusRequester() }
-    val followFocus = remember { FocusRequester() }
-    val closePanel = {
-        pillFocus.requestFocus()
-        choosing = false
-    }
-    val startOver = { action: () -> Unit ->
-        listTakesFocus = true
-        action()
-    }
-    // After the question, Follow has the focus again, whatever the answer.
-    var wasAsking by remember { mutableStateOf(false) }
-    LaunchedEffect(asking) {
-        if (!asking && wasAsking) followFocus.requestFocus()
-        wasAsking = asking
-    }
+    val choices = rememberChoicesFocus()
+    val question = rememberFollowQuestion()
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             title = {
-                Header(name, state.info, follow, Modifier.focusRequester(followFocus)) { shown ->
-                    when (shown.pressed()) {
-                        FollowPress.Follow -> onFollow()
-                        FollowPress.Ask -> asking = true
-                        FollowPress.Retry -> onRetryFollow()
-                        FollowPress.Ignore -> Unit
-                    }
+                Header(name, state.info, follow, Modifier.focusRequester(question.followFocus)) { shown ->
+                    shown.press(onFollow, onAsk = { question.asking = true }, onRetry = onRetryFollow)
                 }
             },
             navigation = {},
@@ -194,79 +161,76 @@ internal fun CategoryContent(
             TabsWithPill(
                 labels = listOf(stringResource(R.string.category_live), stringResource(R.string.category_videos), stringResource(R.string.category_clips)),
                 selected = state.tab.ordinal,
-                onSelect = { index -> startOver { onTab(CategoryTab.entries[index]) } },
+                onSelect = { index -> choices.startOver { onTab(CategoryTab.entries[index]) } },
                 pill = pillText(state),
-                onPill = {
-                    listTakesFocus = false
-                    choosing = true
-                },
-                pillFocus = pillFocus,
-                selectedFocus = selectedTab,
+                onPill = choices::openPanel,
+                pillFocus = choices.pillFocus,
+                selectedFocus = choices.selectedTab,
                 modifier = Modifier.padding(start = space.page, top = space.tabsTop),
             )
-            val retry = { startOver(onRetry) }
+            val retry = { choices.startOver(onRetry) }
             when (state.tab) {
                 CategoryTab.Live -> TabList(
-                    state.live, listTakesFocus, selectedTab, retry,
+                    state.live, choices.listTakesFocus, choices.selectedTab, retry,
                     empty = {
                         if (state.languages.isEmpty()) {
-                            Message(stringResource(R.string.category_none_title, name), DesignR.drawable.ic_search, listTakesFocus, selectedTab)
+                            Message(stringResource(R.string.category_none_title, name), DesignR.drawable.ic_search, choices.listTakesFocus, choices.selectedTab)
                         } else {
                             Message(
                                 stringResource(R.string.category_none_in_languages, name, choiceText(languages = state.languages)),
-                                DesignR.drawable.ic_search, listTakesFocus, selectedTab,
+                                DesignR.drawable.ic_search, choices.listTakesFocus, choices.selectedTab,
                                 body = stringResource(R.string.category_none_in_languages_body),
                                 action = stringResource(DesignR.string.designsystem_all_languages),
-                                onAction = { startOver { onLanguage(null) } },
+                                onAction = { choices.startOver { onLanguage(null) } },
                             )
                         }
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastOpened, top = listTopUnderTabs(), takeFocus = listTakesFocus,
+                        streams, lastOpened, top = listTopUnderTabs(), takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetryMore,
                         onOpen = { onStream(it, streams) },
                     )
                 }
                 CategoryTab.Videos -> TabList(
-                    state.videos, listTakesFocus, selectedTab, retry,
+                    state.videos, choices.listTakesFocus, choices.selectedTab, retry,
                     empty = {
                         if (state.languages.isEmpty()) {
-                            Message(stringResource(R.string.category_no_videos), DesignR.drawable.ic_video, listTakesFocus, selectedTab)
+                            Message(stringResource(R.string.category_no_videos), DesignR.drawable.ic_video, choices.listTakesFocus, choices.selectedTab)
                         } else {
                             Message(
                                 stringResource(R.string.category_no_videos_in, choiceText(languages = state.languages)),
-                                DesignR.drawable.ic_video, listTakesFocus, selectedTab,
+                                DesignR.drawable.ic_video, choices.listTakesFocus, choices.selectedTab,
                                 action = stringResource(DesignR.string.designsystem_all_languages),
-                                onAction = { startOver { onLanguage(null) } },
+                                onAction = { choices.startOver { onLanguage(null) } },
                             )
                         }
                     },
                 ) { videos, more ->
                     CardGrid(
-                        videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTopUnderTabs(),
+                        videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
                     }
                 }
                 CategoryTab.Clips -> TabList(
-                    state.clips, listTakesFocus, selectedTab, retry,
+                    state.clips, choices.listTakesFocus, choices.selectedTab, retry,
                     empty = {
                         if (state.languages.isEmpty()) {
-                            Message(stringResource(R.string.category_no_clips), DesignR.drawable.ic_clip, listTakesFocus, selectedTab)
+                            Message(stringResource(R.string.category_no_clips), DesignR.drawable.ic_clip, choices.listTakesFocus, choices.selectedTab)
                         } else {
                             Message(
                                 stringResource(R.string.category_no_clips_in, choiceText(languages = state.languages)),
-                                DesignR.drawable.ic_clip, listTakesFocus, selectedTab,
+                                DesignR.drawable.ic_clip, choices.listTakesFocus, choices.selectedTab,
                                 action = stringResource(DesignR.string.designsystem_all_languages),
-                                onAction = { startOver { onLanguage(null) } },
+                                onAction = { choices.startOver { onLanguage(null) } },
                             )
                         }
                     },
                 ) { clips, more ->
                     CardGrid(
-                        clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTopUnderTabs(),
+                        clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
@@ -274,14 +238,14 @@ internal fun CategoryContent(
                 }
             }
         }
-        if (choosing) {
+        if (choices.choosing) {
             val panel = Modifier.align(Alignment.TopEnd)
             val languages = languageChoiceGroup(state.languages, onLanguage)
             when (state.tab) {
                 CategoryTab.Live -> ChoicePanel(
                     stringResource(DesignR.string.designsystem_order_and_language),
                     listOf(streamOrderChoiceGroup(state.order, onOrder), languages),
-                    closePanel, panel,
+                    choices::closePanel, panel,
                 )
                 CategoryTab.Videos -> ChoicePanel(
                     stringResource(R.string.category_videos),
@@ -290,18 +254,18 @@ internal fun CategoryContent(
                         videoOrderChoiceGroup(state.videoOrder, onVideoOrder),
                         languages,
                     ),
-                    closePanel, panel,
+                    choices::closePanel, panel,
                 )
                 CategoryTab.Clips -> ChoicePanel(
                     stringResource(R.string.category_clips),
                     listOf(clipPeriodChoiceGroup(state.period, onPeriod), languages),
-                    closePanel, panel,
+                    choices::closePanel, panel,
                 )
             }
         }
         // Over the whole page, the header too, as the mockup draws it.
-        if (asking && follow is FollowState.Shown) {
-            UnfollowDialog(name, onConfirm = { asking = false; onUnfollow() }, onCancel = { asking = false }, body = stringResource(R.string.category_unfollow_body))
+        if (question.asking && follow is FollowState.Shown) {
+            UnfollowDialog(name, onConfirm = { question.asking = false; onUnfollow() }, onCancel = { question.asking = false }, body = stringResource(R.string.category_unfollow_body))
         }
     }
 }
@@ -313,23 +277,19 @@ internal fun CategoryContent(
  */
 @Composable
 private fun Header(name: String, info: CategoryInfo?, follow: FollowState, followModifier: Modifier, onFollowPress: (FollowState.Shown) -> Unit) {
-    val space = XtraTheme.space
     val size = XtraTheme.size
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
-    // One row with the button, which takes its width first: a long name is cut instead of going under it.
-    Row(
-        Modifier.fillMaxWidth().padding(end = space.page).height(space.contentTop - space.titleTop),
-        horizontalArrangement = Arrangement.spacedBy(space.rowX),
-    ) {
-        Box(
-            Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true).testTag("box-art")
-                .size(size.headerBoxArtWidth, size.pictureXLarge).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow),
-        ) {
-            info?.boxArtUrl?.let { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-        }
-        // Taller than its slot, a line of a larger font is not cut: the room under it is the gap above the tabs.
-        Column(Modifier.weight(1f).wrapContentHeight(Alignment.Top, unbounded = true), verticalArrangement = Arrangement.spacedBy(space.group)) {
+    PageHeader(
+        picture = { modifier ->
+            Box(
+                modifier.testTag("box-art")
+                    .size(size.headerBoxArtWidth, size.pictureXLarge).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow),
+            ) {
+                info?.boxArtUrl?.let { AsyncImage(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            }
+        },
+        lines = {
             Text(name, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (info != null) {
                 val viewers = formatViewers(info.viewers, locale)
@@ -339,13 +299,15 @@ private fun Header(name: String, info: CategoryInfo?, follow: FollowState, follo
                     style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        if (follow is FollowState.Shown) {
-            key(follow.channelId) {
-                FollowButton(followed = follow.followed, working = follow.working, failed = follow.failed, onClick = { onFollowPress(follow) }, modifier = followModifier)
+        },
+        actions = {
+            if (follow is FollowState.Shown) {
+                key(follow.channelId) {
+                    FollowButton(followed = follow.followed, working = follow.working, failed = follow.failed, onClick = { onFollowPress(follow) }, modifier = followModifier)
+                }
             }
-        }
-    }
+        },
+    )
 }
 
 /** What the pill beside the tabs says: the tab's choices, then the languages. */

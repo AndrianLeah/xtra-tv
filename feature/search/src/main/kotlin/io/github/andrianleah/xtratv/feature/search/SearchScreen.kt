@@ -63,7 +63,7 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
@@ -75,7 +75,6 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import java.time.Instant
@@ -163,7 +162,6 @@ internal fun SearchContent(
     onShowAll: (query: String, SearchGroup) -> Unit = { _, _ -> },
     onRemember: (query: String) -> Unit = {},
 ) {
-    val topNav = LocalTopNav.current
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
     val opened = remember { FocusRequester() }
@@ -188,11 +186,7 @@ internal fun SearchContent(
                 )
             }
         },
-        navigation = {
-            if (topNav.items.isNotEmpty()) {
-                TopNavigation(topNav.items, SearchRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
-            }
-        },
+        navigation = { TopNavigationBar(SearchRoute) },
     ) {
         if (showRecent) {
             Box(Modifier.padding(top = space.resultsTop).fillMaxSize()) {

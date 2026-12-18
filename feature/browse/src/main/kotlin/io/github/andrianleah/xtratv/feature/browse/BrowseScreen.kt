@@ -9,12 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -27,11 +23,12 @@ import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.rememberChoicesFocus
 import io.github.andrianleah.xtratv.core.designsystem.streamOrderChoiceGroup
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -40,7 +37,6 @@ import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
@@ -92,25 +88,10 @@ internal fun BrowseContent(
     onMoreLive: () -> Unit = {},
     onMoreCategories: () -> Unit = {},
 ) {
-    val topNav = LocalTopNav.current
     val space = XtraTheme.space
     // A Followed tab saved while someone was signed in shows Live once nobody is.
     val tab = if (state.tab == BrowseTab.Followed && state.followed == null) BrowseTab.Live else state.tab
-    var choosing by remember { mutableStateOf(false) }
-    // The list takes the focus when it shows: on arrival, after a tab is pressed, and after a button in its place that
-    // starts it over. Not once the panel has opened: a list reloading behind the panel leaves the focus in it, and closing
-    // the panel puts the focus on the pill.
-    var listTakesFocus by remember { mutableStateOf(true) }
-    val pillFocus = remember { FocusRequester() }
-    val selectedTab = remember { FocusRequester() }
-    val closePanel = {
-        pillFocus.requestFocus()
-        choosing = false
-    }
-    val startOver = { action: () -> Unit ->
-        listTakesFocus = true
-        action()
-    }
+    val choices = rememberChoicesFocus()
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             // The tabs sit above content-top, under the title: they are part of the title's block.
@@ -125,69 +106,62 @@ internal fun BrowseContent(
                             state.followed?.let { stringResource(R.string.browse_followed) },
                         ),
                         selected = tab.ordinal,
-                        onSelect = { index -> startOver { onTab(BrowseTab.entries[index]) } },
+                        onSelect = { index -> choices.startOver { onTab(BrowseTab.entries[index]) } },
                         pill = if (tab == BrowseTab.Live) choiceText(stringResource(state.order.label), languages = state.languages) else null,
-                        onPill = {
-                            listTakesFocus = false
-                            choosing = true
-                        },
-                        pillFocus = pillFocus,
-                        selectedFocus = selectedTab,
+                        onPill = choices::openPanel,
+                        pillFocus = choices.pillFocus,
+                        selectedFocus = choices.selectedTab,
                     )
                 }
             },
-            navigation = {
-                if (topNav.items.isNotEmpty()) {
-                    TopNavigation(topNav.items, BrowseRoute, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
-                }
-            },
+            navigation = { TopNavigationBar(BrowseRoute) },
         ) {
-            val retry = { startOver(onRetry) }
+            val retry = { choices.startOver(onRetry) }
             when (tab) {
                 BrowseTab.Live -> TabContent(
-                    state.live, listTakesFocus, retry,
+                    state.live, choices.listTakesFocus, retry,
                     empty = {
                         if (state.languages.isEmpty()) {
-                            Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, listTakesFocus)
+                            Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus)
                         } else {
                             Message(
-                                stringResource(R.string.browse_none_in_languages, choiceText(languages = state.languages)), DesignR.drawable.ic_search, listTakesFocus,
+                                stringResource(R.string.browse_none_in_languages, choiceText(languages = state.languages)), DesignR.drawable.ic_search, choices.listTakesFocus,
                                 body = stringResource(R.string.browse_none_in_languages_body),
-                                action = stringResource(DesignR.string.designsystem_all_languages), onAction = { startOver { onLanguage(null) } },
+                                action = stringResource(DesignR.string.designsystem_all_languages), onAction = { choices.startOver { onLanguage(null) } },
                             )
                         }
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastStream, top = space.gridTabs, takeFocus = listTakesFocus,
+                        streams, lastStream, top = space.gridTabs, takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMoreLive, moreFailed = stringResource(R.string.browse_more_failed_live), onRetryMore = onRetry,
                         onOpen = { onStream(it, streams) },
                     )
                 }
                 BrowseTab.Categories -> TabContent(
-                    state.categories, listTakesFocus, retry,
-                    empty = { Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, listTakesFocus) },
+                    state.categories, choices.listTakesFocus, retry,
+                    empty = { Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus) },
                 ) { categories, more ->
                     CategoryGrid(
-                        categories, lastCategory, onCategory, top = space.gridTabs, takeFocus = listTakesFocus,
+                        categories, lastCategory, onCategory, top = space.gridTabs, takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMoreCategories, moreFailed = stringResource(R.string.browse_more_failed_categories), onRetryMore = onRetry,
                     )
                 }
                 BrowseTab.Followed -> TabContent(
-                    state.followed.paged(), listTakesFocus, retry,
+                    state.followed.paged(), choices.listTakesFocus, retry,
                     empty = {
                         Message(
-                            stringResource(R.string.browse_followed_none_title), DesignR.drawable.ic_browse, listTakesFocus,
+                            stringResource(R.string.browse_followed_none_title), DesignR.drawable.ic_browse, choices.listTakesFocus,
                             body = stringResource(R.string.browse_followed_none_body),
                             action = stringResource(R.string.browse_followed_none_action), actionIcon = DesignR.drawable.ic_browse,
-                            onAction = { startOver { onTab(BrowseTab.Categories) } },
+                            onAction = { choices.startOver { onTab(BrowseTab.Categories) } },
                         )
                     },
-                ) { categories, _ -> CategoryGrid(categories, lastCategory, onCategory, top = space.gridTabs, takeFocus = listTakesFocus) }
+                ) { categories, _ -> CategoryGrid(categories, lastCategory, onCategory, top = space.gridTabs, takeFocus = choices.listTakesFocus) }
             }
         }
-        if (choosing) {
-            OrderAndLanguagePanel(state.order, state.languages, onOrder, onLanguage, onClose = closePanel, Modifier.align(Alignment.TopEnd))
+        if (choices.choosing) {
+            OrderAndLanguagePanel(state.order, state.languages, onOrder, onLanguage, onClose = choices::closePanel, Modifier.align(Alignment.TopEnd))
         }
     }
 }

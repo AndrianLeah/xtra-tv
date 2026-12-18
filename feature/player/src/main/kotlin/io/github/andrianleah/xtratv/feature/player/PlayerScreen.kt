@@ -52,9 +52,8 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.twitch.FollowPress
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.pressed
+import io.github.andrianleah.xtratv.core.twitch.press
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
@@ -213,14 +212,7 @@ fun PlayerScreen(
                     first = pill,
                     follow = follow,
                     onFollow = {
-                        (follow as? FollowState.Shown)?.let {
-                            when (it.pressed()) {
-                                FollowPress.Follow -> viewModel.follow()
-                                FollowPress.Ask -> send(UiEvent.Open(Panel.Unfollow))
-                                FollowPress.Retry -> viewModel.retryFollow()
-                                FollowPress.Ignore -> Unit
-                            }
-                        }
+                        (follow as? FollowState.Shown)?.press(viewModel::follow, onAsk = { send(UiEvent.Open(Panel.Unfollow)) }, onRetry = viewModel::retryFollow)
                     },
                 )
             }

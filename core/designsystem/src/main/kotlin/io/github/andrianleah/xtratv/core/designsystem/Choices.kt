@@ -105,7 +105,7 @@ fun choiceText(vararg parts: String, languages: Set<StreamLanguage>): String {
     return (parts.toList() + listOfNotNull(languagePart)).joinToString(" · ")
 }
 
-// The row keys of the panels' groups, unique across a panel's groups; the screens' tests and the panels' focus read them.
+// The row keys of the panels' groups, unique across a panel's groups; fixed, because the screens' tests assert them.
 private const val ORDER = "order-"
 private const val TYPE = "type-"
 private const val VIDEO_ORDER = "video-order-"

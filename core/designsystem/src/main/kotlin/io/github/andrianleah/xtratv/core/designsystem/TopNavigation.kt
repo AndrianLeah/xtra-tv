@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 
 /**
@@ -50,6 +51,19 @@ fun TopNavigation(
     ) {
         items.forEach { item -> TopNavButton(item, item.route == selected) { onSelect(item) } }
         if (person != null) PersonButton(person, onPerson)
+    }
+}
+
+/**
+ * The top navigation of a screen that has one (Browse, Following, Search, Settings), as the shell built it
+ * ([LocalTopNav]): its items with [route], the screen's own, selected, and the person after them. Nothing until the
+ * shell has items.
+ */
+@Composable
+fun TopNavigationBar(route: Any) {
+    val topNav = LocalTopNav.current
+    if (topNav.items.isNotEmpty()) {
+        TopNavigation(topNav.items, route, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
     }
 }
 
