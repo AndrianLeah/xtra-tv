@@ -112,6 +112,18 @@ internal fun VideoNodeJson.toVideo(login: String, displayName: String): Video? {
     )
 }
 
+/** The video of its [owner], who names it; null without an id or an owner login (it belongs to no channel to open). */
+internal fun VideoNodeJson.toOwnedVideo(): Video? {
+    val login = owner?.login ?: return null
+    return toVideo(login, owner.displayName ?: login)
+}
+
+/** The clip of its [broadcaster], who names it; null without a slug or a broadcaster login. */
+internal fun ClipNodeJson.toBroadcastClip(): Clip? {
+    val login = broadcaster?.login ?: return null
+    return toClip(login, broadcaster.displayName ?: login)
+}
+
 /** The clip of the channel [login] / [displayName]; null without a slug. */
 internal fun ClipNodeJson.toClip(login: String, displayName: String): Clip? {
     val clipSlug = slug ?: return null

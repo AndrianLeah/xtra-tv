@@ -54,12 +54,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             cursor?.let { put("cursor", it) }
         }
         val videos = gqlJson.decodeFromString<VideosResponse>(gql.query(VIDEOS_QUERY, variables)).data?.game?.videos
-        val items = videos?.edges.orEmpty().mapNotNull { edge ->
-            val v = edge.node ?: return@mapNotNull null
-            // A video's channel is its owner; without one it belongs to no channel to open.
-            val login = v.owner?.login ?: return@mapNotNull null
-            v.toVideo(login, v.owner.displayName ?: login)
-        }
+        val items = videos?.edges.orEmpty().mapNotNull { it.node?.toOwnedVideo() }
         return Page(items, videos?.next(cursor))
     }
 
@@ -71,12 +66,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             cursor?.let { put("cursor", it) }
         }
         val clips = gqlJson.decodeFromString<ClipsResponse>(gql.query(CLIPS_QUERY, variables)).data?.game?.clips
-        val items = clips?.edges.orEmpty().mapNotNull { edge ->
-            val c = edge.node ?: return@mapNotNull null
-            // A clip's channel is its broadcaster.
-            val login = c.broadcaster?.login ?: return@mapNotNull null
-            c.toClip(login, c.broadcaster.displayName ?: login)
-        }
+        val items = clips?.edges.orEmpty().mapNotNull { it.node?.toBroadcastClip() }
         return Page(items, clips?.next(cursor))
     }
 

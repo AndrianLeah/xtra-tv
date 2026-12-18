@@ -66,11 +66,7 @@ class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSourc
         edge.item?.toCategory()
     }
 
-    private fun videosOf(group: Group<VideoNodeJson>?): List<Video> = group?.edges.orEmpty().mapNotNull { edge ->
-        val v = edge.item ?: return@mapNotNull null
-        val login = v.owner?.login ?: return@mapNotNull null
-        v.toVideo(login, v.owner.displayName ?: login)
-    }
+    private fun videosOf(group: Group<VideoNodeJson>?): List<Video> = group?.edges.orEmpty().mapNotNull { it.item?.toOwnedVideo() }
 
     @Serializable private class SearchResponse(val data: SearchData? = null)
     @Serializable private class SearchData(val searchFor: SearchFor? = null)
