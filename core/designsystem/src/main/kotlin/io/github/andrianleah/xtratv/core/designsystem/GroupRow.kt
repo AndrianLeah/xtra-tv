@@ -170,6 +170,10 @@ fun GroupRow(
  * The background of a row of a group, in [color]: its outside corners `large` (the group's ends, as [first] and [last] say),
  * its inside corners `small`. With [focus] going to 1 the inside corners grow to `large` ([toPill] false: a [GroupRow]'s
  * focus), or every corner to half the row's height, a pill ([toPill]: a [ScheduleRow]'s).
+ *
+ * It is `@Composable` because it reads `MaterialTheme.shapes` (the `large` and `small` corners) while composing. [focus] is
+ * a lambda read only at draw time, so an animation redraws the row without recomposing it on every frame: do not turn it
+ * back into a Float.
  */
 @Composable
 internal fun Modifier.groupRowBackground(first: Boolean, last: Boolean, focus: () -> Float, color: Color, toPill: Boolean): Modifier {
