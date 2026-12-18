@@ -67,8 +67,10 @@ import io.github.andrianleah.xtratv.core.designsystem.TopNavigation
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
+import io.github.andrianleah.xtratv.core.designsystem.channelKey
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.SearchGroup
@@ -106,9 +108,7 @@ fun SearchScreen(
     )
 }
 
-internal fun channelKey(login: String) = "channel-$login"
 internal fun categoryKey(name: String) = "category-$name"
-internal fun videoKey(id: String) = "video-$id"
 internal fun allKey(group: SearchGroup) = "all-${group.name}"
 
 /** A group's places in its row: the grids' columns of each kind of tile (channel tiles, box art, video cards). */

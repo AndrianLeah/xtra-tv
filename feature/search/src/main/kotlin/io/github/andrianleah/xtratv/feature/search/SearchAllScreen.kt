@@ -30,6 +30,8 @@ import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.channelKey
+import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.SearchGroup

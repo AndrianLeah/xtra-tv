@@ -1,13 +1,17 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
@@ -15,8 +19,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.More
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,6 +121,33 @@ class CardGridTest {
     fun noFocusWhenNotTaking() {
         show(takeFocus = false)
         compose.onAllNodes(isFocused()).assertCountEquals(0)
+    }
+
+    /** Following's Videos: a list that comes while the focus is outside the grid shows from its first card, the focus left outside. */
+    @Test
+    fun aReloadWithNothingFocusedShowsTheFirstCard() {
+        val many = (0 until 40).map { "v$it" }
+        var cards by mutableStateOf(many)
+        compose.setContent {
+            TvKeys {
+                XtraTvTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        CardGrid(cards, key = { it }, focusKey = "v30", takeFocus = true, top = 120.px, resetKey = Unit) { video, modifier -> Card(video, modifier) }
+                        PillButton("Outside", {}, Modifier.testTag("outside"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("v30").assertIsFocused()
+        compose.onNodeWithTag("outside").requestFocus()
+        assertFalse("the grid is down by v30", compose.shows("v0"))
+
+        compose.runOnIdle { cards = listOf("new") + many }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("new").assertIsDisplayed()
+        compose.onNodeWithTag("outside").assertIsFocused()
     }
 
     /** Before the first page: two rows of card placeholders where the cards go, from [top], that never take the focus. */

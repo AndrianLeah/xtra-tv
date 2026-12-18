@@ -16,30 +16,34 @@ import io.github.andrianleah.xtratv.core.model.More
 
 /**
  * How a grid lays out its cards: [columns] across, [columnGap] and [rowGap] apart. [topRoom]: the grid keeps `grid-top`
- * above its first row for the focused card's container (streams and videos), so it starts `grid-top` above its box;
- * without it (tiles and categories, whose focus container lies inside the cell) it starts at the box's top.
+ * above its first row for the focused card's container (streams and videos, and Following's channel tiles), so it starts
+ * `grid-top` above its box; without it (categories and Search's channel tiles, whose focus container lies inside the
+ * cell) it starts at the box's top.
  */
 internal class GridLayout(val columns: Int, val columnGap: Dp, val rowGap: Dp, val topRoom: Boolean)
 
-/** Streams: four across, `grid-column` apart across and `grid-row` down. */
+/** Streams: four cards across, as videos and clips, `grid-column` apart across and `grid-row` down. */
 @Composable
 internal fun streamLayout(): GridLayout = XtraTheme.space.let { GridLayout(4, it.gridColumn, it.gridRow, topRoom = true) }
 
-/** Past broadcasts and clips: four across, `grid-column` apart across and `video-row` down. */
+/** Past broadcasts and clips: four cards across, as streams, `grid-column` apart across and `video-row` down. */
 @Composable
 internal fun cardLayout(): GridLayout = XtraTheme.space.let { GridLayout(4, it.gridColumn, it.videoRow, topRoom = true) }
 
-/** Channel tiles: seven across, `grid-column` apart across and `grid-row` down. */
+/**
+ * Channel tiles: seven across, as the page holds seven `result`-wide tiles `grid-column` apart, and `grid-row` down;
+ * [topRoom] as [GridLayout]'s (Following's Channels tab keeps it, Search's Show all does not).
+ */
 @Composable
-internal fun tileLayout(): GridLayout = XtraTheme.space.let { GridLayout(7, it.gridColumn, it.gridRow, topRoom = false) }
+internal fun tileLayout(topRoom: Boolean): GridLayout = XtraTheme.space.let { GridLayout(7, it.gridColumn, it.gridRow, topRoom) }
 
-/** Categories: eight across, `category-column` apart across and `category-row` down. */
+/** Categories: eight box arts across, `category-column` apart across and `category-row` down. */
 @Composable
 internal fun categoryLayout(): GridLayout = XtraTheme.space.let { GridLayout(8, it.categoryColumn, it.categoryRow, topRoom = false) }
 
 /**
  * The body every grid of cards shares: [layout]'s columns of [items], each told apart by its [key], with the focus
- * ([rememberGridFocus]: [focusKey], [takeFocus]) and the next page ([moreRow]: [more], [onMore], [moreFailed],
+ * ([rememberGridFocus]: [focusKey], [takeFocus], [resetKey]) and the next page ([moreRow]: [more], [onMore], [moreFailed],
  * [onRetryMore], with [placeholder] for the cards loading). [item] gets the card's modifier, which carries its focus;
  * [top] is where the first row starts under the box the grid is in. [tag] is the grid's test tag, when it has one.
  */
@@ -56,11 +60,12 @@ internal fun <T> FocusGrid(
     onMore: () -> Unit,
     moreFailed: String,
     onRetryMore: () -> Unit,
+    resetKey: Any? = null,
     placeholder: @Composable (Modifier) -> Unit,
     item: @Composable (T, Modifier) -> Unit,
 ) {
     val space = XtraTheme.space
-    val focus = rememberGridFocus(items, key, focusKey, takeFocus, layout.columns, more, onMore)
+    val focus = rememberGridFocus(items, key, focusKey, takeFocus, layout.columns, more, onMore, resetKey)
     LazyVerticalGrid(
         columns = GridCells.Fixed(layout.columns),
         state = focus.state,

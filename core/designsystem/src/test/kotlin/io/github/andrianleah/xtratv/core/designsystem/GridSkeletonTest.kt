@@ -17,7 +17,7 @@ class GridSkeletonTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun everySkeletonDrawsTwoRowsOfTaggedPlaceholders() {
+    fun streamSkeletonDrawsTwoRowsOfTaggedPlaceholders() {
         compose.setContent { XtraTvTheme { StreamGridSkeleton(top = 0.dp) } }
         compose.onAllNodesWithTag("grid-placeholder").assertCountEquals(8)
     }

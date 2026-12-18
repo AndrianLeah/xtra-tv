@@ -55,11 +55,13 @@ import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
+import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.panelLanguages
+import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
@@ -107,8 +109,8 @@ fun CategoryScreen(
         lastOpened = if (state.tab == CategoryTab.Live) lastWatched ?: viewModel.lastOpened else viewModel.lastOpened,
         onTab = viewModel::select,
         onStream = { stream, list -> viewModel.opened(stream.login); onStream(stream, list) },
-        onVideo = { viewModel.opened(videoKey(it)); onVideo(it) },
-        onClip = { viewModel.opened(clipKey(it)); onClip(it) },
+        onVideo = { viewModel.opened(videoKey(it.id)); onVideo(it) },
+        onClip = { viewModel.opened(clipKey(it.slug)); onClip(it) },
         onRetry = viewModel::retry,
         onRetryMore = viewModel::retryMore,
         follow = follow,
@@ -244,7 +246,7 @@ internal fun CategoryContent(
                     },
                 ) { videos, more ->
                     CardGrid(
-                        videos, key = ::videoKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
+                        videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_videos), onRetryMore = onRetryMore,
                     ) { video, modifier ->
                         ListCard(video.title, video.channelName, video.views, video.previewUrl, video.lengthSeconds, video.createdAt, state.watched[video.id], { onVideo(video) }, modifier)
@@ -266,7 +268,7 @@ internal fun CategoryContent(
                     },
                 ) { clips, more ->
                     CardGrid(
-                        clips, key = ::clipKey, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
+                        clips, key = { clipKey(it.slug) }, focusKey = lastOpened, takeFocus = listTakesFocus, top = listTop(),
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         ListCard(clip.title, clip.channelName, clip.views, clip.thumbnailUrl, clip.durationSeconds, clip.createdAt, watched = null, { onClip(clip) }, modifier)
@@ -452,11 +454,6 @@ private fun languageGroup(languages: Set<StreamLanguage>, onLanguage: (StreamLan
         listOf(all) + shown.map { ChoiceRow(LANGUAGE + it.name, names.getValue(it), it in languages) },
     ) { key -> onLanguage(if (key == ALL_LANGUAGES) null else StreamLanguage.valueOf(key.removePrefix(LANGUAGE))) }
 }
-
-/** The grids' keys of a video and a clip, and what [CategoryViewModel.opened] remembers. */
-internal fun videoKey(video: Video): String = "video-${video.id}"
-
-internal fun clipKey(clip: Clip): String = "clip-${clip.slug}"
 
 /** The panels' row keys, unique across a panel's groups. */
 private const val ORDER = "order-"

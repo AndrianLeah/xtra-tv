@@ -1,16 +1,28 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.More
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,12 +46,16 @@ class TileGridTest {
                 TileGrid(
                     channels, key = { it }, focusKey = null, takeFocus = true, top = 0.px,
                     more = more, onMore = { asks++ }, moreFailed = "Couldn't load more channels", onRetryMore = { retries++ },
-                ) { channel, modifier ->
-                    ChannelTile(channel, null, null, channel, "Offline", live = false, onClick = {}, modifier = modifier)
-                }
+                ) { channel, modifier -> Tile(channel, modifier) }
             }
         }
     }
+
+    @Composable
+    private fun Tile(channel: String, modifier: Modifier) = ChannelTile(channel, null, null, channel, "Offline", live = false, onClick = {}, modifier = modifier)
+
+    /** c0 … c39: six rows of seven, c30 in the fifth, well under the screen's first rows. */
+    private val many = (0 until 40).map { "c$it" }
 
     /** Seven a row, `grid-column` apart: Down from the first reaches the eighth, the last row, which asks for more. */
     @Test
@@ -95,5 +111,73 @@ class TileGridTest {
         assertEquals("the first row at top", 40.px.value, first.top.value, 0.5f)
         assertEquals("seven a row", first.top.value, placeholders[6].getUnclippedBoundsInRoot().top.value, 0.5f)
         assertEquals("the eighth starts the next row", first.left.value, placeholders[7].getUnclippedBoundsInRoot().left.value, 0.5f)
+    }
+
+    /** Following's Channels keep `grid-top` of room above their first row, as the stream grids do: the grid starts that much higher. */
+    @Test
+    fun withRoomTheGridStartsGridTopAboveItsFirstRow() {
+        compose.setContent {
+            TvKeys { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 100.px, topRoom = true) { channel, modifier -> Tile(channel, modifier) } } }
+        }
+        compose.waitForIdle()
+        assertEquals("the first row at top", 100.px.value, compose.onNodeWithTag("c1").getUnclippedBoundsInRoot().top.value, 0.5f)
+        assertEquals("the grid `grid-top` above it", 60.px.value, compose.onNodeWithTag("tile-grid").getUnclippedBoundsInRoot().top.value, 0.5f)
+    }
+
+    /** Following's Channels in a new order: the grid shows its first tile again, and leaves the focus where it is. */
+    @Test
+    fun aNewResetKeyShowsTheFirstTile() {
+        var order by mutableStateOf("last live")
+        compose.setContent {
+            TvKeys { XtraTvTheme { TileGrid(many, key = { it }, focusKey = null, takeFocus = true, top = 0.px, resetKey = order) { channel, modifier -> Tile(channel, modifier) } } }
+        }
+        compose.press(Key.DirectionDown, times = 4)
+        compose.press(Key.DirectionRight, times = 2)
+        compose.onNodeWithTag("c30").assertIsFocused()
+        assertFalse("the grid has moved down to c30", compose.shows("c0"))
+
+        compose.runOnIdle { order = "name" }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("c0").assertIsDisplayed().assertIsNotFocused()
+    }
+
+    /** A list that comes while the focus is outside the grid shows from its first tile, and the focus stays outside. */
+    @Test
+    fun aReloadWithNothingFocusedShowsTheFirstTile() {
+        reloadWithTheFocusOutside(resetKey = Unit)
+        compose.onNodeWithTag("new").assertIsDisplayed()
+        compose.onNodeWithTag("outside").assertIsFocused()
+    }
+
+    /** Without a reset key (every grid but Following's) a later list leaves the grid where it was, as it always has. */
+    @Test
+    fun aReloadWithoutAResetKeyLeavesTheGridWhereItWas() {
+        reloadWithTheFocusOutside(resetKey = null)
+        assertFalse("the grid stays down by c30", compose.shows("new"))
+        compose.onNodeWithTag("c30").assertIsDisplayed()
+    }
+
+    /** The grid down to c30, the focus then on a button outside it, and the list replaced by one with a new first tile. */
+    private fun reloadWithTheFocusOutside(resetKey: Any?) {
+        var tiles by mutableStateOf(many)
+        compose.setContent {
+            TvKeys {
+                XtraTvTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        TileGrid(tiles, key = { it }, focusKey = "c30", takeFocus = true, top = 120.px, resetKey = resetKey) { channel, modifier -> Tile(channel, modifier) }
+                        PillButton("Outside", {}, Modifier.testTag("outside"))
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("c30").assertIsFocused()
+        compose.onNodeWithTag("outside").requestFocus()
+        compose.onNodeWithTag("outside").assertIsFocused()
+        assertFalse("the grid is down by c30", compose.shows("c0"))
+
+        compose.runOnIdle { tiles = listOf("new") + many }
+        compose.waitForIdle()
     }
 }

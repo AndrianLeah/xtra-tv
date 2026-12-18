@@ -88,6 +88,7 @@ class FollowingScreenTest {
         onRetryTab: () -> Unit = {},
         onVideo: (Video) -> Unit = {},
         navigate: (Any) -> Unit = {},
+        lastVideo: String? = null,
     ) = compose.setContent {
         CompositionLocalProvider(LocalTopNav provides TopNav(emptyList(), navigate = navigate)) {
             TvMode {
@@ -95,6 +96,7 @@ class FollowingScreenTest {
                     FollowingContent(
                         FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {},
                         tabs = tabs, lastChannel = lastChannel, onTab = onTab, onOrder = onOrder, onChannel = onChannel, onRetryTab = onRetryTab, onVideo = onVideo,
+                        lastVideo = lastVideo,
                     )
                 }
             }
@@ -388,6 +390,14 @@ class FollowingScreenTest {
         compose.onNodeWithTag("channel-c").assertIsFocused()
     }
 
+    /** Review focus: Back from a channel opened from the second row lands on its tile (the view model keeps its login). */
+    @Test
+    fun channelsTabBackFromAChannelFocusesItsTile() {
+        val channels = (0 until 20).map { channel("c%02d".format(it)) }
+        showTabs(FollowingTabs(FollowingTab.Channels, TabState.Ready(channels)), lastChannel = "c09")
+        compose.onNodeWithTag("channel-c09").assertIsFocused()
+    }
+
     /** Mockup "Following — follows nobody": no Order, a way to Search. */
     @Test
     fun nobodyFollowedOffersSearch() {
@@ -476,6 +486,30 @@ class FollowingScreenTest {
         assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
     }
 
+    /** Review focus: a new order while the panel is open leaves the focus in it; closed, Order has it and the list starts at its first tile. */
+    @Test
+    fun changingTheOrderWhileThePanelIsOpenKeepsTheFocusThere() {
+        val channels = (0 until 40).map { channel("c%02d".format(it)) }
+        val tabs = mutableStateOf(FollowingTabs(FollowingTab.Channels, TabState.Ready(channels)))
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(FollowingState.NobodyLive(emptyList()), null, { _, _ -> }, {}, tabs = tabs.value, lastChannel = "c30") } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-c30").assertIsFocused()
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
+
+        compose.runOnIdle { tabs.value = tabs.value.copy(order = FollowedOrder.Name, channels = TabState.Ready(channels.reversed())) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("choice-LastLive").assertIsFocused()
+
+        press(Key.Back)
+        compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
+        assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
     /** A reload shows its first tile when the focus is elsewhere, and moves nothing while someone is in the grid. */
     @Test
     fun aReloadShowsItsFirstTileUnlessATileHasTheFocus() {
@@ -517,6 +551,13 @@ class FollowingScreenTest {
         press(Key.DirectionRight)
         press(Key.DirectionCenter)
         assertEquals(video("b"), opened)
+    }
+
+    /** Review focus: Back from a video lands on its card, here in the third row (the view model keeps its id). */
+    @Test
+    fun videosTabBackFromAVideoFocusesItsCard() {
+        showTabs(FollowingTabs(FollowingTab.Videos, videos = TabState.Ready((0 until 12).map { video("v$it") })), lastVideo = "v9")
+        compose.onNodeWithTag("video-v9").assertIsFocused()
     }
 
     /** Emptied under a focused card (a quiet reload), the focus goes to the Videos tab, not nowhere. */
