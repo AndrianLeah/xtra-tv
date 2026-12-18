@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -47,12 +49,7 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
 /** A video that cannot play: subscribers only, or it failed. Back is the only way on. */
 @Composable
 internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> Unit) {
-    val focus = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-        StateMessage(
-            title = title, body = body, content = { StateIcon(icon) },
-            action = { PillButton(stringResource(R.string.vod_back), onLeave, Modifier.focusRequester(focus)) },
-        )
+        FocusedMessage(title, icon, body = body, action = stringResource(R.string.vod_back), onAction = onLeave, actionSize = PillButtonSize.Regular)
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
 }

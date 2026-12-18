@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The one message for every empty, failed and waiting state (mockup "Following — can't reach Twitch"): a 260 [shape]
@@ -79,15 +80,16 @@ fun StateIcon(icon: Int) {
 }
 
 /**
- * A [StateMessage] with an [icon], [top] below what is above it, and an optional [action] button ([onAction], with an
- * [actionIcon], of [actionSize]). When [takeFocus] is true, as the message shows and again whenever it turns true, the
- * focus goes to the action, or, with none, to [fallbackFocus] (nothing below can take it): the tab above, say.
+ * A [StateMessage] with an [icon], [top] below what is above it (none for a message its caller centres), and an optional
+ * [action] button ([onAction], with an [actionIcon], of [actionSize]). When [takeFocus] is true, as the message shows and
+ * again whenever it turns true, the focus goes to the action, or, with none, to [fallbackFocus] (nothing below can take
+ * it): the tab above, say.
  */
 @Composable
 fun FocusedMessage(
     title: String,
     @DrawableRes icon: Int,
-    top: Dp,
+    top: Dp = 0.dp,
     body: String = "",
     action: String? = null,
     onAction: () -> Unit = {},

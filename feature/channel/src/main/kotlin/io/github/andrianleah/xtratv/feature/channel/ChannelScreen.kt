@@ -39,8 +39,6 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.RowGroupList
 import io.github.andrianleah.xtratv.core.designsystem.ScheduleRow
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.TabsWithPill
 import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
@@ -134,12 +132,7 @@ internal fun ChannelContent(
     val space = XtraTheme.space
     when (val header = state.header) {
         HeaderState.Loading -> Bare { StreamGridSkeleton(top = listTopUnderTabs()) }
-        HeaderState.Unknown -> Bare {
-            StateMessage(
-                title = stringResource(R.string.channel_unknown, state.login), body = "",
-                modifier = Modifier.padding(top = space.stateTop), content = { StateIcon(DesignR.drawable.ic_search) },
-            )
-        }
+        HeaderState.Unknown -> Bare { FocusedMessage(stringResource(R.string.channel_unknown, state.login), DesignR.drawable.ic_search, top = space.stateTop) }
         HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
         is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onVideoType, onVideoOrder, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow, onMore, onRetryMore)
     }

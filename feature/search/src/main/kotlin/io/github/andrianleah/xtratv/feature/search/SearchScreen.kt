@@ -57,12 +57,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryCard
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -209,18 +208,15 @@ internal fun SearchContent(
                     first = firstResult, lastOpened = lastOpened.takeIf { canReturn }, opened = opened,
                 )
             }
-            is SearchState.NoResults -> StateMessage(
-                title = stringResource(R.string.search_no_results, current.query),
+            is SearchState.NoResults -> FocusedMessage(
+                title = stringResource(R.string.search_no_results, current.query), icon = DesignR.drawable.ic_search, top = space.stateField,
                 body = stringResource(R.string.search_no_results_body),
-                modifier = Modifier.padding(top = space.stateField),
-                content = { StateIcon(DesignR.drawable.ic_search) },
             )
-            SearchState.Unreachable -> StateMessage(
-                title = stringResource(R.string.search_unreachable_title),
-                body = stringResource(R.string.search_unreachable_body),
-                modifier = Modifier.padding(top = space.stateField),
-                content = { StateIcon(DesignR.drawable.ic_info) },
-                action = { PillButton(stringResource(R.string.search_retry), onRetry) },
+            // Takes no focus: it shows while the person types, and the field keeps it.
+            SearchState.Unreachable -> FocusedMessage(
+                title = stringResource(R.string.search_unreachable_title), icon = DesignR.drawable.ic_info, top = space.stateField,
+                body = stringResource(R.string.search_unreachable_body), action = stringResource(R.string.search_retry), onAction = onRetry,
+                actionSize = PillButtonSize.Regular, takeFocus = false,
             )
         }
     }

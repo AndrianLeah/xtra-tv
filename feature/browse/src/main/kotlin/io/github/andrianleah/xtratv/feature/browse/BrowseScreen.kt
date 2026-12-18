@@ -148,7 +148,7 @@ internal fun BrowseContent(
                     )
                 }
                 BrowseTab.Followed -> TabContent(
-                    state.followed.paged(), choices.listTakesFocus, retry,
+                    state.followed ?: Paged.Loading, choices.listTakesFocus, retry,
                     empty = {
                         Message(
                             stringResource(R.string.browse_followed_none_title), DesignR.drawable.ic_browse, choices.listTakesFocus,
@@ -187,14 +187,6 @@ private fun <T> TabContent(
         },
         ready = ready,
     )
-}
-
-/** Followed, one list without pages, as the other tabs' lists; nothing while nobody is signed in. */
-private fun TabState<Category>?.paged(): Paged<Category> = when (this) {
-    null, TabState.Loading -> Paged.Loading
-    is TabState.Ready -> Paged.Ready(items, More.End)
-    TabState.Empty -> Paged.Empty
-    TabState.Unreachable -> Paged.Unreachable
 }
 
 /** A message under the tabs; its [action], if any, takes the focus when it shows if [takeFocus]. */

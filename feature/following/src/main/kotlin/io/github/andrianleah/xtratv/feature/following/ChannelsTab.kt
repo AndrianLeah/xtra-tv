@@ -6,15 +6,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.channelKey
+import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
@@ -87,6 +86,7 @@ private fun Channels(channels: List<FollowedChannel>, order: FollowedOrder, last
  */
 @Composable
 internal fun OrderPanel(chosen: FollowedOrder, onPick: (FollowedOrder) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val rows = FollowedOrder.entries.map { ChoiceRow(it.name, stringResource(it.label), it == chosen) }
-    ChoicePanel(stringResource(R.string.following_order), listOf(ChoiceGroup(null, rows) { onPick(FollowedOrder.valueOf(it)) }), onClose, modifier)
+    // No prefix: the panel has one group, and its rows keep the keys they have always had (`choice-LastLive`…).
+    val orders = enumChoiceGroup(null, prefix = "", FollowedOrder.entries, chosen, { it.label }, onPick)
+    ChoicePanel(stringResource(R.string.following_order), listOf(orders), onClose, modifier)
 }

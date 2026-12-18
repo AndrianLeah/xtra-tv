@@ -188,7 +188,7 @@ class BrowseScreenTest {
     /** Only the live streams have an order and languages. */
     @Test
     fun noPillOnCategoriesAndFollowed() {
-        val state = show(BrowseState(BrowseTab.Categories, live("a"), categories("Chess"), followed = TabState.Ready(listOf(category("Art")))))
+        val state = show(BrowseState(BrowseTab.Categories, live("a"), categories("Chess"), followed = Paged.Ready(listOf(category("Art")), More.End)))
         compose.onNodeWithTag("category-Chess").assertExists()
         compose.onNodeWithTag("choice-pill").assertDoesNotExist()
 
@@ -211,7 +211,7 @@ class BrowseScreenTest {
         compose.onNodeWithTag("card-a").assertIsFocused()
         compose.onNodeWithTag("choice-pill").assertExists()
 
-        compose.runOnIdle { state.value = state.value.copy(followed = TabState.Ready(listOf(category("Art")))) }
+        compose.runOnIdle { state.value = state.value.copy(followed = Paged.Ready(listOf(category("Art")), More.End)) }
         compose.waitForIdle()
         compose.onNodeWithTag("tab-2").assertTextEquals("Followed")
         compose.onNodeWithTag("category-Art").assertExists()
@@ -221,7 +221,7 @@ class BrowseScreenTest {
     @Test
     fun followingNoCategorySaysSoAndOffersCategories() {
         var picked: BrowseTab? = null
-        show(BrowseState(BrowseTab.Followed, live("a"), followed = TabState.Empty), onTab = { picked = it })
+        show(BrowseState(BrowseTab.Followed, live("a"), followed = Paged.Empty), onTab = { picked = it })
         compose.onNodeWithText("You don’t follow any category yet").assertIsDisplayed()
         compose.onNodeWithText("Follow a category from its page, and it shows here with how many are watching it.").assertIsDisplayed()
         compose.onNode(isFocused()).assertTextEquals("Categories")
@@ -258,11 +258,11 @@ class BrowseScreenTest {
     /** Back from a category unfollowed on its page: Followed's quiet reload takes its card, and the focus goes to the next one. */
     @Test
     fun unfollowedCategoryHandsTheFocusOn() {
-        val state = mutableStateOf(BrowseState(BrowseTab.Followed, live("a"), followed = TabState.Ready(listOf(category("Art"), category("Chess"), category("Retro")))))
+        val state = mutableStateOf(BrowseState(BrowseTab.Followed, live("a"), followed = Paged.Ready(listOf(category("Art"), category("Chess"), category("Retro")), More.End)))
         show(state, lastCategory = "Chess")
         compose.onNodeWithTag("category-Chess").assertIsFocused()
 
-        compose.runOnIdle { state.value = state.value.copy(followed = TabState.Ready(listOf(category("Art"), category("Retro")))) }
+        compose.runOnIdle { state.value = state.value.copy(followed = Paged.Ready(listOf(category("Art"), category("Retro")), More.End)) }
         compose.waitForIdle()
 
         compose.onNodeWithTag("category-Chess").assertDoesNotExist()

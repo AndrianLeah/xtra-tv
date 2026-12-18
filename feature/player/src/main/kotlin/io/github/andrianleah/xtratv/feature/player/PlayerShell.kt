@@ -38,7 +38,8 @@ import kotlinx.coroutines.delay
 
 private val DPad = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)
 
-private val Ok = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
+/** The remote's OK: the D-pad's centre, or Enter on a keyboard; the shell and the seek bar both read it. */
+internal val OkKeys = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 /** The players' beat: the controls' timer ticks, and the time under the video is read again, this often. */
 internal const val PLAYER_TICK_MS = 500L
@@ -109,9 +110,9 @@ internal fun PlayerRoot(
                 if (keysTaken || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val hidden = !shell.ui.controlsVisible
                 when {
-                    hidden && event.key in Ok -> true.also { shell.send(UiEvent.Ok) }
+                    hidden && event.key in OkKeys -> true.also { shell.send(UiEvent.Ok) }
                     hidden && event.key in DPad -> true.also { shell.send(UiEvent.Key) }
-                    else -> false.also { if (event.key in DPad || event.key in Ok) shell.ui = shell.ui.copy(idleMs = 0) }
+                    else -> false.also { if (event.key in DPad || event.key in OkKeys) shell.ui = shell.ui.copy(idleMs = 0) }
                 }
             }
             .then(modifier)

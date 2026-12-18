@@ -61,5 +61,3 @@ fun recentlyLive(channels: List<FollowedChannel>, count: Int = 30): List<String>
         )
         .take(count)
         .map { (channel, _) -> channel.id }
-
-/** An ISO time from Twitch; null when there is none or it does not parse. */
