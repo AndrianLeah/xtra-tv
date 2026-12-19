@@ -23,6 +23,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.feature.player.categoryAndViewers
 
 /**
  * Mockup "Raid — the countdown in the chat column, Stay here focused": "Raid · 0:42 left" (or "going now"), where the
@@ -39,7 +40,7 @@ internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: (
     val locale = LocalConfiguration.current.locales[0]
     val head = if (state.going) stringResource(R.string.raid_going) else stringResource(R.string.raid_left, formatDuration(raid.leftSeconds(nowMs)))
     val viewers = raid.targetViewers?.let { stringResource(R.string.player_viewers, formatViewers(it, locale)) }
-    val meta = listOfNotNull(raid.targetCategory, viewers).joinToString(" · ")
+    val meta = categoryAndViewers(raid.targetCategory, viewers)
     val stay = stringResource(R.string.raid_stay)
     Column(modifier.testTag("raid-card").liveCardContainer().padding(space.liveCard), verticalArrangement = Arrangement.spacedBy(space.liveCardGap)) {
         Text(head, style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -116,8 +116,11 @@ internal fun RaidedNeighbour(entry: ZapEntry, onOpen: () -> Unit, modifier: Modi
 @Composable
 private fun streams(entry: ZapEntry): String {
     val locale = LocalConfiguration.current.locales[0]
-    return listOfNotNull(entry.category, entry.viewers?.let { formatViewers(it, locale) }).joinToString(" · ")
+    return categoryAndViewers(entry.category, entry.viewers?.let { formatViewers(it, locale) })
 }
+
+/** A channel's [category] and its [viewers], as the caller writes them, as far as each is known: "Forza Horizon 5 · 1.1K viewers". */
+internal fun categoryAndViewers(category: String?, viewers: String?): String = listOfNotNull(category, viewers).joinToString(" · ")
 
 /** A neighbour's look: [meta] under the name when there is one; [description], when given, says where it leads. */
 @Composable

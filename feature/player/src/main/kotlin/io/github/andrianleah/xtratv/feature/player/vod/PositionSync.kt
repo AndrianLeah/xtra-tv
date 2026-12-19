@@ -4,7 +4,6 @@ import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -70,14 +69,6 @@ class PositionSync @Inject constructor(
     }
 
     private fun signedIn(): String? = people.current.value?.takeUnless { it.needsSignIn }?.twitchId
-
-    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
 
     private companion object {
         const val TWITCH_WAIT_MS = 2_000L

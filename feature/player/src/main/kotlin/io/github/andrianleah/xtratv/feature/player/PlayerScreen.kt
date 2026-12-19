@@ -133,25 +133,22 @@ fun PlayerScreen(
         // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
         val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
         val buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None
-        if (chatShown && playing) {
-            val density = LocalDensity.current
-            var cardsHeight by remember { mutableStateOf<Dp?>(null) }
-            ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
-            LiveCards(
-                raidCard, poll, prediction, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, stayFocus = stay, onStay = viewModel::stayHere,
-                onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
-                modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
-                    .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap),
-            )
-        } else if (raidCard != null) {
-            // The chat hidden: the same card, as wide, in the same corner over the video.
-            val margin = XtraTheme.space.playerMargin
-            LiveCards(
-                raidCard, null, null, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, stayFocus = stay, onStay = viewModel::stayHere,
-                onClosePoll = {}, onClosePrediction = {},
-                modifier = column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2),
-            )
-        }
+        val withChat = chatShown && playing
+        val density = LocalDensity.current
+        var cardsHeight by remember { mutableStateOf<Dp?>(null) }
+        if (withChat) ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
+        LiveCards(
+            raidCard, poll.takeIf { withChat }, prediction.takeIf { withChat }, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible,
+            stayFocus = stay, onStay = viewModel::stayHere, onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
+            modifier = if (withChat) {
+                column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
+                    .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap)
+            } else {
+                // The chat hidden: the raid card alone, as wide, in the same corner over the video.
+                val margin = XtraTheme.space.playerMargin
+                column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2)
+            },
+        )
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (shell.ui.controlsVisible) {

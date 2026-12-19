@@ -7,9 +7,6 @@ import org.junit.Test
 
 /** Raid messages as Twitch sends them on `raid.<channel>`, with invented channels. */
 class RaidParserTest {
-    private fun fixture(name: String): String =
-        requireNotNull(javaClass.classLoader!!.getResourceAsStream("hermes/$name")) { "no fixture $name" }.readBytes().decodeToString()
-
     private val raidId = "6f1d2c3a-0000-4000-8000-00000000r001"
 
     @Test

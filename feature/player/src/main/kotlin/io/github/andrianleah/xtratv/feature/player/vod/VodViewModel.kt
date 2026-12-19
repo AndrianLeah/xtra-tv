@@ -25,7 +25,6 @@ import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -250,14 +249,6 @@ class VodViewModel @Inject constructor(
     /** Saved even as the screen closes and this view model's scope goes: in a job of its own, not a child of that scope. */
     private fun save(ms: Long, length: Long) {
         CoroutineScope(viewModelScope.coroutineContext + Job()).launch { positions.save(videoId, ms, length) }
-    }
-
-    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
     }
 
     private companion object {

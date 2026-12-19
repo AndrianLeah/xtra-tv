@@ -223,9 +223,6 @@ class HermesClientTest {
         assertEquals("polls.42", second.next().topic())
     }
 
-    private fun fixture(name: String): String =
-        requireNotNull(javaClass.classLoader!!.getResourceAsStream("hermes/$name")) { "no fixture $name" }.readBytes().decodeToString()
-
     @Test
     fun subscribesToTheRaidTopicWithoutSigningIn() {
         val hermes = connect(Hermes())
