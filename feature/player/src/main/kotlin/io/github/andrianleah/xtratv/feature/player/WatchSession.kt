@@ -166,7 +166,7 @@ open class WatchSession(
                 session?.launch { fallback() }
                 if (chat) session?.launch { snapshot() }
             }
-            is HermesEvent.PointsEarned -> Unit
+            is HermesEvent.PointsEarned, is HermesEvent.RaidUpdate, is HermesEvent.RaidGo, is HermesEvent.RaidCancel -> Unit
         }
     }
 
