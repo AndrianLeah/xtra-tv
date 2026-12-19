@@ -13,6 +13,7 @@ import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
 import io.github.andrianleah.xtratv.core.watch.HermesEvents
 import io.github.andrianleah.xtratv.core.watch.MinuteReporter
+import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Inject
@@ -29,7 +30,7 @@ class WatchSessionFactory @Inject constructor(
 ) : WatchSessions {
     override fun create(stream: LiveStream, playing: () -> Boolean, scope: CoroutineScope) = WatchSession(
         stream, people, tokens, hermes, reporters.get(), points, predictions, WatchClock(), playing, scope,
-        now = System::currentTimeMillis, elapsed = SystemClock::elapsedRealtime, log = { Log.i("XtraTvWatch", it) },
+        now = System::currentTimeMillis, elapsed = SystemClock::elapsedRealtime, log = { Log.i("XtraTvWatch", it) }, raids = RaidWatch(scope, System::currentTimeMillis),
     )
 }
 
