@@ -1,14 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player.clip
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,16 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
@@ -44,6 +35,7 @@ import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
 import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.vod.OnDemandEnded
 import io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
 import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
@@ -155,21 +147,11 @@ internal fun ClipControls(
 /** Mockup "Clip — ended": Replay (focused) or Back. */
 @Composable
 internal fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: () -> Unit) {
-    val focus = remember { FocusRequester() }
     val clip = playback?.clip
-    // The block sits a little above the middle, as the file draws it.
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = XtraTheme.space.endedBottom), contentAlignment = Alignment.Center) {
-        StateMessage(
-            title = stringResource(R.string.clip_ended_title),
-            body = listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
-            content = { StateIcon(DesignR.drawable.ic_replay) },
-            action = {
-                Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel)) {
-                    PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus))
-                    PillButton(stringResource(R.string.vod_back), onLeave)
-                }
-            },
-        )
-    }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    OnDemandEnded(
+        DesignR.drawable.ic_replay, stringResource(R.string.clip_ended_title),
+        listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
+        first = stringResource(R.string.clip_replay) to onReplay,
+        second = stringResource(R.string.vod_back) to onLeave,
+    )
 }

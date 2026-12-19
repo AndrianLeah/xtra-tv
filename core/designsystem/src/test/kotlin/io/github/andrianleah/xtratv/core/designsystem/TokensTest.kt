@@ -159,7 +159,7 @@ class TokensTest {
     @Test
     fun everySpaceMatches() {
         val roles = rows("xtra.space (4 px grid)")
-        assertEquals(132, roles.size)
+        assertEquals(133, roles.size)
         roles.forEach { (token, px) -> assertEquals(token, px.toInt().px, dpOf(XtraTheme.space, camel(token.removePrefix("xtra.space.")))) }
         val steps = File(root, "docs/design-system.md").readLines().first { it.startsWith("Steps: ") }
         Regex("`step/(\\d+)` = (\\d+)").findAll(steps).toList().also { assertEquals(14, it.size) }
