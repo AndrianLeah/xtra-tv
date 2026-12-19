@@ -273,28 +273,82 @@ Each is built by the first plan that needs it, designed in its whole shape so la
 ## Plan 15 · Player (0.9)
 
 - **Raid: the player follows it by itself** (Andrian, 2026-12-16: "vorrei che il player cambiasse da solo se rimango
-  fino alla fine del timer"). As Twitch's site and Xtra do:
-  - the public Hermes topic `raid.<channel id>` on the socket that is already open (`HermesClient`), as Xtra's
-    `HermesWebSocket.kt`: `raid_update…` during the countdown, `raid_go…` when the raid leaves (fields in Xtra's
-    `PubSubUtils.onRaidUpdate`);
-  - during the countdown a card says where the raid goes (the target's picture and name, the time left from
-    `force_raid_now_seconds`; the streamer can send it sooner), with "Stay here";
-  - at `raid_go` the player opens the target's live, after Twitch's `transition_jitter_seconds` (a random wait up to
-    it, as the site spreads its viewers);
-  - after "Stay here", the stream plays on, and when it ends the end screen offers the target first;
-  - the arrows keep the list the first stream was opened from *(Claude's call)*.
-  This is the one exception to Plan 9's rule that a stream which ends never moves on by itself. The chat's raid
-  notice is for incoming raids only. Where the card sits (the chat column, as polls, or over the video) is for the
-  mockups.
-- **Speed** for past broadcasts and clips: 1×, 1.25×, 1.5×, 2×, in a panel; each video starts at 1×
-  *(Claude's call)*. Not on live.
-- **Chapters:** the categories of a past broadcast with their start time (`VideoMoments.graphql`, type
-  `GAME_CHANGE`); picking one seeks there. No button when there is one category.
-- **Positions synced with Twitch** (agreed in the old Plan 11): read `video.self.viewingHistory.position` when a
-  past broadcast opens, send `updateUserViewedVideo` while it plays and when it stops (Xtra's `GraphQLRepository.kt`
-  around lines 200 to 300). Twitch's position wins when there is one; the local one stays for when Twitch has none
-  *(Claude's call)*.
-- **Measure** on the Shield: a live with the raid topic, a past broadcast at 2×, against v0.5.0.
+  fino alla fine del timer"). This is the one exception to Plan 9's rule that a stream which ends never moves on by
+  itself. The chat's raid notice stays for incoming raids only.
+- **Speed** for past broadcasts and clips, **chapters** for past broadcasts, **positions synced with Twitch** (agreed
+  in the old Plan 11), and **one end screen** for past broadcasts and clips (the code has two alike).
+- **What Twitch said (2026-12-19; scripts in `.superpowers/spikes/raids/`, findings in
+  `.superpowers/sdd/plan-15-player/progress.md`):**
+  - Raids: the Hermes topic `raid.<channel id>` is public (no token), one more topic on the socket `WatchSession`
+    already has open. During the countdown `raid_update_v2` comes every second; when the raid leaves
+    `raid_go_v2` comes up to 5 times: one raid is one `raid.id`. The message already carries the card's content:
+    `target_id`, `target_login`, `target_display_name`, `target_profile_image` (70x70 in the address: ask 300x300, as
+    Xtra does), `target_stream_category`, `target_viewer_count` (a string); and `raid_created_at` (epoch seconds),
+    `force_raid_now_seconds` (90 in every raid seen), `transition_jitter_seconds` (0 to 4 seen). In 40 minutes on 585
+    channels: 44 raids, 43 left 12 to 93 s after they were started (median 43 s: the streamer usually sends it
+    before the 90 s are up), 1 was cancelled with `raid_cancel_v2`, also sent 5 times. A raid to the channel's own 24/7 rerun channel
+    happens and is followed like any other.
+  - Chapters: `video(id) { moments(first: 25, sort: ASC, types: [GAME_CHANGE], momentRequestType:
+    VIDEO_CHAPTER_MARKERS) }`, Xtra's `VideoMoments`, answers without an account: per chapter
+    `positionMilliseconds`, `durationMilliseconds`, `details.game { id displayName boxArtURL }`. A broadcast with one
+    category has no moments; a category can come back (League of Legends, Chess, League of Legends); a moment can
+    last 0 ms (dropped). No video tried had a second page.
+  - Positions: with the TV token, `video(id) { self { viewingHistory { position updatedAt } } }` reads where the
+    person left a broadcast (seconds, `null` if never), and `updateUserViewedVideo(input: { userID, position,
+    videoID, videoType: "VOD" })` writes it; read back at once (tried on the emulator's test account).
+- **Decided with Andrian on 2026-12-19:** the raid card is **A, in the chat column** where polls sit (over a bar
+  across the video, "B").
+- **Mockups approved by Andrian on 2026-12-19** ("Approvo"; page "Plan 15 · Player", 10 frames: four of the raid,
+  four of speed and chapters, the two end screens). What they settle *(Claude's calls, shown in them)*:
+  - The raid card (`RaidCard`): "Raid · 0:42 left", the raided channel's shape and initial or picture, its name, and
+    "Forza Horizon 5 · 1.1K viewers"; "Stay here", a full-width button, focused. At the top of the chat column above
+    the lines and any poll, also when the chat is over the video; with the chat hidden, the same card in the same
+    corner over the video. The channel's shape and picture are the ones it has everywhere in the app. The time left is
+    `raid_created_at` + `force_raid_now_seconds` − now, shown once a second: the only thing that changes on screen.
+  - After `raid_go_v2` the card reads "Raid · going now" and the player opens the raided channel's live after a
+    random wait between 0 and `transition_jitter_seconds`, as the site spreads its viewers.
+  - After Stay here the stream plays on; when it ends, its end screen says "The stream has ended. Its raid went to
+    driftwave:" and puts the raided channel first and focused ("Raid · Forza Horizon 5 · 1.1K", the category and
+    viewers the raid message carried), then the next neighbour of the list. Opening it works as opening a
+    neighbour: offline by then, its player says so.
+  - Past broadcasts: the button group becomes Pause | Chat | quality | Speed | Chapters | Info. Speed shows the
+    speed ("1×") and opens a side panel: 1×, 1.25×, 1.5×, 2×, the chosen one checked. Chapters opens a side panel of
+    `PanelRow`s: the category, then "from 2:05:10 · 35 min"; the one playing reads "Now · from 0:00 · 2 h 05 min".
+    Clips: Pause | Speed | Info (clips have no quality button in the app; the first mockup drew one, now hidden).
+    Live streams: no change.
+  - New icons `Icon/Speed` and `Icon/Chapters` (Material Icons "speed" and "toc", as the other icons).
+- **Claude's calls, approved with the mockups and this section on 2026-12-19:**
+  - When the raid card comes it takes the focus, unless a panel is open (then it takes it when the panel closes).
+    OK on Stay here, or Back while the card shows, closes it and the stream plays on, so no press leaves the player
+    by mistake. The D-pad shows the controls as usual, and the card is reached from them as a poll's buttons are.
+    A card closed by Stay here does not come back for that raid.
+  - The player follows the raid whatever the person is doing in the player (a panel open, the live paused or
+    behind): waiting to the end is the choice, as on Twitch's site. Leaving the player ends it: no raid is followed
+    from outside the player.
+  - Following a raid opens the raided channel's live as an arrow opens a neighbour, so the arrows keep the list
+    the first stream was opened from, and the chat, the points and the minutes move to the new channel.
+  - A cancelled raid (`raid_cancel_v2`) loses its card at once; if its messages stop with neither, the card goes
+    once the 90 s are past.
+  - *(Added while writing the plan, 2026-12-19.)* The stream ends while its raid card shows (streamers end the
+    stream as the raid leaves): a raid already "going now" is followed at once; one still counting goes first on the
+    end screen, as after Stay here. Another person chosen while a past broadcast plays: nothing more goes to Twitch
+    for it (the token would be the new person's, the history the old one's).
+  - Speed: each video starts at 1×, and the one shared player goes back to 1× whenever it starts anything (a live,
+    a recording, another video), so a live is never sped up. The replayed chat follows the player by itself. Pitch
+    stays natural (Media3's own).
+  - Chapters: the focus opens on the chapter playing; OK goes to the start of the one chosen and closes the panel.
+    No chapters, one chapter, or a failed query: no Chapters button.
+  - Positions: on opening a past broadcast, Twitch's position and the local one are both read; **the newer wins**
+    (`updatedAt` against the time the local one was saved, which the local store starts keeping), and the Resume
+    question offers it as today. While it plays the position goes to Twitch every 60 s, on stop and at the end (the
+    length, so Twitch knows it was finished). Clips are not synced. Signed out, or Twitch failing: local only, and
+    nothing is shown about it. The token goes to Twitch only, as always.
+  - One end screen in code for past broadcasts and clips, placed as the mockups place both; what each offers and
+    focuses stays as today.
+- **Measure** on the Shield, against v0.8.1: a live with the raid topic (no change expected), a past broadcast at 2×
+  (CPU and memory: the decoder works twice as fast).
+- **Strings** in 15 languages: "Raid · %s left", "Raid · going now", "Stay here", "Its raid went to %s:", "Raid",
+  "Speed", "Chapters", "Now", "from %1$s · %2$s", and a chapter's length ("2 h 05 min", "35 min").
 
 ## 1.0 · A faster start
 
