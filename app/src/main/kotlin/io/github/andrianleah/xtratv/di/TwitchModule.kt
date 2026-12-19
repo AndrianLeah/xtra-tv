@@ -14,6 +14,8 @@ import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategoryQueries
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.ChapterQueries
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
@@ -123,6 +125,8 @@ object TwitchModule {
     @Provides fun predictions(gql: GqlClient): PredictionSource = PredictionQueries(gql)
     @Provides @Singleton fun videoQueries(gql: GqlClient, http: OkHttpClient): VideoQueries = VideoQueries(gql, http)
     @Provides fun videoDetails(q: VideoQueries): VideoDetailsSource = q
+    @Provides @Singleton fun chapterQueries(gql: GqlClient): ChapterQueries = ChapterQueries(gql)
+    @Provides fun chapters(q: ChapterQueries): ChapterSource = q
     @Provides fun storyboards(q: VideoQueries): StoryboardSource = q
 
     @Provides @Singleton

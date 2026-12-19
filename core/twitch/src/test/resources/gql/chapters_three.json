@@ -1,0 +1,65 @@
+{
+ "data": {
+  "video": {
+   "moments": {
+    "edges": [
+     {
+      "cursor": "",
+      "node": {
+       "description": "League of Legends",
+       "type": "GAME_CHANGE",
+       "durationMilliseconds": 11220000,
+       "positionMilliseconds": 0,
+       "details": {
+        "game": {
+         "id": "21779",
+         "displayName": "League of Legends",
+         "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21779-{width}x{height}.jpg"
+        }
+       }
+      }
+     },
+     {
+      "cursor": "",
+      "node": {
+       "description": "Chess",
+       "type": "GAME_CHANGE",
+       "durationMilliseconds": 10020000,
+       "positionMilliseconds": 11220000,
+       "details": {
+        "game": {
+         "id": "743",
+         "displayName": "Chess",
+         "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/743-{width}x{height}.jpg"
+        }
+       }
+      }
+     },
+     {
+      "cursor": "",
+      "node": {
+       "description": "League of Legends",
+       "type": "GAME_CHANGE",
+       "durationMilliseconds": 5040000,
+       "positionMilliseconds": 21300000,
+       "details": {
+        "game": {
+         "id": "21779",
+         "displayName": "League of Legends",
+         "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21779-{width}x{height}.jpg"
+        }
+       }
+      }
+     }
+    ],
+    "pageInfo": {
+     "hasNextPage": false
+    }
+   }
+  }
+ },
+ "extensions": {
+  "durationMilliseconds": 31,
+  "operationName": "VideoMoments"
+ }
+}
