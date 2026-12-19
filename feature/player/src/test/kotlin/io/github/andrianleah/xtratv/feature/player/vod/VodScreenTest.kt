@@ -22,6 +22,8 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
@@ -57,7 +59,7 @@ class VodScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -80,7 +82,7 @@ class VodScreenTest {
     private var leaves = 0
 
     /** The past broadcast "Day 2" of luna, playing on [player]; [saved] is where it was left last time. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList()): FakePlayer {
         val vm = VodViewModel(
             SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
             VideoDetailsSource { day2 }, StoryboardSource { null },
@@ -88,7 +90,7 @@ class VodScreenTest {
                 override suspend fun get(videoId: String): Long? = saved
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -248,7 +250,7 @@ class VodScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
         )
         val shown = mutableStateOf(true)
         compose.setContent {
@@ -275,5 +277,45 @@ class VodScreenTest {
         assertEquals(1.5f, player.speed.value, 0f)
         compose.onNodeWithText("1.25×").assertDoesNotExist()
         compose.onNodeWithContentDescription("Speed").assertTextEquals("1.5×")
+    }
+
+    private val chapters = listOf(
+        Chapter("Just Chatting", 0, 7_510_000, null),
+        Chapter("Elden Ring", 7_510_000, 3_710_000, null),
+        Chapter("Art", 11_220_000, 3_908_000, null),
+    )
+
+    @Test
+    fun noChaptersNoButton() {
+        show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Info").assertExists()
+    }
+
+    /** The panel opens with the focus on the chapter playing, which reads "Now · from …". */
+    @Test
+    fun chaptersButtonOpensThePanelOnThePlayingOne() {
+        val player = show(FakePlayer().apply { duration = 15_128_000 }, chapters = chapters)
+        player.position = 8_000_000
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chapters").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Elden Ring").assertIsFocused()
+        compose.onNodeWithText("Now · from 2:05:10 · 1 h 01 min").assertExists()
+        compose.onNodeWithText("from 0:00 · 2 h 05 min").assertExists()
+        compose.onNodeWithText("from 3:07:00 · 1 h 05 min").assertExists()
+    }
+
+    @Test
+    fun pickingAChapterSeeksToItsStartAndCloses() {
+        val player = show(FakePlayer().apply { duration = 15_128_000 }, chapters = chapters)
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chapters").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Art").performClick()
+        compose.waitForIdle()
+        assertEquals(11_220_000L, player.position)
+        compose.onNodeWithText("Elden Ring").assertDoesNotExist()
     }
 }

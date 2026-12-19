@@ -6,6 +6,11 @@
     <string name="player_quality_now">現在 %1$s</string>
     <string name="player_quality_source">ソース</string>
     <string name="player_info">情報</string>
+    <string name="player_chapters">チャプター</string>
+    <string name="chapter_now">再生中 · %s</string>
+    <string name="chapter_from">%1$s から · %2$s</string>
+    <string name="chapter_hours">%1$d 時間 %2$02d 分</string>
+    <string name="chapter_minutes">%d 分</string>
     <string name="player_viewers">視聴者 %1$s人</string>
     <string name="player_live_for">配信時間 %1$s、開始 %2$s</string>
     <string name="player_skipping_title">広告をスキップしています</string>

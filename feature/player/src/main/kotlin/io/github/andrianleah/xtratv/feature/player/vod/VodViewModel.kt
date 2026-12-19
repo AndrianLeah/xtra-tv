@@ -15,6 +15,8 @@ import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.shouldResume
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
@@ -33,6 +35,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** The chapter at [positionMs]: the last one started, or the first before any has. */
+internal fun chapterPlaying(chapters: List<Chapter>, positionMs: Long): Chapter? =
+    chapters.lastOrNull { it.startMs <= positionMs } ?: chapters.firstOrNull()
 
 sealed interface VodState {
     data object Opening : VodState
@@ -61,6 +67,7 @@ class VodViewModel @Inject constructor(
     comments: VodCommentsSource,
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
+    private val chapterSource: ChapterSource,
 ) : ViewModel() {
     val videoId: String = checkNotNull(saved["videoId"]) { "VodRoute without a video id" }
     val login: String = checkNotNull(saved["login"]) { "VodRoute without a login" }
@@ -88,6 +95,11 @@ class VodViewModel @Inject constructor(
     private val _storyboard = MutableStateFlow<Storyboard?>(null)
     val storyboard: StateFlow<Storyboard?> = _storyboard.asStateFlow()
 
+    private val _chapters = MutableStateFlow<List<Chapter>>(emptyList())
+
+    /** The categories the broadcast went through, when there were two or more; none otherwise, and when Twitch failed. */
+    val chapters: StateFlow<List<Chapter>> = _chapters.asStateFlow()
+
     private val detailsJob = viewModelScope.async {
         quietly { videoDetails.video(videoId) }.also {
             _details.value = it
@@ -108,6 +120,7 @@ class VodViewModel @Inject constructor(
             val previews = detailsJob.await()?.seekPreviewsUrl ?: return@launch
             _storyboard.value = quietly { storyboards.storyboard(previews) }
         }
+        viewModelScope.launch { _chapters.value = quietly { chapterSource.chapters(videoId) }.orEmpty().takeIf { it.size >= 2 }.orEmpty() }
         open(askToResume = true, startAtMs = null)
     }
 
@@ -132,6 +145,9 @@ class VodViewModel @Inject constructor(
     fun durationMs(): Long = lengthMs()
 
     fun seekTo(ms: Long) = player.seekBy(ms - player.positionMs())
+
+    /** To where [chapter] starts; the first one starts at 0, which the player takes for "not started": 1 ms. */
+    fun seekToChapter(chapter: Chapter) = seekTo(chapter.startMs.coerceAtLeast(1))
 
     fun togglePause() = player.togglePause()
 

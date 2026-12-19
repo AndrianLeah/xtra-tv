@@ -6,6 +6,11 @@
     <string name="player_quality_now">当前 %1$s</string>
     <string name="player_quality_source">原画</string>
     <string name="player_info">信息</string>
+    <string name="player_chapters">章节</string>
+    <string name="chapter_now">正在播放 · %s</string>
+    <string name="chapter_from">从 %1$s 开始 · %2$s</string>
+    <string name="chapter_hours">%1$d 小时 %2$02d 分钟</string>
+    <string name="chapter_minutes">%d 分钟</string>
     <string name="player_viewers">%1$s 位观众</string>
     <string name="player_live_for">已直播 %1$s，开始于 %2$s</string>
     <string name="player_skipping_title">正在跳过广告</string>

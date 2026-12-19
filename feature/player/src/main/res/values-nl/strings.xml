@@ -6,6 +6,11 @@
     <string name="player_quality_now">nu %1$s</string>
     <string name="player_quality_source">Bron</string>
     <string name="player_info">Info</string>
+    <string name="player_chapters">Hoofdstukken</string>
+    <string name="chapter_now">Nu · %s</string>
+    <string name="chapter_from">vanaf %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d u %2$02d min</string>
+    <string name="chapter_minutes">%d min</string>
     <string name="player_viewers">%1$s kijkers</string>
     <string name="player_live_for">Al %1$s live, sinds %2$s</string>
     <string name="player_skipping_title">Advertentie wordt overgeslagen</string>

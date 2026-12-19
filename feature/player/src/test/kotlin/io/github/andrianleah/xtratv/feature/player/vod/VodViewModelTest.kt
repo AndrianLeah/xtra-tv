@@ -7,6 +7,8 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -49,9 +52,10 @@ class VodViewModelTest {
         vods: VodResolver = VodResolver { VodResult.Ready(url) },
         found: VideoDetails = details,
         comments: VodCommentsSource = VodCommentsSource { _, _ -> emptyList() },
+        chapters: ChapterSource = ChapterSource { emptyList() },
     ) = VodViewModel(
         SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, VideoDetailsSource { found }, StoryboardSource { null },
-        positions, player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
+        positions, player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, chapters,
     )
 
 
@@ -265,5 +269,57 @@ class VodViewModelTest {
         assertEquals(1f, vm.speed.value, 0f)
 
         assertEquals(1f, viewModel(FakePlayer().apply { duration = 15_128_000 }).speed.value, 0f)
+    }
+
+    private val chapters = listOf(
+        Chapter("Just Chatting", 0, 7_510_000, null),
+        Chapter("Elden Ring", 7_510_000, 3_710_000, null),
+        Chapter("Art", 11_220_000, 3_908_000, null),
+    )
+
+    /** The last chapter started; before the first (or with none started) the first. */
+    @Test
+    fun theChapterPlayingIsTheLastStarted() {
+        val later = chapters.drop(1)
+        assertEquals(later[0], chapterPlaying(later, 1_000))
+        assertEquals(chapters[0], chapterPlaying(chapters, 0))
+        assertEquals(chapters[0], chapterPlaying(chapters, 7_509_999))
+        assertEquals(chapters[1], chapterPlaying(chapters, 7_510_000))
+        assertEquals(chapters[2], chapterPlaying(chapters, 15_000_000))
+        assertNull(chapterPlaying(emptyList(), 0))
+    }
+
+    @Test
+    fun twoChaptersOrMoreAreKept() = runTest(dispatcher) {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { chapters })
+        runCurrent()
+        assertEquals(chapters, vm.chapters.value)
+    }
+
+    @Test
+    fun oneChapterIsNoButton() = runTest(dispatcher) {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { chapters.take(1) })
+        runCurrent()
+        assertEquals(emptyList<Chapter>(), vm.chapters.value)
+    }
+
+    @Test
+    fun aFailedQueryIsNoButton() = runTest(dispatcher) {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { error("Twitch said no") })
+        runCurrent()
+        assertEquals(emptyList<Chapter>(), vm.chapters.value)
+        assertEquals(VodState.Playing, vm.state.value)
+    }
+
+    /** A chapter at 0 ms seeks to 1 ms: at 0 the player would read as not started. */
+    @Test
+    fun seekingToAChapterGoesToItsStart() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player, chapters = ChapterSource { chapters })
+        runCurrent()
+        vm.seekToChapter(chapters[2])
+        assertEquals(11_220_000L, player.position)
+        vm.seekToChapter(chapters[0])
+        assertEquals(1L, player.position)
     }
 }

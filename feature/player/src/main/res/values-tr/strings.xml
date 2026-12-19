@@ -6,6 +6,11 @@
     <string name="player_quality_now">şu an %1$s</string>
     <string name="player_quality_source">Kaynak</string>
     <string name="player_info">Bilgi</string>
+    <string name="player_chapters">Bölümler</string>
+    <string name="chapter_now">Şimdi · %s</string>
+    <string name="chapter_from">%1$s\'den · %2$s</string>
+    <string name="chapter_hours">%1$d sa %2$02d dk</string>
+    <string name="chapter_minutes">%d dk</string>
     <string name="player_viewers">%1$s izleyici</string>
     <string name="player_live_for">%1$s süredir canlı, başlangıç %2$s</string>
     <string name="player_skipping_title">Reklam atlanıyor</string>

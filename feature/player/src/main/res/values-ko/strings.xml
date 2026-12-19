@@ -6,6 +6,11 @@
     <string name="player_quality_now">현재 %1$s</string>
     <string name="player_quality_source">원본</string>
     <string name="player_info">정보</string>
+    <string name="player_chapters">챕터</string>
+    <string name="chapter_now">재생 중 · %s</string>
+    <string name="chapter_from">%1$s부터 · %2$s</string>
+    <string name="chapter_hours">%1$d시간 %2$02d분</string>
+    <string name="chapter_minutes">%d분</string>
     <string name="player_viewers">시청자 %1$s명</string>
     <string name="player_live_for">방송 시간 %1$s, 시작 %2$s</string>
     <string name="player_skipping_title">광고를 건너뛰는 중</string>

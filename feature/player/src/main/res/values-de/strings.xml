@@ -6,6 +6,11 @@
     <string name="player_quality_now">jetzt %1$s</string>
     <string name="player_quality_source">Quelle</string>
     <string name="player_info">Info</string>
+    <string name="player_chapters">Kapitel</string>
+    <string name="chapter_now">Jetzt · %s</string>
+    <string name="chapter_from">ab %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d Std. %2$02d Min.</string>
+    <string name="chapter_minutes">%d Min.</string>
     <string name="player_viewers">%1$s Zuschauer</string>
     <string name="player_live_for">Live seit %1$s, Beginn %2$s</string>
     <string name="player_skipping_title">Werbung wird übersprungen</string>

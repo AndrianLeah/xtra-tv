@@ -5,8 +5,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.player.Quality
+import androidx.compose.runtime.Composable
+import io.github.andrianleah.xtratv.core.twitch.Chapter
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -65,5 +68,33 @@ class PlayerPanelsTest {
         compose.onNodeWithText("1×").assertIsNotSelected()
         compose.onNodeWithText("1.5×").assertIsNotSelected()
         compose.onNodeWithText("2×").assertIsNotSelected()
+    }
+
+    @Composable
+    private fun Lengths(out: MutableList<String>) {
+        out += chapterLength(11_220_000)
+        out += chapterLength(2_100_000)
+        out += chapterLength(7_500_000)
+    }
+
+    @Test
+    fun theLengthReadsInHoursAndMinutes() {
+        val out = mutableListOf<String>()
+        compose.setContent { XtraTvTheme { Lengths(out) } }
+        compose.waitForIdle()
+        assertEquals(listOf("3 h 07 min", "35 min", "2 h 05 min"), out)
+    }
+
+    @Test
+    fun theChaptersPanelListsTheCategoriesAndPicks() {
+        val chapters = listOf(Chapter("Just Chatting", 0, 7_500_000, null), Chapter("Art", 7_500_000, 2_100_000, null))
+        val picked = mutableListOf<Chapter>()
+        compose.setContent { XtraTvTheme { ChaptersPanel(chapters, chapters[0], { picked += it }, Modifier) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Chapters").assertExists()
+        compose.onNodeWithText("Now · from 0:00 · 2 h 05 min").assertExists()
+        compose.onNodeWithText("from 2:05:00 · 35 min").assertExists()
+        compose.onNodeWithText("Art").performClick()
+        assertEquals(listOf(chapters[1]), picked)
     }
 }

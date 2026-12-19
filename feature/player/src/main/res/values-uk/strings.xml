@@ -6,6 +6,11 @@
     <string name="player_quality_now">зараз %1$s</string>
     <string name="player_quality_source">Оригінал</string>
     <string name="player_info">Відомості</string>
+    <string name="player_chapters">Розділи</string>
+    <string name="chapter_now">Зараз · %s</string>
+    <string name="chapter_from">з %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d год %2$02d хв</string>
+    <string name="chapter_minutes">%d хв</string>
     <string name="player_viewers">Глядачів: %1$s</string>
     <string name="player_live_for">Наживо %1$s, початок о %2$s</string>
     <string name="player_skipping_title">Пропускаємо рекламу</string>
