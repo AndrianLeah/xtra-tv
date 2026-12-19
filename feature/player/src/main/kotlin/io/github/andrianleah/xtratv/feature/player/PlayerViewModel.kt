@@ -34,6 +34,8 @@ import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.Raid
+import io.github.andrianleah.xtratv.core.watch.RaidState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -44,6 +46,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -113,7 +116,7 @@ class PlayerViewModel @Inject constructor(
 
     private val _autoZap = Channel<PlayerRoute>(Channel.BUFFERED)
 
-    /** An arrow led to a stream that is offline: the next one the same way, to open instead. */
+    /** A stream to open by itself: the next one the same way when an arrow led to an offline one, or a raid's channel when it leaves. */
     val autoZap: Flow<PlayerRoute> = _autoZap.receiveAsFlow()
 
     private val _state = MutableStateFlow<PlayerState>(PlayerState.Opening)
@@ -172,6 +175,50 @@ class PlayerViewModel @Inject constructor(
 
     fun closePrediction() = prediction.value?.let { closedCards.value += it.id } ?: Unit
 
+    /** The channel's raid card; null when none is shown. */
+    val raid: StateFlow<RaidState?> = watch.flatMapLatest { it?.raid ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _raided = MutableStateFlow<ZapEntry?>(null)
+
+    /**
+     * The raid stayed away from, first on the end screen; null otherwise. Kept here: the session stops when the stream
+     * ends, the end screen comes after.
+     */
+    val raided: StateFlow<ZapEntry?> = _raided.asStateFlow()
+
+    /** Stay here: the raid shown is not followed, and goes first on this stream's end screen. */
+    fun stayHere() {
+        val session = watch.value ?: return
+        session.stayHere()
+        session.stayed.value?.let { _raided.value = it.entry() }
+    }
+
+    /** The end screen's pick: the raided channel, as a raid that leaves opens it; null without one, or while leaving. */
+    fun openRaided(): PlayerRoute? {
+        if (!active) return null
+        val target = _raided.value ?: return null
+        stop()
+        return raidRoute(target.login)
+    }
+
+    /** A raid that leaves: this screen stops, as for an arrow, and the raided channel opens. */
+    private fun followRaid(raid: Raid) {
+        if (!active) return
+        stop()
+        _autoZap.trySend(raidRoute(raid.targetLogin))
+    }
+
+    /** The stream ended under a raid card: one going now is followed at once, one still counting goes first on the end screen. */
+    private fun endedDuringRaid() {
+        val card = watch.value?.raid?.value ?: return
+        if (card.going) followRaid(card.raid) else _raided.value = card.raid.entry()
+    }
+
+    /** The list unchanged: its current stays the first stream, so the arrows keep leading where they did from it. */
+    private fun raidRoute(login: String) = PlayerRoute(login, zap = zapList?.encode())
+
+    private fun Raid.entry() = ZapEntry(targetLogin, targetName, targetPicture, targetCategory, targetViewers)
+
     init {
         viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }
     }
@@ -181,8 +228,14 @@ class PlayerViewModel @Inject constructor(
         open()
         viewModelScope.launch { player.ended.collect { recover() } }
         viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it) } }
-        // Ended or failed: nothing plays, so nothing is reported.
-        viewModelScope.launch { state.collect { if (it is PlayerState.Offline || it is PlayerState.Failed) stopWatching() } }
+        viewModelScope.launch { watch.flatMapLatest { it?.raidFollow ?: emptyFlow() }.collect { followRaid(it) } }
+        // Ended or failed: nothing plays, so nothing is reported. Ended under a raid card: the raid first, while the session knows it.
+        viewModelScope.launch {
+            state.collect {
+                if (it is PlayerState.Offline) endedDuringRaid()
+                if (it is PlayerState.Offline || it is PlayerState.Failed) stopWatching()
+            }
+        }
     }
 
     /** Paused with a media key: a live stream has no button for it. */
