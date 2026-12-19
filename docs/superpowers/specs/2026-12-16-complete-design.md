@@ -352,6 +352,9 @@ Each is built by the first plan that needs it, designed in its whole shape so la
 
 ## 1.0 · A faster start
 
+*(2026-12-19: replaced by `2026-12-19-xtra-tv-1.0-design.md`, which splits 1.0 into Plan 16 · Up to date and fixed
+and Plan 17 · A faster start. The paragraph below is the original.)*
+
 Measure the cold start to Following and to a playing live on the Shield; add a baseline profile (AndroidX's
 `profileinstaller` and baseline-profile Gradle plugin, generated on the emulator); measure again; release 1.0 with
 Andrian's OK.
