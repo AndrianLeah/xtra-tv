@@ -32,6 +32,8 @@ import io.github.andrianleah.xtratv.core.twitch.PointsSource
 import io.github.andrianleah.xtratv.core.twitch.PredictionQueries
 import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.VideoQueries
+import io.github.andrianleah.xtratv.core.twitch.ViewingHistoryQueries
+import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
@@ -127,6 +129,7 @@ object TwitchModule {
     @Provides fun videoDetails(q: VideoQueries): VideoDetailsSource = q
     @Provides @Singleton fun chapterQueries(gql: GqlClient): ChapterQueries = ChapterQueries(gql)
     @Provides fun chapters(q: ChapterQueries): ChapterSource = q
+    @Provides fun viewingHistory(gql: GqlClient): ViewingHistorySource = ViewingHistoryQueries(gql)
     @Provides fun storyboards(q: VideoQueries): StoryboardSource = q
 
     @Provides @Singleton

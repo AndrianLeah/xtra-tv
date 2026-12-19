@@ -9,6 +9,8 @@ import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
+import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -70,4 +72,22 @@ internal class FakeFollows(
     override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return status }
     override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return answer() }
     override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return answer() }
+}
+
+/** Twitch's viewing history: [position] for any video (a throw when [fails]), and the saves it took, in order. */
+internal class FakeHistory(var position: TwitchPosition? = null, var fails: Boolean = false) : ViewingHistorySource {
+    var asked = 0
+    val saves = mutableListOf<Triple<String, String, Int>>()
+
+    override suspend fun position(videoId: String): TwitchPosition? {
+        asked++
+        if (fails) error("Twitch said no")
+        return position
+    }
+
+    override suspend fun save(userId: String, videoId: String, seconds: Int): Boolean {
+        if (fails) error("Twitch said no")
+        saves += Triple(userId, videoId, seconds)
+        return true
+    }
 }

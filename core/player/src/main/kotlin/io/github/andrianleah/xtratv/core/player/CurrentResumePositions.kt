@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 class CurrentResumePositions(private val current: StateFlow<ResumePositions?>) : ResumePositions {
     override suspend fun get(videoId: String): Long? = current.value?.get(videoId)
 
+    /** The person's own entry, with its time: the default would drop it. */
+    override suspend fun entry(videoId: String): SavedPosition? = current.value?.entry(videoId)
+
     override suspend fun set(videoId: String, ms: Long, durationMs: Long) {
         current.value?.set(videoId, ms, durationMs)
     }

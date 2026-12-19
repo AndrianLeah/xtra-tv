@@ -30,7 +30,9 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
+import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
+import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -55,10 +57,13 @@ class VodScreenTest {
         val vm = VodViewModel(
             SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
             VideoDetailsSource { details }, StoryboardSource { null },
-            object : ResumePositions {
-                override suspend fun get(videoId: String): Long? = null
-                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
-            },
+            PositionSync(
+                object : ResumePositions {
+                    override suspend fun get(videoId: String): Long? = null
+                    override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+                },
+                FakeHistory(), WatchPeople(null),
+            ),
             player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
         )
         compose.setContent {
@@ -86,10 +91,13 @@ class VodScreenTest {
         val vm = VodViewModel(
             SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
             VideoDetailsSource { day2 }, StoryboardSource { null },
-            object : ResumePositions {
-                override suspend fun get(videoId: String): Long? = saved
-                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
-            },
+            PositionSync(
+                object : ResumePositions {
+                    override suspend fun get(videoId: String): Long? = saved
+                    override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+                },
+                FakeHistory(), WatchPeople(null),
+            ),
             player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
         )
         compose.setContent {
@@ -246,10 +254,13 @@ class VodScreenTest {
         val vm = VodViewModel(
             SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
             VideoDetailsSource { details }, StoryboardSource { null },
-            object : ResumePositions {
-                override suspend fun get(videoId: String): Long? = null
-                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
-            },
+            PositionSync(
+                object : ResumePositions {
+                    override suspend fun get(videoId: String): Long? = null
+                    override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+                },
+                FakeHistory(), WatchPeople(null),
+            ),
             player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
         )
         val shown = mutableStateOf(true)
