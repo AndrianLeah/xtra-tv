@@ -2,27 +2,32 @@ package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.player.AdState
-import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
-import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
+import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VodComment
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
+import io.github.andrianleah.xtratv.feature.player.FakeHistory
+import io.github.andrianleah.xtratv.feature.player.FakePlayer
+import io.github.andrianleah.xtratv.feature.player.WatchPeople
+import io.github.andrianleah.xtratv.feature.player.signedInPerson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -30,6 +35,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -41,33 +47,13 @@ class VodViewModelTest {
     // No channel id: the chat replay, which polls the player for as long as it runs, stays closed (see the chat test).
     private val details = VideoDetails(Video(id, "Day 2", 15_128, "2026-12-11T17:03:54Z", 18_000, null, "luna", "Luna"), "", null, null, null)
 
-    private class FakePlayer : LiveStreamPlayer {
-        val calls = mutableListOf<String>()
-        var position = 0L
-        var duration = 0L
-        override val adState = MutableStateFlow<AdState>(AdState.Clean)
-        override val qualities = MutableStateFlow<List<Quality>>(emptyList())
-        override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        override val mediaPlayer = null
-        override val paused = MutableStateFlow(false)
-        override fun play(channel: String, masterUrl: String) { calls += "live:$channel" }
-        override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs"; position = startMs }
-        override fun playClip(url: String) { calls += "clip:$url" }
-        override fun playRecording(url: String, behindLiveMs: Long) = Unit
-        override fun behindLiveMs() = 0L
-        override fun stop() { calls += "stop" }
-        override fun selectQuality(quality: Quality?) = Unit
-        override fun positionMs() = position
-        override fun durationMs() = duration
-        override fun seekBy(deltaMs: Long) { position += deltaMs }
-        override fun togglePause() { paused.value = !paused.value }
-    }
-
     private class Positions(private val saved: Map<String, Long>) : ResumePositions {
         val sets = mutableListOf<Triple<String, Long, Long>>()
         override suspend fun get(videoId: String) = saved[videoId]
         override suspend fun set(videoId: String, ms: Long, durationMs: Long) { sets += Triple(videoId, ms, durationMs) }
     }
+
+    private val created = mutableListOf<VodViewModel>()
 
     private fun viewModel(
         player: FakePlayer,
@@ -75,53 +61,64 @@ class VodViewModelTest {
         vods: VodResolver = VodResolver { VodResult.Ready(url) },
         found: VideoDetails = details,
         comments: VodCommentsSource = VodCommentsSource { _, _ -> emptyList() },
+        chapters: ChapterSource = ChapterSource { emptyList() },
+        history: FakeHistory = FakeHistory(),
+        people: People = WatchPeople(null),
     ) = VodViewModel(
         SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, VideoDetailsSource { found }, StoryboardSource { null },
-        positions, player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()), BadgeSource { emptyList() },
-    )
+        PositionSync(positions, history, people), player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()),
+        BadgeSource { emptyList() }, chapters,
+    ).also { created += it }
 
-    private fun FakePlayer.vods() = calls.filter { it.startsWith("vod:") }
+    /** The view model saves every minute while it plays; in virtual time that would never let the test end. */
+    private fun vodTest(body: suspend TestScope.() -> Unit) = runTest(dispatcher) {
+        try {
+            body()
+        } finally {
+            created.forEach { it.viewModelScope.cancel() }
+        }
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
     /** Left at 1:12:40 of 4:12:08: the prompt asks first, and nothing plays until it is answered. */
     @Test
-    fun opensAtTheSavedPositionAfterAsking() = runTest(dispatcher) {
+    fun opensAtTheSavedPositionAfterAsking() = vodTest {
         val player = FakePlayer()
         val vm = viewModel(player, Positions(mapOf(id to 4_360_000L)))
         runCurrent()
         assertEquals(VodState.Resume(4_360_000), vm.state.value)
-        assertEquals(emptyList<String>(), player.vods())
+        assertEquals(emptyList<String>(), player.vods)
 
         vm.resume()
         runCurrent()
-        assertEquals(listOf("vod:$url@4360000"), player.vods())
+        assertEquals(listOf("vod:$url@4360000"), player.vods)
         assertEquals(VodState.Playing, vm.state.value)
     }
 
     @Test
-    fun startOverPlaysFromTheBeginning() = runTest(dispatcher) {
+    fun startOverPlaysFromTheBeginning() = vodTest {
         val player = FakePlayer()
         val vm = viewModel(player, Positions(mapOf(id to 4_360_000L)))
         runCurrent()
         vm.startOver()
         runCurrent()
-        assertEquals(listOf("vod:$url@0"), player.vods())
+        assertEquals(listOf("vod:$url@0"), player.vods)
     }
 
     @Test
-    fun nothingSavedPlaysAtOnce() = runTest(dispatcher) {
+    fun nothingSavedPlaysAtOnce() = vodTest {
         val player = FakePlayer()
         val vm = viewModel(player)
         runCurrent()
-        assertEquals(listOf("vod:$url@0"), player.vods())
+        assertEquals(listOf("vod:$url@0"), player.vods)
         assertEquals(VodState.Playing, vm.state.value)
         assertEquals(details, vm.details.value)
     }
 
     @Test
-    fun savesThePositionWhenLeaving() = runTest(dispatcher) {
+    fun savesThePositionWhenLeaving() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val positions = Positions(emptyMap())
         val vm = viewModel(player, positions)
@@ -136,7 +133,7 @@ class VodViewModelTest {
     }
 
     @Test
-    fun savesThePositionEvenWhenTheViewModelIsAlreadyGoing() = runTest(dispatcher) {
+    fun savesThePositionEvenWhenTheViewModelIsAlreadyGoing() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val positions = Positions(emptyMap())
         val vm = viewModel(player, positions)
@@ -153,7 +150,7 @@ class VodViewModelTest {
 
     /** Coming back (Home, then the app again) continues where it stopped, without asking again. */
     @Test
-    fun reopeningContinuesWhereItStopped() = runTest(dispatcher) {
+    fun reopeningContinuesWhereItStopped() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val vm = viewModel(player)
         runCurrent()
@@ -163,12 +160,12 @@ class VodViewModelTest {
 
         vm.reopen()
         runCurrent()
-        assertEquals("vod:$url@5000000", player.vods().last())
+        assertEquals("vod:$url@5000000", player.vods.last())
         assertEquals(VodState.Playing, vm.state.value)
     }
 
     @Test
-    fun resumeAfterStopContinuesWhereItStopped() = runTest(dispatcher) {
+    fun resumeAfterStopContinuesWhereItStopped() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val vm = viewModel(player)
         runCurrent()
@@ -178,25 +175,25 @@ class VodViewModelTest {
 
         vm.resumeAfterStop()
         runCurrent()
-        assertEquals("vod:$url@5000000", player.vods().last())
+        assertEquals("vod:$url@5000000", player.vods.last())
         assertEquals(VodState.Playing, vm.state.value)
     }
 
     @Test
-    fun resumeAfterStopWhileOpenDoesNothing() = runTest(dispatcher) {
+    fun resumeAfterStopWhileOpenDoesNothing() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val vm = viewModel(player)
         runCurrent()
-        val before = player.vods().size
+        val before = player.vods.size
 
         vm.resumeAfterStop()
         runCurrent()
-        assertEquals(before, player.vods().size)
+        assertEquals(before, player.vods.size)
     }
 
     /** The chat beside the video is the replay at the player's position; leaving closes it. */
     @Test
-    fun theChatReplaysAtThePlayersPosition() = runTest(dispatcher) {
+    fun theChatReplaysAtThePlayersPosition() = vodTest {
         val player = FakePlayer()
         val said = VodComment("c1", 5, null, "kairo", "kairo", null, emptyList(), listOf("hi" to null))
         val vm = viewModel(player, found = details.copy(channelId = "52130765"), comments = { _, _ -> listOf(said) })
@@ -214,16 +211,16 @@ class VodViewModelTest {
 
     /** Review Focus 4. */
     @Test
-    fun subscribersOnlyShowsTheMessage() = runTest(dispatcher) {
+    fun subscribersOnlyShowsTheMessage() = vodTest {
         val player = FakePlayer()
         val vm = viewModel(player, vods = { VodResult.SubscribersOnly })
         runCurrent()
         assertEquals(VodState.SubscribersOnly, vm.state.value)
-        assertEquals(emptyList<String>(), player.vods())
+        assertEquals(emptyList<String>(), player.vods)
     }
 
     @Test
-    fun theEndShowsTheEndScreenAndForgetsThePosition() = runTest(dispatcher) {
+    fun theEndShowsTheEndScreenAndForgetsThePosition() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val positions = Positions(emptyMap())
         val vm = viewModel(player, positions)
@@ -239,7 +236,7 @@ class VodViewModelTest {
 
     /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
     @Test
-    fun aStoppedVodIgnoresAnotherScreensEnd() = runTest(dispatcher) {
+    fun aStoppedVodIgnoresAnotherScreensEnd() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val positions = Positions(emptyMap())
         val vm = viewModel(player, positions)
@@ -259,7 +256,7 @@ class VodViewModelTest {
 
     /** A second stop (the screen leaves the back stack later) neither stops the player again nor overwrites the saved position. */
     @Test
-    fun aSecondStopDoesNothing() = runTest(dispatcher) {
+    fun aSecondStopDoesNothing() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val positions = Positions(emptyMap())
         val vm = viewModel(player, positions)
@@ -276,5 +273,191 @@ class VodViewModelTest {
 
         assertEquals(stops, player.calls.count { it == "stop" })
         assertEquals(saved, positions.sets)
+    }
+
+    /** A new video, or the same one again, starts at 1×. */
+    @Test
+    fun eachVideoStartsAtNormalSpeed() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        vm.setSpeed(2f)
+        assertEquals(2f, vm.speed.value, 0f)
+
+        vm.replay()
+        runCurrent()
+        assertEquals(1f, vm.speed.value, 0f)
+
+        assertEquals(1f, viewModel(FakePlayer().apply { duration = 15_128_000 }).speed.value, 0f)
+    }
+
+    /** Watched on the phone since: Twitch's position, the newer, is the one offered. */
+    @Test
+    fun twitchsPositionIsOfferedToo() = vodTest {
+        val history = FakeHistory(TwitchPosition(4_360_000, updatedAtMs = 2_000))
+        val vm = viewModel(FakePlayer(), history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        assertEquals(VodState.Resume(4_360_000), vm.state.value)
+    }
+
+    /** 61 s of playing: one save, on the TV and on Twitch (in seconds). */
+    @Test
+    fun thePositionGoesToTwitchEveryMinute() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val history = FakeHistory()
+        viewModel(player, positions, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        player.position = 754_000
+
+        advanceTimeBy(61_000)
+        runCurrent()
+
+        assertEquals(listOf(Triple("7", id, 754)), history.saves)
+        assertEquals(listOf(Triple(id, 754_000L, 15_128_000L)), positions.sets)
+    }
+
+    /** Only while it plays: not while the question waits for an answer. */
+    @Test
+    fun nothingIsSavedWhileTheResumeQuestionWaits() = vodTest {
+        val positions = Positions(mapOf(id to 4_360_000L))
+        val history = FakeHistory()
+        val vm = viewModel(FakePlayer().apply { duration = 15_128_000 }, positions, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        assertEquals(VodState.Resume(4_360_000), vm.state.value)
+
+        advanceTimeBy(121_000)
+        runCurrent()
+
+        assertEquals(emptyList<Triple<String, String, Int>>(), history.saves)
+        assertEquals(emptyList<Triple<String, Long, Long>>(), positions.sets)
+    }
+
+    @Test
+    fun stopSavesItToo() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val history = FakeHistory()
+        val vm = viewModel(player, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        player.position = 5_000_000
+
+        vm.stop()
+        runCurrent()
+        assertEquals(listOf(Triple("7", id, 5_000)), history.saves)
+
+        // Stopped (another screen on top): the minute's save stops too.
+        advanceTimeBy(121_000)
+        runCurrent()
+        assertEquals(1, history.saves.size)
+    }
+
+    /** The length, so Twitch knows it was finished; and nothing more after. */
+    @Test
+    fun atTheEndTwitchGetsTheLength() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val history = FakeHistory()
+        val vm = viewModel(player, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        player.position = 15_128_000
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(VodState.Ended, vm.state.value)
+        assertEquals(listOf(Triple("7", id, 15_128)), history.saves)
+
+        advanceTimeBy(121_000)
+        runCurrent()
+        assertEquals(1, history.saves.size)
+    }
+
+    /** Paused on the TV, carried on on the phone: the TV sends nothing more, not even when it stops. */
+    @Test
+    fun aPausedVideoSendsNothingMore() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val history = FakeHistory()
+        val vm = viewModel(player, positions, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        player.position = 754_000
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertEquals(1, history.saves.size)
+
+        vm.togglePause()
+        advanceTimeBy(121_000)
+        runCurrent()
+        vm.stop()
+        runCurrent()
+
+        assertEquals(listOf(Triple("7", id, 754)), history.saves)
+        assertEquals(listOf(Triple(id, 754_000L, 15_128_000L)), positions.sets)
+    }
+
+    /** Twitch is asked while the playlist is fetched, not after it: no wait added before the first frame. */
+    @Test
+    fun twitchIsAskedBesideThePlaylist() = vodTest {
+        val playlist = CompletableDeferred<VodResult>()
+        val history = FakeHistory()
+        val vm = viewModel(FakePlayer(), vods = { playlist.await() }, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        assertEquals(1, history.asked)
+        assertEquals(VodState.Opening, vm.state.value)
+
+        playlist.complete(VodResult.Ready(url))
+        runCurrent()
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(1, history.asked)
+    }
+
+    private val chapters = listOf(
+        Chapter("Just Chatting", 0, 7_510_000, null),
+        Chapter("Elden Ring", 7_510_000, 3_710_000, null),
+        Chapter("Art", 11_220_000, 3_908_000, null),
+    )
+
+    /** The last chapter started; before the first (or with none started) the first. */
+    @Test
+    fun theChapterPlayingIsTheLastStarted() {
+        val later = chapters.drop(1)
+        assertEquals(later[0], chapterPlaying(later, 1_000))
+        assertEquals(chapters[0], chapterPlaying(chapters, 0))
+        assertEquals(chapters[0], chapterPlaying(chapters, 7_509_999))
+        assertEquals(chapters[1], chapterPlaying(chapters, 7_510_000))
+        assertEquals(chapters[2], chapterPlaying(chapters, 15_000_000))
+        assertNull(chapterPlaying(emptyList(), 0))
+    }
+
+    @Test
+    fun twoChaptersOrMoreAreKept() = vodTest {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { chapters })
+        runCurrent()
+        assertEquals(chapters, vm.chapters.value)
+    }
+
+    @Test
+    fun oneChapterIsNoButton() = vodTest {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { chapters.take(1) })
+        runCurrent()
+        assertEquals(emptyList<Chapter>(), vm.chapters.value)
+    }
+
+    @Test
+    fun aFailedQueryIsNoButton() = vodTest {
+        val vm = viewModel(FakePlayer(), chapters = ChapterSource { error("Twitch said no") })
+        runCurrent()
+        assertEquals(emptyList<Chapter>(), vm.chapters.value)
+        assertEquals(VodState.Playing, vm.state.value)
+    }
+
+    /** A chapter at 0 ms seeks to 1 ms: at 0 the player would read as not started. */
+    @Test
+    fun seekingToAChapterGoesToItsStart() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player, chapters = ChapterSource { chapters })
+        runCurrent()
+        vm.seekToChapter(chapters[2])
+        assertEquals(11_220_000L, player.position)
+        vm.seekToChapter(chapters[0])
+        assertEquals(1L, player.position)
     }
 }

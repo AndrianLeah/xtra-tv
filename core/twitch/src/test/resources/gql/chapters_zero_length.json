@@ -1,0 +1,49 @@
+{
+ "data": {
+  "video": {
+   "moments": {
+    "edges": [
+     {
+      "cursor": "",
+      "node": {
+       "description": "Path of Exile 2",
+       "type": "GAME_CHANGE",
+       "durationMilliseconds": 0,
+       "positionMilliseconds": 0,
+       "details": {
+        "game": {
+         "id": "1678052581",
+         "displayName": "Path of Exile 2",
+         "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/1678052581-{width}x{height}.jpg"
+        }
+       }
+      }
+     },
+     {
+      "cursor": "",
+      "node": {
+       "description": "League of Legends",
+       "type": "GAME_CHANGE",
+       "durationMilliseconds": 3600000,
+       "positionMilliseconds": 0,
+       "details": {
+        "game": {
+         "id": "21779",
+         "displayName": "League of Legends",
+         "boxArtURL": "https://static-cdn.jtvnw.net/ttv-boxart/21779-{width}x{height}.jpg"
+        }
+       }
+      }
+     }
+    ],
+    "pageInfo": {
+     "hasNextPage": false
+    }
+   }
+  }
+ },
+ "extensions": {
+  "durationMilliseconds": 31,
+  "operationName": "VideoMoments"
+ }
+}

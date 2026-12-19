@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Jakość</string>
+    <string name="player_speed">Prędkość</string>
     <string name="player_quality_auto">Automatyczna</string>
     <string name="player_quality_now">teraz %1$s</string>
     <string name="player_quality_source">Źródłowa</string>
     <string name="player_info">Informacje</string>
+    <string name="player_chapters">Rozdziały</string>
+    <string name="chapter_now">Teraz · %s</string>
+    <string name="chapter_from">od %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d godz. %2$02d min</string>
+    <string name="chapter_minutes">%d min</string>
     <string name="player_viewers">Widzowie: %1$s</string>
     <string name="player_live_for">Na żywo od %1$s, początek o %2$s</string>
     <string name="player_skipping_title">Pomijanie reklamy</string>
@@ -125,6 +131,11 @@
     <string name="card_collapse">%1$s: zwiń</string>
     <string name="card_expand">%1$s: rozwiń</string>
     <string name="card_close">%1$s: zamknij</string>
+    <string name="raid_left">Rajd · zostało %1$s</string>
+    <string name="raid_going">Rajd · rusza teraz</string>
+    <string name="raid_stay">Zostań tutaj</string>
+    <string name="raid_went">Transmisja się zakończyła. Rajd poszedł do %1$s:</string>
+    <string name="raid_meta">Rajd · %1$s</string>
     <string name="player_offline_next">Transmisja się zakończyła. Oglądaj dalej:</string>
     <string name="points_label">Punkty kanału</string>
     <string name="chat_group_layout">Układ</string>

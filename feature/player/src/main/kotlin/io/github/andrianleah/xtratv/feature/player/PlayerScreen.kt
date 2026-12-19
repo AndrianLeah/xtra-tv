@@ -75,6 +75,8 @@ fun PlayerScreen(
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
+    val raid by viewModel.raid.collectAsStateWithLifecycle()
+    val raided by viewModel.raided.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
@@ -109,30 +111,44 @@ fun PlayerScreen(
     val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
 
     val pill = remember { FocusRequester() }
+    val stay = remember { FocusRequester() }
     val collapsedCards = remember { CollapsedCards() }
     // No control has the focus: the screen itself does, or nothing.
     var noControlFocused by remember { mutableStateOf(true) }
+    // "Skipping an ad": beside the chat it takes the video's place; otherwise it covers the whole screen, the raid card too.
+    val skipping = ad == AdState.Waiting && playing
+    val covered = skipping && !beside
+    // The raid card shows over a stream that plays; while it does, uncovered, and no panel is open, Back and OK on hidden
+    // controls stay here.
+    val raidCard = raid.takeIf { playing }
     PlayerRoot(
         shell, keysTaken = ended, tickPaused = { false },
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
+        answer = if (raidCard != null && !covered && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) {
             PlayerSurface(viewModel.mediaPlayer)
-            if (ad == AdState.Waiting && playing && beside) SkippingAd()
+            if (skipping && beside) SkippingAd()
         }
-        if (chatShown && playing) {
-            // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
-            val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
-            val density = LocalDensity.current
-            var cardsHeight by remember { mutableStateOf<Dp?>(null) }
-            ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else null)
-            LiveCards(
-                poll, prediction, collapsedCards, buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None,
-                onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
-                modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
-                    .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap),
-            )
-        }
+        // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
+        val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
+        val buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None
+        val withChat = chatShown && playing
+        val density = LocalDensity.current
+        var cardsHeight by remember { mutableStateOf<Dp?>(null) }
+        if (withChat) ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
+        LiveCards(
+            raidCard, poll.takeIf { withChat }, prediction.takeIf { withChat }, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible,
+            stayFocus = stay, onStay = viewModel::stayHere, onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
+            modifier = if (withChat) {
+                column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
+                    .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap)
+            } else {
+                // The chat hidden: the raid card alone, as wide, in the same corner over the video.
+                val margin = XtraTheme.space.playerMargin
+                column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2)
+            },
+        )
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (shell.ui.controlsVisible) {
@@ -164,10 +180,11 @@ fun PlayerScreen(
             is PlayerState.Offline -> Ended(
                 stringResource(R.string.player_offline_title, current.login),
                 stringResource(if (zap.previous != null || zap.next != null) R.string.player_offline_next else R.string.player_offline_body), onLeave, zap, login = current.login,
+                raided = raided, onRaided = { viewModel.openRaided()?.let(onZap) },
             )
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
-        if (ad == AdState.Waiting && playing && !beside) SkippingAd(Modifier.zIndex(COVER_LAYER))
+        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chip sits at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
         val chat = if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0
@@ -193,11 +210,21 @@ fun PlayerScreen(
                 onCancel = { shell.send(UiEvent.Back) },
                 modifier = Modifier.align(Alignment.Center).zIndex(COVER_LAYER),
             )
-            Panel.None -> Unit
+            Panel.None, Panel.Speed, Panel.Chapters -> Unit
         }
     }
-    // What had the focus went away (a card closed, or gone by itself): the controls take it, or the remote would be lost.
-    LaunchedEffect(noControlFocused) { if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) pill.requestFocus() }
+    // What had the focus went away (a card closed, or gone by itself): the raid card's Stay here takes it while the card
+    // shows, else the controls, or the remote would be lost.
+    LaunchedEffect(noControlFocused) {
+        if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) (if (raidCard != null) stay else pill).requestFocus()
+    }
+    // The raid card takes the focus once when it comes, and once when a panel over it closes; with the controls hidden OK
+    // already answers it. Not at each second of its countdown, nor when it goes now: the same raid. When a panel closes
+    // the controls give the pill the focus first (PlayerControls); this effect comes after theirs in the composition, so
+    // it starts after it and Stay here keeps the focus.
+    LaunchedEffect(raidCard?.raid?.id, shell.ui.panel) {
+        if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible) stay.requestFocus()
+    }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)

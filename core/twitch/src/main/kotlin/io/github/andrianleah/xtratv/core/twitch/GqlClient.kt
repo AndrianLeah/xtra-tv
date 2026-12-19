@@ -103,7 +103,8 @@ class GqlClient(
     }
 
     /** Sends a plain [query]: for the query classes built on this client ([BrowseQueries], [ChannelQueries]). */
-    internal suspend fun query(query: String, variables: JsonObject, withAuth: Boolean = true): String = send(plain(query, variables), withAuth)
+    internal suspend fun query(query: String, variables: JsonObject, withAuth: Boolean = true, operationName: String? = null): String =
+        send(plain(query, variables, operationName), withAuth)
 
     /** A past broadcast's playback token (the persisted query, as a VOD); forbidden for subscriber-only videos. */
     internal suspend fun vodPlaybackToken(videoId: String): PlaybackToken {
@@ -127,7 +128,8 @@ class GqlClient(
     internal suspend fun persistedQuery(operation: String, hash: String, variables: JsonObject, withAuth: Boolean = true): String =
         send(persisted(operation, hash, variables), withAuth)
 
-    private fun plain(query: String, variables: JsonObject): String = buildJsonObject {
+    private fun plain(query: String, variables: JsonObject, operationName: String? = null): String = buildJsonObject {
+        if (operationName != null) put("operationName", operationName)
         put("query", query)
         put("variables", variables)
     }.toString()

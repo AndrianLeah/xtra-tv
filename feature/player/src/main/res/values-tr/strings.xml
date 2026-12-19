@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Kalite</string>
+    <string name="player_speed">Hız</string>
     <string name="player_quality_auto">Otomatik</string>
     <string name="player_quality_now">şu an %1$s</string>
     <string name="player_quality_source">Kaynak</string>
     <string name="player_info">Bilgi</string>
+    <string name="player_chapters">Bölümler</string>
+    <string name="chapter_now">Şimdi · %s</string>
+    <string name="chapter_from">başlangıç %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d sa %2$02d dk</string>
+    <string name="chapter_minutes">%d dk</string>
     <string name="player_viewers">%1$s izleyici</string>
     <string name="player_live_for">%1$s süredir canlı, başlangıç %2$s</string>
     <string name="player_skipping_title">Reklam atlanıyor</string>
@@ -117,6 +123,11 @@
     <string name="card_collapse">%1$s: daralt</string>
     <string name="card_expand">%1$s: genişlet</string>
     <string name="card_close">%1$s: kapat</string>
+    <string name="raid_left">Baskın · %1$s kaldı</string>
+    <string name="raid_going">Baskın · şimdi başlıyor</string>
+    <string name="raid_stay">Burada kal</string>
+    <string name="raid_went">Yayın sona erdi. Baskın %1$s kanalına gitti:</string>
+    <string name="raid_meta">Baskın · %1$s</string>
     <string name="player_offline_next">Yayın sona erdi. İzlemeye devam et:</string>
     <string name="points_label">Kanal puanı</string>
     <string name="chat_group_layout">Düzen</string>

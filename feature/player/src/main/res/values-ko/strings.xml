@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">화질</string>
+    <string name="player_speed">재생 속도</string>
     <string name="player_quality_auto">자동</string>
     <string name="player_quality_now">현재 %1$s</string>
     <string name="player_quality_source">원본</string>
     <string name="player_info">정보</string>
+    <string name="player_chapters">챕터</string>
+    <string name="chapter_now">재생 중 · %s</string>
+    <string name="chapter_from">%1$s부터 · %2$s</string>
+    <string name="chapter_hours">%1$d시간 %2$02d분</string>
+    <string name="chapter_minutes">%d분</string>
     <string name="player_viewers">시청자 %1$s명</string>
     <string name="player_live_for">방송 시간 %1$s, 시작 %2$s</string>
     <string name="player_skipping_title">광고를 건너뛰는 중</string>
@@ -113,6 +119,11 @@
     <string name="card_collapse">%1$s: 접기</string>
     <string name="card_expand">%1$s: 펼치기</string>
     <string name="card_close">%1$s: 닫기</string>
+    <string name="raid_left">레이드 · %1$s 남음</string>
+    <string name="raid_going">레이드 · 지금 출발</string>
+    <string name="raid_stay">여기 머물기</string>
+    <string name="raid_went">방송이 종료되었습니다. %1$s 님에게 레이드했습니다:</string>
+    <string name="raid_meta">레이드 · %1$s</string>
     <string name="player_offline_next">방송이 종료되었습니다. 이어서 시청하기:</string>
     <string name="points_label">채널 포인트</string>
     <string name="chat_group_layout">레이아웃</string>

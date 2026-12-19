@@ -6,6 +6,9 @@ import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.core.watch.Raid
+import io.github.andrianleah.xtratv.core.watch.RaidState
+import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
@@ -48,6 +51,7 @@ import org.junit.Assert.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -296,10 +300,12 @@ class PlayerViewModelTest {
         assertFalse("a stopped screen plays nothing", sessions.playing())
     }
 
-    private fun listeningTo(hermes: FakeHermes) = WatchSessions { stream, playing, scope ->
+    /** Sessions that hear [hermes]; signed out, nothing runs on a timer. A raid that goes waits its whole jitter. */
+    private fun listeningTo(hermes: FakeHermes, signedIn: Boolean = true) = WatchSessions { stream, playing, scope ->
         WatchSession(
-            stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
+            stream, WatchPeople(signedInPerson.takeIf { signedIn }), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
             io.github.andrianleah.xtratv.core.watch.WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L },
+            raids = RaidWatch(scope, nowMs = { 0L }, random = { it - 1 }),
         )
     }
 
@@ -465,6 +471,225 @@ class PlayerViewModelTest {
         runCurrent()
         assertEquals("nor when the screen comes back", PlayerState.Offline("luna"), vm.state.value)
         assertTrue(zaps.isEmpty())
+    }
+
+    // Plan 15: a raid that leaves takes the player along.
+
+    private val driftwave = Raid(
+        "r1", "1002", "driftwave", "Driftwave", "https://cdn/profile_image-70x70.png", "Forza Horizon 5", 1100, 1797662869, 90,
+        jitterSeconds = 2,
+    )
+    private val driftwaveEntry = ZapEntry("driftwave", "Driftwave", "https://cdn/profile_image-70x70.png", "Forza Horizon 5", 1100)
+
+    /**
+     * luna, opened from [zap], whose channel raids: Twitch's [answers] in turn (live, then offline once it [end]s); what it
+     * opens by itself in [routes].
+     */
+    private inner class Raiding(
+        private val scope: TestScope,
+        zap: ZapList? = list("luna"),
+        answers: List<MasterResult> = listOf(ready, MasterResult.Offline),
+    ) {
+        val hermes = FakeHermes()
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(*answers.toTypedArray()), player, zap = zap, sessions = listeningTo(hermes, signedIn = false))
+        val routes = mutableListOf<PlayerRoute>()
+
+        init {
+            scope.backgroundScope.launch { vm.autoZap.collect { routes += it } }
+            scope.runCurrent()
+        }
+
+        fun send(event: HermesEvent) {
+            hermes.events.tryEmit(event)
+            scope.runCurrent()
+        }
+
+        fun end() {
+            player.ended.tryEmit(Unit)
+            scope.runCurrent()
+        }
+    }
+
+    @Test
+    fun aRaidThatLeavesOpensItsChannelKeepingTheList() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            assertEquals(RaidState(driftwave, going = false), vm.raid.value)
+            send(HermesEvent.RaidGo(driftwave))
+            assertEquals(RaidState(driftwave, going = true), vm.raid.value)
+            advanceTimeBy(1_999); runCurrent()
+            assertTrue("not before the jitter", routes.isEmpty())
+
+            advanceTimeBy(1); runCurrent()
+            val route = routes.single()
+            assertEquals("driftwave", route.login)
+            assertEquals("the arrows keep the first stream's list", "luna", ZapList.decode(route.zap)?.current)
+            assertEquals(list("luna"), ZapList.decode(route.zap))
+            assertNull(route.arrivedFrom)
+            assertEquals("this screen stopped first, as an arrow does", 1, player.stops)
+        }
+    }
+
+    /** As an arrow opens a neighbour: a raided channel that is in the list becomes its current, so no arrow leads to itself. */
+    @Test
+    fun aRaidToAChannelOfTheListMovesTheListToIt() = runTest(dispatcher) {
+        val zap = ZapList(listOf(entry("anna"), entry("luna"), entry("driftwave"), entry("zoe")), "luna")
+        with(Raiding(this, zap = zap)) {
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(2_000); runCurrent()
+            val route = routes.single()
+            assertEquals("driftwave", route.login)
+            assertEquals(zap.movedTo("driftwave"), ZapList.decode(route.zap))
+            assertEquals(entry("luna") to entry("zoe"), ZapList.decode(route.zap)?.let { it.previous() to it.next() })
+        }
+    }
+
+    @Test
+    fun theEndScreenOpensARaidedChannelOfTheListAsItsCurrent() = runTest(dispatcher) {
+        val zap = ZapList(listOf(entry("anna"), entry("luna"), entry("driftwave")), "luna")
+        with(Raiding(this, zap = zap)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            end()
+            assertEquals("driftwave", ZapList.decode(vm.openRaided()?.zap)?.current)
+        }
+    }
+
+    @Test
+    fun aRaidWithoutAListOpensItsChannel() = runTest(dispatcher) {
+        with(Raiding(this, zap = null)) {
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(2_000); runCurrent()
+            assertEquals("driftwave", routes.single().login)
+            assertNull(routes.single().zap)
+        }
+    }
+
+    @Test
+    fun stayHereKeepsTheStream() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            runCurrent()
+            assertNull(vm.raid.value)
+            assertEquals("driftwave", vm.raided.value?.login)
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(5_000); runCurrent()
+            assertTrue("a raid stayed away from is never followed", routes.isEmpty())
+            assertEquals(0, player.stops)
+
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertEquals("still there for the end screen", driftwaveEntry, vm.raided.value)
+        }
+    }
+
+    /** Stay here, then the streamer calls the raid off: the end screen says nothing of a raid that never went. */
+    @Test
+    fun aRaidCancelledAfterStayHereIsNotOnTheEndScreen() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            runCurrent()
+            send(HermesEvent.RaidCancel("r1"))
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertNull(vm.raided.value)
+        }
+    }
+
+    /** The screen waits in the back stack and comes back to a new broadcast: the last one's raid is forgotten, and its end too. */
+    @Test
+    fun theNextBroadcastForgetsTheLastOnesRaid() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, MasterResult.Offline, ready, MasterResult.Offline))) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            end()
+            assertEquals(driftwaveEntry, vm.raided.value)
+
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            assertEquals(PlayerState.Playing(info), vm.state.value)
+            assertNull("playing again", vm.raided.value)
+
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertNull("a broadcast that ends without a raid", vm.raided.value)
+        }
+    }
+
+    @Test
+    fun aRaidAfterComingBackIsFollowedOnce() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, ready))) {
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(2_000); runCurrent()
+            assertEquals("the replaced session's raid, once", listOf("driftwave"), routes.map { it.login })
+        }
+    }
+
+    @Test
+    fun theRaidedChannelOpensFromTheEndScreen() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            assertNull("no raid stayed away from", vm.openRaided())
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            end()
+            assertEquals(0, player.stops)
+
+            val route = vm.openRaided()
+            assertEquals("driftwave", route?.login)
+            assertEquals("the list unchanged", list("luna"), ZapList.decode(route?.zap))
+            assertNull(route?.arrivedFrom)
+            assertEquals("this screen stopped first", 1, player.stops)
+            assertNull("a second press while leaving", vm.openRaided())
+        }
+    }
+
+    /** Review Focus 2: left (Back, Home) while the raid counts or waits its jitter, nothing opens later. */
+    @Test
+    fun noRaidIsFollowedOnceTheScreenStopped() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            send(HermesEvent.RaidGo(driftwave))
+            vm.stop()
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(5_000); runCurrent()
+            assertTrue(routes.isEmpty())
+            assertNull(vm.raid.value)
+        }
+    }
+
+    /** Review Focus 3: streamers end the stream as the raid leaves. */
+    @Test
+    fun aStreamThatEndsWhileTheRaidGoesFollowsItAtOnce() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidGo(driftwave))
+            end()
+            val route = routes.single()
+            assertEquals("before its jitter", "driftwave", route.login)
+            assertEquals(list("luna"), ZapList.decode(route.zap))
+            assertEquals(1, player.stops)
+
+            advanceTimeBy(5_000); runCurrent()
+            assertEquals("followed once", 1, routes.size)
+        }
+    }
+
+    @Test
+    fun aStreamThatEndsDuringTheCountdownPutsTheRaidFirst() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertEquals(driftwaveEntry, vm.raided.value)
+            assertTrue("the end screen comes: nothing opens by itself", routes.isEmpty())
+            assertEquals(0, player.stops)
+        }
     }
 
     @Test

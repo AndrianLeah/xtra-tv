@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Qualité</string>
+    <string name="player_speed">Vitesse</string>
     <string name="player_quality_auto">Auto</string>
     <string name="player_quality_now">actuellement %1$s</string>
     <string name="player_quality_source">Source</string>
     <string name="player_info">Infos</string>
+    <string name="player_chapters">Chapitres</string>
+    <string name="chapter_now">En cours · %s</string>
+    <string name="chapter_from">à partir de %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d h %2$02d min</string>
+    <string name="chapter_minutes">%d min</string>
     <string name="player_viewers">%1$s spectateurs</string>
     <string name="player_live_for">En direct depuis %1$s, début à %2$s</string>
     <string name="player_skipping_title">Publicité ignorée</string>
@@ -117,6 +123,11 @@
     <string name="card_collapse">%1$s : réduire</string>
     <string name="card_expand">%1$s : développer</string>
     <string name="card_close">%1$s : fermer</string>
+    <string name="raid_left">Raid · encore %1$s</string>
+    <string name="raid_going">Raid · c’est parti</string>
+    <string name="raid_stay">Rester ici</string>
+    <string name="raid_went">Le direct est terminé. Son raid est parti chez %1$s :</string>
+    <string name="raid_meta">Raid · %1$s</string>
     <string name="player_offline_next">Le direct est terminé. Continuer avec :</string>
     <string name="points_label">Points de chaîne</string>
     <string name="chat_group_layout">Disposition</string>

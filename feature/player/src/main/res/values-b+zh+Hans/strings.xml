@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">画质</string>
+    <string name="player_speed">速度</string>
     <string name="player_quality_auto">自动</string>
     <string name="player_quality_now">当前 %1$s</string>
     <string name="player_quality_source">原画</string>
     <string name="player_info">信息</string>
+    <string name="player_chapters">章节</string>
+    <string name="chapter_now">正在播放 · %s</string>
+    <string name="chapter_from">从 %1$s 开始 · %2$s</string>
+    <string name="chapter_hours">%1$d 小时 %2$02d 分钟</string>
+    <string name="chapter_minutes">%d 分钟</string>
     <string name="player_viewers">%1$s 位观众</string>
     <string name="player_live_for">已直播 %1$s，开始于 %2$s</string>
     <string name="player_skipping_title">正在跳过广告</string>
@@ -113,6 +119,11 @@
     <string name="card_collapse">%1$s：收起</string>
     <string name="card_expand">%1$s：展开</string>
     <string name="card_close">%1$s：关闭</string>
+    <string name="raid_left">突袭 · 剩余 %1$s</string>
+    <string name="raid_going">突袭 · 正在出发</string>
+    <string name="raid_stay">留在这里</string>
+    <string name="raid_went">直播已结束。突袭去了 %1$s：</string>
+    <string name="raid_meta">突袭 · %1$s</string>
     <string name="player_offline_next">直播已结束。继续观看：</string>
     <string name="points_label">频道点数</string>
     <string name="chat_group_layout">布局</string>

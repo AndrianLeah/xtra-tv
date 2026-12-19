@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Kwaliteit</string>
+    <string name="player_speed">Snelheid</string>
     <string name="player_quality_auto">Automatisch</string>
     <string name="player_quality_now">nu %1$s</string>
     <string name="player_quality_source">Bron</string>
     <string name="player_info">Info</string>
+    <string name="player_chapters">Hoofdstukken</string>
+    <string name="chapter_now">Nu · %s</string>
+    <string name="chapter_from">vanaf %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d u %2$02d min</string>
+    <string name="chapter_minutes">%d min</string>
     <string name="player_viewers">%1$s kijkers</string>
     <string name="player_live_for">Al %1$s live, sinds %2$s</string>
     <string name="player_skipping_title">Advertentie wordt overgeslagen</string>
@@ -117,6 +123,11 @@
     <string name="card_collapse">%1$s: inklappen</string>
     <string name="card_expand">%1$s: uitklappen</string>
     <string name="card_close">%1$s: sluiten</string>
+    <string name="raid_left">Raid · nog %1$s</string>
+    <string name="raid_going">Raid · vertrekt nu</string>
+    <string name="raid_stay">Hier blijven</string>
+    <string name="raid_went">De stream is afgelopen. De raid ging naar %1$s:</string>
+    <string name="raid_meta">Raid · %1$s</string>
     <string name="player_offline_next">De stream is afgelopen. Verder kijken:</string>
     <string name="points_label">Kanaalpunten</string>
     <string name="chat_group_layout">Indeling</string>

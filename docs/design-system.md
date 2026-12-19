@@ -178,7 +178,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.grid-tabs` | 60 | a grid's first row under content-top when tabs sit above it (Browse) |
 | `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a channel that did not load) |
 | `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
-| `xtra.space.ended-bottom` | 16 | a clip's ended message: the block stands this much above the middle of the screen, half of it (the file draws it 7 above) |
+| `xtra.space.ended-top` | 250 | an end screen (past broadcast, clip): the message block's top, from the top of the 1080 frame |
+| `xtra.space.ended-actions-gap` | 50 | the same: the message's last line to the two buttons (the mockups' one-line body ends at 686, the buttons start at 736); a longer text pushes them down |
 | `xtra.space.popular-shape-lift` | 12 | Following, nobody live: the heading's shape above content-top (the file draws 13) |
 | `xtra.space.popular-text-lift` | 24 | the same: its title and line above the shape's centre (the file draws 22) |
 | `xtra.space.state-field` | 136 | the same under the search field |
@@ -262,6 +263,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.neighbour-gap` | 28 | a neighbour's picture to its name |
 | `xtra.space.neighbour-row` | 100 | between the two neighbours |
 | `xtra.space.live-card-top` | 28 | the cards' top in the chat column (the file's 28) |
+| `xtra.space.raid-gap` | 24 | the raid card: its picture to the channel's name, and the channel to Stay here |
 | `xtra.space.points-left` | 40 | the points burst's distance from the video's left edge, and the least it keeps from the screen's top |
 | `xtra.space.points-top` | 28 | the burst's distance from the video's top edge |
 | `xtra.space.points-inset` | 72 | the points burst's left edge to the start of the pill |

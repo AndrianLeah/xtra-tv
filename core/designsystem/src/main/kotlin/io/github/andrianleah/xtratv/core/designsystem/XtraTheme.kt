@@ -102,7 +102,8 @@ class XtraSpace {
     val stateTitle = 48.px
     val stateBody = 16.px
     val stateActions = 48.px
-    val endedBottom = 16.px
+    val endedTop = 250.px
+    val endedActionsGap = 50.px
     val popularShapeLift = 12.px
     val popularTextLift = 24.px
     val zapMarginStart = 104.px
@@ -155,6 +156,7 @@ class XtraSpace {
     val neighbourGap = 28.px
     val neighbourRow = 100.px
     val liveCardTop = 28.px
+    val raidGap = 24.px
     val pointsLeft = 40.px
     val pointsTop = 28.px
     val pointsInset = 72.px

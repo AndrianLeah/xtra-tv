@@ -20,6 +20,9 @@ interface LiveStreamPlayer {
     /** True while paused, by [togglePause] or the remote's play/pause key. */
     val paused: StateFlow<Boolean>
 
+    /** The playback speed, one of [PlaybackSpeeds]; 1 whenever something starts. */
+    val speed: StateFlow<Float>
+
     fun play(channel: String, masterUrl: String)
 
     /** Lets the splicer also try the playlist proxies, for a channel with no readable recording; off until asked. */
@@ -49,6 +52,9 @@ interface LiveStreamPlayer {
     fun seekBy(deltaMs: Long)
 
     fun togglePause()
+
+    /** Plays at [speed] (pitch stays natural); the next [play], [playVod], [playRecording] or [playClip] goes back to 1. */
+    fun setSpeed(speed: Float)
 
     fun stop()
 

@@ -1,0 +1,16 @@
+{
+ "data": {
+  "video": {
+   "moments": {
+    "edges": [],
+    "pageInfo": {
+     "hasNextPage": false
+    }
+   }
+  }
+ },
+ "extensions": {
+  "durationMilliseconds": 31,
+  "operationName": "VideoMoments"
+ }
+}

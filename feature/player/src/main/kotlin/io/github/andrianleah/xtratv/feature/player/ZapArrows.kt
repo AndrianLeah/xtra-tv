@@ -101,20 +101,41 @@ private fun Arrow(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection
  */
 @Composable
 internal fun Neighbour(entry: ZapEntry, direction: ZapDirection, onZap: (ZapDirection) -> Unit, modifier: Modifier = Modifier) {
+    val description = stringResource(if (direction == ZapDirection.Previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
+    NeighbourPill(entry, streams(entry), description, { onZap(direction) }, modifier)
+}
+
+/** The channel this stream's raid went to, first on its end screen: the same, its meta "Raid · Forza Horizon 5 · 1.1K". */
+@Composable
+internal fun RaidedNeighbour(entry: ZapEntry, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val streams = streams(entry)
+    NeighbourPill(entry, if (streams.isEmpty()) "" else stringResource(R.string.raid_meta, streams), description = null, onOpen, modifier)
+}
+
+/** What [entry] streams and to how many, as far as it is known: "Just Chatting · 1.2K". */
+@Composable
+private fun streams(entry: ZapEntry): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return categoryAndViewers(entry.category, entry.viewers?.let { formatViewers(it, locale) })
+}
+
+/** A channel's [category] and its [viewers], as the caller writes them, as far as each is known: "Forza Horizon 5 · 1.1K viewers". */
+internal fun categoryAndViewers(category: String?, viewers: String?): String = listOfNotNull(category, viewers).joinToString(" · ")
+
+/** A neighbour's look: [meta] under the name when there is one; [description], when given, says where it leads. */
+@Composable
+private fun NeighbourPill(entry: ZapEntry, meta: String, description: String?, onClick: () -> Unit, modifier: Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val description = stringResource(if (direction == ZapDirection.Previous) R.string.zap_previous else R.string.zap_next, entry.displayName)
-    val meta = listOfNotNull(entry.category, entry.viewers?.let { formatViewers(it, locale) }).joinToString(" · ")
     Row(
         modifier
             .widthIn(min = XtraTheme.size.neighbourWidth, max = XtraTheme.size.neighbourMaxWidth)
             .height(XtraTheme.size.neighbourHeight)
             .then(if (focused) Modifier.tileGlow(colors.primaryContainer, colors.inversePrimary, CircleShape) else Modifier)
             .background(if (focused) colors.primaryContainer else colors.surfaceContainer, CircleShape)
-            .semantics { contentDescription = description }
-            .clickable(interactionSource = interaction, indication = null, onClick = { onZap(direction) })
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = XtraTheme.space.neighbourX),
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourGap),
         verticalAlignment = Alignment.CenterVertically,

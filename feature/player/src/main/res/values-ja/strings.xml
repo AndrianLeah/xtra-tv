@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">画質</string>
+    <string name="player_speed">再生速度</string>
     <string name="player_quality_auto">自動</string>
     <string name="player_quality_now">現在 %1$s</string>
     <string name="player_quality_source">ソース</string>
     <string name="player_info">情報</string>
+    <string name="player_chapters">チャプター</string>
+    <string name="chapter_now">再生中 · %s</string>
+    <string name="chapter_from">%1$s から · %2$s</string>
+    <string name="chapter_hours">%1$d 時間 %2$02d 分</string>
+    <string name="chapter_minutes">%d 分</string>
     <string name="player_viewers">視聴者 %1$s人</string>
     <string name="player_live_for">配信時間 %1$s、開始 %2$s</string>
     <string name="player_skipping_title">広告をスキップしています</string>
@@ -113,6 +119,11 @@
     <string name="card_collapse">%1$s: 折りたたむ</string>
     <string name="card_expand">%1$s: 広げる</string>
     <string name="card_close">%1$s: 閉じる</string>
+    <string name="raid_left">レイド · 残り %1$s</string>
+    <string name="raid_going">レイド · 今すぐ出発</string>
+    <string name="raid_stay">ここに残る</string>
+    <string name="raid_went">配信は終了しました。%1$s にレイドしました：</string>
+    <string name="raid_meta">レイド · %1$s</string>
     <string name="player_offline_next">配信は終了しました。続けて見る：</string>
     <string name="points_label">チャンネルポイント</string>
     <string name="chat_group_layout">レイアウト</string>

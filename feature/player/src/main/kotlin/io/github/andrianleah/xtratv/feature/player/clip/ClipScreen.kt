@@ -1,14 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player.clip
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,16 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.StateIcon
-import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
@@ -38,10 +29,13 @@ import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.PlayerRoot
 import io.github.andrianleah.xtratv.feature.player.PlayerSurface
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.feature.player.SpeedPanel
 import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
 import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
+import io.github.andrianleah.xtratv.feature.player.speedLabel
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.vod.OnDemandEnded
 import io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
 import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
@@ -60,6 +54,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val speed by viewModel.speed.collectAsStateWithLifecycle()
     val playing = state == ClipState.Playing
     val shell = rememberPlayerShell(onLeave)
     var target by remember { mutableStateOf<Long?>(null) }
@@ -83,15 +78,19 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
                         viewModel.seekTo(it)
                         time.positionMs = it
                     },
-                    paused = paused, onPlayPause = viewModel::togglePause, panel = shell.ui.panel, onOpen = { shell.send(UiEvent.Open(it)) },
+                    paused = paused, onPlayPause = viewModel::togglePause, speed = speed, panel = shell.ui.panel, onOpen = { shell.send(UiEvent.Open(it)) },
                 )
             }
             ClipState.Ended -> ClipEnded(playback, onReplay = viewModel::replay, onLeave = onLeave)
             ClipState.Missing -> VodMessage(DesignR.drawable.ic_clip, stringResource(R.string.clip_missing_title), stringResource(R.string.clip_missing_body), onLeave)
             ClipState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.clip_failed_title), stringResource(R.string.vod_failed_body), onLeave)
         }
-        if (playing && shell.ui.panel == Panel.Info) {
-            OnDemandInfoPanel(playback?.clip?.title, meta, viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
+        if (playing) {
+            when (shell.ui.panel) {
+                Panel.Speed -> SpeedPanel(speed, { viewModel.setSpeed(it); shell.send(UiEvent.Back) }, { shell.send(UiEvent.Back) }, Modifier.align(Alignment.CenterEnd))
+                Panel.Info -> OnDemandInfoPanel(playback?.clip?.title, meta, viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd))
+                else -> Unit
+            }
         }
     }
 }
@@ -122,6 +121,7 @@ internal fun ClipControls(
     onSeek: (Long) -> Unit,
     paused: Boolean,
     onPlayPause: () -> Unit,
+    speed: Float,
     panel: Panel,
     onOpen: (Panel) -> Unit,
 ) {
@@ -132,7 +132,13 @@ internal fun ClipControls(
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
         SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = !paused)
         Box(Modifier.absoluteOffset(y = XtraTheme.space.playerToolbarOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            ControlsToolbar(listOf(playPause(paused, onPlayPause), GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) }))
+            ControlsToolbar(
+                listOf(
+                    playPause(paused, onPlayPause),
+                    GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed)) { onOpen(Panel.Speed) },
+                    GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
+                ),
+            )
         }
         LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
@@ -141,21 +147,11 @@ internal fun ClipControls(
 /** Mockup "Clip — ended": Replay (focused) or Back. */
 @Composable
 internal fun ClipEnded(playback: ClipPlayback?, onReplay: () -> Unit, onLeave: () -> Unit) {
-    val focus = remember { FocusRequester() }
     val clip = playback?.clip
-    // The block sits a little above the middle, as the file draws it.
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(bottom = XtraTheme.space.endedBottom), contentAlignment = Alignment.Center) {
-        StateMessage(
-            title = stringResource(R.string.clip_ended_title),
-            body = listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
-            content = { StateIcon(DesignR.drawable.ic_replay) },
-            action = {
-                Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel)) {
-                    PillButton(stringResource(R.string.clip_replay), onReplay, Modifier.focusRequester(focus))
-                    PillButton(stringResource(R.string.vod_back), onLeave)
-                }
-            },
-        )
-    }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    OnDemandEnded(
+        DesignR.drawable.ic_replay, stringResource(R.string.clip_ended_title),
+        listOfNotNull(clip?.title, clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) }).joinToString(" · "),
+        first = stringResource(R.string.clip_replay) to onReplay,
+        second = stringResource(R.string.vod_back) to onLeave,
+    )
 }

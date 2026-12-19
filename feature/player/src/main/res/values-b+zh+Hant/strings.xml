@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">畫質</string>
+    <string name="player_speed">速度</string>
     <string name="player_quality_auto">自動</string>
     <string name="player_quality_now">目前 %1$s</string>
     <string name="player_quality_source">原始畫質</string>
     <string name="player_info">資訊</string>
+    <string name="player_chapters">章節</string>
+    <string name="chapter_now">正在播放 · %s</string>
+    <string name="chapter_from">從 %1$s 開始 · %2$s</string>
+    <string name="chapter_hours">%1$d 小時 %2$02d 分鐘</string>
+    <string name="chapter_minutes">%d 分鐘</string>
     <string name="player_viewers">%1$s 位觀眾</string>
     <string name="player_live_for">已直播 %1$s，開始於 %2$s</string>
     <string name="player_skipping_title">正在略過廣告</string>
@@ -113,6 +119,11 @@
     <string name="card_collapse">%1$s：收合</string>
     <string name="card_expand">%1$s：展開</string>
     <string name="card_close">%1$s：關閉</string>
+    <string name="raid_left">揪團 · 剩餘 %1$s</string>
+    <string name="raid_going">揪團 · 正在出發</string>
+    <string name="raid_stay">留在這裡</string>
+    <string name="raid_went">直播已結束。揪團去了 %1$s：</string>
+    <string name="raid_meta">揪團 · %1$s</string>
     <string name="player_offline_next">直播已結束。繼續觀看：</string>
     <string name="points_label">忠誠點數</string>
     <string name="chat_group_layout">版面配置</string>

@@ -11,18 +11,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Clip
-import io.github.andrianleah.xtratv.core.player.AdState
-import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
-import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
+import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,31 +34,10 @@ import org.robolectric.annotation.Config
 class ClipScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private class Player : LiveStreamPlayer {
-        var clips = 0
-        var position = 0L
-        override val adState = MutableStateFlow<AdState>(AdState.Clean)
-        override val qualities = MutableStateFlow<List<Quality>>(emptyList())
-        override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-        override val mediaPlayer = null
-        override val paused = MutableStateFlow(false)
-        override fun play(channel: String, masterUrl: String) = Unit
-        override fun playVod(url: String, startMs: Long) = Unit
-        override fun playClip(url: String) { clips++ }
-        override fun playRecording(url: String, behindLiveMs: Long) = Unit
-        override fun behindLiveMs() = 0L
-        override fun stop() = Unit
-        override fun selectQuality(quality: Quality?) = Unit
-        override fun positionMs() = position
-        override fun durationMs() = 30_000L
-        override fun seekBy(deltaMs: Long) = Unit
-        override fun togglePause() = Unit
-    }
-
     /** Info -> Channel takes the screen out of composition, Back brings it in again: the clip plays again. */
     @Test
     fun backFromAnotherScreenPlaysAgain() {
-        val player = Player()
+        val player = FakePlayer().apply { duration = 30_000 }
         val playback = ClipPlayback(
             "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
         )
@@ -70,18 +47,18 @@ class ClipScreenTest {
             XtraTvTheme { if (shown.value) ClipScreen(onLeave = {}, onChannel = {}, viewModel = vm) }
         }
         compose.waitForIdle()
-        assertEquals(1, player.clips)
+        assertEquals(1, player.clips.size)
         shown.value = false
         compose.waitForIdle()
         shown.value = true
         compose.waitForIdle()
-        assertEquals(2, player.clips)
+        assertEquals(2, player.clips.size)
     }
 
     private var leaves = 0
 
     /** The clip "that jump", playing on [player]. */
-    private fun show(player: Player = Player()): Player {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 30_000 }): FakePlayer {
         val playback = ClipPlayback(
             "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
         )
@@ -214,9 +191,31 @@ class ClipScreenTest {
         press(Key.DirectionLeft)
         compose.onNodeWithText("Replay").assertIsFocused()
         press(Key.DirectionCenter)
-        assertEquals(2, player.clips)
+        assertEquals(2, player.clips.size)
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
         press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    @Test
+    fun speedButtonOpensThePanelAndPicksASpeed() {
+        val player = show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Speed").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("1.5×").performClick()
+        compose.waitForIdle()
+        assertEquals(1.5f, player.speed.value, 0f)
+        compose.onNodeWithText("1.25×").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Speed").assertTextEquals("1.5×")
+    }
+
+    @Test
+    fun theClipHasSpeedButNoChapters() {
+        show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Speed").assertExists()
+        compose.onNodeWithContentDescription("Info").assertExists()
+        compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
     }
 }

@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Качество</string>
+    <string name="player_speed">Скорость</string>
     <string name="player_quality_auto">Авто</string>
     <string name="player_quality_now">сейчас %1$s</string>
     <string name="player_quality_source">Исходное</string>
     <string name="player_info">Сведения</string>
+    <string name="player_chapters">Главы</string>
+    <string name="chapter_now">Сейчас · %s</string>
+    <string name="chapter_from">с %1$s · %2$s</string>
+    <string name="chapter_hours">%1$d ч %2$02d мин</string>
+    <string name="chapter_minutes">%d мин</string>
     <string name="player_viewers">Зрителей: %1$s</string>
     <string name="player_live_for">В эфире %1$s, начало в %2$s</string>
     <string name="player_skipping_title">Пропускаем рекламу</string>
@@ -125,6 +131,11 @@
     <string name="card_collapse">%1$s: свернуть</string>
     <string name="card_expand">%1$s: развернуть</string>
     <string name="card_close">%1$s: закрыть</string>
+    <string name="raid_left">Рейд · осталось %1$s</string>
+    <string name="raid_going">Рейд · отправляется</string>
+    <string name="raid_stay">Остаться здесь</string>
+    <string name="raid_went">Трансляция закончилась. Рейд ушёл к %1$s:</string>
+    <string name="raid_meta">Рейд · %1$s</string>
     <string name="player_offline_next">Трансляция закончилась. Смотреть дальше:</string>
     <string name="points_label">Баллы канала</string>
     <string name="chat_group_layout">Расположение чата</string>

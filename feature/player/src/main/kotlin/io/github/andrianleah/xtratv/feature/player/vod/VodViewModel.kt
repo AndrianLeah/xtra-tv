@@ -11,10 +11,11 @@ import io.github.andrianleah.xtratv.core.chat.ReplayChatSource
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.shouldResume
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
@@ -24,15 +25,19 @@ import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+/** The chapter at [positionMs]: the last one started, or the first before any has. */
+internal fun chapterPlaying(chapters: List<Chapter>, positionMs: Long): Chapter? =
+    chapters.lastOrNull { it.startMs <= positionMs } ?: chapters.firstOrNull()
 
 sealed interface VodState {
     data object Opening : VodState
@@ -46,8 +51,9 @@ sealed interface VodState {
 }
 
 /**
- * A past broadcast: offers to resume where it was left, plays it, replays its chat in step with the video, and saves
- * the position when the screen goes. Uses the app's one player, as live streams do.
+ * A past broadcast: offers to resume where it was left (on this TV or on Twitch, the newer), plays it, replays its chat
+ * in step with the video, and saves the position every minute, when the screen goes and at the end. Uses the app's one
+ * player, as live streams do.
  */
 @HiltViewModel
 class VodViewModel @Inject constructor(
@@ -55,12 +61,13 @@ class VodViewModel @Inject constructor(
     private val vods: VodResolver,
     private val videoDetails: VideoDetailsSource,
     private val storyboards: StoryboardSource,
-    private val positions: ResumePositions,
+    private val positions: PositionSync,
     private val player: LiveStreamPlayer,
     private val settings: SettingsStore,
     comments: VodCommentsSource,
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
+    private val chapterSource: ChapterSource,
 ) : ViewModel() {
     val videoId: String = checkNotNull(saved["videoId"]) { "VodRoute without a video id" }
     val login: String = checkNotNull(saved["login"]) { "VodRoute without a login" }
@@ -76,6 +83,7 @@ class VodViewModel @Inject constructor(
 
     val qualities: StateFlow<List<Quality>> get() = player.qualities
     val paused: StateFlow<Boolean> get() = player.paused
+    val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private val _selected = MutableStateFlow<Quality?>(null)
     val selectedQuality: StateFlow<Quality?> = _selected.asStateFlow()
@@ -87,6 +95,11 @@ class VodViewModel @Inject constructor(
     private val _storyboard = MutableStateFlow<Storyboard?>(null)
     val storyboard: StateFlow<Storyboard?> = _storyboard.asStateFlow()
 
+    private val _chapters = MutableStateFlow<List<Chapter>>(emptyList())
+
+    /** The categories the broadcast went through, when there were two or more; none otherwise, and when Twitch failed. */
+    val chapters: StateFlow<List<Chapter>> = _chapters.asStateFlow()
+
     private val detailsJob = viewModelScope.async {
         quietly { videoDetails.video(videoId) }.also {
             _details.value = it
@@ -95,6 +108,7 @@ class VodViewModel @Inject constructor(
     }
     private var url: String? = null
     private var job: Job? = null
+    private var saver: Job? = null
     private var chatOpen = false
     private var stoppedAtMs: Long? = null
     /** The screen shows this video (from [open] to [stop]); left in the back stack it ignores the shared player. */
@@ -107,6 +121,7 @@ class VodViewModel @Inject constructor(
             val previews = detailsJob.await()?.seekPreviewsUrl ?: return@launch
             _storyboard.value = quietly { storyboards.storyboard(previews) }
         }
+        viewModelScope.launch { _chapters.value = quietly { chapterSource.chapters(videoId) }.orEmpty().takeIf { it.size >= 2 }.orEmpty() }
         open(askToResume = true, startAtMs = null)
     }
 
@@ -132,7 +147,12 @@ class VodViewModel @Inject constructor(
 
     fun seekTo(ms: Long) = player.seekBy(ms - player.positionMs())
 
+    /** To where [chapter] starts; the first one starts at 0, which the player takes for "not started": 1 ms. */
+    fun seekToChapter(chapter: Chapter) = seekTo(chapter.startMs.coerceAtLeast(1))
+
     fun togglePause() = player.togglePause()
+
+    fun setSpeed(speed: Float) = player.setSpeed(speed)
 
     fun selectQuality(quality: Quality?) {
         _selected.value = quality
@@ -144,6 +164,7 @@ class VodViewModel @Inject constructor(
         if (!active) return
         active = false
         job?.cancel()
+        saver?.cancel()
         if (_state.value == VodState.Playing) {
             val at = player.positionMs()
             val length = lengthMs()
@@ -157,16 +178,19 @@ class VodViewModel @Inject constructor(
     private fun open(askToResume: Boolean, startAtMs: Long?) {
         active = true
         job?.cancel()
+        saver?.cancel()
         _state.value = VodState.Opening
         job = viewModelScope.launch {
+            // Asked beside the playlist, so Twitch's answer adds no wait before the first frame.
+            val saved = if (startAtMs == null) async { positions.open(videoId) } else null
             when (val result = vods.resolve(videoId)) {
-                VodResult.SubscribersOnly -> return@launch run { _state.value = VodState.SubscribersOnly }
-                is VodResult.Failed -> return@launch run { _state.value = VodState.Failed }
+                VodResult.SubscribersOnly -> return@launch run { saved?.cancel(); _state.value = VodState.SubscribersOnly }
+                is VodResult.Failed -> return@launch run { saved?.cancel(); _state.value = VodState.Failed }
                 is VodResult.Ready -> url = result.url
             }
             if (startAtMs != null) return@launch play(startAtMs)
             val length = detailsJob.await()?.video?.lengthSeconds?.times(1_000L) ?: 0L
-            val savedMs = quietly { positions.get(videoId) }
+            val savedMs = saved?.await()
             if (askToResume && savedMs != null && shouldResume(savedMs, length)) _state.value = VodState.Resume(savedMs) else play(0)
         }
     }
@@ -179,6 +203,18 @@ class VodViewModel @Inject constructor(
         stoppedAtMs = null
         _state.value = VodState.Playing
         openChat()
+        keepSaving()
+    }
+
+    /** Every minute while it plays, the position is saved (and goes to Twitch), as it is when the screen goes. */
+    private fun keepSaving() {
+        saver?.cancel()
+        saver = viewModelScope.launch {
+            while (true) {
+                delay(SAVE_EVERY_MS)
+                if (active && _state.value == VodState.Playing) save(player.positionMs(), lengthMs())
+            }
+        }
     }
 
     /** The emote services and badges know the channel by id, which the video's details carry. */
@@ -197,6 +233,7 @@ class VodViewModel @Inject constructor(
     /** At the end: the end screen, and the position forgotten (nothing to resume). Earlier: it failed. */
     private fun onEnded() {
         if (!active || _state.value != VodState.Playing) return
+        saver?.cancel()
         val length = lengthMs()
         if (length > 0 && player.positionMs() >= length - END_SLACK_MS) {
             _state.value = VodState.Ended
@@ -211,18 +248,11 @@ class VodViewModel @Inject constructor(
 
     /** Saved even as the screen closes and this view model's scope goes: in a job of its own, not a child of that scope. */
     private fun save(ms: Long, length: Long) {
-        CoroutineScope(viewModelScope.coroutineContext + Job()).launch { quietly { positions.set(videoId, ms, length) } }
-    }
-
-    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        null
+        CoroutineScope(viewModelScope.coroutineContext + Job()).launch { positions.save(videoId, ms, length) }
     }
 
     private companion object {
         const val END_SLACK_MS = 5_000L
+        const val SAVE_EVERY_MS = 60_000L
     }
 }

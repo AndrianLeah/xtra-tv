@@ -11,6 +11,7 @@ class CurrentResumePositionsTest {
         val saved = mutableMapOf<String, Long>()
         override suspend fun get(videoId: String) = saved[videoId]
         override suspend fun set(videoId: String, ms: Long, durationMs: Long) { saved[videoId] = ms }
+        override suspend fun entry(videoId: String) = saved[videoId]?.let { SavedPosition(it, savedAtMs = 1_000) }
     }
 
     @Test
@@ -26,6 +27,18 @@ class CurrentResumePositionsTest {
         assertNull(positions.get("v1"))
         current.value = a
         assertEquals(120_000L, positions.get("v1"))
+    }
+
+    /** The current person's own entry, with the time it was saved (the default would drop it). */
+    @Test
+    fun theEntryKeepsItsTime() = runTest {
+        val a = Memory()
+        val positions = CurrentResumePositions(MutableStateFlow(a))
+
+        positions.set("v1", 120_000, 3_600_000)
+
+        assertEquals(SavedPosition(120_000, 1_000), positions.entry("v1"))
+        assertNull(CurrentResumePositions(MutableStateFlow(null)).entry("v1"))
     }
 
     @Test

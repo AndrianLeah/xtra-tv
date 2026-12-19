@@ -1,9 +1,12 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +34,8 @@ import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
+import io.github.andrianleah.xtratv.core.designsystem.StateIcon
+import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -139,6 +144,26 @@ internal fun OnDemandInfoPanel(title: String?, meta: String, login: String, onCh
             Text(meta, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         PillButton(stringResource(R.string.player_channel), { onChannel(login) }, Modifier.focusRequester(focus))
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/**
+ * The end screen of a past broadcast and of a clip (mockups "Past broadcast — ended" and "Clip — ended"): the message
+ * block from `ended-top`, the two buttons `ended-actions-gap` under its last line, [first] focused.
+ */
+@Composable
+internal fun OnDemandEnded(@DrawableRes icon: Int, title: String, body: String, first: Pair<String, () -> Unit>, second: Pair<String, () -> Unit>) {
+    val focus = remember { FocusRequester() }
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).absoluteOffset(y = XtraTheme.space.endedTop)) {
+        StateMessage(title, body, content = { StateIcon(icon) })
+        Row(
+            Modifier.fillMaxWidth().padding(top = XtraTheme.space.endedActionsGap),
+            horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
+        ) {
+            PillButton(first.first, first.second, Modifier.focusRequester(focus))
+            PillButton(second.first, second.second)
+        }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 }

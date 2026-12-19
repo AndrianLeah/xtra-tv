@@ -8,8 +8,10 @@ import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -145,10 +147,10 @@ class WatchSessionTest {
     fun hiddenChatShowsNoCards() = runTest {
         val session = session().apply { start(chatShown = false) }
         runCurrent()
-        assertEquals(listOf(setOf(HermesTopic.Points)), hermes.requests)
+        assertEquals(listOf(setOf(HermesTopic.Points, HermesTopic.Raid)), hermes.requests)
         session.chatShown(true)
         runCurrent()
-        assertEquals(setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points), hermes.requests.last())
+        assertEquals(setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points, HermesTopic.Raid), hermes.requests.last())
         hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42")))
         runCurrent()
         assertEquals("p1", session.poll.value?.id)
@@ -156,7 +158,7 @@ class WatchSessionTest {
         session.chatShown(false)
         runCurrent()
         assertNull(session.poll.value)
-        assertEquals(setOf(HermesTopic.Points), hermes.requests.last())
+        assertEquals(setOf(HermesTopic.Points, HermesTopic.Raid), hermes.requests.last())
         assertEquals(1, hermes.listening)
     }
 
@@ -194,15 +196,74 @@ class WatchSessionTest {
     fun withoutASignInNothingIsReported() = runTest {
         session(person = null).start(chatShown = false)
         advanceTimeBy(600_000)
-        assertTrue(hermes.requests.isEmpty())
+        assertEquals(listOf(setOf(HermesTopic.Raid)), hermes.requests)
         assertTrue(reporter.minutes.isEmpty())
         assertEquals(0, points.asked)
 
+        hermes.requests.clear()
+        hermes.tokens.clear()
         session(person = signedInPerson.copy(needsSignIn = true)).start(chatShown = true)
         advanceTimeBy(600_000)
-        assertEquals(listOf(setOf(HermesTopic.Polls, HermesTopic.Predictions)), hermes.requests)
+        assertEquals(listOf(setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Raid)), hermes.requests)
         assertEquals(listOf<String?>(null), hermes.tokens)
         assertTrue(reporter.minutes.isEmpty())
         assertEquals(0, points.asked)
+    }
+
+    private fun raid(id: String = "r1") = Raid(id, "99", "mars", "Mars", null, "Chess", 120, 1_000L, 90, 5)
+
+    @Test
+    fun listensToRaidsSignedOutWithTheChatHidden() = runTest {
+        session(person = null).start(chatShown = false)
+        runCurrent()
+        assertEquals(listOf(setOf(HermesTopic.Raid)), hermes.requests)
+    }
+
+    @Test
+    fun aRaidEventShowsItsCard() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.RaidUpdate(raid()))
+        runCurrent()
+        assertEquals("r1", session.raid.value?.raid?.id)
+        assertEquals(false, session.raid.value?.going)
+    }
+
+    @Test
+    fun theRaidCardSurvivesTheChatChangingTheTopics() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.RaidUpdate(raid()))
+        runCurrent()
+        session.chatShown(true)
+        runCurrent()
+        assertEquals(setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points, HermesTopic.Raid), hermes.requests.last())
+        assertEquals("r1", session.raid.value?.raid?.id)
+    }
+
+    @Test
+    fun stopClearsTheRaid() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        val followed = mutableListOf<Raid>()
+        backgroundScope.launch { session.raidFollow.collect { followed += it } }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.RaidGo(raid()))
+        runCurrent()
+        assertEquals(true, session.raid.value?.going)
+        session.stop()
+        advanceTimeBy(600_000)
+        assertNull(session.raid.value)
+        assertTrue(followed.isEmpty())
+    }
+
+    @Test
+    fun stayHereReachesTheRaidWatch() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.RaidUpdate(raid()))
+        runCurrent()
+        session.stayHere()
+        assertNull(session.raid.value)
+        assertEquals("r1", session.stayed.value?.id)
     }
 }

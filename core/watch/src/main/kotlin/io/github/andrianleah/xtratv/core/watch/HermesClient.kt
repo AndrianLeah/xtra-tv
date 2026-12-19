@@ -37,6 +37,7 @@ class HermesClient(
         val public = buildList {
             if (HermesTopic.Polls in topics) add("polls.$channelId")
             if (HermesTopic.Predictions in topics) add("predictions-channel-v1.$channelId")
+            if (HermesTopic.Raid in topics) add("raid.$channelId")
         }
         val signedIn = !userId.isNullOrBlank() && !token.isNullOrBlank()
         val private = if (HermesTopic.Points in topics && signedIn) listOf("community-points-user-v1.$userId") else emptyList()
@@ -133,6 +134,7 @@ class HermesClient(
             topic.startsWith("polls.") -> PollParser.fromHermes(pubsub)?.let { HermesEvent.PollUpdate(it.copy(channelId = it.channelId ?: channelId)) }
             topic.startsWith("predictions-channel-v1.") ->
                 PredictionParser.fromHermes(pubsub)?.let { HermesEvent.PredictionUpdate(it.copy(channelId = it.channelId ?: channelId)) }
+            topic.startsWith("raid.") -> RaidParser.fromHermes(pubsub)
             topic.startsWith("community-points-user-v1.") -> points(pubsub)
             else -> null
         }

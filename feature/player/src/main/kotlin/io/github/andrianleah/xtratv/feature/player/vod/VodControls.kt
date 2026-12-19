@@ -43,6 +43,7 @@ import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
 import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
+import io.github.andrianleah.xtratv.feature.player.speedLabel
 
 /** "Past broadcast · 2 days ago · 18K views". */
 @Composable
@@ -67,7 +68,7 @@ private fun PastBroadcastBadge(modifier: Modifier) {
 
 /**
  * The VOD's controls (mockups "VOD — chat replay beside, controls shown" and "VOD — chat hidden: …"): the channel
- * and the video, the seek row, and the group ⏯ · Chat · quality · Info. [beside] lays them in the black bars around
+ * and the video, the seek row, and the group ⏯ · Chat · quality · Speed · Chapters · Info (Chapters, icon and name, only when there are two or more). [beside] lays them in the black bars around
  * the video, as live streams do.
  */
 @Composable
@@ -89,8 +90,10 @@ internal fun VodControls(
     storyboard: Storyboard?,
     qualities: List<Quality>,
     selected: Quality?,
+    speed: Float,
     panel: Panel,
     onOpen: (Panel) -> Unit,
+    hasChapters: Boolean = false,
 ) {
     val now = remember { Instant.now() }
     val video = details?.video
@@ -125,10 +128,12 @@ internal fun VodControls(
 
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
-        val buttons = listOf(
+        val buttons = listOfNotNull(
             playPause(paused, onPlayPause),
             GroupButton(DesignR.drawable.ic_chat, chat, chat) { onOpen(Panel.Chat) },
             GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
+            GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed)) { onOpen(Panel.Speed) },
+            if (hasChapters) stringResource(R.string.player_chapters).let { chapters -> GroupButton(DesignR.drawable.ic_chapters, chapters, chapters) { onOpen(Panel.Chapters) } } else null,
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
         if (beside) {

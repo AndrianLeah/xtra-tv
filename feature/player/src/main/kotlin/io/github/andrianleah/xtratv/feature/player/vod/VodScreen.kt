@@ -19,12 +19,14 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.feature.player.ChatOptionsPanel
+import io.github.andrianleah.xtratv.feature.player.ChaptersPanel
 import io.github.andrianleah.xtratv.feature.player.Opening
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.PlayerRoot
 import io.github.andrianleah.xtratv.feature.player.PlayerSurface
 import io.github.andrianleah.xtratv.feature.player.QualityPanel
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.feature.player.SpeedPanel
 import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
@@ -47,6 +49,8 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val speed by viewModel.speed.collectAsStateWithLifecycle()
+    val chapters by viewModel.chapters.collectAsStateWithLifecycle()
     val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
     val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
@@ -85,8 +89,8 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                         time.positionMs = it
                     },
                     paused = paused, onPlayPause = viewModel::togglePause,
-                    storyboard = storyboard, qualities = qualities, selected = selected, panel = shell.ui.panel,
-                    onOpen = { shell.send(UiEvent.Open(it)) },
+                    storyboard = storyboard, qualities = qualities, selected = selected, speed = speed, panel = shell.ui.panel,
+                    onOpen = { shell.send(UiEvent.Open(it)) }, hasChapters = chapters.isNotEmpty(),
                 )
             }
             VodState.Ended -> VodEnded(details, viewModel.login, onLeave, viewModel::replay)
@@ -104,6 +108,11 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                     viewModel.selectQuality(it)
                     shell.send(UiEvent.Back)
                 }
+                Panel.Speed -> SpeedPanel(speed, { viewModel.setSpeed(it); shell.send(UiEvent.Back) }, { shell.send(UiEvent.Back) }, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
+                Panel.Chapters -> ChaptersPanel(
+                    chapters, chapterPlaying(chapters, viewModel.positionMs()),
+                    { viewModel.seekToChapter(it); shell.send(UiEvent.Back) }, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER),
+                )
                 Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.None, Panel.Unfollow -> Unit

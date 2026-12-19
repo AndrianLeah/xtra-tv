@@ -102,9 +102,9 @@ class HermesClientTest {
 
     private val scope = CoroutineScope(Dispatchers.IO)
 
-    private fun collect(userId: String? = "7", token: String? = "secret-token", topics: Set<HermesTopic> = HermesTopic.entries.toSet()): Pair<Job, Channel<HermesEvent>> {
+    private fun collect(userId: String? = "7", token: String? = "secret-token", topics: Set<HermesTopic> = HermesTopic.entries.toSet(), channelId: String = "42"): Pair<Job, Channel<HermesEvent>> {
         val events = Channel<HermesEvent>(Channel.UNLIMITED)
-        val job = scope.launch { client.events("42", userId, token, topics).collect { events.send(it) } }
+        val job = scope.launch { client.events(channelId, userId, token, topics).collect { events.send(it) } }
         return job to events
     }
 
@@ -145,7 +145,7 @@ class HermesClientTest {
     @Test
     fun aRejectedSignInSendsNoPrivateTopic() {
         val hermes = connect(Hermes(authResult = "error"))
-        collect()
+        collect(topics = setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points))
 
         val sent = hermes.sentWithin(1_000).mapNotNull { it.topic() }
         assertEquals(setOf("polls.42", "predictions-channel-v1.42"), sent.toSet())
@@ -224,9 +224,33 @@ class HermesClientTest {
     }
 
     @Test
+    fun subscribesToTheRaidTopicWithoutSigningIn() {
+        val hermes = connect(Hermes())
+        collect(userId = null, token = null, topics = setOf(HermesTopic.Raid), channelId = "1001")
+
+        val sent = hermes.sentWithin(1_000)
+        assertEquals(setOf("raid.1001"), sent.mapNotNull { it.topic() }.toSet())
+        assertFalse(sent.any { it.string("type") == "authenticate" })
+    }
+
+    @Test
+    fun raidMessagesBecomeEvents() {
+        val hermes = connect(Hermes())
+        val (_, events) = collect(userId = null, token = null, topics = setOf(HermesTopic.Raid), channelId = "1001")
+        hermes.awaitTopic("raid.1001")
+
+        hermes.notify("raid.1001", fixture("raid_update.json"))
+        assertTrue(events.await() is HermesEvent.RaidUpdate)
+        hermes.notify("raid.1001", fixture("raid_go.json"))
+        assertTrue(events.await() is HermesEvent.RaidGo)
+        hermes.notify("raid.1001", fixture("raid_cancel.json"))
+        assertEquals(HermesEvent.RaidCancel("6f1d2c3a-0000-4000-8000-00000000r001"), events.await())
+    }
+
+    @Test
     fun noTopicNoPrivateWithoutAToken() {
         val hermes = connect(Hermes())
-        collect(token = null)
+        collect(token = null, topics = setOf(HermesTopic.Polls, HermesTopic.Predictions, HermesTopic.Points))
 
         val sent = hermes.sentWithin(1_000)
         assertFalse(sent.any { it.string("type") == "authenticate" })

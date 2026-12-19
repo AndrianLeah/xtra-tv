@@ -15,6 +15,9 @@ import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionParser
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
+import io.github.andrianleah.xtratv.core.watch.Raid
+import io.github.andrianleah.xtratv.core.watch.RaidState
+import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +25,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,8 +39,8 @@ fun interface WatchSessions {
 /**
  * What happens on Twitch's side while a person watches [stream] (Plan 9): minutes watched reported while it actually
  * plays ([playing]), the channel points bonus claimed when Hermes offers it (and checked every minute in case the
- * socket missed it), and, with the chat shown, the channel's poll and prediction. Signed out (or a person who must sign
- * in again): only the poll and prediction. Everything runs in [scope] between [start] and [stop].
+ * socket missed it), the channel's raid, and, with the chat shown, its poll and prediction. Signed out (or a person who must sign
+ * in again): only the raid, poll and prediction. Everything runs in [scope] between [start] and [stop].
  */
 open class WatchSession(
     private val stream: LiveStream,
@@ -54,6 +58,8 @@ open class WatchSession(
     /** Time passing, which setting the clock does not change: what was played is counted with it. */
     private val elapsed: () -> Long,
     private val log: (String) -> Unit = {},
+    /** The channel's raids: it lives as long as the session, not as one Hermes subscription. */
+    private val raids: RaidWatch = RaidWatch(scope, now),
 ) {
     private val _claimed = MutableStateFlow<Int?>(null)
 
@@ -65,6 +71,18 @@ open class WatchSession(
 
     private val _prediction = MutableStateFlow<Prediction?>(null)
     val prediction: StateFlow<Prediction?> = _prediction.asStateFlow()
+
+    /** The raid card; null when none is shown. */
+    open val raid: StateFlow<RaidState?> get() = raids.card
+
+    /** Each raid to follow, once, when its wait is over. Collect it for as long as the session lives. */
+    open val raidFollow: Flow<Raid> get() = raids.follow
+
+    /** The last raid the person stayed away from. */
+    open val stayed: StateFlow<Raid?> get() = raids.stayed
+
+    /** The person stays on this channel: the raid shown is not followed. */
+    open fun stayHere() = raids.stayHere()
 
     /** A child of [scope] that lives from [start] to [stop]: everything the session launches runs in it. */
     private var session: CoroutineScope? = null
@@ -138,6 +156,7 @@ open class WatchSession(
         _claimed.value = null
         _poll.value = null
         _prediction.value = null
+        raids.clear()
     }
 
     private fun listen() {
@@ -145,10 +164,10 @@ open class WatchSession(
         listening = null
         val session = session ?: return
         val topics = buildSet {
+            add(HermesTopic.Raid)
             if (chat) addAll(listOf(HermesTopic.Polls, HermesTopic.Predictions))
             if (signedIn) add(HermesTopic.Points)
         }
-        if (topics.isEmpty()) return
         listening = session.launch { hermes.events(stream.userId, userId, token, topics).collect(::on) }
     }
 
@@ -166,6 +185,7 @@ open class WatchSession(
                 session?.launch { fallback() }
                 if (chat) session?.launch { snapshot() }
             }
+            is HermesEvent.RaidUpdate, is HermesEvent.RaidGo, is HermesEvent.RaidCancel -> raids.on(event)
             is HermesEvent.PointsEarned -> Unit
         }
     }

@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
@@ -18,6 +20,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,8 +28,11 @@ import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
+import io.github.andrianleah.xtratv.core.watch.Raid
+import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
@@ -36,6 +42,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
+import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
@@ -63,6 +70,9 @@ class PlayerScreenTest {
     private val player = FakePlayer()
     private var leaves = 0
 
+    /** The system's Back, as the activity sends it when no node has the focus to see the key first. */
+    private var back: OnBackPressedDispatcher? = null
+
     private fun show(
         store: MemorySettingsStore = MemorySettingsStore(),
         sessions: WatchSessions = quietSessions,
@@ -76,6 +86,7 @@ class PlayerScreenTest {
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
         )
         compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
             XtraTvTheme {
@@ -349,5 +360,180 @@ class PlayerScreenTest {
         press(Key.DirectionCenter)
         repeat(4) { press(Key.DirectionRight) }
         compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
+    }
+
+    /** driftwave's raid, its countdown far from over by the TV's clock (and the session's clock, at 0, never ends the card). */
+    private val raid = HermesEvent.RaidUpdate(
+        Raid("r1", "9", "driftwave", "driftwave", null, "Forza Horizon 5", 1_100, createdAtSec = System.currentTimeMillis() / 1_000 + 60, forceSeconds = 90, jitterSeconds = 0),
+    )
+
+    private fun card() = compose.onNodeWithTag("raid-card").getUnclippedBoundsInRoot()
+
+    /** At the top of the chat column, where a poll would be (the column is 240 dp wide, 16 inside it, 14 from the top); the lines below it. */
+    @Test
+    fun theRaidCardShowsInTheChatColumn() {
+        show(sessions = watching)
+        says(raid)
+        val card = card()
+        assertEquals(736f, card.left.value, 1f)
+        assertEquals(944f, card.right.value, 1f)
+        assertEquals(14f, card.top.value, 1f)
+        assertTrue(compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot().top >= card.bottom)
+        compose.onNodeWithText("Stay here").assertExists()
+    }
+
+    /** The chat hidden: the same card in the same corner over the video, 28 dp (the mockup's 56 px) from the top and the right. */
+    @Test
+    fun theRaidCardShowsWithTheChatHidden() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store, watching)
+        says(raid)
+        val card = card()
+        assertEquals(932f, card.right.value, 1f)
+        assertEquals(28f, card.top.value, 1f)
+        assertEquals(208f, (card.right - card.left).value, 1f)
+    }
+
+    /** The controls hidden, Stay here is drawn focused: OK presses it, the card goes, the stream plays on and no control shows. */
+    @Test
+    fun okOnHiddenControlsStaysHere() {
+        show(sessions = watching)
+        says(raid)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
+        assertTrue(zaps.isEmpty())
+        assertEquals(0, leaves)
+    }
+
+    /** Back while the card shows, with the controls hidden or shown, answers it: the card goes and the player stays. */
+    @Test
+    fun backWhileTheRaidCardShowsStaysAndDoesNotLeave() {
+        show(sessions = watching)
+        says(raid)
+        press(Key.Back)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+
+        says(raid.copy(raid = raid.raid.copy(id = "r2")))
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Chat").assertExists()
+        press(Key.Back)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+        press(Key.Back)
+        assertEquals("with no card, Back leaves again", 1, leaves)
+    }
+
+    /** The system's Back, when no node has the focus to see the key (one that had it went away, as a poll that closed), answers the card too. */
+    @Test
+    fun theSystemsBackAnswersTheRaidCardToo() {
+        show(sessions = watching)
+        says(raid)
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
+    /** Under the "Skipping an ad" cover the card can't be seen: OK shows the controls and leaves the raid be, and Back leaves. */
+    @Test
+    fun aCardUnderTheAdCoverAnswersNothing() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store, watching)
+        says(raid)
+        compose.runOnIdle { player.adState.value = AdState.Waiting }
+        compose.waitForIdle()
+        compose.onNodeWithText("Skipping an ad").assertExists()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chat").assertExists()
+        compose.onNodeWithTag("raid-card").assertExists()
+        press(Key.Back)
+        compose.onNodeWithTag("raid-card").assertExists()
+        assertEquals(1, leaves)
+    }
+
+    /** A raid comes while a panel is open: OK and Back stay with the panel (OK there hides the chat); once it closes, Back answers the card. */
+    @Test
+    fun aPanelKeepsTheKeysWhileARaidCounts() {
+        val store = MemorySettingsStore()
+        show(store, watching)
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("setting-chat.shown").assertExists()
+        says(raid)
+        compose.onNodeWithTag("raid-card").assertExists()
+        press(Key.DirectionCenter)
+        assertEquals(false, runBlocking { store.flow(ChatSettings.shown).first() })
+        compose.onNodeWithTag("raid-card").assertExists()
+        press(Key.Back)
+        compose.onNodeWithTag("setting-chat.shown").assertDoesNotExist()
+        compose.onNodeWithTag("raid-card").assertExists()
+        press(Key.Back)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
+    /** With the controls shown, Stay here is reached as a poll's buttons are: from the pill, past the heart. */
+    @Test
+    fun rightFromThePillReachesStayHere() {
+        show(sessions = watching)
+        says(raid)
+        press(Key.DirectionRight)
+        repeat(4) { press(Key.DirectionRight) }
+        compose.onNodeWithTag("raid-stay").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
+    /** Signed in, listening to [hermes]; a raid that goes waits its whole jitter (600 s), so its card stays on "going now". */
+    private val slowRaids = WatchSessions { stream, playing, scope ->
+        WatchSession(
+            stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
+            WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L }, raids = RaidWatch(scope, nowMs = { 0L }, random = { it - 1 }),
+        )
+    }
+
+    /** With the controls shown, the card takes the focus when it comes, once: not at each second of its countdown, nor when it goes now. */
+    @Test
+    fun aRaidThatComesWithTheControlsShownTakesTheFocus() {
+        show(sessions = slowRaids)
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+        says(raid)
+        compose.onNodeWithTag("raid-stay").assertIsFocused()
+
+        compose.onNodeWithContentDescription("Chat").requestFocus()
+        compose.mainClock.advanceTimeBy(1_500)
+        says(HermesEvent.RaidGo(raid.raid.copy(jitterSeconds = 600)))
+        compose.onNodeWithText("Raid · going now").assertExists()
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+
+        compose.onNodeWithTag("raid-stay").requestFocus()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertTrue(zaps.isEmpty())
+        assertEquals(0, leaves)
+    }
+
+    /** A raid that came while a panel was open takes the focus when the panel closes: OK then stays here. */
+    @Test
+    fun closingAPanelGivesStayHereTheFocus() {
+        show(sessions = slowRaids)
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("setting-chat.shown").assertExists()
+        says(raid)
+        compose.onNodeWithTag("raid-stay").assertIsNotFocused()
+        press(Key.Back)
+        compose.onNodeWithTag("setting-chat.shown").assertDoesNotExist()
+        compose.onNodeWithTag("raid-stay").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertTrue(zaps.isEmpty())
+        assertEquals(0, leaves)
     }
 }

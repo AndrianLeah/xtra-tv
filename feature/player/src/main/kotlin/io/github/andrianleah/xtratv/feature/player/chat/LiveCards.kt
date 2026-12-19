@@ -28,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,13 +48,14 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 
-// The channel's poll and prediction, read-only, at the top of the chat column.
+// The channel's raid, poll and prediction, read-only, at the top of the chat column.
 
 /** Which cards are collapsed, by poll or prediction id: the next one always opens whole. */
 internal class CollapsedCards {
@@ -60,20 +64,30 @@ internal class CollapsedCards {
     fun toggle(id: String) { ids = if (id in ids) ids - id else ids + id }
 }
 
-/** Both cards, when there are. [buttons]: the controls are shown, so the remote can collapse or close them. */
+/**
+ * The cards there are, the raid's first. [buttons]: the controls are shown and no panel, so the remote can collapse or
+ * close a card and reach Stay here; [raidFocused]: the controls are hidden, so Stay here is drawn focused (OK presses it);
+ * [stayFocus] gives Stay here the focus.
+ */
 @Composable
 internal fun LiveCards(
+    raid: RaidState?,
     poll: Poll?,
     prediction: Prediction?,
     collapsed: CollapsedCards,
     buttons: Boolean,
+    raidFocused: Boolean,
+    stayFocus: FocusRequester,
+    onStay: () -> Unit,
     onClosePoll: () -> Unit,
     onClosePrediction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (poll == null && prediction == null) return
+    if (raid == null && poll == null && prediction == null) return
     val now by rememberTickingNow()
     Column(modifier.testTag("live-cards"), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.liveCardGap)) {
+        // The card's one focusable is Stay here: what reaches the card reaches it.
+        if (raid != null) RaidCard(raid, now.toEpochMilli(), raidFocused, onStay, Modifier.focusProperties { canFocus = buttons }.focusRequester(stayFocus))
         if (poll != null) PollCard(poll, now.toEpochMilli(), Modifier, poll.id in collapsed, buttons, { collapsed.toggle(poll.id) }, onClosePoll)
         if (prediction != null) {
             PredictionCard(prediction, now.toEpochMilli(), Modifier, prediction.id in collapsed, buttons, { collapsed.toggle(prediction.id) }, onClosePrediction)
@@ -146,7 +160,7 @@ internal fun LiveCard(
     val colors = MaterialTheme.colorScheme
     val space = XtraTheme.space
     val meta = XtraTheme.colors.onSurfaceMeta
-    Box(modifier.fillMaxWidth().background(colors.surfaceContainer, MaterialTheme.shapes.extraLarge)) {
+    Box(modifier.liveCardContainer()) {
         Column(
             Modifier.fillMaxWidth().padding(start = space.liveCard, end = space.liveCard, top = if (collapsed) space.liveCardGap else space.liveCard, bottom = if (collapsed) space.liveCardGap else space.liveCard),
             verticalArrangement = Arrangement.spacedBy(space.liveCardGap),
@@ -186,6 +200,10 @@ internal fun LiveCard(
         }
     }
 }
+
+/** What every card sits on, across the column: `surface-container` in `extra-large` corners. */
+@Composable
+internal fun Modifier.liveCardContainer(): Modifier = fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.extraLarge)
 
 @Composable
 private fun CardButton(icon: Int, description: String, iconModifier: Modifier, onClick: () -> Unit) {
