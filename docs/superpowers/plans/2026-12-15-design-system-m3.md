@@ -13,7 +13,7 @@
 
 **Tech Stack:** Kotlin 2.4.10, Jetpack Compose with Material 3 Expressive (material3 1.5.0), Robolectric Compose tests, Gradle 9.6.0 / AGP 9.3.1, JDK 21; FigCraft (MCP and `figcraft-cli`) for the design files.
 
-**Spec:** `docs/superpowers/specs/2026-12-15-design-system-m3-design.md`. Token values: `docs/design-system.md`. Per-screen changes and the old-value → token mapping: `docs/superpowers/specs/2026-12-15-design-system-m3-migration.md`. Read all three before any task.
+**Spec:** `docs/superpowers/specs/2026-12-15-design-system-m3-design.md`. Token values: `docs/design-system.md`. Per-screen changes and the old-value → token mapping: `docs/superpowers/specs/2026-12-15-design-system-m3-migration.md` (deleted after v0.5.0; in the history). Read all three before any task.
 
 ## Global Constraints
 
