@@ -179,7 +179,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.state-top` | 8 | a message's shape under content-top, when nothing sits above it (Following, a channel that did not load) |
 | `xtra.space.state-tabs` | 40 | the same under Browse's tabs |
 | `xtra.space.ended-top` | 250 | an end screen (past broadcast, clip): the message block's top, from the top of the 1080 frame |
-| `xtra.space.ended-actions` | 736 | the same: the two buttons' top, from the top of the frame |
+| `xtra.space.ended-actions-gap` | 50 | the same: the message's last line to the two buttons (the mockups' one-line body ends at 686, the buttons start at 736); a longer text pushes them down |
 | `xtra.space.popular-shape-lift` | 12 | Following, nobody live: the heading's shape above content-top (the file draws 13) |
 | `xtra.space.popular-text-lift` | 24 | the same: its title and line above the shape's centre (the file draws 22) |
 | `xtra.space.state-field` | 136 | the same under the search field |

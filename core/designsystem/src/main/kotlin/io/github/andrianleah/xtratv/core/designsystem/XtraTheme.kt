@@ -103,7 +103,7 @@ class XtraSpace {
     val stateBody = 16.px
     val stateActions = 48.px
     val endedTop = 250.px
-    val endedActions = 736.px
+    val endedActionsGap = 50.px
     val popularShapeLift = 12.px
     val popularTextLift = 24.px
     val zapMarginStart = 104.px

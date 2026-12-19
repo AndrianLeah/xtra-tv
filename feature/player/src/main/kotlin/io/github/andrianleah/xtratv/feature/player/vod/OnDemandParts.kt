@@ -150,15 +150,15 @@ internal fun OnDemandInfoPanel(title: String?, meta: String, login: String, onCh
 
 /**
  * The end screen of a past broadcast and of a clip (mockups "Past broadcast — ended" and "Clip — ended"): the message
- * block from `ended-top`, the two buttons from `ended-actions`, [first] focused.
+ * block from `ended-top`, the two buttons `ended-actions-gap` under its last line, [first] focused.
  */
 @Composable
 internal fun OnDemandEnded(@DrawableRes icon: Int, title: String, body: String, first: Pair<String, () -> Unit>, second: Pair<String, () -> Unit>) {
     val focus = remember { FocusRequester() }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        StateMessage(title, body, Modifier.absoluteOffset(y = XtraTheme.space.endedTop), content = { StateIcon(icon) })
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).absoluteOffset(y = XtraTheme.space.endedTop)) {
+        StateMessage(title, body, content = { StateIcon(icon) })
         Row(
-            Modifier.fillMaxWidth().absoluteOffset(y = XtraTheme.space.endedActions),
+            Modifier.fillMaxWidth().padding(top = XtraTheme.space.endedActionsGap),
             horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
         ) {
             PillButton(first.first, first.second, Modifier.focusRequester(focus))
