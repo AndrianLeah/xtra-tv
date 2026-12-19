@@ -111,6 +111,7 @@ fun PlayerScreen(
     val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
 
     val pill = remember { FocusRequester() }
+    val stay = remember { FocusRequester() }
     val collapsedCards = remember { CollapsedCards() }
     // No control has the focus: the screen itself does, or nothing.
     var noControlFocused by remember { mutableStateOf(true) }
@@ -133,7 +134,7 @@ fun PlayerScreen(
             var cardsHeight by remember { mutableStateOf<Dp?>(null) }
             ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
             LiveCards(
-                raidCard, poll, prediction, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, onStay = viewModel::stayHere,
+                raidCard, poll, prediction, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, stayFocus = stay, onStay = viewModel::stayHere,
                 onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
                 modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
                     .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap),
@@ -142,7 +143,8 @@ fun PlayerScreen(
             // The chat hidden: the same card, as wide, in the same corner over the video.
             val margin = XtraTheme.space.playerMargin
             LiveCards(
-                raidCard, null, null, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, onStay = viewModel::stayHere, onClosePoll = {}, onClosePrediction = {},
+                raidCard, null, null, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, stayFocus = stay, onStay = viewModel::stayHere,
+                onClosePoll = {}, onClosePrediction = {},
                 modifier = column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2),
             )
         }
@@ -210,8 +212,18 @@ fun PlayerScreen(
             Panel.None -> Unit
         }
     }
-    // What had the focus went away (a card closed, or gone by itself): the controls take it, or the remote would be lost.
-    LaunchedEffect(noControlFocused) { if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) pill.requestFocus() }
+    // What had the focus went away (a card closed, or gone by itself): the raid card's Stay here takes it while the card
+    // shows, else the controls, or the remote would be lost.
+    LaunchedEffect(noControlFocused) {
+        if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) (if (raidCard != null) stay else pill).requestFocus()
+    }
+    // The raid card takes the focus once when it comes, and once when a panel over it closes; with the controls hidden OK
+    // already answers it. Not at each second of its countdown, nor when it goes now: the same raid. When a panel closes
+    // the controls give the pill the focus first (PlayerControls); this effect comes after theirs in the composition, so
+    // it starts after it and Stay here keeps the focus.
+    LaunchedEffect(raidCard?.raid?.id, shell.ui.panel) {
+        if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible) stay.requestFocus()
+    }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)

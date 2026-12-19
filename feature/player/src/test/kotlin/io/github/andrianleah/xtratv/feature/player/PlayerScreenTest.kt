@@ -18,6 +18,7 @@ import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.awaitCancellation
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,6 +27,7 @@ import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Raid
+import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import kotlinx.coroutines.flow.first
@@ -448,6 +450,54 @@ class PlayerScreenTest {
         compose.onNodeWithTag("raid-stay").assertIsFocused()
         press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
+    /** Signed in, listening to [hermes]; a raid that goes waits its whole jitter (600 s), so its card stays on "going now". */
+    private val slowRaids = WatchSessions { stream, playing, scope ->
+        WatchSession(
+            stream, WatchPeople(signedInPerson), WatchTokens(), hermes, FakeReporter(), FakePoints(), FakePredictions(),
+            WatchClock(), playing, scope, now = { 0L }, elapsed = { 0L }, raids = RaidWatch(scope, nowMs = { 0L }, random = { it - 1 }),
+        )
+    }
+
+    /** With the controls shown, the card takes the focus when it comes, once: not at each second of its countdown, nor when it goes now. */
+    @Test
+    fun aRaidThatComesWithTheControlsShownTakesTheFocus() {
+        show(sessions = slowRaids)
+        press(Key.DirectionRight)
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+        says(raid)
+        compose.onNodeWithTag("raid-stay").assertIsFocused()
+
+        compose.onNodeWithContentDescription("Chat").requestFocus()
+        compose.mainClock.advanceTimeBy(1_500)
+        says(HermesEvent.RaidGo(raid.raid.copy(jitterSeconds = 600)))
+        compose.onNodeWithText("Raid · going now").assertExists()
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+
+        compose.onNodeWithTag("raid-stay").requestFocus()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertTrue(zaps.isEmpty())
+        assertEquals(0, leaves)
+    }
+
+    /** A raid that came while a panel was open takes the focus when the panel closes: OK then stays here. */
+    @Test
+    fun closingAPanelGivesStayHereTheFocus() {
+        show(sessions = slowRaids)
+        press(Key.DirectionCenter)
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("setting-chat.shown").assertExists()
+        says(raid)
+        compose.onNodeWithTag("raid-stay").assertIsNotFocused()
+        press(Key.Back)
+        compose.onNodeWithTag("setting-chat.shown").assertDoesNotExist()
+        compose.onNodeWithTag("raid-stay").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertTrue(zaps.isEmpty())
         assertEquals(0, leaves)
     }
 }
