@@ -121,7 +121,7 @@
     <string name="card_close">%1$s: 닫기</string>
     <string name="raid_left">레이드 · %1$s 남음</string>
     <string name="raid_going">레이드 · 지금 출발</string>
-    <string name="raid_stay">여기 있기</string>
+    <string name="raid_stay">여기 머물기</string>
     <string name="raid_went">방송이 종료되었습니다. %1$s 님에게 레이드했습니다:</string>
     <string name="raid_meta">레이드 · %1$s</string>
     <string name="player_offline_next">방송이 종료되었습니다. 이어서 시청하기:</string>

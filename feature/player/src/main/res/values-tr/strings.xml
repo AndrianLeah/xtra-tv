@@ -8,7 +8,7 @@
     <string name="player_info">Bilgi</string>
     <string name="player_chapters">Bölümler</string>
     <string name="chapter_now">Şimdi · %s</string>
-    <string name="chapter_from">%1$s\'den · %2$s</string>
+    <string name="chapter_from">başlangıç %1$s · %2$s</string>
     <string name="chapter_hours">%1$d sa %2$02d dk</string>
     <string name="chapter_minutes">%d dk</string>
     <string name="player_viewers">%1$s izleyici</string>
