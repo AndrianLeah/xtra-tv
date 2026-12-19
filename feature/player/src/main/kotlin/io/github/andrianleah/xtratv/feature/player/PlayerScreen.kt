@@ -75,6 +75,8 @@ fun PlayerScreen(
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
+    val raid by viewModel.raid.collectAsStateWithLifecycle()
+    val raided by viewModel.raided.collectAsStateWithLifecycle()
     val playing = state is PlayerState.Playing
     // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
@@ -112,25 +114,36 @@ fun PlayerScreen(
     val collapsedCards = remember { CollapsedCards() }
     // No control has the focus: the screen itself does, or nothing.
     var noControlFocused by remember { mutableStateOf(true) }
+    // The raid card shows over a stream that plays; while it does and no panel is open, Back and OK on hidden controls stay here.
+    val raidCard = raid.takeIf { playing }
     PlayerRoot(
         shell, keysTaken = ended, tickPaused = { false },
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
+        answer = if (raidCard != null && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) {
             PlayerSurface(viewModel.mediaPlayer)
             if (ad == AdState.Waiting && playing && beside) SkippingAd()
         }
+        // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
+        val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
+        val buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None
         if (chatShown && playing) {
-            // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
-            val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
             val density = LocalDensity.current
             var cardsHeight by remember { mutableStateOf<Dp?>(null) }
-            ChatPanel(chatLines, chatStyle, column, taken = if (poll != null || prediction != null) cardsHeight else null)
+            ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
             LiveCards(
-                poll, prediction, collapsedCards, buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None,
+                raidCard, poll, prediction, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, onStay = viewModel::stayHere,
                 onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
                 modifier = column.width(chatStyle.width.px.px).onSizeChanged { cardsHeight = with(density) { it.height.toDp() } }
                     .padding(start = XtraTheme.space.chatX, end = XtraTheme.space.chatX, top = XtraTheme.space.liveCardTop, bottom = XtraTheme.space.liveCardGap),
+            )
+        } else if (raidCard != null) {
+            // The chat hidden: the same card, as wide, in the same corner over the video.
+            val margin = XtraTheme.space.playerMargin
+            LiveCards(
+                raidCard, null, null, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible, onStay = viewModel::stayHere, onClosePoll = {}, onClosePrediction = {},
+                modifier = column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2),
             )
         }
         when (val current = state) {
@@ -164,6 +177,7 @@ fun PlayerScreen(
             is PlayerState.Offline -> Ended(
                 stringResource(R.string.player_offline_title, current.login),
                 stringResource(if (zap.previous != null || zap.next != null) R.string.player_offline_next else R.string.player_offline_body), onLeave, zap, login = current.login,
+                raided = raided, onRaided = { viewModel.openRaided()?.let(onZap) },
             )
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }

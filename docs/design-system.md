@@ -262,6 +262,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.neighbour-gap` | 28 | a neighbour's picture to its name |
 | `xtra.space.neighbour-row` | 100 | between the two neighbours |
 | `xtra.space.live-card-top` | 28 | the cards' top in the chat column (the file's 28) |
+| `xtra.space.raid-gap` | 24 | the raid card: its picture to the channel's name, and the channel to Stay here |
 | `xtra.space.points-left` | 40 | the points burst's distance from the video's left edge, and the least it keeps from the screen's top |
 | `xtra.space.points-top` | 28 | the burst's distance from the video's top edge |
 | `xtra.space.points-inset` | 72 | the points burst's left edge to the start of the pill |

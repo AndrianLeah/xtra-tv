@@ -117,6 +117,11 @@
     <string name="card_collapse">%1$s: daralt</string>
     <string name="card_expand">%1$s: genişlet</string>
     <string name="card_close">%1$s: kapat</string>
+    <string name="raid_left">Baskın · %1$s kaldı</string>
+    <string name="raid_going">Baskın · şimdi başlıyor</string>
+    <string name="raid_stay">Burada kal</string>
+    <string name="raid_went">Yayın sona erdi. Baskın %1$s kanalına gitti:</string>
+    <string name="raid_meta">Baskın · %1$s</string>
     <string name="player_offline_next">Yayın sona erdi. İzlemeye devam et:</string>
     <string name="points_label">Kanal puanı</string>
     <string name="chat_group_layout">Düzen</string>

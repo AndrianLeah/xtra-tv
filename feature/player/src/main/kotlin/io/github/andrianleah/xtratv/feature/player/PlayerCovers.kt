@@ -48,6 +48,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ownShape
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.player.AdState
 import kotlinx.coroutines.delay
 
@@ -129,15 +130,26 @@ internal fun PointsClaimed(points: Int?, modifier: Modifier) {
 
 /**
  * The stream is offline, or could not be opened (mockup "Player — the stream has ended, who is still live"): on to
- * another stream of the list it came from, or back to it. [login]: whose stream ended.
+ * another stream of the list it came from, or back to it. [login]: whose stream ended. [raided]: the channel its raid went
+ * to, after Stay here (mockup "Raid — stayed, the stream ended"): the body says so, and it comes first and focused, then
+ * the next stream of the list; pressing it is [onRaided].
  */
 @Composable
-internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArrowsState = ZapArrowsState(), login: String? = null) {
+internal fun Ended(
+    title: String,
+    body: String,
+    onLeave: () -> Unit,
+    zap: ZapArrowsState = ZapArrowsState(),
+    login: String? = null,
+    raided: ZapEntry? = null,
+    onRaided: () -> Unit = {},
+) {
     val focus = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
         StateMessage(
-            title, body, shape = if (login != null) ownShape(login) else MaterialShapes.Puffy.toShape(),
+            title, if (raided != null) stringResource(R.string.raid_went, raided.displayName) else body,
+            shape = if (login != null) ownShape(login) else MaterialShapes.Puffy.toShape(),
             content = {
                 if (login != null) {
                     Text(login.take(1).uppercase(), style = XtraTheme.type.initial(XtraTheme.size.shapeState), color = XtraTheme.colors.onSurfaceMeta)
@@ -146,13 +158,19 @@ internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArr
                 }
             },
             action = {
-                val alone = zap.previous == null && zap.next == null
+                val alone = raided == null && zap.previous == null && zap.next == null
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(XtraTheme.space.stateActions)) {
                     if (!alone) {
                         Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourRow)) {
-                            // The next one first in line for the focus, as the list goes on.
-                            zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }
-                            zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, Modifier.focusRequester(focus)) }
+                            if (raided != null) {
+                                // Where the raid went takes the previous stream's place, and the focus.
+                                RaidedNeighbour(raided, onRaided, Modifier.focusRequester(focus))
+                                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap) }
+                            } else {
+                                // The next one first in line for the focus, as the list goes on.
+                                zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }
+                                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, Modifier.focusRequester(focus)) }
+                            }
                         }
                     }
                     PillButton(
@@ -163,5 +181,6 @@ internal fun Ended(title: String, body: String, onLeave: () -> Unit, zap: ZapArr
             },
         )
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    // Where the raid went may be known a moment after the end: it takes the focus then.
+    LaunchedEffect(raided != null) { focus.requestFocus() }
 }

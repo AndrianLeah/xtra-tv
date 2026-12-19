@@ -117,6 +117,11 @@
     <string name="card_collapse">%1$s : réduire</string>
     <string name="card_expand">%1$s : développer</string>
     <string name="card_close">%1$s : fermer</string>
+    <string name="raid_left">Raid · encore %1$s</string>
+    <string name="raid_going">Raid · c’est parti</string>
+    <string name="raid_stay">Rester ici</string>
+    <string name="raid_went">Le direct est terminé. Son raid est parti chez %1$s :</string>
+    <string name="raid_meta">Raid · %1$s</string>
     <string name="player_offline_next">Le direct est terminé. Continuer avec :</string>
     <string name="points_label">Points de chaîne</string>
     <string name="chat_group_layout">Disposition</string>

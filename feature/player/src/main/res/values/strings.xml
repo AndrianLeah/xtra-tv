@@ -124,6 +124,11 @@
     <string name="card_collapse">%1$s: collapse</string>
     <string name="card_expand">%1$s: expand</string>
     <string name="card_close">%1$s: close</string>
+    <string name="raid_left">Raid · %1$s left</string>
+    <string name="raid_going">Raid · going now</string>
+    <string name="raid_stay">Stay here</string>
+    <string name="raid_went">The stream has ended. Its raid went to %1$s:</string>
+    <string name="raid_meta">Raid · %1$s</string>
 
     <!-- The names of the chat options' groups. -->
     <string name="chat_group_layout">Layout</string>

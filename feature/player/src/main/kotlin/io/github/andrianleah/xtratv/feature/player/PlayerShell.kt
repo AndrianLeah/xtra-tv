@@ -80,7 +80,8 @@ internal fun rememberPlayerShell(onLeave: () -> Unit): PlayerShell {
  * where to start, has its own buttons, keeps the focus and takes the keys itself. Otherwise OK or the D-pad shows hidden
  * controls, and while they show starts their 5 seconds again. For OK and the D-pad the root takes the focus on start,
  * whenever the controls hide, and when the keys come back to it, always unless [keysTaken]. [modifier] comes after the
- * keys and before the root's focus.
+ * keys and before the root's focus. While there is an [answer] (the raid card's Stay here), Back calls it instead, and so
+ * does OK with the controls hidden: no press leaves the player by mistake while a card asks.
  */
 @Composable
 internal fun PlayerRoot(
@@ -88,6 +89,7 @@ internal fun PlayerRoot(
     keysTaken: Boolean,
     tickPaused: () -> Boolean,
     modifier: Modifier = Modifier,
+    answer: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isTickPaused by rememberUpdatedState(tickPaused)
@@ -98,19 +100,20 @@ internal fun PlayerRoot(
         }
     }
     val root = remember { FocusRequester() }
+    val answerOr = { event: UiEvent -> if (answer != null) answer() else shell.send(event) }
     Box(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .onPreviewKeyEvent { event ->
                 if (event.key == Key.Back) {
-                    if (event.type == KeyEventType.KeyUp) shell.send(UiEvent.Back)
+                    if (event.type == KeyEventType.KeyUp) answerOr(UiEvent.Back)
                     return@onPreviewKeyEvent true
                 }
                 if (keysTaken || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val hidden = !shell.ui.controlsVisible
                 when {
-                    hidden && event.key in OkKeys -> true.also { shell.send(UiEvent.Ok) }
+                    hidden && event.key in OkKeys -> true.also { answerOr(UiEvent.Ok) }
                     hidden && event.key in DPad -> true.also { shell.send(UiEvent.Key) }
                     else -> false.also { if (event.key in DPad || event.key in OkKeys) shell.ui = shell.ui.copy(idleMs = 0) }
                 }

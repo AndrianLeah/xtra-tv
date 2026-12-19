@@ -155,6 +155,7 @@ class XtraSpace {
     val neighbourGap = 28.px
     val neighbourRow = 100.px
     val liveCardTop = 28.px
+    val raidGap = 24.px
     val pointsLeft = 40.px
     val pointsTop = 28.px
     val pointsInset = 72.px

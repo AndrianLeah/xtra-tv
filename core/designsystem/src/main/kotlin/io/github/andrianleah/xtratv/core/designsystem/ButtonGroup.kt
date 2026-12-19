@@ -35,19 +35,24 @@ import androidx.compose.ui.unit.dp
 /** Round outside, tight inside (docs, "Material 3 Expressive", rule 4). In px, as everywhere. */
 internal const val GROUP_INSIDE = 14f
 
-/** One of a group's buttons; [large] for the main action. */
+/**
+ * One of a group's buttons; [large] for the main action. [highlighted]: drawn light while no member of its group has the
+ * focus, because the remote's OK presses it from elsewhere (the raid card's Stay here with the controls hidden).
+ */
 class GroupButton(
     val icon: Int?,
     val label: String?,
     val description: String,
     val modifier: Modifier = Modifier,
     val large: Boolean = false,
+    val highlighted: Boolean = false,
     val onClick: () -> Unit,
 )
 
 /**
  * Buttons that go together: the one with focus turns light, round and wider, the others give it the room, so the group
- * keeps its width. A large one is taller and keeps its own rounded shape.
+ * keeps its width. A large one is taller and keeps its own rounded shape. A member made wider than its content (a
+ * modifier's width) keeps its icon and label in the middle.
  */
 @Composable
 fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
@@ -66,21 +71,23 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
                 },
                 MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
             )
-            val round by animateFloatAsState(if (here) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
+            // Highlighted, it looks focused but takes no room from the others: nothing has moved.
+            val lit = here || (focused < 0 && button.highlighted)
+            val round by animateFloatAsState(if (lit) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
             val size = if (button.large) PillButtonSize.Large else PillButtonSize.Regular
-            val content = pillContent(here)
+            val content = pillContent(lit)
             val padding = if (button.large) XtraTheme.space.groupMemberLarge else XtraTheme.space.groupMember
             Row(
                 button.modifier
                     .onFocusChanged { if (it.isFocused) focused = index else if (focused == index) focused = -1 }
                     .height(size.height)
                     .background(
-                        pillContainer(here),
+                        pillContainer(lit),
                         if (button.large) MaterialTheme.shapes.largeIncreased else groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside),
                     )
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
                     .padding(horizontal = (padding + XtraTheme.space.groupGrow / 2 * widen).coerceAtLeast(0.dp)),
-                horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel),
+                horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (button.icon != null) {

@@ -113,6 +113,11 @@
     <string name="card_collapse">%1$s: 折りたたむ</string>
     <string name="card_expand">%1$s: 広げる</string>
     <string name="card_close">%1$s: 閉じる</string>
+    <string name="raid_left">レイド · 残り %1$s</string>
+    <string name="raid_going">レイド · まもなく出発</string>
+    <string name="raid_stay">ここに残る</string>
+    <string name="raid_went">配信は終了しました。%1$s にレイドしました：</string>
+    <string name="raid_meta">レイド · %1$s</string>
     <string name="player_offline_next">配信は終了しました。続けて見る：</string>
     <string name="points_label">チャンネルポイント</string>
     <string name="chat_group_layout">レイアウト</string>

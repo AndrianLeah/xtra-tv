@@ -125,6 +125,11 @@
     <string name="card_collapse">%1$s: свернуть</string>
     <string name="card_expand">%1$s: развернуть</string>
     <string name="card_close">%1$s: закрыть</string>
+    <string name="raid_left">Рейд · осталось %1$s</string>
+    <string name="raid_going">Рейд · отправляется</string>
+    <string name="raid_stay">Остаться здесь</string>
+    <string name="raid_went">Трансляция закончилась. Рейд ушёл к %1$s:</string>
+    <string name="raid_meta">Рейд · %1$s</string>
     <string name="player_offline_next">Трансляция закончилась. Смотреть дальше:</string>
     <string name="points_label">Баллы канала</string>
     <string name="chat_group_layout">Расположение чата</string>

@@ -2,6 +2,8 @@ package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
@@ -145,5 +147,41 @@ class ButtonGroupTest {
         show()
         compose.onNodeWithText("1080p60").performClick()
         assertEquals("b", pressed)
+    }
+
+    /** Highlighted, a member is drawn light with no focus anywhere in its group: the remote's OK presses it from elsewhere (the raid card's Stay here). */
+    @Test
+    fun aHighlightedMemberIsLightWithoutTheFocus() {
+        var rest = Color.Unspecified
+        var light = Color.Unspecified
+        compose.setContent {
+            XtraTvTheme {
+                rest = MaterialTheme.colorScheme.secondaryContainer
+                light = MaterialTheme.colorScheme.inverseSurface
+                Column {
+                    ButtonGroup(listOf(GroupButton(null, "Stay here", "Stay here", Modifier.testTag("lit"), highlighted = true) {}))
+                    ButtonGroup(listOf(GroupButton(null, "Stay here", "Stay here", Modifier.testTag("rest")) {}))
+                }
+            }
+        }
+        fun colour(tag: String) = compose.onNodeWithTag(tag).captureToImage().toPixelMap().let { it[20, it.height / 2] }
+        assertEquals(light, colour("lit"))
+        assertEquals(rest, colour("rest"))
+    }
+
+    /** A member as wide as its row keeps its label in the middle, as a lone button does. */
+    @Test
+    fun aMemberAcrossTheRowHasItsLabelInTheMiddle() {
+        compose.setContent {
+            XtraTvTheme {
+                Box(Modifier.width(376.px)) {
+                    ButtonGroup(listOf(GroupButton(null, "Stay here", "Stay here", Modifier.fillMaxWidth().testTag("wide")) {}), Modifier.fillMaxWidth())
+                }
+            }
+        }
+        val button = compose.onNodeWithTag("wide").fetchSemanticsNode().boundsInRoot
+        val label = compose.onNodeWithText("Stay here", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertEquals(376f, button.width, 1f)
+        assertEquals(button.center.x, label.center.x, 1f)
     }
 }

@@ -117,6 +117,11 @@
     <string name="card_collapse">%1$s: inklappen</string>
     <string name="card_expand">%1$s: uitklappen</string>
     <string name="card_close">%1$s: sluiten</string>
+    <string name="raid_left">Raid · nog %1$s</string>
+    <string name="raid_going">Raid · vertrekt nu</string>
+    <string name="raid_stay">Hier blijven</string>
+    <string name="raid_went">De stream is afgelopen. De raid ging naar %1$s:</string>
+    <string name="raid_meta">Raid · %1$s</string>
     <string name="player_offline_next">De stream is afgelopen. Verder kijken:</string>
     <string name="points_label">Kanaalpunten</string>
     <string name="chat_group_layout">Indeling</string>
