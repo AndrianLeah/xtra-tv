@@ -115,16 +115,20 @@ fun PlayerScreen(
     val collapsedCards = remember { CollapsedCards() }
     // No control has the focus: the screen itself does, or nothing.
     var noControlFocused by remember { mutableStateOf(true) }
-    // The raid card shows over a stream that plays; while it does and no panel is open, Back and OK on hidden controls stay here.
+    // "Skipping an ad": beside the chat it takes the video's place; otherwise it covers the whole screen, the raid card too.
+    val skipping = ad == AdState.Waiting && playing
+    val covered = skipping && !beside
+    // The raid card shows over a stream that plays; while it does, uncovered, and no panel is open, Back and OK on hidden
+    // controls stay here.
     val raidCard = raid.takeIf { playing }
     PlayerRoot(
         shell, keysTaken = ended, tickPaused = { false },
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
-        answer = if (raidCard != null && shell.ui.panel == Panel.None) viewModel::stayHere else null,
+        answer = if (raidCard != null && !covered && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) {
             PlayerSurface(viewModel.mediaPlayer)
-            if (ad == AdState.Waiting && playing && beside) SkippingAd()
+            if (skipping && beside) SkippingAd()
         }
         // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
         val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
@@ -183,7 +187,7 @@ fun PlayerScreen(
             )
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
-        if (ad == AdState.Waiting && playing && !beside) SkippingAd(Modifier.zIndex(COVER_LAYER))
+        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chip sits at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
         val chat = if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0

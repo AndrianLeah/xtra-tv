@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
@@ -40,6 +42,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
+import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
@@ -67,6 +70,9 @@ class PlayerScreenTest {
     private val player = FakePlayer()
     private var leaves = 0
 
+    /** The system's Back, as the activity sends it when no node has the focus to see the key first. */
+    private var back: OnBackPressedDispatcher? = null
+
     private fun show(
         store: MemorySettingsStore = MemorySettingsStore(),
         sessions: WatchSessions = quietSessions,
@@ -80,6 +86,7 @@ class PlayerScreenTest {
             BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
         )
         compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
             XtraTvTheme {
@@ -417,6 +424,35 @@ class PlayerScreenTest {
         assertEquals(0, leaves)
         press(Key.Back)
         assertEquals("with no card, Back leaves again", 1, leaves)
+    }
+
+    /** The system's Back, when no node has the focus to see the key (one that had it went away, as a poll that closed), answers the card too. */
+    @Test
+    fun theSystemsBackAnswersTheRaidCardToo() {
+        show(sessions = watching)
+        says(raid)
+        compose.runOnIdle { back!!.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("raid-card").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
+    /** Under the "Skipping an ad" cover the card can't be seen: OK shows the controls and leaves the raid be, and Back leaves. */
+    @Test
+    fun aCardUnderTheAdCoverAnswersNothing() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store, watching)
+        says(raid)
+        compose.runOnIdle { player.adState.value = AdState.Waiting }
+        compose.waitForIdle()
+        compose.onNodeWithText("Skipping an ad").assertExists()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chat").assertExists()
+        compose.onNodeWithTag("raid-card").assertExists()
+        press(Key.Back)
+        compose.onNodeWithTag("raid-card").assertExists()
+        assertEquals(1, leaves)
     }
 
     /** A raid comes while a panel is open: OK and Back stay with the panel (OK there hides the chat); once it closes, Back answers the card. */

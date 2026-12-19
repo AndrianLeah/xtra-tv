@@ -80,8 +80,8 @@ internal fun rememberPlayerShell(onLeave: () -> Unit): PlayerShell {
  * where to start, has its own buttons, keeps the focus and takes the keys itself. Otherwise OK or the D-pad shows hidden
  * controls, and while they show starts their 5 seconds again. For OK and the D-pad the root takes the focus on start,
  * whenever the controls hide, and when the keys come back to it, always unless [keysTaken]. [modifier] comes after the
- * keys and before the root's focus. While there is an [answer] (the raid card's Stay here), Back calls it instead, and so
- * does OK with the controls hidden: no press leaves the player by mistake while a card asks.
+ * keys and before the root's focus. While there is an [answer] (the raid card's Stay here), Back calls it instead, the
+ * system's Back too, and so does OK with the controls hidden: no press leaves the player by mistake while a card asks.
  */
 @Composable
 internal fun PlayerRoot(
@@ -101,6 +101,9 @@ internal fun PlayerRoot(
     }
     val root = remember { FocusRequester() }
     val answerOr = { event: UiEvent -> if (answer != null) answer() else shell.send(event) }
+    // The system's Back, when no node has the focus to see the key first (one that had it went away): it answers too.
+    // Registered after the shell's own, so it comes first.
+    BackHandler(enabled = answer != null) { answer?.invoke() }
     Box(
         Modifier
             .fillMaxSize()
