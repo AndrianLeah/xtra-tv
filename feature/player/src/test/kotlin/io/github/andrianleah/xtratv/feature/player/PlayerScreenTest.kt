@@ -455,6 +455,21 @@ class PlayerScreenTest {
         assertEquals(1, leaves)
     }
 
+    /** Under the cover, with the controls shown, Stay here can't be reached: nothing unseen is pressed. */
+    @Test
+    fun stayHereTakesNoFocusUnderTheAdCover() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store, watching)
+        says(raid)
+        compose.runOnIdle { player.adState.value = AdState.Waiting }
+        compose.waitForIdle()
+        press(Key.DirectionCenter)
+        compose.onNodeWithTag("raid-stay").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag("raid-stay").assertIsNotFocused()
+    }
+
     /** A raid comes while a panel is open: OK and Back stay with the panel (OK there hides the chat); once it closes, Back answers the card. */
     @Test
     fun aPanelKeepsTheKeysWhileARaidCounts() {

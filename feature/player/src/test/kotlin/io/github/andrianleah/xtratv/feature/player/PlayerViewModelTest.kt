@@ -599,6 +599,37 @@ class PlayerViewModelTest {
         }
     }
 
+    /** Stay here, the raid called off, Home, and back to a stream that ended meanwhile: no raid on its end screen. */
+    @Test
+    fun aRaidCancelledBeforeLeavingIsNotOnTheEndScreenLater() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, MasterResult.Offline))) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            runCurrent()
+            send(HermesEvent.RaidCancel("r1"))
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertNull(vm.raided.value)
+        }
+    }
+
+    /** The same without the cancel: the raid stayed away from still goes first. */
+    @Test
+    fun aRaidStayedAwayFromBeforeLeavingIsOnTheEndScreenLater() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, MasterResult.Offline))) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            runCurrent()
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertEquals(driftwaveEntry, vm.raided.value)
+        }
+    }
+
     /** The screen waits in the back stack and comes back to a new broadcast: the last one's raid is forgotten, and its end too. */
     @Test
     fun theNextBroadcastForgetsTheLastOnesRaid() = runTest(dispatcher) {

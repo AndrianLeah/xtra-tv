@@ -67,4 +67,62 @@ class SeekBarTest {
         assertEquals(70_000L, seeks.last())
         assertNull(shown)
     }
+
+    /** A Right whose letting go never came: the next other key seeks to the target and ends the seek, so nothing stays stuck on it. */
+    @Test
+    fun anotherKeyEndsASeekWhoseKeyWasNeverLetGo() {
+        val seeks = mutableListOf<Long>()
+        var shown: Long? = -1
+        bar(seeks) { shown = it }
+
+        compose.onNodeWithTag("seek-bar").performKeyInput { keyDown(Key.DirectionRight) }
+        compose.waitForIdle()
+        assertEquals(70_000L, shown)
+        assertEquals(emptyList<Long>(), seeks)
+
+        compose.onNodeWithTag("seek-bar").performKeyInput { pressKey(Key.DirectionDown) }
+        compose.waitForIdle()
+        assertEquals(listOf(70_000L), seeks)
+        assertNull(shown)
+    }
+
+    /** The bar goes away in the middle of a seek (the video ended, say): its target goes with it, and nothing seeks. */
+    @Test
+    fun aBarThatGoesInTheMiddleOfASeekLeavesNoTarget() {
+        val seeks = mutableListOf<Long>()
+        var shown: Long? = -1
+        var visible by mutableStateOf(true)
+        bar(seeks, { visible }) { shown = it }
+
+        compose.onNodeWithTag("seek-bar").performKeyInput { keyDown(Key.DirectionRight) }
+        compose.waitForIdle()
+        assertEquals(70_000L, shown)
+
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        assertNull(shown)
+        assertEquals(emptyList<Long>(), seeks)
+    }
+
+    /** A focused bar at 1:00 of 10:00, its target kept outside it as the screens do and reported through [shown]. */
+    private fun bar(seeks: MutableList<Long>, visible: () -> Boolean = { true }, shown: (Long?) -> Unit) {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            val focus = remember { FocusRequester() }
+            var target by remember { mutableStateOf<Long?>(null) }
+            shown(target)
+            XtraTvTheme {
+                if (visible()) {
+                    SeekBar(
+                        positionMs = 60_000, durationMs = 600_000, target = target, width = 565.dp,
+                        onTarget = { target = it }, onSeek = { seeks += it }, onPlayPause = {},
+                        modifier = Modifier.focusRequester(focus),
+                    )
+                    SideEffect { focus.requestFocus() }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
 }
