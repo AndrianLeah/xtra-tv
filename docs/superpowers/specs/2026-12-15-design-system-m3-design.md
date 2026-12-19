@@ -2,7 +2,7 @@
 
 Approved by Andrian on 2026-12-15, on the proposal and on the comparison page of every screen, "Ora" against "M3E" ("la versione m3e va bene, quindi allineerei mockup e app con quello").
 
-The tokens are in `docs/design-system.md`. Where every value of today's code goes, and what visibly changes on each screen, is in `2026-12-15-design-system-m3-migration.md`.
+The tokens are in `docs/design-system.md`. Where every value of the old code went, and what visibly changed on each screen, was in `2026-12-15-design-system-m3-migration.md`, deleted once it shipped in v0.5.0 (it is in the history).
 
 ## Why
 
