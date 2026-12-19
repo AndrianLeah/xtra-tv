@@ -49,14 +49,14 @@ class ControlsAndBarsTest {
 
     private val details = VideoDetails(Video("1", "Cozy farm marathon", 18_000, null, 153_900, null, "lirik", "LIRIK"), "", null, null, null)
 
-    private fun vodControls(beside: Boolean, paused: Boolean = false) = compose.setContent {
+    private fun vodControls(beside: Boolean, paused: Boolean = false, hasChapters: Boolean = false) = compose.setContent {
         XtraTvTheme {
             VodControls(
                 details = details, login = "lirik", beside = beside, frame = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
                 chatShown = beside, chatSide = ChatSide.Right, chatWidth = 480,
                 positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                 paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
-                panel = Panel.None, onOpen = {},
+                panel = Panel.None, onOpen = {}, hasChapters = hasChapters,
             )
         }
     }
@@ -64,9 +64,9 @@ class ControlsAndBarsTest {
     private fun button(description: String): DpRect = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
 
     /** Hide chat, quality, speed and info side by side with Pause, in one group: the same gap between them, one centre line, Pause the large one. */
-    private fun assertOneGroupWithALargePause() {
+    private fun assertOneGroupWithALargePause(chapters: Boolean = false) {
         val pause = button("Pause")
-        val others = listOf("Chat", "Quality", "Speed", "Info").map(::button)
+        val others = listOfNotNull("Chat", "Quality", "Speed", "Chapters".takeIf { chapters }, "Info").map(::button)
         val row = listOf(pause) + others
         assertEquals("Pause is the large button: 104 px", 52f, pause.height.value, 0.5f)
         assertEquals("Pause is icon only: 68 + 52 + 68 px", 94f, pause.width.value, 0.5f)
@@ -80,6 +80,20 @@ class ControlsAndBarsTest {
         vodControls(beside = true)
         assertOneGroupWithALargePause()
     }
+
+    private fun assertChaptersJoinTheGroup(beside: Boolean) {
+        vodControls(beside = beside, hasChapters = true)
+        assertOneGroupWithALargePause(chapters = true)
+        compose.onNodeWithText("Chapters").assertExists()
+        assertTrue(button("Speed").right.value < button("Chapters").left.value && button("Chapters").right.value < button("Info").left.value)
+    }
+
+    /** With chapters: Pause | Chat | quality | Speed | Chapters | Info, one group, and Chapters shows its name. */
+    @Test
+    fun theChaptersButtonJoinsTheGroupWithItsName() = assertChaptersJoinTheGroup(beside = true)
+
+    @Test
+    fun theChaptersButtonJoinsTheGroupOverTheVideoToo() = assertChaptersJoinTheGroup(beside = false)
 
     @Test
     fun controlsOverTheVideoAreTheButtonGroupToo() {

@@ -299,6 +299,7 @@ class VodScreenTest {
         val player = show(FakePlayer().apply { duration = 15_128_000 }, chapters = chapters)
         player.position = 8_000_000
         press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Chapters").assertTextEquals("Chapters")
         compose.onNodeWithContentDescription("Chapters").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Elden Ring").assertIsFocused()
