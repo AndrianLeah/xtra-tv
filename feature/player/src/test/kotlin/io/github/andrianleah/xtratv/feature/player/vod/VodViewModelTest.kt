@@ -22,6 +22,7 @@ import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -367,6 +368,45 @@ class VodViewModelTest {
         advanceTimeBy(121_000)
         runCurrent()
         assertEquals(1, history.saves.size)
+    }
+
+    /** Paused on the TV, carried on on the phone: the TV sends nothing more, not even when it stops. */
+    @Test
+    fun aPausedVideoSendsNothingMore() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val history = FakeHistory()
+        val vm = viewModel(player, positions, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        player.position = 754_000
+        advanceTimeBy(61_000)
+        runCurrent()
+        assertEquals(1, history.saves.size)
+
+        vm.togglePause()
+        advanceTimeBy(121_000)
+        runCurrent()
+        vm.stop()
+        runCurrent()
+
+        assertEquals(listOf(Triple("7", id, 754)), history.saves)
+        assertEquals(listOf(Triple(id, 754_000L, 15_128_000L)), positions.sets)
+    }
+
+    /** Twitch is asked while the playlist is fetched, not after it: no wait added before the first frame. */
+    @Test
+    fun twitchIsAskedBesideThePlaylist() = vodTest {
+        val playlist = CompletableDeferred<VodResult>()
+        val history = FakeHistory()
+        val vm = viewModel(FakePlayer(), vods = { playlist.await() }, history = history, people = WatchPeople(signedInPerson))
+        runCurrent()
+        assertEquals(1, history.asked)
+        assertEquals(VodState.Opening, vm.state.value)
+
+        playlist.complete(VodResult.Ready(url))
+        runCurrent()
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(1, history.asked)
     }
 
     private val chapters = listOf(

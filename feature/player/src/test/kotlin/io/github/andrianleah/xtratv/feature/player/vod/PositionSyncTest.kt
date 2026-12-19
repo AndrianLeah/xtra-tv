@@ -4,14 +4,26 @@ import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.SavedPosition
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
+import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PositionSyncTest {
     private val id = "1000000001"
     private val hour = 3_600_000L
@@ -106,5 +118,66 @@ class PositionSyncTest {
 
         assertEquals(listOf(Triple("7", id, 754)), twitch.saves)
         assertEquals(listOf(754_999L, 800_000L, 810_000L), local.sets.map { it.second })
+    }
+
+    /** Paused, buffering, or stopped while paused: the same second again is neither saved on the TV nor sent to Twitch. */
+    @Test
+    fun theSameSecondIsSavedOnce() = runTest {
+        val local = Local()
+        val twitch = FakeHistory()
+        val sync = PositionSync(local, twitch, WatchPeople(signedInPerson))
+        sync.open(id)
+
+        sync.save(id, 754_000, hour)
+        sync.save(id, 754_000, hour)
+        sync.save(id, 754_900, hour)
+        sync.save(id, 755_000, hour)
+        sync.save(id, hour, hour)
+
+        assertEquals(listOf(754_000L, 755_000L, hour), local.sets.map { it.second })
+        assertEquals(listOf(754, 755, 3_600), twitch.saves.map { it.third })
+    }
+
+    /** A Twitch that never answers holds the opening 2 s at most, then the TV's position is the one. */
+    @Test
+    fun aSilentTwitchGivesTheLocalPositionAfterTwoSeconds() = runTest {
+        val silent = object : ViewingHistorySource {
+            override suspend fun position(videoId: String): TwitchPosition? = awaitCancellation()
+            override suspend fun save(userId: String, videoId: String, seconds: Int) = true
+        }
+        val sync = PositionSync(Local(SavedPosition(600_000, savedAtMs = 1_000)), silent, WatchPeople(signedInPerson))
+
+        val opened = async { sync.open(id) }
+        advanceTimeBy(1_999)
+        runCurrent()
+        assertFalse(opened.isCompleted)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(600_000L, opened.await())
+    }
+
+    /** As OkHttp's call is: a blocked thread that cancelling does not stop; the opening does not wait for it. */
+    @Test
+    fun aBlockedRequestDoesNotHoldTheOpening() = runTest {
+        val release = CountDownLatch(1)
+        val blocked = object : ViewingHistorySource {
+            override suspend fun position(videoId: String): TwitchPosition = withContext(Dispatchers.IO) {
+                release.await()
+                TwitchPosition(900_000, updatedAtMs = 2_000)
+            }
+            override suspend fun save(userId: String, videoId: String, seconds: Int) = true
+        }
+        val sync = PositionSync(Local(SavedPosition(600_000, savedAtMs = 1_000)), blocked, WatchPeople(signedInPerson))
+        try {
+            val opened = async { sync.open(id) }
+            advanceTimeBy(2_001)
+            runCurrent()
+
+            assertTrue(opened.isCompleted)
+            assertEquals(600_000L, opened.await())
+        } finally {
+            release.countDown()
+        }
     }
 }

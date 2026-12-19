@@ -182,14 +182,16 @@ class VodViewModel @Inject constructor(
         saver?.cancel()
         _state.value = VodState.Opening
         job = viewModelScope.launch {
+            // Asked beside the playlist, so Twitch's answer adds no wait before the first frame.
+            val saved = if (startAtMs == null) async { positions.open(videoId) } else null
             when (val result = vods.resolve(videoId)) {
-                VodResult.SubscribersOnly -> return@launch run { _state.value = VodState.SubscribersOnly }
-                is VodResult.Failed -> return@launch run { _state.value = VodState.Failed }
+                VodResult.SubscribersOnly -> return@launch run { saved?.cancel(); _state.value = VodState.SubscribersOnly }
+                is VodResult.Failed -> return@launch run { saved?.cancel(); _state.value = VodState.Failed }
                 is VodResult.Ready -> url = result.url
             }
             if (startAtMs != null) return@launch play(startAtMs)
             val length = detailsJob.await()?.video?.lengthSeconds?.times(1_000L) ?: 0L
-            val savedMs = positions.open(videoId)
+            val savedMs = saved?.await()
             if (askToResume && savedMs != null && shouldResume(savedMs, length)) _state.value = VodState.Resume(savedMs) else play(0)
         }
     }
