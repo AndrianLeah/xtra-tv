@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +39,7 @@ private const val SEEK_SETTLE_MS = 2_000L
  * The design's "Wavy bar", [width] wide and a bar row high: the played part up to the thumb, a wave while it is [moving] (it plays, and
  * nobody is seeking). With focus, Left and Right move
  * a target (shown through [onTarget], for the time bubble and the preview) and the video seeks to it, through
- * [onSeek], when the key is let go; OK plays or pauses.
+ * [onSeek], when the key is let go, or when another key comes first; OK plays or pauses.
  */
 @Composable
 internal fun SeekBar(
@@ -60,6 +62,20 @@ internal fun SeekBar(
     var lastSeekAt by remember { mutableLongStateOf(0L) }
     val shown = target ?: positionMs
     val fraction = if (durationMs > 0) (shown.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+    // The seek ends: the video goes to the target, and the target goes.
+    fun letGo(time: Long) {
+        pending?.let {
+            onSeek(it)
+            lastSeek = it
+            lastSeekAt = time
+        }
+        pending = null
+        pressedAt = -1
+        onTarget(null)
+    }
+    // Gone in the middle of a seek (the video ended, say): its target goes too, or the screen would keep showing it.
+    val currentOnTarget by rememberUpdatedState(onTarget)
+    DisposableEffect(Unit) { onDispose { if (pending != null) currentOnTarget(null) } }
     Box(
         modifier
             .size(width, XtraTheme.size.barHeight)
@@ -71,6 +87,9 @@ internal fun SeekBar(
                     else -> 0
                 }
                 val time = event.nativeKeyEvent.eventTime
+                // Another key while a seek is under way: its letting go never came here. The seek ends as if it had, so
+                // the target never stays up, and this key does what it does.
+                if (direction == 0 && event.type == KeyEventType.KeyDown && pending != null) letGo(time)
                 when {
                     direction != 0 && event.type == KeyEventType.KeyDown -> {
                         if (pressedAt < 0 || event.nativeKeyEvent.repeatCount == 0) pressedAt = time
@@ -81,14 +100,7 @@ internal fun SeekBar(
                         true
                     }
                     direction != 0 && event.type == KeyEventType.KeyUp -> {
-                        pending?.let {
-                            onSeek(it)
-                            lastSeek = it
-                            lastSeekAt = time
-                        }
-                        pending = null
-                        pressedAt = -1
-                        onTarget(null)
+                        letGo(time)
                         true
                     }
                     event.key in OkKeys -> {

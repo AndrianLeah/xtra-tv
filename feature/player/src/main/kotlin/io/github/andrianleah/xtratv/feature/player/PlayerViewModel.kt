@@ -329,6 +329,8 @@ class PlayerViewModel @Inject constructor(
     fun stop() {
         if (!active) return
         active = false
+        // Leaving while it plays: the raid stayed away from is the session's to say, and one called off since is forgotten.
+        watch.value?.let { _raided.value = it.stayed.value?.entry() }
         stopWatching()
         job?.cancel()
         backJob?.cancel()

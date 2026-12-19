@@ -132,7 +132,8 @@ fun PlayerScreen(
         }
         // Above the controls' bottom scrim, so the chat's lower lines stay as bright as its top (frames 37, 38, 71); the panels and the cover stay above it.
         val column = Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER)
-        val buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None
+        // Under the cover nothing of the cards can be reached: nothing unseen is pressed.
+        val buttons = shell.ui.controlsVisible && shell.ui.panel == Panel.None && !covered
         val withChat = chatShown && playing
         val density = LocalDensity.current
         var cardsHeight by remember { mutableStateOf<Dp?>(null) }
@@ -216,14 +217,15 @@ fun PlayerScreen(
     // What had the focus went away (a card closed, or gone by itself): the raid card's Stay here takes it while the card
     // shows, else the controls, or the remote would be lost.
     LaunchedEffect(noControlFocused) {
-        if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) (if (raidCard != null) stay else pill).requestFocus()
+        if (noControlFocused && shell.ui.controlsVisible && shell.ui.panel == Panel.None) (if (raidCard != null && !covered) stay else pill).requestFocus()
     }
-    // The raid card takes the focus once when it comes, and once when a panel over it closes; with the controls hidden OK
+    // The raid card takes the focus once when it comes, once when a panel over it closes, and once when the ad cover over it
+    // lifts; with the controls hidden OK
     // already answers it. Not at each second of its countdown, nor when it goes now: the same raid. When a panel closes
     // the controls give the pill the focus first (PlayerControls); this effect comes after theirs in the composition, so
     // it starts after it and Stay here keeps the focus.
-    LaunchedEffect(raidCard?.raid?.id, shell.ui.panel) {
-        if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible) stay.requestFocus()
+    LaunchedEffect(raidCard?.raid?.id, shell.ui.panel, covered) {
+        if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible && !covered) stay.requestFocus()
     }
 }
 
