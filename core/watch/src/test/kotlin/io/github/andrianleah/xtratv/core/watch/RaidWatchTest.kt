@@ -135,6 +135,30 @@ class RaidWatchTest {
     }
 
     @Test
+    fun aCancelDuringTheFollowWaitCancelsTheFollow() = runTest {
+        val rig = rig()
+        rig.watch.on(HermesEvent.RaidGo(raid()))
+        advanceTimeBy(1_000)
+        rig.watch.on(HermesEvent.RaidCancel("r1"))
+        assertNull(rig.watch.card.value)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertTrue(rig.followed.isEmpty())
+    }
+
+    /** Stay here, then the streamer calls the raid off: it never went anywhere, so nothing was stayed away from. */
+    @Test
+    fun aCancelAfterStayHereForgetsTheStayedRaid() = runTest {
+        val rig = rig()
+        rig.watch.on(HermesEvent.RaidUpdate(raid()))
+        rig.watch.stayHere()
+        rig.watch.on(HermesEvent.RaidCancel("other"))
+        assertEquals("r1", rig.watch.stayed.value?.id)
+        rig.watch.on(HermesEvent.RaidCancel("r1"))
+        assertNull(rig.watch.stayed.value)
+    }
+
+    @Test
     fun aSilentRaidGoesFiveSecondsAfterItsTime() = runTest {
         val rig = rig()
         rig.watch.on(HermesEvent.RaidUpdate(raid()))

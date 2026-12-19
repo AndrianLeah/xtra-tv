@@ -182,11 +182,11 @@ class PlayerViewModel @Inject constructor(
 
     /**
      * The raid stayed away from, first on the end screen; null otherwise. Kept here: the session stops when the stream
-     * ends, the end screen comes after.
+     * ends, the end screen comes after. Forgotten when a broadcast plays again.
      */
     val raided: StateFlow<ZapEntry?> = _raided.asStateFlow()
 
-    /** Stay here: the raid shown is not followed, and goes first on this stream's end screen. */
+    /** Stay here: the raid shown is not followed, and goes first on this stream's end screen unless it is cancelled. */
     fun stayHere() {
         val session = watch.value ?: return
         session.stayHere()
@@ -208,14 +208,29 @@ class PlayerViewModel @Inject constructor(
         _autoZap.trySend(raidRoute(raid.targetLogin))
     }
 
-    /** The stream ended under a raid card: one going now is followed at once, one still counting goes first on the end screen. */
+    /**
+     * The stream ended, read from its session before it stops: under a card going now the raid is followed at once, under
+     * one still counting it goes first on the end screen; with no card, the raid stayed away from does, unless it was
+     * cancelled since. Without a session (offline on opening again) the end screen stays as it was.
+     */
     private fun endedDuringRaid() {
-        val card = watch.value?.raid?.value ?: return
-        if (card.going) followRaid(card.raid) else _raided.value = card.raid.entry()
+        val session = watch.value ?: return
+        val card = session.raid.value
+        when {
+            card == null -> _raided.value = session.stayed.value?.entry()
+            card.going -> followRaid(card.raid)
+            else -> _raided.value = card.raid.entry()
+        }
     }
 
-    /** The list unchanged: its current stays the first stream, so the arrows keep leading where they did from it. */
-    private fun raidRoute(login: String) = PlayerRoute(login, zap = zapList?.encode())
+    /**
+     * As an arrow opens a neighbour: a raided channel that is in the list becomes its current, so the arrows lead on from
+     * it; one that is not leaves the list unchanged, its arrows leading where they did from the first stream.
+     */
+    private fun raidRoute(login: String): PlayerRoute {
+        val list = zapList?.let { list -> if (list.entries.any { it.login == login }) list.movedTo(login) else list }
+        return PlayerRoute(login, zap = list?.encode())
+    }
 
     private fun Raid.entry() = ZapEntry(targetLogin, targetName, targetPicture, targetCategory, targetViewers)
 
@@ -274,6 +289,8 @@ class PlayerViewModel @Inject constructor(
             player.selectQuality(_selected.value)
             player.play(login, url)
             _state.value = PlayerState.Playing(null)
+            // A broadcast plays: the last one's raid is over.
+            _raided.value = null
             // Watched from here on: if it ends, it says so, and never moves on by itself.
             saved[ARRIVED_FROM] = null
             timeline.lookUp()

@@ -6,8 +6,10 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -68,7 +70,7 @@ class PlayerCoversTest {
     private var raidedPresses = 0
     private val zap = ZapArrowsState(ZapEntry("anna", "anna", null), ZapEntry("pixelpasta", "pixelpasta", null, "Just Chatting", 1_900)) { zapped += it }
 
-    private fun showEnded(raided: ZapEntry?) {
+    private fun showEnded(raided: ZapEntry?, zap: ZapArrowsState = this.zap) {
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -77,6 +79,16 @@ class PlayerCoversTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    /** The raid went to the list's next stream: it shows once, as the raid, and Next makes room. */
+    @Test
+    fun aRaidToTheNextStreamShowsItOnce() {
+        val driftwave = ZapEntry("driftwave", "driftwave", null, "Forza Horizon 5", 1_100)
+        showEnded(driftwave, ZapArrowsState(ZapEntry("anna", "anna", null), driftwave) { zapped += it })
+        compose.onAllNodesWithText("driftwave").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Next stream: driftwave").assertDoesNotExist()
+        compose.onNodeWithText("driftwave").assertIsFocused()
     }
 
     /** After Stay here: the raid's channel first and focused, then the next stream of the list; the previous one makes room. */

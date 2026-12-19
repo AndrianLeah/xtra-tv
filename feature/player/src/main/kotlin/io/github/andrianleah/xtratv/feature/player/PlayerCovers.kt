@@ -132,7 +132,7 @@ internal fun PointsClaimed(points: Int?, modifier: Modifier) {
  * The stream is offline, or could not be opened (mockup "Player — the stream has ended, who is still live"): on to
  * another stream of the list it came from, or back to it. [login]: whose stream ended. [raided]: the channel its raid went
  * to, after Stay here (mockup "Raid — stayed, the stream ended"): the body says so, and it comes first and focused, then
- * the next stream of the list; pressing it is [onRaided].
+ * the next stream of the list unless that is the same channel; pressing it is [onRaided].
  */
 @Composable
 internal fun Ended(
@@ -163,9 +163,9 @@ internal fun Ended(
                     if (!alone) {
                         Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourRow)) {
                             if (raided != null) {
-                                // Where the raid went takes the previous stream's place, and the focus.
+                                // Where the raid went takes the previous stream's place, and the focus; once, if it was next too.
                                 RaidedNeighbour(raided, onRaided, Modifier.focusRequester(focus))
-                                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap) }
+                                zap.next?.takeIf { it.login != raided.login }?.let { Neighbour(it, ZapDirection.Next, zap.onZap) }
                             } else {
                                 // The next one first in line for the focus, as the list goes on.
                                 zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }

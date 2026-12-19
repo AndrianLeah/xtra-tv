@@ -481,11 +481,18 @@ class PlayerViewModelTest {
     )
     private val driftwaveEntry = ZapEntry("driftwave", "Driftwave", "https://cdn/profile_image-70x70.png", "Forza Horizon 5", 1100)
 
-    /** luna, opened from [zap], whose channel raids: live, then offline once it [end]s; what it opens by itself in [routes]. */
-    private inner class Raiding(private val scope: TestScope, zap: ZapList? = list("luna")) {
+    /**
+     * luna, opened from [zap], whose channel raids: Twitch's [answers] in turn (live, then offline once it [end]s); what it
+     * opens by itself in [routes].
+     */
+    private inner class Raiding(
+        private val scope: TestScope,
+        zap: ZapList? = list("luna"),
+        answers: List<MasterResult> = listOf(ready, MasterResult.Offline),
+    ) {
         val hermes = FakeHermes()
         val player = FakePlayer()
-        val vm = viewModel(FakeResolver(ready, MasterResult.Offline), player, zap = zap, sessions = listeningTo(hermes, signedIn = false))
+        val vm = viewModel(FakeResolver(*answers.toTypedArray()), player, zap = zap, sessions = listeningTo(hermes, signedIn = false))
         val routes = mutableListOf<PlayerRoute>()
 
         init {
@@ -524,6 +531,31 @@ class PlayerViewModelTest {
         }
     }
 
+    /** As an arrow opens a neighbour: a raided channel that is in the list becomes its current, so no arrow leads to itself. */
+    @Test
+    fun aRaidToAChannelOfTheListMovesTheListToIt() = runTest(dispatcher) {
+        val zap = ZapList(listOf(entry("anna"), entry("luna"), entry("driftwave"), entry("zoe")), "luna")
+        with(Raiding(this, zap = zap)) {
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(2_000); runCurrent()
+            val route = routes.single()
+            assertEquals("driftwave", route.login)
+            assertEquals(zap.movedTo("driftwave"), ZapList.decode(route.zap))
+            assertEquals(entry("luna") to entry("zoe"), ZapList.decode(route.zap)?.let { it.previous() to it.next() })
+        }
+    }
+
+    @Test
+    fun theEndScreenOpensARaidedChannelOfTheListAsItsCurrent() = runTest(dispatcher) {
+        val zap = ZapList(listOf(entry("anna"), entry("luna"), entry("driftwave")), "luna")
+        with(Raiding(this, zap = zap)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            end()
+            assertEquals("driftwave", ZapList.decode(vm.openRaided()?.zap)?.current)
+        }
+    }
+
     @Test
     fun aRaidWithoutAListOpensItsChannel() = runTest(dispatcher) {
         with(Raiding(this, zap = null)) {
@@ -550,6 +582,53 @@ class PlayerViewModelTest {
             end()
             assertEquals(PlayerState.Offline("luna"), vm.state.value)
             assertEquals("still there for the end screen", driftwaveEntry, vm.raided.value)
+        }
+    }
+
+    /** Stay here, then the streamer calls the raid off: the end screen says nothing of a raid that never went. */
+    @Test
+    fun aRaidCancelledAfterStayHereIsNotOnTheEndScreen() = runTest(dispatcher) {
+        with(Raiding(this)) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            runCurrent()
+            send(HermesEvent.RaidCancel("r1"))
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertNull(vm.raided.value)
+        }
+    }
+
+    /** The screen waits in the back stack and comes back to a new broadcast: the last one's raid is forgotten, and its end too. */
+    @Test
+    fun theNextBroadcastForgetsTheLastOnesRaid() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, MasterResult.Offline, ready, MasterResult.Offline))) {
+            send(HermesEvent.RaidUpdate(driftwave))
+            vm.stayHere()
+            end()
+            assertEquals(driftwaveEntry, vm.raided.value)
+
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            assertEquals(PlayerState.Playing(info), vm.state.value)
+            assertNull("playing again", vm.raided.value)
+
+            end()
+            assertEquals(PlayerState.Offline("luna"), vm.state.value)
+            assertNull("a broadcast that ends without a raid", vm.raided.value)
+        }
+    }
+
+    @Test
+    fun aRaidAfterComingBackIsFollowedOnce() = runTest(dispatcher) {
+        with(Raiding(this, answers = listOf(ready, ready))) {
+            vm.stop()
+            vm.resume()
+            runCurrent()
+            send(HermesEvent.RaidGo(driftwave))
+            advanceTimeBy(2_000); runCurrent()
+            assertEquals("the replaced session's raid, once", listOf("driftwave"), routes.map { it.login })
         }
     }
 

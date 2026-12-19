@@ -34,7 +34,7 @@ class RaidWatch(
 
     private val _stayed = MutableStateFlow<Raid?>(null)
 
-    /** The last raid the person stayed away from. */
+    /** The last raid the person stayed away from; null again if it is cancelled. */
     val stayed: StateFlow<Raid?> = _stayed.asStateFlow()
 
     /** Raids that are over for the card: stayed away from, followed or cancelled. */
@@ -97,6 +97,8 @@ class RaidWatch(
 
     private fun cancel(raidId: String) {
         closed += raidId
+        // A raid called off went nowhere: nothing was stayed away from.
+        if (_stayed.value?.id == raidId) _stayed.value = null
         if (_card.value?.raid?.id != raidId) return
         followWait?.cancel()
         silenceTimer?.cancel()
