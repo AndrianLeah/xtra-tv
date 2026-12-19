@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">화질</string>
+    <string name="player_speed">재생 속도</string>
     <string name="player_quality_auto">자동</string>
     <string name="player_quality_now">현재 %1$s</string>
     <string name="player_quality_source">원본</string>

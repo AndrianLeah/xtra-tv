@@ -250,4 +250,20 @@ class VodViewModelTest {
         assertEquals(stops, player.calls.count { it == "stop" })
         assertEquals(saved, positions.sets)
     }
+
+    /** A new video, or the same one again, starts at 1×. */
+    @Test
+    fun eachVideoStartsAtNormalSpeed() = runTest(dispatcher) {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        vm.setSpeed(2f)
+        assertEquals(2f, vm.speed.value, 0f)
+
+        vm.replay()
+        runCurrent()
+        assertEquals(1f, vm.speed.value, 0f)
+
+        assertEquals(1f, viewModel(FakePlayer().apply { duration = 15_128_000 }).speed.value, 0f)
+    }
 }

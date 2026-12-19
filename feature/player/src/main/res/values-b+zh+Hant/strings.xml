@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">畫質</string>
+    <string name="player_speed">速度</string>
     <string name="player_quality_auto">自動</string>
     <string name="player_quality_now">目前 %1$s</string>
     <string name="player_quality_source">原始畫質</string>

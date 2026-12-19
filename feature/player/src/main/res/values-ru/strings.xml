@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Качество</string>
+    <string name="player_speed">Скорость</string>
     <string name="player_quality_auto">Авто</string>
     <string name="player_quality_now">сейчас %1$s</string>
     <string name="player_quality_source">Исходное</string>

@@ -46,4 +46,24 @@ class PlayerPanelsTest {
         compose.onNodeWithText("Auto").assertIsSelected()
         compose.onNodeWithText("720p60").assertIsNotSelected()
     }
+
+    @Test
+    fun speedLabelUsesTheLocale() {
+        assertEquals("1.25×", speedLabel(1.25f, java.util.Locale.ENGLISH))
+        assertEquals("1,25×", speedLabel(1.25f, java.util.Locale.ITALIAN))
+        assertEquals("1,5×", speedLabel(1.5f, java.util.Locale.ITALIAN))
+        assertEquals("1×", speedLabel(1f, java.util.Locale.ENGLISH))
+        assertEquals("2×", speedLabel(2f, java.util.Locale.ITALIAN))
+    }
+
+    @Test
+    fun theSpeedPanelChecksTheChosenSpeed() {
+        compose.setContent { XtraTvTheme { SpeedPanel(1.25f, onPick = {}, onClose = {}, modifier = Modifier) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Speed").assertExists()
+        compose.onNodeWithText("1.25×").assertIsSelected()
+        compose.onNodeWithText("1×").assertIsNotSelected()
+        compose.onNodeWithText("1.5×").assertIsNotSelected()
+        compose.onNodeWithText("2×").assertIsNotSelected()
+    }
 }

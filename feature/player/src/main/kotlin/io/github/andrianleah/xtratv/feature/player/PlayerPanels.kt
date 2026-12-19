@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
 import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
@@ -25,13 +28,17 @@ import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.player.PlaybackSpeeds
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.ZoneId
+import java.util.Locale
 import java.time.format.DateTimeFormatter
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
@@ -39,6 +46,19 @@ import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 /** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
 internal const val CHAT_LAYER = 1f
 internal const val COVER_LAYER = 2f
+
+/** "1×", "1.25×", "1,5×" in Italian: the locale's decimal separator, no trailing zeros. */
+internal fun speedLabel(speed: Float, locale: Locale): String = DecimalFormat("0.##", DecimalFormatSymbols(locale)).format(speed) + "×"
+
+/** A past broadcast's or a clip's speeds, the chosen one checked; [onPick] gets the speed. */
+@Composable
+internal fun SpeedPanel(speed: Float, onPick: (Float) -> Unit, onClose: () -> Unit, modifier: Modifier) {
+    val locale = LocalConfiguration.current.locales[0]
+    val group = ChoiceGroup(null, PlaybackSpeeds.map { ChoiceRow(it.toString(), speedLabel(it, locale), it == speed) }) { key ->
+        PlaybackSpeeds.firstOrNull { it.toString() == key }?.let(onPick)
+    }
+    ChoicePanel(stringResource(R.string.player_speed), listOf(group), onClose, modifier)
+}
 
 // The side panels opened from the controls pill: quality, stream info, chat position.
 @OptIn(UnstableApi::class)

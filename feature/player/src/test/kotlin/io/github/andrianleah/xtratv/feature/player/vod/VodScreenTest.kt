@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
@@ -259,5 +261,19 @@ class VodScreenTest {
         shown.value = true
         compose.waitForIdle()
         assertEquals(2, player.vods.size)
+    }
+
+    /** Speed opens its panel, a pick sets the speed and closes the panel, and the button reads it. */
+    @Test
+    fun speedButtonOpensThePanelAndPicksASpeed() {
+        val player = show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Speed").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("1.5×").performClick()
+        compose.waitForIdle()
+        assertEquals(1.5f, player.speed.value, 0f)
+        compose.onNodeWithText("1.25×").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Speed").assertTextEquals("1.5×")
     }
 }

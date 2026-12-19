@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
@@ -193,5 +195,27 @@ class ClipScreenTest {
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
         press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
+    }
+
+    @Test
+    fun speedButtonOpensThePanelAndPicksASpeed() {
+        val player = show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Speed").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("1.5×").performClick()
+        compose.waitForIdle()
+        assertEquals(1.5f, player.speed.value, 0f)
+        compose.onNodeWithText("1.25×").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Speed").assertTextEquals("1.5×")
+    }
+
+    @Test
+    fun theClipHasSpeedButNoChapters() {
+        show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Speed").assertExists()
+        compose.onNodeWithContentDescription("Info").assertExists()
+        compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
     }
 }

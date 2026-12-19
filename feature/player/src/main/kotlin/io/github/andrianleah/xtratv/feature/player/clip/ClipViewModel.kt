@@ -40,6 +40,7 @@ class ClipViewModel @Inject constructor(
     private val _playback = MutableStateFlow<ClipPlayback?>(null)
     val playback: StateFlow<ClipPlayback?> = _playback.asStateFlow()
     val paused: StateFlow<Boolean> get() = player.paused
+    val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private var job: Job? = null
     /** The screen shows this clip (from [open] to [stop]); left in the back stack it ignores the shared player. */
@@ -78,6 +79,8 @@ class ClipViewModel @Inject constructor(
     fun seekTo(ms: Long) = player.seekBy(ms - player.positionMs())
 
     fun togglePause() = player.togglePause()
+
+    fun setSpeed(speed: Float) = player.setSpeed(speed)
 
     /** The screen is back: looks the clip up again if [stop] ran since the last [open]. */
     fun resume() {

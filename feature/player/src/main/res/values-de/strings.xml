@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="player_quality">Qualität</string>
+    <string name="player_speed">Geschwindigkeit</string>
     <string name="player_quality_auto">Auto</string>
     <string name="player_quality_now">jetzt %1$s</string>
     <string name="player_quality_source">Quelle</string>

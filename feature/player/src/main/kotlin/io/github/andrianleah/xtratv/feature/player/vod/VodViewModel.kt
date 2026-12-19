@@ -76,6 +76,7 @@ class VodViewModel @Inject constructor(
 
     val qualities: StateFlow<List<Quality>> get() = player.qualities
     val paused: StateFlow<Boolean> get() = player.paused
+    val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private val _selected = MutableStateFlow<Quality?>(null)
     val selectedQuality: StateFlow<Quality?> = _selected.asStateFlow()
@@ -133,6 +134,8 @@ class VodViewModel @Inject constructor(
     fun seekTo(ms: Long) = player.seekBy(ms - player.positionMs())
 
     fun togglePause() = player.togglePause()
+
+    fun setSpeed(speed: Float) = player.setSpeed(speed)
 
     fun selectQuality(quality: Quality?) {
         _selected.value = quality

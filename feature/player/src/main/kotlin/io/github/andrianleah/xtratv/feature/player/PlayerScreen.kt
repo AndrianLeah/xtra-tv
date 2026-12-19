@@ -209,7 +209,7 @@ fun PlayerScreen(
                 onCancel = { shell.send(UiEvent.Back) },
                 modifier = Modifier.align(Alignment.Center).zIndex(COVER_LAYER),
             )
-            Panel.None -> Unit
+            Panel.None, Panel.Speed, Panel.Chapters -> Unit
         }
     }
     // What had the focus went away (a card closed, or gone by itself): the raid card's Stay here takes it while the card

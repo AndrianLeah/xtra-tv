@@ -55,7 +55,7 @@ class ControlsAndBarsTest {
                 details = details, login = "lirik", beside = beside, frame = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
                 chatShown = beside, chatSide = ChatSide.Right, chatWidth = 480,
                 positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
-                paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null,
+                paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                 panel = Panel.None, onOpen = {},
             )
         }
@@ -63,10 +63,10 @@ class ControlsAndBarsTest {
 
     private fun button(description: String): DpRect = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
 
-    /** Hide chat, quality and info side by side with Pause, in one group: the same gap between them, one centre line, Pause the large one. */
+    /** Hide chat, quality, speed and info side by side with Pause, in one group: the same gap between them, one centre line, Pause the large one. */
     private fun assertOneGroupWithALargePause() {
         val pause = button("Pause")
-        val others = listOf("Chat", "Quality", "Info").map(::button)
+        val others = listOf("Chat", "Quality", "Speed", "Info").map(::button)
         val row = listOf(pause) + others
         assertEquals("Pause is the large button: 104 px", 52f, pause.height.value, 0.5f)
         assertEquals("Pause is icon only: 68 + 52 + 68 px", 94f, pause.width.value, 0.5f)
@@ -102,7 +102,7 @@ class ControlsAndBarsTest {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
                     null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
-                    paused = false, onPlayPause = {}, panel = Panel.None, onOpen = {},
+                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {},
                 )
             }
         }
@@ -110,21 +110,23 @@ class ControlsAndBarsTest {
         assertEquals("the pill ends at 1072", 1072f, button("Pause").bottom.value * 2 + 12f, 0.5f)
     }
 
-    /** A clip: Pause (large) and Info in the one group, the bar over the video as a VOD's. */
+    /** A clip: Pause (large), Speed and Info in the one group, the bar over the video as a VOD's. */
     @Test
-    fun aClipHasPauseAndInfoInTheGroupAndTheSameBar() {
+    fun aClipHasPauseSpeedAndInfoInTheGroupAndTheSameBar() {
         compose.setContent {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
                     null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
-                    paused = false, onPlayPause = {}, panel = Panel.None, onOpen = {},
+                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {},
                 )
             }
         }
         val pause = button("Pause")
+        val speed = button("Speed")
         val info = button("Info")
         assertEquals(52f, pause.height.value, 0.5f)
-        assertEquals(4f, info.left.value - pause.right.value, 0.5f)
+        assertEquals(4f, speed.left.value - pause.right.value, 0.5f)
+        assertEquals(4f, info.left.value - speed.right.value, 0.5f)
         val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
         assertEquals(236 / 2f, bar.left.value, 0.1f)
         assertEquals(24f, bar.height.value, 0.1f)
