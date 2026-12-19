@@ -93,6 +93,9 @@ class LivePlayer(
     private val _paused = MutableStateFlow(false)
     override val paused: StateFlow<Boolean> = _paused.asStateFlow()
 
+    private val _speed = MutableStateFlow(1f)
+    override val speed: StateFlow<Float> = _speed.asStateFlow()
+
     private val _ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val ended: Flow<Unit> = _ended
 
@@ -160,6 +163,7 @@ class LivePlayer(
     }
 
     override fun play(channel: String, masterUrl: String) {
+        setSpeed(1f)
         playingLiveStream = true
         playingRecording = false
         pendingBehindMs = 0
@@ -189,6 +193,7 @@ class LivePlayer(
     internal fun splicerProxyTypes(): List<String> = if (proxiesOn) proxyTypes else emptyList()
 
     override fun playVod(url: String, startMs: Long) {
+        setSpeed(1f)
         dropSplicer()
         val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(http))
             .createMediaSource(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
@@ -202,6 +207,7 @@ class LivePlayer(
     }
 
     override fun playRecording(url: String, behindLiveMs: Long) {
+        setSpeed(1f)
         dropSplicer()
         playingRecording = true
         pendingBehindMs = behindLiveMs.coerceAtLeast(0)
@@ -217,6 +223,7 @@ class LivePlayer(
     override fun behindLiveMs(): Long = if (playingRecording && durationMs() > 0) behindMs(durationMs(), positionMs()) else 0L
 
     override fun playClip(url: String) {
+        setSpeed(1f)
         dropSplicer()
         playingRecording = false
         pendingBehindMs = 0
@@ -234,6 +241,11 @@ class LivePlayer(
     override fun togglePause() {
         player.playWhenReady = !player.playWhenReady
         _paused.value = !player.playWhenReady
+    }
+
+    override fun setSpeed(speed: Float) {
+        player.setPlaybackSpeed(speed)
+        _speed.value = speed
     }
 
     /** Past broadcasts and clips play as they come: the live splicer and its state go. */

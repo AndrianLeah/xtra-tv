@@ -229,4 +229,40 @@ class LivePlayerTest {
             player.release()
         }
     }
+
+    @Test
+    fun setSpeedChangesThePlayer() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
+            player.setSpeed(1.5f)
+
+            assertEquals(1.5f, player.player.playbackParameters.speed, 0f)
+            assertEquals(1.5f, player.speed.value, 0f)
+        } finally {
+            player.release()
+        }
+    }
+
+    /** A live is never sped up: whatever starts, starts at 1×. */
+    @Test
+    fun everyPlayStartsAtNormalSpeed() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            val starts = listOf<() -> Unit>(
+                { player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8") },
+                { player.playVod("https://usher.test/vod/1.m3u8", startMs = 0) },
+                { player.playRecording("https://usher.test/vod/2.m3u8", behindLiveMs = 0) },
+                { player.playClip("https://clips.test/1.mp4") },
+            )
+            for (start in starts) {
+                player.setSpeed(2f)
+                start()
+                assertEquals(1f, player.player.playbackParameters.speed, 0f)
+                assertEquals(1f, player.speed.value, 0f)
+            }
+        } finally {
+            player.release()
+        }
+    }
 }

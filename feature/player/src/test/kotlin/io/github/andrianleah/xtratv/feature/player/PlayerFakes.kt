@@ -12,30 +12,37 @@ import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
-internal class FakePlayer : LiveStreamPlayer {
+/** [recordsQuality] off keeps [selectQuality] out of [calls], for a test that asserts the whole list of calls on a screen that always selects Auto. */
+internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStreamPlayer {
     val played = mutableListOf<Pair<String, String>>()
     val calls = mutableListOf<String>()
     var behind = 0L
+    var position = 0L
+    var duration = 0L
     override val adState = MutableStateFlow<AdState>(AdState.Clean)
     override val qualities = MutableStateFlow<List<Quality>>(emptyList())
     override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val mediaPlayer = null
-    override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play" }
+    override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play"; speed.value = 1f }
     override fun useProxies(on: Boolean) { calls += "proxies:$on" }
     var stops = 0
-    override fun stop() { stops++ }
-    override fun selectQuality(quality: Quality?) { calls += "quality:$quality" }
+    override fun stop() { stops++; calls += "stop" }
+    override fun selectQuality(quality: Quality?) { if (recordsQuality) calls += "quality:$quality" }
     override val paused = MutableStateFlow(false)
-    override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs" }
-    override fun playClip(url: String) { calls += "clip:$url" }
-    override fun playRecording(url: String, behindLiveMs: Long) { calls += "rec:$url@$behindLiveMs" }
+    override val speed = MutableStateFlow(1f)
+    override fun setSpeed(speed: Float) { this.speed.value = speed }
+    override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs"; position = startMs; speed.value = 1f }
+    override fun playClip(url: String) { calls += "clip:$url"; position = 0; speed.value = 1f }
+    override fun playRecording(url: String, behindLiveMs: Long) { calls += "rec:$url@$behindLiveMs"; speed.value = 1f }
     override fun behindLiveMs() = behind
-    override fun positionMs() = 0L
-    override fun durationMs() = 0L
-    override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs" }
-    override fun togglePause() = Unit
+    override fun positionMs() = position
+    override fun durationMs() = duration
+    override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs"; position += deltaMs }
+    override fun togglePause() { paused.value = !paused.value }
 
     val recordings get() = calls.filter { it.startsWith("rec:") }
+    val vods get() = calls.filter { it.startsWith("vod:") }
+    val clips get() = calls.filter { it.startsWith("clip:") }
 }
 
 /** The recording lookup's answers, in turn; the last one repeats. */
