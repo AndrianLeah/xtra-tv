@@ -26,9 +26,9 @@ import io.github.andrianleah.xtratv.feature.player.R
 
 /**
  * Mockup "Raid — the countdown in the chat column, Stay here focused": "Raid · 0:42 left" (or "going now"), where the
- * raid goes (the channel's picture in its shape, its name, "Forza Horizon 5 · 1.1K viewers"), and Stay here across the
- * card, which keeps this stream. [focused]: Stay here is drawn focused without having the focus (the controls are
- * hidden, so OK presses it).
+ * raid goes (the channel's picture in its shape, its name, "Forza Horizon 5 · 1.1K viewers" on up to two lines), and
+ * Stay here across the card, which keeps this stream. [focused]: Stay here is drawn focused without having the focus
+ * (the controls are hidden, so OK presses it).
  */
 @Composable
 internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: () -> Unit, modifier: Modifier = Modifier) {
@@ -49,9 +49,11 @@ internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: (
                     raid.targetName, raid.targetPicture, size = XtraTheme.size.pictureMedium, brand = brandColor(null),
                     modifier = Modifier.testTag("raid-picture"), key = raid.targetLogin,
                 )
-                Column(verticalArrangement = Arrangement.spacedBy(space.cardLines)) {
+                // The meta may take a second line rather than lose the count: the name (36) and two lines (2 × 26) fill the
+                // picture's 88 with no gap between them, so the card keeps its height.
+                Column {
                     Text(raid.targetName, style = type.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (meta.isNotEmpty()) Text(meta, style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (meta.isNotEmpty()) Text(meta, style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             ButtonGroup(
