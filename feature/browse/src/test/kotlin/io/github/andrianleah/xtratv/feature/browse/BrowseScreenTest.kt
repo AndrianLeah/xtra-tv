@@ -230,7 +230,10 @@ class BrowseScreenTest {
         tab.assertTextEquals("Obserwowane kategorie")
         val results = mutableListOf<TextLayoutResult>()
         val _ = tab.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-        assertEquals(1, results.single().lineCount)
+        // A text with maxLines = 1 reports one line even when it is cut: whole means the line reaches the string's end and ends inside the text's box (didOverflowWidth compares with the paragraph's constraint, not the box).
+        val layout = results.single()
+        assertTrue("cut: the line ends at ${layout.getLineEnd(0)} of ${layout.layoutInput.text.length}", layout.getLineEnd(0) == layout.layoutInput.text.length)
+        assertTrue("overflows: the line reaches ${layout.getLineRight(0)} of ${layout.size.width} px", layout.getLineRight(0) <= layout.size.width + 0.5f)
         val pill = compose.onNodeWithTag("choice-pill").getUnclippedBoundsInRoot()
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
         assertTrue("the pill ends at ${pill.right}, the screen at ${screen.right}", pill.right <= screen.right)
