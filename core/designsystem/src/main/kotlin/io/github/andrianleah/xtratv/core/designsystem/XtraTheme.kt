@@ -117,7 +117,6 @@ class XtraSpace {
     val buttonRegular = 44.px
     val buttonLarge = 64.px
     val groupMember = 28.px
-    val groupMemberLarge = 68.px
     val groupGrow = 28.px
     val tabX = 40.px
     val gridTop = 40.px
@@ -131,14 +130,13 @@ class XtraSpace {
     val playerInfoBeside = 48.px
     val playerInfoOverX = 108.px
     val playerInfoOverTop = 680.px
-    val playerBand = 972.px
-    val playerControlsOver = 960.px
-    val playerToolbarOver = 944.px
+    val playerBand = 988.px
+    val playerControlsOver = 972.px
+    val playerButtonsOver = 968.px
     val playerBarBeside = 932.px
     val playerBarOver = 864.px
     val barGap = 20.px
     val barGapTight = 10.px
-    val toolbar = 12.px
     val seekGap = 16.px
     val chatX = 32.px
     val chatY = 40.px

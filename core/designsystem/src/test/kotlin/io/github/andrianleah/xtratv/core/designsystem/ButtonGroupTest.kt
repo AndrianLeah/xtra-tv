@@ -14,6 +14,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -183,5 +186,15 @@ class ButtonGroupTest {
         val label = compose.onNodeWithText("Stay here", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(376f, button.width, 1f)
         assertEquals(button.center.x, label.center.x, 1f)
+    }
+
+    /** Pause, the first member, is round on the outside only: 80 px on the start corners, the inside 16 px on the end ones (a px is half a dp). */
+    @Test
+    fun theFirstMemberIsRoundOnTheOutsideOnly() {
+        val shape = groupShape(first = true, last = false, outside = 80f, round = 0f, inside = 16f) as RoundedCornerShape
+        val size = Size(1000f, 1000f)
+        val density = Density(1f)
+        val corners = listOf(shape.topStart, shape.bottomStart, shape.topEnd, shape.bottomEnd).map { it.toPx(size, density) }
+        assertEquals(listOf(40f, 40f, 8f, 8f), corners)
     }
 }

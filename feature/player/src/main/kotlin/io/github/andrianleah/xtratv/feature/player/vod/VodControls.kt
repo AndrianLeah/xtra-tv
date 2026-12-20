@@ -40,7 +40,6 @@ import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
 import io.github.andrianleah.xtratv.feature.player.BesideTitleRow
-import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 
 /** "Past broadcast · 2 days ago · 18K views". */
@@ -131,7 +130,7 @@ internal fun VodControls(
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
         if (beside) {
-            // The picture and the name, then the group: both centred in the band the large Pause fills.
+            // The picture and the name, then the group: both centred in the band the buttons fill.
             BesideInfoAndButtons(
                 left, right, Modifier,
                 info = { modifier ->
@@ -140,15 +139,15 @@ internal fun VodControls(
                 buttons = { ButtonGroup(buttons) },
             )
         } else {
-            Box(Modifier.absoluteOffset(left.px, space.playerToolbarOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
+            Box(Modifier.absoluteOffset(left.px, space.playerButtonsOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ButtonGroup(buttons) }
         }
         LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
 
-/** ⏯: Play while paused, Pause while playing: the group's large, icon-only button. */
+/** ⏯: Play while paused, Pause while playing: the group's first, icon-only button. */
 @Composable
 internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
     if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), large = true, onClick = onPlayPause,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
 )

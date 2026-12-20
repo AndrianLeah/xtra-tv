@@ -161,4 +161,32 @@ class PlayerControlsTest {
         compose.onNodeWithContentDescription("Following").assertDoesNotExist()
         compose.onNodeWithContentDescription("Try again").assertDoesNotExist()
     }
+
+    /** Beside the chat the buttons start 8 px under the bar (980) and end by 1068; over the video, live, their top is 972. 1 px = 0.5 dp here. */
+    @Test
+    fun theButtonsStandClearOfTheBar() {
+        show()
+        compose.waitForIdle()
+        for (description in listOf("Chat", "Info")) {
+            val button = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
+            assertTrue("$description top ${button.top}", button.top.value >= (980 + 8) / 2f - 0.01f)
+            assertTrue("$description bottom ${button.bottom}", button.bottom.value <= 1068 / 2f + 0.01f)
+        }
+    }
+
+    private fun overTheVideo(layout: ControlsLayout) {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("$layout", 972 / 2f, compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot().top.value, 0.51f)
+    }
+
+    @Test
+    fun theButtonsOverTheVideoStartAt972() = overTheVideo(ControlsLayout.Full)
+
+    @Test
+    fun theButtonsOverTheVideoAndTheChatStartAt972() = overTheVideo(ControlsLayout.OverWithChat)
 }

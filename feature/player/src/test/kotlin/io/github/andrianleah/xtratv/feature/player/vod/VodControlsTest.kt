@@ -3,6 +3,8 @@ package io.github.andrianleah.xtratv.feature.player.vod
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -11,6 +13,7 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,5 +83,51 @@ class VodControlsTest {
         // Robolectric measures the app's fonts far too narrow, so the overlap itself cannot show here: the title
         // must follow the badge, not sit at a fixed x.
         assertEquals(badge.right.value + 14f, title.left.value, 1f)
+    }
+
+    private fun show(beside: Boolean) = compose.setContent {
+        XtraTvTheme {
+            VodControls(
+                details = null, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
+                positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
+                panel = Panel.None, onOpen = {}, moving = true,
+            )
+        }
+    }
+
+    /** Pause is a member of the group like the others: 80 px high (1 px = 0.5 dp here). */
+    private fun pauseIsTheSizeOfChat(beside: Boolean) {
+        show(beside)
+        compose.waitForIdle()
+        val pause = compose.onNodeWithContentDescription("Pausa").getUnclippedBoundsInRoot()
+        val chat = compose.onNodeWithContentDescription("Chat").getUnclippedBoundsInRoot()
+        assertEquals(chat.bottom.value - chat.top.value, pause.bottom.value - pause.top.value, 0.01f)
+        assertEquals(40f, pause.bottom.value - pause.top.value, 0.01f)
+    }
+
+    @Test
+    fun pauseIsTheSizeOfTheOtherButtonsBesideTheChat() = pauseIsTheSizeOfChat(beside = true)
+
+    @Test
+    fun pauseIsTheSizeOfTheOtherButtonsOverTheVideo() = pauseIsTheSizeOfChat(beside = false)
+
+    /** Beside the chat the buttons start 8 px under the bar (980) and end by 1068; over the video their top is 968. */
+    @Test
+    fun theButtonsStandClearOfTheBar() {
+        show(beside = true)
+        compose.waitForIdle()
+        for (description in listOf("Pausa", "Chat", "Informazioni")) {
+            val button = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
+            assertTrue("$description top ${button.top}", button.top.value >= (980 + 8) / 2f - 0.01f)
+            assertTrue("$description bottom ${button.bottom}", button.bottom.value <= 1068 / 2f + 0.01f)
+        }
+    }
+
+    @Test
+    fun theButtonsOverTheVideoStartAt968() {
+        show(beside = false)
+        compose.waitForIdle()
+        assertEquals(968 / 2f, compose.onNodeWithContentDescription("Pausa").getUnclippedBoundsInRoot().top.value, 0.51f)
     }
 }

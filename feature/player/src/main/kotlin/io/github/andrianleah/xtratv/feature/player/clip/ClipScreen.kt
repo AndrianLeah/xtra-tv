@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
@@ -42,7 +43,6 @@ import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
 import io.github.andrianleah.xtratv.feature.player.vod.VodMessage
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 import io.github.andrianleah.xtratv.feature.player.vod.playPause
 
 /**
@@ -135,8 +135,8 @@ internal fun ClipControls(
         BottomScrim()
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
         SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
-        Box(Modifier.absoluteOffset(y = XtraTheme.space.playerToolbarOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            ControlsToolbar(
+        Box(Modifier.absoluteOffset(y = XtraTheme.space.playerButtonsOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            ButtonGroup(
                 listOf(
                     playPause(paused, onPlayPause),
                     GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed)) { onOpen(Panel.Speed) },

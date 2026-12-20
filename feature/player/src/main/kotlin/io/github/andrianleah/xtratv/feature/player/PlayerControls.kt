@@ -151,10 +151,10 @@ internal fun Controls(
             ControlsLayout.Beside -> BesideInfoAndButtons(
                 left, videoRight,
                 info = { modifier -> PlayerInfo(shown.displayName, meta, null, picture = { size -> Avatar(shown.displayName, shown.avatarUrl, size, brand, key = login) }, modifier = modifier) },
-                buttons = { Row(horizontalArrangement = Arrangement.spacedBy(space.group), verticalAlignment = Alignment.CenterVertically) { ButtonGroup(buttons); heart() } },
+                buttons = { ButtonsAndHeart(buttons, Modifier, heart) },
             )
-            ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page - space.toolbar), trailing = heart)
-            ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), trailing = heart)
+            ControlsLayout.OverWithChat -> ButtonsAndHeart(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page), heart)
+            ControlsLayout.Full -> ButtonsAndHeart(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), heart)
         }
         // When a panel closes, or the bar changes: behind live the bar takes the focus, as on past broadcasts; live, the
         // pill's first action does. After the unfollow question, whatever the answer, the heart has it again.
@@ -197,14 +197,12 @@ internal data class LiveBarState(
     val onBackToLive: () -> Unit = {},
 )
 
-/** The controls' group over a video: on a dark toolbar, so it reads on any picture. */
+/** The live controls' group and, after it, the heart (nothing when it isn't shown), with nothing around them. */
 @Composable
-internal fun ControlsToolbar(buttons: List<GroupButton>, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.toolbar)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
-            ButtonGroup(buttons)
-            trailing()
-        }
+private fun ButtonsAndHeart(buttons: List<GroupButton>, modifier: Modifier, heart: @Composable () -> Unit) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
+        ButtonGroup(buttons)
+        heart()
     }
 }
 
@@ -218,7 +216,7 @@ internal fun BesideInfoAndButtons(left: Int, right: Int, modifier: Modifier = Mo
     val width = right - left
     Row(
         modifier.absoluteOffset(left.px + space.playerInfoBeside, space.playerBand)
-            .width(width.px - space.playerInfoBeside - space.playerMargin).height(XtraTheme.size.controlLarge),
+            .width(width.px - space.playerInfoBeside - space.playerMargin).height(XtraTheme.size.controlRegular),
         horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
