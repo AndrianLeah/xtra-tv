@@ -38,17 +38,19 @@ import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
-import io.github.andrianleah.xtratv.feature.player.BesideTitleRow
+import io.github.andrianleah.xtratv.feature.player.BesideControls
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 
-/** "Past broadcast · 2 days ago · 18K views". */
+/**
+ * "2 days ago · 18K views"; [withKind], "Past broadcast · 2 days ago · 18K views": the Info panel says what the video
+ * is, the controls leave it to their badge.
+ */
 @Composable
-internal fun vodMeta(details: VideoDetails?, now: Instant): String {
+internal fun vodMeta(details: VideoDetails?, now: Instant, withKind: Boolean): String {
     val locale = LocalConfiguration.current.locales[0]
     val video = details?.video
     return listOfNotNull(
-        stringResource(R.string.vod_past_broadcast),
+        if (withKind) stringResource(R.string.vod_past_broadcast) else null,
         ageText(video?.createdAt, now),
         video?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
     ).joinToString(" · ")
@@ -95,7 +97,7 @@ internal fun VodControls(
     val video = details?.video
     val name = video?.channelName ?: login
     val brand = brandColor(details?.colorHex)
-    val meta = vodMeta(details, now)
+    val meta = vodMeta(details, now, withKind = false)
     val left = clear.x
     val right = clear.x + clear.width
     val barFocus = remember { FocusRequester() }
@@ -105,13 +107,6 @@ internal fun VodControls(
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             ScrimUnderTheBar(clear)
-            // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
-            BesideTitleRow(clear) {
-                PastBroadcastBadge(Modifier)
-                if (video != null) {
-                    Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
         } else {
             BottomScrim()
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
@@ -130,9 +125,16 @@ internal fun VodControls(
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
         if (beside) {
-            // The picture and the name, then the group: both centred in the band the buttons fill.
-            BesideInfoAndButtons(
-                left, right, Modifier,
+            // The badge and the title above the video; the picture and the name, then the group, in the band under it.
+            BesideControls(
+                clear,
+                title = {
+                    // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
+                    PastBroadcastBadge(Modifier)
+                    if (video != null) {
+                        Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 info = { modifier ->
                     PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier)
                 },

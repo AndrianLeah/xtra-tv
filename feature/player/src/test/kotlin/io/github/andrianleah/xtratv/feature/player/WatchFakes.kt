@@ -83,6 +83,9 @@ internal class FakePredictions(var json: String? = null) : PredictionSource {
 
 internal val watchedStream = LiveStream("42", "luna", "Luna", null, "title", "Chess", 10, null, null, streamId = "s1", categoryId = "743")
 
+/** Twitch's widest channel name: 25 letters, the most it allows, all capital Ws. */
+internal val widestName = "W".repeat(25)
+
 /** Sessions that report nothing: nobody signed in, no chat. */
 internal val quietSessions = WatchSessions { stream, playing, scope -> quietSession(stream, playing, scope) }
 

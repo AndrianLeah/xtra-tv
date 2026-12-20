@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,12 +24,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The streamer's picture, name, meta line and title over the video. */
 @RunWith(RobolectricTestRunner::class)
@@ -98,6 +101,20 @@ class PlayerInfoTest {
         assertEquals(1, layout.lineCount)
         assertTrue("the meta does not run past its room", !layout.didOverflowWidth)
         assertTrue("the meta ends at ${compose.onNodeWithText(meta).getBoundsInRoot().right}", compose.onNodeWithText(meta).getBoundsInRoot().right <= room.right)
+    }
+
+    /**
+     * Beside the chat the player asks the block how wide it wants to be, to know whether its name fits beside the
+     * buttons: its widest is the picture, the gap and the name on one line; the details under the name ask for nothing
+     * of their own, they are cut.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atItsWidestTheNameIsWholeAndTheDetailsAreCut() {
+        compose.setContent { XtraTvTheme { Box(Modifier.width(IntrinsicSize.Max).testTag("room")) { PlayerInfo("Streamer", meta, null, picture()) } } }
+        assertFalse("the name is whole", layoutOf("Streamer").isLineEllipsized(0))
+        assertTrue("the details are cut to the name's width", layoutOf(meta).isLineEllipsized(0))
+        assertEquals(compose.onNodeWithTag("room").getBoundsInRoot().right.value, compose.onNodeWithText("Streamer").getBoundsInRoot().right.value, 1f)
     }
 
     @Test

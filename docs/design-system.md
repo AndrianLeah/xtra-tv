@@ -235,6 +235,8 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |
 | `xtra.space.player-badge-top` | 72 | over the video: the badge's top |
 | `xtra.space.player-info-beside` | 48 | beside the chat: where the channel's picture starts (its shape has an edge of its own) |
+| `xtra.space.player-info-above-gap` | 12 | beside the chat, when the buttons leave the channel's name too little room: the channel's block, moved above the title row, to that row |
+| `xtra.space.player-info-above-top` | 16 | the same: the least the block keeps from the screen's top (the block, the gap and the title row are centred in the band above the video) |
 | `xtra.space.player-info-over-x` | 108 | over the video: where the channel's picture starts (the bar starts after it, at 236) |
 | `xtra.space.player-info-over-top` | 680 | over the video: the info's top |
 | `xtra.space.player-band` | 988 | beside the chat: the top of the band, a button high (8 under the bar, which ends at 980), in which the info and the buttons are centred |

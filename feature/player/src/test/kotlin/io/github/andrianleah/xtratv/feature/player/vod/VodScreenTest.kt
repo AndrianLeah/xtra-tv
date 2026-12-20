@@ -361,6 +361,16 @@ class VodScreenTest {
         compose.onNodeWithText("Elden Ring").assertDoesNotExist()
     }
 
+    /** The Info panel has no badge: its details still say what the video is. */
+    @Test
+    fun theInfoPanelSaysPastBroadcast() {
+        show()
+        press(Key.DirectionCenter)
+        compose.onNodeWithContentDescription("Info").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Past broadcast · 18K views").assertExists()
+    }
+
     /** Design rule 2: the past broadcast's bar is a wave while it plays; waiting for data (buffering), a straight line, as when paused. */
     @Test
     fun theBarIsStraightWhileTheVideoWaits() {
@@ -372,7 +382,7 @@ class VodScreenTest {
         assertFalse("waiting: a straight line", barWaves())
     }
 
-    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: nothing lies over the video. */
+    /** Beside the chat, with the channel's block under the bar, the title row stays in the band above the video at every chat width. */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {

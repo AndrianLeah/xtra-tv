@@ -1,20 +1,13 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -50,7 +42,6 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
-import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
@@ -98,18 +89,10 @@ internal fun Controls(
     val clear = clearOfChat(beside, chatShown = layout != ControlsLayout.Full, chatSide, chatWidth)
     val left = clear.x
     val videoRight = clear.x + clear.width
-    val videoWidth = videoRight - left
     val chatEdge = clear.chatOnTheRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             ScrimUnderTheBar(clear)
-            BesideTitleRow(clear) {
-                // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
-                Box(Modifier.widthIn(min = XtraTheme.size.barTimeBeside - space.playerTitleGap)) { LiveBadge() }
-                if (shown.title.isNotEmpty()) {
-                    Text(shown.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
         } else {
             BottomScrim()
             LiveBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
@@ -147,9 +130,16 @@ internal fun Controls(
             }
         }
         when (layout) {
-            // The picture and the name, then the buttons: both centred in the band under the video.
-            ControlsLayout.Beside -> BesideInfoAndButtons(
-                left, videoRight,
+            // The badge and the title above the video; the picture and the name, then the buttons, in the band under it.
+            ControlsLayout.Beside -> BesideControls(
+                clear,
+                title = {
+                    // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
+                    Box(Modifier.widthIn(min = XtraTheme.size.barTimeBeside - space.playerTitleGap)) { LiveBadge() }
+                    if (shown.title.isNotEmpty()) {
+                        Text(shown.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 info = { modifier -> PlayerInfo(shown.displayName, meta, null, picture = { size -> Avatar(shown.displayName, shown.avatarUrl, size, brand, key = login) }, modifier = modifier) },
                 buttons = { ButtonsAndHeart(buttons, Modifier, heart) },
             )
@@ -165,23 +155,6 @@ internal fun Controls(
             asked = panel == Panel.Unfollow
         }
     }
-}
-
-/**
- * Beside the chat, the badge and the title above the video (mockup "Player · chat beside video"), [top] mockup px from
- * the screen's top: the file's 44 at every chat width, as the ad chips at the video's top right. [video] is the video's
- * frame beside the chat, in mockup px. Live streams and past broadcasts place it the same way.
- */
-@Composable
-internal fun BesideTitleRow(video: VideoFrame, top: Dp = XtraTheme.space.playerTitleTop, content: @Composable RowScope.() -> Unit) {
-    val space = XtraTheme.space
-    // Beside the chat, the column takes the width the video leaves. The badge is the row's tallest item: the title's
-    // line is lower, and is centred on it.
-    Row(
-        Modifier.absoluteOffset(video.x.px + space.playerMargin, top)
-            .width(video.width.px - space.page).heightIn(min = XtraTheme.size.liveBadge).testTag("title-row"),
-        horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically, content = content,
-    )
 }
 
 /** What the live bar shows and does; the default is a stream that is live with no recording to rewind into. */
@@ -203,24 +176,5 @@ private fun ButtonsAndHeart(buttons: List<GroupButton>, modifier: Modifier, hear
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
         ButtonGroup(buttons)
         heart()
-    }
-}
-
-/**
- * Beside the chat, in the band under the video: the info (given the room the buttons leave) and the buttons, one centre
- * line. [left] and [right] are the video's edges (mockup px).
- */
-@Composable
-internal fun BesideInfoAndButtons(left: Int, right: Int, modifier: Modifier = Modifier, info: @Composable (Modifier) -> Unit, buttons: @Composable () -> Unit) {
-    val space = XtraTheme.space
-    val width = right - left
-    Row(
-        modifier.absoluteOffset(left.px + space.playerInfoBeside, space.playerBand)
-            .width(width.px - space.playerInfoBeside - space.playerMargin).height(XtraTheme.size.controlRegular),
-        horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        info(Modifier.weight(1f))
-        buttons()
     }
 }

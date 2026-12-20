@@ -128,6 +128,8 @@ class XtraSpace {
     val playerTitleGap = 16.px
     val playerBadgeTop = 72.px
     val playerInfoBeside = 48.px
+    val playerInfoAboveGap = 12.px
+    val playerInfoAboveTop = 16.px
     val playerInfoOverX = 108.px
     val playerInfoOverTop = 680.px
     val playerBand = 988.px

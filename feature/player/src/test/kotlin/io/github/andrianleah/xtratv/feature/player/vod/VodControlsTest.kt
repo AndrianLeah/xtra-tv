@@ -1,24 +1,36 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "it-w960dp-h540dp-xhdpi")
@@ -129,5 +141,117 @@ class VodControlsTest {
         show(beside = false)
         compose.waitForIdle()
         assertEquals(968 / 2f, compose.onNodeWithContentDescription("Pausa").getUnclippedBoundsInRoot().top.value, 0.51f)
+    }
+
+    private val qualities = listOf(Quality(1080, 60f), Quality(720, 60f))
+
+    /** Beside the wide chat the video is 1344 × 756 from 162 (1 px = 0.5 dp here). */
+    private val wide = VideoFrame(0, 162, 1344, 756)
+
+    /** The past broadcast PlayerOverlapTest shows, of the channel [name], streamed at [createdAt], 18K views. */
+    private fun pastBroadcast(name: String = "lunaplays", createdAt: String? = null) =
+        VideoDetails(Video("1", "Cozy farm marathon, day 3: finishing the greenhouse", 18_000, createdAt, 18_000, null, name.lowercase(), name), "", null, null, null)
+
+    /** [details] beside the chat, the video at [video]; with [hasChapters] the group has its six buttons. Keys, as on a TV. */
+    private fun showBeside(details: VideoDetails, video: VideoFrame = wide, hasChapters: Boolean = true) = compose.setContent {
+        val inputMode = LocalInputModeManager.current
+        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        XtraTvTheme {
+            VodControls(
+                details = details, login = details.video.channelLogin, beside = true, clear = video,
+                positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
+                panel = Panel.None, onOpen = {}, moving = true, hasChapters = hasChapters,
+            )
+        }
+    }
+
+    private fun layoutOf(text: String): TextLayoutResult {
+        val out = mutableListOf<TextLayoutResult>()
+        val _ = compose.onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.single()
+    }
+
+    /** The channel's block stands above the title row: [name]'s bottom at or above the row's top. */
+    private fun assertTheBlockIsAboveTheTitle(name: String) {
+        val shown = compose.onNodeWithText(name).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+        assertTrue("$name ends at ${shown.bottom}, the title row starts at ${title.top}", shown.bottom <= title.top)
+    }
+
+    /**
+     * Mockup "Past broadcast — chat Wide": in Dutch the six buttons left the name an ellipsis. The block goes above the
+     * title row with its name whole, the two inside the band above the video (162), and the buttons alone are centred
+     * under the video.
+     */
+    @Test
+    @Config(qualifiers = "nl-w960dp-h540dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheWideChatInDutchTheChannelGoesAboveTheTitle() {
+        showBeside(pastBroadcast())
+        compose.waitForIdle()
+        assertFalse("the name is whole", layoutOf("lunaplays").isLineEllipsized(0))
+        assertTheBlockIsAboveTheTitle("lunaplays")
+        val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+        assertTrue("the title row ends at ${title.bottom}", title.bottom.value <= 162 / 2f + 0.01f)
+        val first = compose.onNodeWithContentDescription("Pauzeren").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot()
+        assertEquals("the buttons' centre", 1344 / 4f, (first.left.value + last.right.value) / 2, 0.51f)
+    }
+
+    /** Beside the normal chat, without chapters, the five buttons leave the name its room: the block stays in the band under the bar (988 on). */
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheNormalChatWithoutChaptersTheChannelStaysBelow() {
+        showBeside(pastBroadcast(), VideoFrame(0, 135, 1440, 810), hasChapters = false)
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("lunaplays").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
+    /** Above the title the block keeps to the video's width, so even Twitch's widest name ends inside it, never under the chat. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aLongNameEndsWithinTheVideo() {
+        showBeside(pastBroadcast(widestName))
+        compose.waitForIdle()
+        assertTheBlockIsAboveTheTitle(widestName)
+        val shown = compose.onNodeWithText(widestName).getUnclippedBoundsInRoot()
+        assertTrue("the name ends at ${shown.right}", shown.right.value <= 1344 / 2f + 0.01f)
+    }
+
+    /** The badge says "PAST BROADCAST": the details under the name leave it out, beside the chat and over the video alike. */
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp-xhdpi")
+    fun theDetailsLeaveOutPastBroadcast() {
+        val details = pastBroadcast(createdAt = Instant.now().minus(Duration.ofDays(2)).minusSeconds(60).toString())
+        val beside = mutableStateOf(true)
+        compose.setContent {
+            XtraTvTheme {
+                VodControls(
+                    details = details, login = "lunaplays", beside = beside.value, clear = if (beside.value) wide else VideoFrame(0, 0, 1920, 1080),
+                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
+                    panel = Panel.None, onOpen = {}, moving = true,
+                )
+            }
+        }
+        for (where in listOf(true, false)) {
+            compose.runOnIdle { beside.value = where }
+            compose.waitForIdle()
+            compose.onNodeWithText("2 days ago · 18K views").assertExists()
+            compose.onNodeWithText("Past broadcast", substring = true).assertDoesNotExist()
+        }
+    }
+
+    /** Moving the block only places it elsewhere: when the controls open the focus is on the bar, as ever. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theFocusStartsOnTheBarWhenTheBlockMoves() {
+        showBeside(pastBroadcast(widestName))
+        compose.waitForIdle()
+        assertTheBlockIsAboveTheTitle(widestName)
+        compose.onNodeWithTag("seek-bar").assertIsFocused()
     }
 }

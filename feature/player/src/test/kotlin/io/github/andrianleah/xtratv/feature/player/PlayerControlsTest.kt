@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,9 +45,9 @@ class PlayerControlsTest {
         }
     }
 
-    private fun showOn(side: ChatSide, chatWidth: Int) = compose.setContent {
+    private fun showOn(side: ChatSide, chatWidth: Int, stream: LiveStream = watchedStream) = compose.setContent {
         XtraTvTheme {
-            Controls(watchedStream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, side, chatWidth = chatWidth, onOpen = {})
+            Controls(stream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, side, chatWidth = chatWidth, onOpen = {})
         }
     }
 
@@ -122,11 +123,11 @@ class PlayerControlsTest {
         assertEquals((1920 - 480 - 56) / 2f, mark.right.value, 1f)
     }
 
-    private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside) = compose.setContent {
+    private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside, stream: LiveStream = watchedStream, chatWidth: Int = 480) = compose.setContent {
         val inputMode = LocalInputModeManager.current
         SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
         XtraTvTheme {
-            Controls(watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {}, follow = follow)
+            Controls(stream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = chatWidth, onOpen = {}, follow = follow)
         }
     }
 
@@ -189,4 +190,51 @@ class PlayerControlsTest {
 
     @Test
     fun theButtonsOverTheVideoAndTheChatStartAt972() = overTheVideo(ControlsLayout.OverWithChat)
+
+    /** The channel's block stands above the title row: [name]'s bottom at or above the row's top. */
+    private fun assertTheBlockIsAboveTheTitle(name: String) {
+        val shown = compose.onNodeWithText(name).getUnclippedBoundsInRoot()
+        val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+        assertTrue("$name ends at ${shown.bottom}, the title row starts at ${title.top}", shown.bottom <= title.top)
+    }
+
+    /** Beside the narrow chat the live buttons and the heart leave "Luna" room: the block stays in the band under the bar (988 on). */
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun aLiveStreamKeepsTheChannelBelowBesideTheNarrowChat() {
+        showWithHeart(FollowState.Shown("42", followed = false), chatWidth = 384)
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("Luna").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
+    /** Under the bar the channel's block is centred on the buttons' row (988 to 1068), its picture 88 high though the row is 80. */
+    @Test
+    fun theBlockIsCentredOnTheButtons() {
+        show()
+        compose.waitForIdle()
+        val block = compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot()
+        val chat = compose.onNodeWithContentDescription("Chat").getUnclippedBoundsInRoot()
+        assertEquals(88 / 2f, block.bottom.value - block.top.value, 0.01f)
+        assertEquals((chat.top.value + chat.bottom.value) / 2, (block.top.value + block.bottom.value) / 2, 0.51f)
+    }
+
+    /** With the chat on the left the video starts at 576: the moved block keeps the x it has under the bar, 48 into the video. */
+    @Test
+    fun theMovedBlockFollowsTheVideoWithTheChatOnTheLeft() {
+        showOn(ChatSide.Left, 576, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals((576 + 48) / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().left.value, 0.51f)
+    }
+
+    /** Moving the block only places it elsewhere: when the controls open the focus is on Chat, as ever. */
+    @Test
+    @Config(qualifiers = "de-w960dp-h540dp-xhdpi")
+    fun theFocusStartsOnChatWhenTheBlockMoves() {
+        showWithHeart(FollowState.Shown("42", followed = false), stream = watchedStream.copy(displayName = widestName), chatWidth = 576)
+        compose.waitForIdle()
+        assertTheBlockIsAboveTheTitle(widestName)
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
+    }
 }
