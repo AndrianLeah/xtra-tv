@@ -66,7 +66,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val info = LiveStream("1", "luna", "Luna", null, "title", "cat", 10, null, null)
+    private var info = LiveStream("1", "luna", "Luna", null, "title", "cat", 10, null, null)
 
     private val readable = Recording.Readable("2958400574", "rec")
     private val events = mutableListOf<String>()
@@ -278,6 +278,7 @@ class PlayerViewModelTest {
                 override fun start(chatShown: Boolean) { calls += "start chat=$chatShown" }
                 override fun chatShown(shown: Boolean) { calls += "chat=$shown" }
                 override fun stop() { calls += "stop" }
+                override fun broadcastRestarted(id: String) { calls += "broadcast $id" }
             }
         }
     }
@@ -303,6 +304,19 @@ class PlayerViewModelTest {
         vm.stop()
         assertEquals("stop", sessions.calls.last())
         assertFalse("a stopped screen plays nothing", sessions.playing())
+    }
+
+    /** The stream ends and plays again from a fresh playlist: the broadcast may be a new one, and the minutes follow it. */
+    @Test
+    fun aStreamThatPlaysAgainGivesTheSessionItsCurrentBroadcast() = runTest(dispatcher) {
+        val sessions = Recorded()
+        info = info.copy(streamId = "s1")
+        val (_, player) = liveWith(FakeRecordings(Recording.None), ready, ready, sessions = sessions)
+        runCurrent()
+        info = info.copy(streamId = "s2")
+        player.ended.emit(Unit)
+        runCurrent()
+        assertEquals("broadcast s2", sessions.calls.last())
     }
 
     /** Sessions that hear [hermes]; signed out, nothing runs on a timer. A raid that goes waits its whole jitter. */

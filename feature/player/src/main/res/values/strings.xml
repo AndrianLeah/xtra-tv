@@ -20,8 +20,8 @@
     <string name="player_offline_title">%1$s is offline</string>
     <string name="player_offline_body">The stream has ended.</string>
     <string name="player_offline_next">The stream has ended. Keep watching:</string>
-    <string name="player_failed_title">Can\'t open this stream</string>
-    <string name="player_failed_body">Check the TV\'s network connection, then try again from Following.</string>
+    <string name="player_failed_title">Can’t open this stream</string>
+    <string name="player_failed_body">Check the TV’s network connection, then try again from Following.</string>
     <string name="zap_previous">Previous stream: %1$s</string>
     <string name="zap_next">Next stream: %1$s</string>
     <string name="player_chat">Chat</string>

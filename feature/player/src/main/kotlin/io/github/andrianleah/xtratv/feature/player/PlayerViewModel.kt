@@ -270,6 +270,14 @@ class PlayerViewModel @Inject constructor(
         watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
     }
 
+    /** A fresh playlist after the stream ended: a broadcast restarted meanwhile has a new id, which the minutes must use. */
+    private fun followBroadcast() {
+        viewModelScope.launch {
+            val id = runCatching { streamInfo.streamInfo(login)?.streamId }.getOrNull() ?: return@launch
+            if (active) watch.value?.broadcastRestarted(id)
+        }
+    }
+
     private fun stopWatching() {
         watch.value?.stop()
         watch.value = null
@@ -390,6 +398,7 @@ class PlayerViewModel @Inject constructor(
                 player.play(login, result.url)
                 timeline.wentLive("recovery")
                 _state.value = playing
+                followBroadcast()
             }
             MasterResult.Offline -> _state.value = PlayerState.Offline(login)
             is MasterResult.Failed -> _state.value = PlayerState.Failed

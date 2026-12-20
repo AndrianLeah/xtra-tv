@@ -47,7 +47,7 @@
     <string name="designsystem_type_archive">Diffusions passées</string>
     <string name="designsystem_type_highlight">Temps forts</string>
     <string name="designsystem_type_upload">Vidéos importées</string>
-    <string name="designsystem_video_newest">Plus récentes d\'abord</string>
+    <string name="designsystem_video_newest">Plus récentes d’abord</string>
     <string name="designsystem_video_most_viewed">Plus vues</string>
     <string name="designsystem_period_day">Dernières 24 heures</string>
     <string name="designsystem_period_week">Dernière semaine</string>

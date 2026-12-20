@@ -7,7 +7,7 @@
     <string name="browse_unreachable_title">Twitch ist nicht erreichbar</string>
     <string name="browse_unreachable_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="browse_retry">Erneut versuchen</string>
-    <string name="browse_followed">Gefolgt</string>
+    <string name="browse_followed">Gefolgte</string>
     <string name="browse_followed_none_title">Du folgst noch keiner Kategorie</string>
     <string name="browse_followed_none_body">Folge einer Kategorie auf ihrer Seite, dann erscheint sie hier mit der Zahl ihrer Zuschauer.</string>
     <string name="browse_followed_none_action">Kategorien</string>

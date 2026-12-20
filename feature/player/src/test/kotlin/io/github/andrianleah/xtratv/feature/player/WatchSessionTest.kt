@@ -52,6 +52,16 @@ class WatchSessionTest {
     }
 
     @Test
+    fun aRestartedBroadcastGivesItsNewIdToTheMinutes() = runTest {
+        val session = session().apply { start(chatShown = false) }
+        advanceTimeBy(10_001)
+        session.broadcastRestarted("s2")
+        advanceTimeBy(60_000)
+        assertEquals(listOf("s1", "s2"), reporter.minutes.map { it.broadcastId })
+        assertEquals(listOf(1, 2), reporter.minutes.map { it.minutesLogged })
+    }
+
+    @Test
     fun aPausedStreamReportsNoMinutes() = runTest {
         playing = false
         session().start(chatShown = false)

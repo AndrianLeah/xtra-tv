@@ -126,9 +126,22 @@ class ShellTest {
     /** Review Focus 5: a tab saved for the previous person (here Browse, pressed once) is not restored for the next. */
     @Test
     fun theStartScreenAfterASwitchHasNothingBehind() {
-        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute) }
-        compose.onNodeWithText("following: to browse").performClick()
-        compose.onNodeWithText("browse 0").performClick()
+        compose.setContent {
+            // A remote's presses keep the app in keyboard mode, where a button holds the focus.
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(Following, Browse, Who), start = FollowingRoute)
+        }
+        compose.waitForIdle()
+        fun press(key: Key) {
+            compose.onRoot().performKeyInput { pressKey(key) }
+            compose.waitForIdle()
+        }
+        press(Key.DirectionDown)
+        compose.onNodeWithText("following: to browse").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("browse 0").assertIsFocused()
+        press(Key.DirectionCenter)
         compose.onNodeWithText("browse 1").assertExists()
         // Back on Following, Browse's state is saved for its tab.
         compose.onNodeWithText("browse: to following").performClick()

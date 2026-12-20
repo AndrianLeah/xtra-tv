@@ -37,7 +37,7 @@ class WhoScreenTest {
     @Test
     fun peopleAndAddAreShown() {
         show(listOf(a, b))
-        compose.onNodeWithText("Who's watching?").assertIsDisplayed()
+        compose.onNodeWithText("Who’s watching?").assertIsDisplayed()
         compose.onNodeWithText("Andrian").assertIsDisplayed()
         compose.onNodeWithText("Mia").assertIsDisplayed()
         compose.onNodeWithText("Add").assertIsDisplayed()

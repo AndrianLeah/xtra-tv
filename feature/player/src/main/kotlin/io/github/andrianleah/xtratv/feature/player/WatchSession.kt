@@ -94,6 +94,8 @@ open class WatchSession(
     private var ready = false
     private var userId: String? = null
     private var token: String? = null
+    /** The broadcast the minutes are for: the stream's, until one restarts. */
+    private var broadcast: String? = stream.streamId
     private val pending = mutableSetOf<String>()
     private val recent = LinkedHashSet<String>()
 
@@ -125,6 +127,11 @@ open class WatchSession(
                 }
             }
         }
+    }
+
+    /** The channel's broadcast restarted while watched: [id] is the new one, for the minutes from now on. */
+    open fun broadcastRestarted(id: String) {
+        broadcast = id
     }
 
     /** The chat was shown or hidden: polls and predictions follow it. */
@@ -192,7 +199,7 @@ open class WatchSession(
 
     /** One tick a second: the clock counts only the seconds [playing] says were played. */
     private suspend fun minutes() {
-        val broadcast = stream.streamId ?: return
+        if (broadcast == null) return
         val user = userId ?: return
         clock.start()
         clock.update(playing(), elapsed())
@@ -202,7 +209,7 @@ open class WatchSession(
             val minute = clock.takeMinuteIfDue(elapsed()) ?: continue
             val sent = try {
                 reporter.report(
-                    MinuteWatched(broadcast, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
+                    MinuteWatched(broadcast ?: continue, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
                 )
             } catch (e: CancellationException) {
                 throw e

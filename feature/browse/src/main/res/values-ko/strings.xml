@@ -7,7 +7,7 @@
     <string name="browse_unreachable_title">Twitch에 연결할 수 없습니다</string>
     <string name="browse_unreachable_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="browse_retry">다시 시도</string>
-    <string name="browse_followed">팔로잉</string>
+    <string name="browse_followed">팔로우함</string>
     <string name="browse_followed_none_title">아직 팔로우한 카테고리가 없습니다</string>
     <string name="browse_followed_none_body">카테고리 페이지에서 팔로우하면 시청자 수와 함께 여기에 표시됩니다.</string>
     <string name="browse_followed_none_action">카테고리</string>
