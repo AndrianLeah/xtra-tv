@@ -106,6 +106,11 @@ internal fun SemanticsNodeInteractionsProvider.assertTheBlockIsAboveTheTitle(nam
     assertTrue("$name ends at $bottom, the title row starts at $top", bottom <= top)
 }
 
+/** The top scrim is composed once, always, and placed only where the title row lies on the video: where it isn't, its node is there but not placed. */
+internal fun SemanticsNodeInteractionsProvider.assertTheTopScrimIsNotShown() {
+    assertTrue("scrim-top is placed", !onNodeWithTag("scrim-top").fetchSemanticsNode().layoutInfo.isPlaced)
+}
+
 /**
  * Whether the one-line [text] is whole: a text with maxLines = 1 reports one line even when it is cut, so whole means the
  * line reaches the string's end and ends inside the text's box (didOverflowWidth compares with the paragraph's constraint, not the box).

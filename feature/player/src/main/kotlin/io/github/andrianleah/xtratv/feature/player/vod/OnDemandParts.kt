@@ -67,9 +67,14 @@ internal fun BoxScope.ScrimUnderTheBar(video: VideoFrame) {
     )
 }
 
+/**
+ * The one gradient, transparent to `md.sys.color.scrim`: darkest at the bottom, or at the top when [darkAtTop] (the
+ * scrim under a title row on the video's top, the one under the bar mirrored).
+ */
 @Composable
-private fun ScrimGradient(modifier: Modifier) {
-    Box(modifier.background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.scrim))))
+internal fun ScrimGradient(modifier: Modifier, darkAtTop: Boolean = false) {
+    val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.scrim)
+    Box(modifier.background(Brush.verticalGradient(if (darkAtTop) colors.reversed() else colors)))
 }
 
 /** The channel's picture, name, [title] and [meta] over the video between [left] and [right] (mockup px): `PlayerInfo`, large; the picture is [pictureSize] (112 for a past broadcast or a clip, 88 for the live player). */

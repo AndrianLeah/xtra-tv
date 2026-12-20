@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.getBoundsInRoot
@@ -23,6 +25,7 @@ import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.assertTheLineIsWhole
+import io.github.andrianleah.xtratv.feature.player.assertTheTopScrimIsNotShown
 import io.github.andrianleah.xtratv.feature.player.blockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
@@ -212,6 +215,71 @@ class VodControlsTest {
         compose.waitForIdle()
         compose.assertTheBlockIsAboveTheTitle("qoqsik")
         compose.assertTheLineIsWhole("2 giorni fa · 117,4K visualizzazioni")
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().let { listOf(it.left.value, it.top.value, it.right.value, it.bottom.value) }
+
+    /**
+     * Mockup "chat Normal, the block above the title": the title row (to 154) lies on the video (from 135), so a scrim
+     * `scrim-beside` high starts at the video's top, the video's width: the one under the bar, mirrored.
+     */
+    @Test
+    @Config(qualifiers = "nl-w960dp-h540dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aMovedTitleRowOnTheVideoGetsAScrimAtItsTopBesideTheNormalChat() {
+        showBeside(pastBroadcast(widestName), VideoFrame(0, 135, 1440, 810))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals(listOf(0f, 135 / 2f, 1440 / 2f, (135 + 260) / 2f), bounds("scrim-top"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theTopScrimStartsAtTheVideoBesideTheNarrowChat() {
+        showBeside(pastBroadcast(widestName), VideoFrame(0, 108, 1536, 864))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals(listOf(0f, 108 / 2f, 1536 / 2f, (108 + 260) / 2f), bounds("scrim-top"))
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theTopScrimFollowsTheVideoWithTheChatOnTheLeft() {
+        showBeside(pastBroadcast(widestName), VideoFrame(480, 135, 1440, 810))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals(listOf(480 / 2f, 135 / 2f, 1920 / 2f, (135 + 260) / 2f), bounds("scrim-top"))
+    }
+
+    /** Beside the wide chat the moved title row ends at 154, above the video (162): nothing to lay a scrim under. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun noTopScrimBesideTheWideChat() {
+        showBeside(pastBroadcast(widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheTopScrimIsNotShown()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun noTopScrimWhereTheBlockStaysBelow() {
+        showBeside(pastBroadcast(), VideoFrame(0, 135, 1440, 810), hasChapters = false)
+        compose.waitForIdle()
+        compose.assertTheTopScrimIsNotShown()
+    }
+
+    /** The scrim is placed first, so the block and the title row lie over it and stay readable. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theTopScrimLiesUnderTheBlockAndTheTitleRow() {
+        showBeside(pastBroadcast(widestName), VideoFrame(0, 135, 1440, 810))
+        compose.waitForIdle()
+        val tags = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
+        val scrim = tags.indexOf("scrim-top")
+        assertTrue("$tags", scrim >= 0 && scrim < tags.indexOf("channel-block") && scrim < tags.indexOf("title-row"))
     }
 
     /** Beside the normal chat, without chapters, the five buttons leave the name its room: the block stays in the band under the bar (988 on). */

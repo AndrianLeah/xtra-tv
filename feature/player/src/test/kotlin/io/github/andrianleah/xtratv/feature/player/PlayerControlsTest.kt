@@ -249,6 +249,31 @@ class PlayerControlsTest {
         assertEquals((16 + 88 + 12) / 2f, compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot().top.value, 0.51f)
     }
 
+    /** The moved title row (to 154) lies on the video from 108: the scrim starts at the video's top, as wide as it. */
+    @Test
+    fun aScrimLiesAtTheVideosTopUnderTheMovedTitleRowBesideTheNarrowChat() {
+        showOn(ChatSide.Right, 384, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        val scrim = compose.onNodeWithTag("scrim-top").getUnclippedBoundsInRoot()
+        assertEquals(listOf(0f, 108 / 2f, 1536 / 2f, (108 + 260) / 2f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
+    @Test
+    fun noTopScrimWhereTheTitleRowEndsAboveTheVideoOrTheBlockStaysBelow() {
+        showOn(ChatSide.Right, 576, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheTopScrimIsNotShown()
+    }
+
+    @Test
+    fun noTopScrimWhenTheBlockStaysBelow() {
+        showOn(ChatSide.Right, 384)
+        compose.waitForIdle()
+        compose.assertTheTopScrimIsNotShown()
+    }
+
     /** Moving the block only places it elsewhere: when the controls open the focus is on Chat, as ever. */
     @Test
     @Config(qualifiers = "de-w960dp-h540dp-xhdpi")

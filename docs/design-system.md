@@ -364,7 +364,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |
 | `xtra.size.wave/speed` | 32 | px per second of a flowing wave (the download's); the player's stands still |
 | `xtra.size.scrim` | 640 | the height of the scrim under the controls over the video |
-| `xtra.size.scrim-beside` | 260 | beside the chat, the scrim under the bar over the video's bottom |
+| `xtra.size.scrim-beside` | 260 | beside the chat, the scrims over the video: under the bar at its bottom, and at its top under a moved title row |
 | `xtra.size.bar/height` | 48 | the row of a bar with its times |
 | `xtra.size.bar/time-beside` | 94 | beside the chat: the time before the bar, and the LIVE mark or the total after it |
 | `xtra.size.bar/time-over` | 120 | over the video: the time before the bar |

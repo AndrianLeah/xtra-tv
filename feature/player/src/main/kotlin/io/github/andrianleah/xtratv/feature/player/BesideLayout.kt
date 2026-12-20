@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Constraints
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.vod.ScrimGradient
 
 /**
  * Beside the chat, live streams and past broadcasts alike (mockups "Player · chat beside video" and "Past broadcast —
@@ -30,6 +31,11 @@ import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
  * centred under the video.
  * The language, the chat's width and the number of buttons decide it, measured as they are on the screen.
  *
+ * Where the moved title row's bottom lies below the video's top (beside the narrow and the normal chat) it lies on the
+ * video, and a scrim, `scrim-top`, starts at the video's top, `scrim-beside` high and as wide as the video: the one under
+ * the bar mirrored, placed first so the block and the title row lie over it. It never shows when the block stays below
+ * the video, or beside the wide chat, where the title row ends above the video.
+ *
  * [video] is the video's frame, in mockup px; [info] lays the block out with the modifier it is given, and [buttons] is
  * one layout (the group, or the group and the heart in a row). One layout measures the three pieces, each composed
  * once: moving the block only places it elsewhere, so the buttons keep their focus.
@@ -40,6 +46,7 @@ internal fun BesideControls(video: VideoFrame, title: @Composable RowScope.() ->
     val size = XtraTheme.size
     Layout(
         contents = listOf(
+            { ScrimGradient(Modifier.testTag("scrim-top"), darkAtTop = true) },
             {
                 // The badge is the row's tallest item: the title's line is lower, and is centred on it.
                 Row(
@@ -51,7 +58,7 @@ internal fun BesideControls(video: VideoFrame, title: @Composable RowScope.() ->
             buttons,
         ),
         modifier = Modifier.fillMaxSize(),
-    ) { (titleRow, block, group), constraints ->
+    ) { (scrim, titleRow, block, group), constraints ->
         val videoLeft = video.x.px.roundToPx()
         val videoWidth = video.width.px.roundToPx()
         val blockLeft = videoLeft + space.playerInfoBeside.roundToPx()
@@ -73,8 +80,14 @@ internal fun BesideControls(video: VideoFrame, title: @Composable RowScope.() ->
                 val gap = space.playerInfoAboveGap.roundToPx()
                 val both = blockPlaced.height + gap + titlePlaced.height
                 val top = maxOf(space.playerInfoAboveTop.roundToPx(), (video.y.px.roundToPx() - both) / 2)
+                val titleTop = top + blockPlaced.height + gap
+                // Composed always, placed only where the title row lies on the video: the composition stays as it is.
+                if (titleTop + titlePlaced.height > video.y.px.roundToPx()) {
+                    val scrimHeight = size.scrimBeside.roundToPx()
+                    scrim.single().measure(Constraints.fixed(videoWidth, scrimHeight)).place(videoLeft, video.y.px.roundToPx())
+                }
                 blockPlaced.place(blockLeft, top)
-                titlePlaced.place(titleLeft, top + blockPlaced.height + gap)
+                titlePlaced.place(titleLeft, titleTop)
                 buttonsPlaced.place(videoLeft + (videoWidth - buttonsPlaced.width) / 2, buttonsTop)
             } else {
                 titlePlaced.place(titleLeft, space.playerTitleTop.roundToPx())
