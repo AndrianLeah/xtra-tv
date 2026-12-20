@@ -103,7 +103,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 stringResource(R.string.vod_subs_body, details?.video?.channelName ?: viewModel.login),
                 onLeave,
             )
-            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.vod_failed_body), onLeave)
+            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.vod_failed_body), onLeave, viewModel::retry)
         }
         if (playing) {
             when (shell.ui.panel) {

@@ -44,9 +44,12 @@ data class CategoryRoute(val name: String, val displayName: String)
 @Serializable
 data class ChannelRoute(val login: String)
 
-/** A past broadcast of [login]'s channel. */
+/**
+ * A past broadcast of [login]'s channel. [fromChannel]: opened from that channel's page, so Channel in its Info goes back
+ * to the page instead of opening a second one.
+ */
 @Serializable
-data class VodRoute(val videoId: String, val login: String)
+data class VodRoute(val videoId: String, val login: String, val fromChannel: Boolean = false)
 
 /**
  * Search's Show all: the whole [group] of what [query] finds, a page that keeps loading. [group] is a `SearchGroup`'s
@@ -55,9 +58,9 @@ data class VodRoute(val videoId: String, val login: String)
 @Serializable
 data class SearchAllRoute(val query: String, val group: String)
 
-/** A clip of [login]'s channel. */
+/** A clip of [login]'s channel. [fromChannel]: as for [VodRoute]. */
 @Serializable
-data class ClipRoute(val slug: String, val login: String)
+data class ClipRoute(val slug: String, val login: String, val fromChannel: Boolean = false)
 
 /**
  * [login]'s live stream. [zap]: the list it was opened from ([ZapList.encode]), for the arrows; none from a channel

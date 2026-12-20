@@ -131,6 +131,9 @@ class VodViewModel @Inject constructor(
         (_state.value as? VodState.Resume)?.let { play(it.savedMs) }
     }
 
+    /** Try again after a failure: loads the video again, asking where to start as when the screen opened. */
+    fun retry() = open(askToResume = true, startAtMs = null)
+
     fun startOver() = play(0)
 
     fun replay() = play(0)

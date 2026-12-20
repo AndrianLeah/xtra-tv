@@ -27,10 +27,17 @@ internal fun VodEnded(details: VideoDetails?, login: String, onLeave: () -> Unit
     )
 }
 
-/** A video that cannot play: subscribers only, or it failed. Back is the only way on. */
+/**
+ * A video that cannot play: subscribers only, or it failed. Back is the way on, except when [onRetry] is given: then Try
+ * again, the design system's, takes the focus (Back still leaves).
+ */
 @Composable
-internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> Unit) {
+internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> Unit, onRetry: (() -> Unit)? = null) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
-        FocusedMessage(title, icon, body = body, action = stringResource(R.string.vod_back), onAction = onLeave, actionSize = PillButtonSize.Regular)
+        FocusedMessage(
+            title, icon, body = body,
+            action = stringResource(if (onRetry != null) DesignR.string.designsystem_more_retry else R.string.vod_back),
+            onAction = onRetry ?: onLeave, actionSize = PillButtonSize.Regular,
+        )
     }
 }

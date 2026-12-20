@@ -19,8 +19,8 @@ object ChannelEntry : FeatureEntry {
         composable<ChannelRoute> {
             ChannelScreen(
                 onWatchLive = { navController.navigate(PlayerRoute(it)) },
-                onVideo = { navController.navigate(VodRoute(it.id, it.channelLogin)) },
-                onClip = { navController.navigate(ClipRoute(it.slug, it.channelLogin)) },
+                onVideo = { navController.navigate(VodRoute(it.id, it.channelLogin, fromChannel = true)) },
+                onClip = { navController.navigate(ClipRoute(it.slug, it.channelLogin, fromChannel = true)) },
             )
         }
     }

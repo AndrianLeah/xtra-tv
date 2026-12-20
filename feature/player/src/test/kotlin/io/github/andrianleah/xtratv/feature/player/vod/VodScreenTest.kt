@@ -119,6 +119,39 @@ class VodScreenTest {
         return player
     }
 
+    /** A load that fails shows Try again, focused: OK loads it again, and it plays. */
+    @Test
+    fun aFailedPastBroadcastOffersTryAgain() {
+        var answers = 0
+        val player = FakePlayer().apply { duration = 3_600_000 }
+        val vm = VodViewModel(
+            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")),
+            VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready("https://usher.test/vod/1.m3u8") },
+            VideoDetailsSource { day2 }, StoryboardSource { null },
+            PositionSync(
+                object : ResumePositions {
+                    override suspend fun get(videoId: String): Long? = null
+                    override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+                },
+                FakeHistory(), WatchPeople(null),
+            ),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
+        )
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { VodScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused()
+        assertEquals(0, player.vods.size)
+
+        press(Key.DirectionCenter)
+        assertEquals(1, player.vods.size)
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
     private fun press(key: Key) {
         compose.onRoot().performKeyInput { pressKey(key) }
         compose.waitForIdle()

@@ -441,6 +441,22 @@ class VodViewModelTest {
         assertEquals(emptyList<Chapter>(), vm.chapters.value)
     }
 
+    /** A load that failed is asked again by Try again, and plays once Twitch answers. */
+    @Test
+    fun retryLoadsAFailedPastBroadcastAgain() = vodTest {
+        var answers = 0
+        val player = FakePlayer()
+        val vm = viewModel(player, vods = VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready(url) })
+        runCurrent()
+        assertEquals(VodState.Failed, vm.state.value)
+        assertEquals(emptyList<String>(), player.vods)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(listOf("vod:$url@0"), player.vods)
+    }
+
     @Test
     fun aFailedQueryIsNoButton() = vodTest {
         val vm = viewModel(FakePlayer(), chapters = ChapterSource { error("Twitch said no") })
