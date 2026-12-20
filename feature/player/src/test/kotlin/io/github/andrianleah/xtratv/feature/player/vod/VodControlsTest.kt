@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
@@ -20,6 +21,23 @@ import org.robolectric.annotation.Config
 class VodControlsTest {
     @get:Rule val compose = createComposeRule()
 
+    /** The normal chat's video ends at 945, past the bar's top (932): the scrim, 260 high, ends there over the video's width. */
+    @Test
+    fun theScrimLiesUnderTheBarBesideTheNormalChat() {
+        compose.setContent {
+            XtraTvTheme {
+                VodControls(
+                    details = null, login = "lirik", beside = true, clear = VideoFrame(0, 135, 1440, 810),
+                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
+                    panel = Panel.None, onOpen = {}, moving = true,
+                )
+            }
+        }
+        val scrim = compose.onNodeWithTag("scrim-beside").getBoundsInRoot()
+        assertEquals(listOf(0f, 342.5f, 720f, 472.5f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
     /** "TRASMISSIONE PASSATA" is longer than the English badge and ran into the title on the emulator: the title follows it. */
     @Test
     fun theTitleStartsAfterTheBadge() {
@@ -27,7 +45,7 @@ class VodControlsTest {
         compose.setContent {
             XtraTvTheme {
                 VodControls(
-                    details = details, login = "lirik", beside = true, clear = VideoFrame(0, 120, 1440, 810),
+                    details = details, login = "lirik", beside = true, clear = VideoFrame(0, 135, 1440, 810),
                     positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {}, moving = true,

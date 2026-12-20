@@ -43,6 +43,37 @@ class PlayerControlsTest {
         }
     }
 
+    private fun showOn(side: ChatSide, chatWidth: Int) = compose.setContent {
+        XtraTvTheme {
+            Controls(watchedStream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, side, chatWidth = chatWidth, onOpen = {})
+        }
+    }
+
+    /** The narrow chat's video ends at 972, past the bar's top (932): the scrim, 260 high, lies under the bar over the video only. */
+    @Test
+    fun theScrimLiesUnderTheBarOverTheVideoOnly() {
+        showOn(ChatSide.Right, 384)
+        compose.waitForIdle()
+        val scrim = compose.onNodeWithTag("scrim-beside").getUnclippedBoundsInRoot()
+        assertEquals(listOf(0f, 356f, 768f, 486f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
+    @Test
+    fun theScrimFollowsTheVideoToTheRightOfALeftChat() {
+        showOn(ChatSide.Left, 384)
+        compose.waitForIdle()
+        val scrim = compose.onNodeWithTag("scrim-beside").getUnclippedBoundsInRoot()
+        assertEquals(listOf(192f, 356f, 960f, 486f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
+    /** The wide chat's video ends at 918, above the bar: nothing to lay a scrim under. */
+    @Test
+    fun noScrimWhereTheVideoEndsAboveTheBar() {
+        showOn(ChatSide.Right, 576)
+        compose.waitForIdle()
+        compose.onNodeWithTag("scrim-beside").assertDoesNotExist()
+    }
+
     private fun badgeTop(chatWidth: Int): Float {
         show(chatWidth)
         compose.waitForIdle()
@@ -50,15 +81,15 @@ class PlayerControlsTest {
     }
 
     /**
-     * Pair 73: with the narrow chat the video is 864 high; it ends where the normal chat's does (930), above the bar's row,
-     * so the band above it is 66: the title row is centred in it (top 14).
+     * Pair 73: with the narrow chat the video is 864 high and centred, so the band above it is 108:
+     * the title row is centred in it (top 35).
      */
     @Test
     fun theTitleRowIsCentredInTheBandOverANarrowChat() {
         val top = badgeTop(384)
         val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(33.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-        assertEquals(14.px.value, top, 1f)
+        assertEquals(54.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
+        assertEquals(35.px.value, top, 1f)
     }
 
     /** Pair 74: with the wide chat the band is 162: the row's centre is at 81 (frame: top 62). */
@@ -78,7 +109,7 @@ class PlayerControlsTest {
         for (width in listOf(384, 480, 576)) assertEquals("width $width", badgeTopFor(width), chips.getValue(width), 1f)
     }
 
-    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 14.px.value; 480 -> 44.px.value; else -> 62.px.value }
+    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 35.px.value; 480 -> 44.px.value; else -> 62.px.value }
 
     /** The normal chat keeps the row at 44 where frames 29, 35, 40 and 41 draw it. */
     @Test
@@ -102,7 +133,7 @@ class PlayerControlsTest {
         assertTrue(compose.onNodeWithText("title").getUnclippedBoundsInRoot().left > badge.right)
     }
 
-    /** Mockup "Player — live bar: Live": centred at y 956, below the video (which ends at 930), as when behind. */
+    /** Mockup "Player — live bar: Live": centred at y 956, where the bar always is beside the chat (the video may end past its top, on the scrim). */
     @Test
     fun theLiveBarIsBelowTheVideo() {
         show()

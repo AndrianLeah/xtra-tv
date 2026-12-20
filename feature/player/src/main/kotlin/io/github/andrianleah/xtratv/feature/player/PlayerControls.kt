@@ -55,6 +55,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.vod.ScrimUnderTheBar
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
@@ -103,6 +104,7 @@ internal fun Controls(
     val chatEdge = clear.chatOnTheRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
+            ScrimUnderTheBar(clear)
             BesideTitleRow(clear) {
                 // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
                 Box(Modifier.widthIn(min = XtraTheme.size.barTimeBeside - space.playerTitleGap)) { LiveBadge() }

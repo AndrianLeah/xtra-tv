@@ -105,6 +105,7 @@ internal fun VodControls(
     val videoWidth = right - left
     Box(Modifier.fillMaxSize()) {
         if (beside) {
+            ScrimUnderTheBar(clear)
             // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
             BesideTitleRow(clear) {
                 PastBroadcastBadge(Modifier)

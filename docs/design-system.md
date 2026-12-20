@@ -242,7 +242,6 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.player-controls-over` | 960 | over the video, live: the controls' top |
 | `xtra.space.player-toolbar-over` | 944 | over the video, past broadcast and clip: the controls' pill's top (12 + 104 + 12 ends at 1072) |
 | `xtra.space.player-bar-beside` | 932 | beside the chat: the top of the bar's row (`size.bar/height` high) |
-| `xtra.space.player-video-end` | 930 | beside the chat: the lowest the video's bottom goes, above the bar's row (the file draws the normal chat's video from 120 to 930); a taller video, the narrow chat's, is raised to end there |
 | `xtra.space.player-bar-over` | 864 | over the video: the same |
 | `xtra.space.bar-gap` | 20 | the bar to the time that follows it, and that time to the button |
 | `xtra.space.bar-gap-tight` | 10 | the same beside the chat, where the bar runs to the LIVE mark |
@@ -365,6 +364,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |
 | `xtra.size.wave/speed` | 32 | px per second of a flowing wave (the download's); the player's stands still |
 | `xtra.size.scrim` | 640 | the height of the scrim under the controls over the video |
+| `xtra.size.scrim-beside` | 260 | beside the chat, the scrim under the bar over the video's bottom |
 | `xtra.size.bar/height` | 48 | the row of a bar with its times |
 | `xtra.size.bar/time-beside` | 94 | beside the chat: the time before the bar, and the LIVE mark or the total after it |
 | `xtra.size.bar/time-over` | 120 | over the video: the time before the bar |

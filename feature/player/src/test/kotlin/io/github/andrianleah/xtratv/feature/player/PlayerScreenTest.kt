@@ -580,9 +580,9 @@ class PlayerScreenTest {
         assertFalse("waiting: a straight line", barWaves())
     }
 
-    /** Spec 16.5, design "Player — live bar: Live, chat beside": the video ends above the bar's row at every chat width. */
+    /** Beside the chat the video is centred in the screen at every chat width; the bar's row (at 932) may lie on its last rows, on the scrim. */
     @Test
-    fun besideTheChatTheBarLeavesTheVideosLastRows() {
+    fun besideTheChatTheVideoIsCentred() {
         val store = MemorySettingsStore()
         show(store)
         press(Key.DirectionCenter)
@@ -590,8 +590,7 @@ class PlayerScreenTest {
             runBlocking { store.set(ChatSettings.width, width) }
             compose.waitForIdle()
             val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
-            val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
-            assertTrue("$width: the bar's row ${bar.top} starts at or below the video's bottom ${video.bottom}", bar.top >= video.bottom)
+            assertEquals("$width: the band above the video is as high as the one below", 540f - video.bottom.value, video.top.value, 1f)
         }
     }
 
