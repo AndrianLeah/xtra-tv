@@ -83,7 +83,7 @@ class PlayerOverlapTest {
                     clear = clearOfChat(beside, chatShown = true, ChatSide.Right, ChatWidth.Wide.px),
                     positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
-                    panel = Panel.None, onOpen = {}, hasChapters = true,
+                    panel = Panel.None, onOpen = {}, moving = true, hasChapters = true,
                 )
             }
             else -> {

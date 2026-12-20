@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
 import io.github.andrianleah.xtratv.feature.player.CHAT_LAYER
 import io.github.andrianleah.xtratv.feature.player.COVER_LAYER
@@ -74,7 +75,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
 
     // The prompt and the end screens take their keys themselves.
     PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
-        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) { PlayerSurface(viewModel.mediaPlayer) }
+        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) { PlayerSurface(viewModel.mediaPlayer) }
         // Above the controls' bottom scrim; the panels stay above the chat.
         if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
         when (val current = state) {

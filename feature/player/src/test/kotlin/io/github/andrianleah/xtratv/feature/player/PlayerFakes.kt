@@ -42,9 +42,12 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
     override fun positionMs() = position
     override fun durationMs() = duration
     override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs"; position += deltaMs }
-    override fun togglePause() {
-        paused.value = !paused.value
-        moving.value = !paused.value
+    override fun togglePause() = pause(!paused.value)
+
+    /** Paused or not, as by the remote's media key: a paused video does not move, as with Media3. */
+    fun pause(on: Boolean) {
+        paused.value = on
+        moving.value = !on
     }
 
     val recordings get() = calls.filter { it.startsWith("rec:") }

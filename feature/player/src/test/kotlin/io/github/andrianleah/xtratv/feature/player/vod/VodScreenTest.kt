@@ -43,6 +43,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -91,7 +97,7 @@ class VodScreenTest {
     private var leaves = 0
 
     /** The past broadcast "Day 2" of luna, playing on [player]; [saved] is where it was left last time. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList()): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList(), store: MemorySettingsStore = MemorySettingsStore()): FakePlayer {
         val vm = VodViewModel(
             SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
             VideoDetailsSource { day2 }, StoryboardSource { null },
@@ -102,7 +108,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
+            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -172,12 +178,12 @@ class VodScreenTest {
     fun theControlsStayWhilePaused() {
         val player = show()
         press(Key.DirectionCenter)
-        player.paused.value = true
+        player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Play").assertExists()
-        player.paused.value = false
+        player.pause(false)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_500)
         compose.waitForIdle()
@@ -344,6 +350,22 @@ class VodScreenTest {
         compose.runOnIdle { player.moving.value = false }
         compose.waitForIdle()
         assertFalse("waiting: a straight line", barWaves())
+    }
+
+    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: nothing lies over the video. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {
+        val store = MemorySettingsStore()
+        show(store = store)
+        press(Key.DirectionCenter)
+        for (width in ChatWidth.entries) {
+            runBlocking { store.set(ChatSettings.width, width) }
+            compose.waitForIdle()
+            val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
+            val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+            assertTrue("$width: the title row ends at ${title.bottom}, at or above the video's top ${video.top}", title.bottom <= video.top)
+        }
     }
 
     private fun barWaves(): Boolean =

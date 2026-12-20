@@ -62,6 +62,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** The whole player screen with a fake player: what the remote's keys do. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
@@ -588,6 +589,22 @@ class PlayerScreenTest {
             val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
             val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
             assertTrue("$width: the bar's row ${bar.top} starts at or below the video's bottom ${video.bottom}", bar.top >= video.bottom)
+        }
+    }
+
+    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: nothing lies over the video. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {
+        val store = MemorySettingsStore()
+        show(store)
+        press(Key.DirectionCenter)
+        for (width in ChatWidth.entries) {
+            runBlocking { store.set(ChatSettings.width, width) }
+            compose.waitForIdle()
+            val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
+            val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+            assertTrue("$width: the title row ends at ${title.bottom}, at or above the video's top ${video.top}", title.bottom <= video.top)
         }
     }
 

@@ -259,8 +259,8 @@ class PlayerViewModel @Inject constructor(
     /** The video moves: neither paused (with a media key: a live stream has no button for it) nor waiting for data; the bar is a wave only then. */
     val moving: StateFlow<Boolean> get() = player.moving
 
-    /** Playing for real: the screen shows this stream, which is neither paused nor loading (live or behind on its recording). */
-    private fun playing(): Boolean = active && _state.value is PlayerState.Playing && (player.mediaPlayer?.isPlaying ?: !player.paused.value)
+    /** Playing for real: the screen shows this stream, and it [moving] (live or behind on its recording). */
+    private fun playing(): Boolean = active && _state.value is PlayerState.Playing && player.moving.value
 
     private fun startWatching(stream: LiveStream) {
         stopWatching()

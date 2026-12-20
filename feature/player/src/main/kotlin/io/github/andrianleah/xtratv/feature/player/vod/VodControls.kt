@@ -1,10 +1,8 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -41,6 +39,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
+import io.github.andrianleah.xtratv.feature.player.BesideTitleRow
 import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 
@@ -90,8 +89,8 @@ internal fun VodControls(
     speed: Float,
     panel: Panel,
     onOpen: (Panel) -> Unit,
+    moving: Boolean,
     hasChapters: Boolean = false,
-    moving: Boolean = !paused,
 ) {
     val now = remember { Instant.now() }
     val video = details?.video
@@ -107,11 +106,7 @@ internal fun VodControls(
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
-            Row(
-                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop).width(videoWidth.px - space.page),
-                horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            BesideTitleRow(clear) {
                 PastBroadcastBadge(Modifier)
                 if (video != null) {
                     Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)

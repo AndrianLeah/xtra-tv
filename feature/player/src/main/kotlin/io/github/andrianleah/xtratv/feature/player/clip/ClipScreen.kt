@@ -127,7 +127,7 @@ internal fun ClipControls(
     panel: Panel,
     onOpen: (Panel) -> Unit,
     /** The clip moves (it plays, and waits for no data): the bar is a wave only then. */
-    moving: Boolean = !paused,
+    moving: Boolean,
 ) {
     val barFocus = remember { FocusRequester() }
     val clip = playback?.clip

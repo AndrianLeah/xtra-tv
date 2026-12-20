@@ -30,7 +30,7 @@ class VodControlsTest {
                     details = details, login = "lirik", beside = true, clear = VideoFrame(0, 120, 1440, 810),
                     positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
-                    panel = Panel.None, onOpen = {},
+                    panel = Panel.None, onOpen = {}, moving = true,
                 )
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -48,6 +50,7 @@ import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
@@ -100,18 +103,7 @@ internal fun Controls(
     val chatEdge = 1920 - videoRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
-            // Mockup "Player · chat beside video": the title in the black bar above the video: at the file's top beside the
-            // normal chat, centred in the bar beside the narrow and the wide one (frames 73 and 74).
-            val band = videoTop(chatWidth)
-            val titleRow = if (chatWidth == ChatWidth.Normal.px) {
-                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop)
-            } else {
-                Modifier.absoluteOffset(x = left.px + space.playerMargin).height(band.px)
-            }
-            Row(
-                titleRow.width(videoWidth.px - space.page),
-                horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically,
-            ) {
+            BesideTitleRow(clear) {
                 // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
                 Box(Modifier.widthIn(min = XtraTheme.size.barTimeBeside - space.playerTitleGap)) { LiveBadge() }
                 if (shown.title.isNotEmpty()) {
@@ -176,8 +168,29 @@ internal fun Controls(
 }
 
 /**
- * The top of the title row in the band above the video beside the chat: the file's 44 beside the normal chat, the badge
- * centred in the band beside the others. The ad chips follow it.
+ * Beside the chat, the badge and the title in the black band above the video (mockup "Player · chat beside video"): at
+ * the file's top beside the normal chat, centred in the band beside the narrow and the wide one (frames 73 and 74), so
+ * the row never lies over the video. [video] is the video's frame beside the chat, in mockup px: the band is what lies
+ * above it. Live streams and past broadcasts place it the same way.
+ */
+@Composable
+internal fun BesideTitleRow(video: VideoFrame, content: @Composable RowScope.() -> Unit) {
+    val space = XtraTheme.space
+    // Beside the chat, the column takes the width the video leaves.
+    val place = if (1920 - video.width == ChatWidth.Normal.px) {
+        Modifier.absoluteOffset(video.x.px + space.playerMargin, space.playerTitleTop)
+    } else {
+        Modifier.absoluteOffset(x = video.x.px + space.playerMargin).height(video.y.px)
+    }
+    Row(
+        place.width(video.width.px - space.page).testTag("title-row"),
+        horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}
+
+/**
+ * The top of the badge in the [BesideTitleRow]: the file's 44 beside the normal chat, centred in the band beside the
+ * others. The ad chips follow it.
  */
 @Composable
 internal fun titleRowTop(chatWidth: Int): Dp {

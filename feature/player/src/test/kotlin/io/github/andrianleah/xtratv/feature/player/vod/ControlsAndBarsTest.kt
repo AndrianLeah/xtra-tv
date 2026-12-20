@@ -55,7 +55,7 @@ class ControlsAndBarsTest {
                 details = details, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 120, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
                 positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                 paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
-                panel = Panel.None, onOpen = {}, hasChapters = hasChapters,
+                panel = Panel.None, onOpen = {}, moving = !paused, hasChapters = hasChapters,
             )
         }
     }
@@ -115,7 +115,7 @@ class ControlsAndBarsTest {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
                     null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
-                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {},
+                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {}, moving = true,
                 )
             }
         }
@@ -130,7 +130,7 @@ class ControlsAndBarsTest {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
                     null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
-                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {},
+                    paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {}, moving = true,
                 )
             }
         }

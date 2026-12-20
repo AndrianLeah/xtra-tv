@@ -287,9 +287,12 @@ class PlayerViewModelTest {
         runCurrent()
         assertEquals(listOf("create luna", "start chat=true"), sessions.calls)
         assertTrue(sessions.playing())
-        player.paused.value = true
+        player.pause(true)
         assertFalse("paused: no minutes", sessions.playing())
-        player.paused.value = false
+        player.pause(false)
+        player.moving.value = false
+        assertFalse("waiting for data: no minutes", sessions.playing())
+        player.moving.value = true
 
         vm.settingsStore.set(io.github.andrianleah.xtratv.feature.player.chat.ChatSettings.shown, false)
         runCurrent()
@@ -905,10 +908,10 @@ class PlayerViewModelTest {
         val (vm, player) = liveWith(FakeRecordings(readable))
         runCurrent()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(11_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         val behind = player.recordings.single().substringAfter('@').toLong()
@@ -921,10 +924,10 @@ class PlayerViewModelTest {
         val (vm, player) = liveWith(FakeRecordings(readable))
         runCurrent()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(5_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         assertEquals(emptyList<String>(), player.recordings)
@@ -1048,10 +1051,10 @@ class PlayerViewModelTest {
         runCurrent()
         vm.stop()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(11_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         assertEquals(emptyList<String>(), player.recordings)

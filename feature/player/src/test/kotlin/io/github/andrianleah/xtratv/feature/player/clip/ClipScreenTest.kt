@@ -135,12 +135,12 @@ class ClipScreenTest {
     fun theControlsStayWhilePaused() {
         val player = show()
         press(Key.DirectionCenter)
-        player.paused.value = true
+        player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Play").assertExists()
-        player.paused.value = false
+        player.pause(false)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_500)
         compose.waitForIdle()
