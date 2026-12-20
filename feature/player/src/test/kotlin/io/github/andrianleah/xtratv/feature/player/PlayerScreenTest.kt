@@ -58,6 +58,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -93,7 +96,7 @@ class PlayerScreenTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
             StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows,
+            BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         ).also { this.viewModel = it }
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -663,5 +666,13 @@ class PlayerScreenTest {
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertTrue(zaps.isEmpty())
         assertEquals(0, leaves)
+    }
+
+    /** The screen's start asks Twitch again whether this person follows the channel (it may have changed on the channel's page): once with the page's own first question. */
+    @Test
+    fun theScreenStartRefreshesFollow() {
+        val follows = FakeFollows()
+        show(follows = follows)
+        assertEquals(2, follows.asked.count { it == "status luna" })
     }
 }

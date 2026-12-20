@@ -22,7 +22,9 @@ import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.model.Paged
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -108,7 +110,7 @@ class CategoryViewModelTest {
         follows: CategoryFollowSource = FakeFollows(),
         settings: SettingsStore = MemorySettingsStore(),
         positions: ResumePositions = Positions(),
-    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows())
+    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -230,7 +232,7 @@ class CategoryViewModelTest {
     fun aSavedTabLoadsItsList() = runTest(dispatcher) {
         val categories = FakeCategories()
         val vm = CategoryViewModel(
-            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(), PendingFollows(),
+            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(), PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher),
         )
         runCurrent()
         assertEquals(CategoryTab.Videos, vm.state.value.tab)

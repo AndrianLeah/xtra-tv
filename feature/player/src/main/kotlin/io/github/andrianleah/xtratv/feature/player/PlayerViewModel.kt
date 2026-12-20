@@ -19,6 +19,7 @@ import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
@@ -36,6 +37,7 @@ import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -77,6 +79,7 @@ class PlayerViewModel @Inject constructor(
     log: AdLog,
     private val sessions: WatchSessions,
     follows: FollowSource,
+    @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope, history = chatHistory)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
@@ -94,7 +97,7 @@ class PlayerViewModel @Inject constructor(
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
 
-    private val toggle = FollowToggle(follows, viewModelScope)
+    private val toggle = FollowToggle(follows, viewModelScope, requests)
 
     /** The heart at the end of the controls: hidden until Twitch says whether this person follows the channel. */
     val follow: StateFlow<FollowState> = toggle.state

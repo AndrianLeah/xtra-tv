@@ -48,7 +48,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -89,7 +91,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
+        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")

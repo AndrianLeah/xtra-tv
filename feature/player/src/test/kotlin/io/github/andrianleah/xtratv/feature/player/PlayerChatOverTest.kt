@@ -31,6 +31,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,7 +54,7 @@ class PlayerChatOverTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna")), FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
             StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(),
+            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current

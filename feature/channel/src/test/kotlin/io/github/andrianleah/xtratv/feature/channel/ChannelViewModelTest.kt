@@ -23,7 +23,9 @@ import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -76,7 +78,7 @@ class ChannelViewModelTest {
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
         settings: SettingsStore = MemorySettingsStore(),
-    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")))
+    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + dispatcher))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()

@@ -19,15 +19,16 @@ class FollowToggleTest {
         var follows = mutableListOf<CompletableDeferred<Boolean>>()
         var unfollows = mutableListOf<CompletableDeferred<Boolean>>()
         override suspend fun followStatus(login: String): FollowStatus? { statuses++; return status.await() }
+        var answered = 0
         override suspend fun follow(channelId: String): Boolean =
-            CompletableDeferred<Boolean>().also { follows += it }.await()
+            CompletableDeferred<Boolean>().also { follows += it }.await().also { answered++ }
         override suspend fun unfollow(channelId: String): Boolean =
-            CompletableDeferred<Boolean>().also { unfollows += it }.await()
+            CompletableDeferred<Boolean>().also { unfollows += it }.await().also { answered++ }
     }
 
     private val scope = TestScope(StandardTestDispatcher())
     private val source = FakeSource()
-    private val toggle = FollowToggle(source, scope)
+    private val toggle = FollowToggle(source, scope, scope)
 
     private fun shown(followed: Boolean, working: Boolean = false, failed: Boolean = false) =
         FollowState.Shown("1", followed, working, failed)
@@ -269,7 +270,7 @@ class FollowToggleTest {
     @Test
     fun anUnfollowIsPendingUntilTwitchAnswers() {
         val pending = PendingFollows()
-        val withPending = FollowToggle(source, scope, pending = pending)
+        val withPending = FollowToggle(source, scope, scope, pending = pending)
         withPending.load("Chess")
         scope.runCurrent()
         source.status.complete(FollowStatus("1", own = false, followed = true))
@@ -290,23 +291,65 @@ class FollowToggleTest {
         assertEquals(emptySet<String>(), pending.names())
     }
 
-    /** The screen goes (its scope is cancelled) before Twitch answers: nothing stays pending. */
+    /** The screen goes (its scope is cancelled) with the request on its way: Twitch still gets it. */
     @Test
-    fun aDroppedUnfollowIsNotPendingForEver() {
+    fun aFollowFinishesWhenTheScreenGoes() {
+        val job = kotlinx.coroutines.Job()
+        val screen = TestScope(StandardTestDispatcher(scope.testScheduler) + job)
+        val app = TestScope(StandardTestDispatcher(scope.testScheduler))
+        val gone = FollowToggle(source, screen, app)
+        gone.load("login")
+        screen.runCurrent()
+        source.status.complete(FollowStatus("1", own = false, followed = false))
+        screen.runCurrent()
+        gone.follow()
+        screen.runCurrent()
+        assertEquals(1, source.follows.size)
+
+        job.cancel()
+        screen.runCurrent()
+        source.follows.single().complete(true)
+        app.runCurrent()
+        assertEquals(1, source.answered)
+    }
+
+    /** An unfollow is pending until Twitch answers, whatever the answer: not for the 5 s the failure shows. */
+    @Test
+    fun aRefusedUnfollowEndsWhenTwitchAnswersNotWhenTheFailureStopsShowing() {
+        val pending = PendingFollows()
+        val withPending = FollowToggle(source, scope, scope, pending = pending)
+        withPending.load("Chess")
+        scope.runCurrent()
+        source.status.complete(FollowStatus("1", own = false, followed = true))
+        scope.runCurrent()
+        withPending.unfollow()
+        scope.runCurrent()
+        assertEquals(setOf("Chess"), pending.names())
+
+        source.unfollows.single().complete(false)
+        scope.runCurrent()
+        assertEquals(FollowState.Shown("1", followed = true, failed = true), withPending.state.value)
+        assertEquals(emptySet<String>(), pending.names())
+        assertEquals(1, pending.settled.value)
+    }
+
+    /** The application's scope ends with the request in it: nothing stays pending for ever. */
+    @Test
+    fun anUnfollowDroppedWithTheApplicationIsNotPendingForEver() {
         val pending = PendingFollows()
         val job = kotlinx.coroutines.Job()
-        val own = TestScope(StandardTestDispatcher() + job)
-        val withPending = FollowToggle(source, own, pending = pending)
+        val app = TestScope(StandardTestDispatcher(scope.testScheduler) + job)
+        val withPending = FollowToggle(source, scope, app, pending = pending)
         withPending.load("Chess")
-        own.runCurrent()
+        scope.runCurrent()
         source.status.complete(FollowStatus("1", own = false, followed = true))
-        own.runCurrent()
+        scope.runCurrent()
         withPending.unfollow()
-        own.runCurrent()
+        scope.runCurrent()
         assertEquals(setOf("Chess"), pending.names())
 
         job.cancel()
-        own.runCurrent()
+        app.runCurrent()
         assertEquals(emptySet<String>(), pending.names())
     }
 }

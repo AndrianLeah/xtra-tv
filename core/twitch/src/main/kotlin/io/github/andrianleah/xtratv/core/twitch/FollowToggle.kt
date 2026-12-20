@@ -4,6 +4,7 @@ import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,11 +51,13 @@ fun FollowState.Shown.press(onFollow: () -> Unit, onAsk: () -> Unit, onRetry: ()
 
 /**
  * The follow button of one channel: hidden until Twitch says whether the signed-in person follows it, then
- * shown at once as the person's press wants it, and back to what Twitch has when Twitch refuses.
+ * shown at once as the person's press wants it, and back to what Twitch has when Twitch refuses. [scope] is the
+ * screen's; a press's request runs in [requests], the application's, so it finishes even when the screen goes.
  */
 class FollowToggle(
     private val source: FollowSource,
     private val scope: CoroutineScope,
+    private val requests: CoroutineScope,
     private val failedForMs: Long = 5_000,
     private val pending: PendingFollows? = null,
 ) {
@@ -124,15 +127,20 @@ class FollowToggle(
         job?.cancel()
         mutable.value = shown.copy(followed = to, working = true, failed = false)
         val unfollowing = if (to) null else asked?.let { pending?.start(it) }
-        job = scope.launch {
-            val accepted = try {
+        // The request runs in the application's scope: the screen going (Back at once after the heart) does not cancel it,
+        // and an unfollow stays pending until Twitch has answered, not until the failure has been shown.
+        val request = requests.async {
+            try {
                 if (to) source.follow(shown.channelId) else source.unfollow(shown.channelId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 false
             }
-            if (accepted) {
+        }
+        unfollowing?.let { request.invokeOnCompletion { _ -> it.finish() } }
+        job = scope.launch {
+            if (request.await()) {
                 mutable.value = shown.copy(followed = to)
             } else {
                 mutable.value = shown.copy(followed = !to, failed = true)
@@ -140,6 +148,5 @@ class FollowToggle(
                 mutable.value = shown.copy(followed = !to)
             }
         }
-        unfollowing?.let { job?.invokeOnCompletion { _ -> it.finish() } }
     }
 }

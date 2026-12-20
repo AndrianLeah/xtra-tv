@@ -40,6 +40,19 @@ import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import androidx.lifecycle.SavedStateHandle
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.twitch.ChannelSource
+import io.github.andrianleah.xtratv.core.twitch.ClipsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
+import io.github.andrianleah.xtratv.core.twitch.VideosSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -263,6 +276,7 @@ class ChannelScreenTest {
     private fun showFollow(
         follow: FollowState,
         live: LiveStream? = stream,
+        videos: List<Video> = listOf(video("1")),
         onFollow: () -> Unit = {},
         onUnfollow: () -> Unit = {},
         onRetryFollow: () -> Unit = {},
@@ -270,7 +284,7 @@ class ChannelScreenTest {
         TvMode {
             XtraTvTheme {
                 ChannelContent(
-                    ChannelState("luna", HeaderState.Ready(page(live)), videos = Paged.Ready(listOf(video("1")), More.End)), null,
+                    ChannelState("luna", HeaderState.Ready(page(live)), videos = Paged.Ready(videos, More.End)), null,
                     onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
                     follow = follow, onFollow = onFollow, onUnfollow = onUnfollow, onRetryFollow = onRetryFollow,
                 )
@@ -689,5 +703,64 @@ class ChannelScreenTest {
         compose.onNodeWithTag("tab-2").assertIsFocused()
         press(Key.DirectionDown)
         compose.onNodeWithTag("schedule-1").assertIsFocused()
+    }
+
+    /** Try again, as Browse's and a category's, sends the focus back to the first item once the list shows, though a live channel's list does not take the focus at first. */
+    @Test
+    fun tryAgainGoesBackToTheFirstItem() {
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChannelState("luna", HeaderState.Ready(page(stream)), videos = Paged.Unreachable),
+        )
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    ChannelContent(
+                        state.value, null, onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {},
+                        onRetry = { state.value = state.value.copy(videos = Paged.Ready(listOf(video("1"), video("2")), More.End)) },
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-1").assertIsFocused()
+    }
+
+    /** Up from the first card of the right column reaches the pill beside the tabs, not Follow above it. */
+    @Test
+    fun upFromTheRightColumnReachesThePill() {
+        val videos = (1..12).map { video("$it") }
+        showFollow(FollowState.Shown("1", followed = false), live = null, videos = videos)
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-1").assertIsFocused()
+        val columns = videos.indexOfFirst { compose.onNodeWithTag("video-${it.id}").getUnclippedBoundsInRoot().top.value > compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value + 1f }
+        assertTrue("several columns", columns > 1)
+        repeat(columns - 1) { press(Key.DirectionRight) }
+        compose.onNodeWithTag("video-$columns").assertIsFocused()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
+    }
+
+    /** The screen's start asks Twitch again whether this person follows the channel (it may have changed in the player): once with the page's own first question. */
+    @Test
+    fun theScreenStartRefreshesFollow() {
+        val asked = mutableListOf<String>()
+        val follows = object : FollowSource {
+            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("1", own = false, followed = false) }
+            override suspend fun follow(channelId: String) = true
+            override suspend fun unfollow(channelId: String) = true
+        }
+        val viewModel = ChannelViewModel(
+            ChannelSource { page(null) }, VideosSource { _, _, _, _ -> Page(listOf(video("1")), null) }, ClipsSource { _, _, _ -> Page(emptyList(), null) },
+            ScheduleSource { emptyList() }, follows, MemorySettingsStore(), object : ResumePositions {
+                override suspend fun get(videoId: String): Long? = null
+                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+            },
+            SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        )
+        compose.setContent { TvMode { XtraTvTheme { ChannelScreen(onWatchLive = {}, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
+        compose.waitForIdle()
+        assertEquals(2, asked.count { it == "status luna" })
     }
 }
