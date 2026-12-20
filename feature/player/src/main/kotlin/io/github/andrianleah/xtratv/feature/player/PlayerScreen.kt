@@ -195,7 +195,7 @@ fun PlayerScreen(
         val space = XtraTheme.space
         val chatOnTheRight = clear.chatOnTheRight
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = if (beside) titleRowTop(chatStyle.width.px) else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
+            Modifier.align(Alignment.TopEnd).padding(top = if (beside) space.playerTitleTop else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
             AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
@@ -228,7 +228,7 @@ fun PlayerScreen(
     // The raid card takes the focus once when it comes, once when a panel over it closes, and once when the ad cover over it
     // lifts; with the controls hidden OK
     // already answers it. Not at each second of its countdown, nor when it goes now: the same raid. When a panel closes
-    // the controls give the pill the focus first (PlayerControls); this effect comes after theirs in the composition, so
+    // the controls give the buttons the focus first (PlayerControls); this effect comes after theirs in the composition, so
     // it starts after it and Stay here keeps the focus.
     LaunchedEffect(raidCard?.raid?.id, shell.ui.panel, covered) {
         if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible && !covered) stay.requestFocus()

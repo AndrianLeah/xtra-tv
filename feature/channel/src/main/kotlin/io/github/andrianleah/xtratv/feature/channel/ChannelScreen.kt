@@ -24,6 +24,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -219,6 +224,12 @@ private fun Page(
                         Row(
                             Modifier
                                 .focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Up && gridHasFocus) choices.pillFocus.requestFocus() } }
+                                // Down is one row: the selected tab, never the card nearest below the buttons (they sit at the right, over the last column).
+                                .onPreviewKeyEvent {
+                                    val down = it.key == Key.DirectionDown
+                                    if (down && it.type == KeyEventType.KeyDown) choices.selectedTab.requestFocus()
+                                    down
+                                }
                                 .focusGroup(),
                             horizontalArrangement = Arrangement.spacedBy(space.pills),
                         ) {

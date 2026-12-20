@@ -52,7 +52,7 @@ class ControlsAndBarsTest {
     private fun vodControls(beside: Boolean, paused: Boolean = false, hasChapters: Boolean = false) = compose.setContent {
         XtraTvTheme {
             VodControls(
-                details = details, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 120, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
+                details = details, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
                 positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                 paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                 panel = Panel.None, onOpen = {}, moving = !paused, hasChapters = hasChapters,
@@ -62,27 +62,27 @@ class ControlsAndBarsTest {
 
     private fun button(description: String): DpRect = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
 
-    /** Hide chat, quality, speed and info side by side with Pause, in one group: the same gap between them, one centre line, Pause the large one. */
-    private fun assertOneGroupWithALargePause(chapters: Boolean = false) {
+    /** Hide chat, quality, speed and info side by side with Pause, in one group: the same gap between them, one centre line, Pause the size of the others. */
+    private fun assertOneGroupWithPause(chapters: Boolean = false) {
         val pause = button("Pause")
         val others = listOfNotNull("Chat", "Quality", "Speed", "Chapters".takeIf { chapters }, "Info").map(::button)
         val row = listOf(pause) + others
-        assertEquals("Pause is the large button: 104 px", 52f, pause.height.value, 0.5f)
-        assertEquals("Pause is icon only: 68 + 52 + 68 px", 94f, pause.width.value, 0.5f)
+        assertEquals("Pause is a regular button: 80 px", 40f, pause.height.value, 0.5f)
+        assertEquals("Pause is icon only: 28 + 30 + 28 px", 43f, pause.width.value, 0.5f)
         others.forEach { assertEquals("a regular button is 80 px", 40f, it.height.value, 0.5f) }
-        row.forEach { assertEquals("one centre line", pause.top.value + 26f, (it.top.value + it.bottom.value) / 2, 0.5f) }
+        row.forEach { assertEquals("one centre line", pause.top.value + 20f, (it.top.value + it.bottom.value) / 2, 0.5f) }
         row.zipWithNext().forEach { (a, b) -> assertEquals("one group: 8 px between the buttons", 4f, b.left.value - a.right.value, 0.5f) }
     }
 
     @Test
     fun controlsAreTheButtonGroup() {
         vodControls(beside = true)
-        assertOneGroupWithALargePause()
+        assertOneGroupWithPause()
     }
 
     private fun assertChaptersJoinTheGroup(beside: Boolean) {
         vodControls(beside = beside, hasChapters = true)
-        assertOneGroupWithALargePause(chapters = true)
+        assertOneGroupWithPause(chapters = true)
         compose.onNodeWithText("Chapters").assertExists()
         assertTrue(button("Speed").right.value < button("Chapters").left.value && button("Chapters").right.value < button("Info").left.value)
     }
@@ -97,20 +97,20 @@ class ControlsAndBarsTest {
     @Test
     fun controlsOverTheVideoAreTheButtonGroupToo() {
         vodControls(beside = false)
-        assertOneGroupWithALargePause()
+        assertOneGroupWithPause()
     }
 
-    /** Over the video the pill (the buttons and its 12 px) ends inside the screen at 1072, as frames 55 and 63 draw it. */
+    /** Over the video the buttons, with nothing around them, end inside the screen at 1048. */
     @Test
-    fun theVodPillOverTheVideoEndsInsideTheScreen() {
+    fun theVodButtonsOverTheVideoEndInsideTheScreen() {
         vodControls(beside = false)
         val buttons = listOf("Pause", "Chat", "Quality", "Info").map(::button)
         buttons.forEach { assertTrue("every control is inside the 1080 px", it.bottom.value * 2 <= 1080f) }
-        assertEquals("the pill ends at 1072", 1072f, button("Pause").bottom.value * 2 + 12f, 0.5f)
+        assertEquals("the buttons end at 1048", 1048f, button("Pause").bottom.value * 2, 0.5f)
     }
 
     @Test
-    fun theClipPillOverTheVideoEndsInsideTheScreen() {
+    fun theClipButtonsOverTheVideoEndInsideTheScreen() {
         compose.setContent {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
@@ -120,10 +120,10 @@ class ControlsAndBarsTest {
             }
         }
         assertTrue(button("Info").bottom.value * 2 <= 1080f)
-        assertEquals("the pill ends at 1072", 1072f, button("Pause").bottom.value * 2 + 12f, 0.5f)
+        assertEquals("the buttons end at 1048", 1048f, button("Pause").bottom.value * 2, 0.5f)
     }
 
-    /** A clip: Pause (large), Speed and Info in the one group, the bar over the video as a VOD's. */
+    /** A clip: Pause, Speed and Info in the one group, the bar over the video as a VOD's. */
     @Test
     fun aClipHasPauseSpeedAndInfoInTheGroupAndTheSameBar() {
         compose.setContent {
@@ -137,7 +137,7 @@ class ControlsAndBarsTest {
         val pause = button("Pause")
         val speed = button("Speed")
         val info = button("Info")
-        assertEquals(52f, pause.height.value, 0.5f)
+        assertEquals(40f, pause.height.value, 0.5f)
         assertEquals(4f, speed.left.value - pause.right.value, 0.5f)
         assertEquals(4f, info.left.value - speed.right.value, 0.5f)
         val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()

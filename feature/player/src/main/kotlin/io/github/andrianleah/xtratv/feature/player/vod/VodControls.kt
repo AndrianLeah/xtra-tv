@@ -38,18 +38,19 @@ import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
-import io.github.andrianleah.xtratv.feature.player.BesideTitleRow
-import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
+import io.github.andrianleah.xtratv.feature.player.BesideControls
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 
-/** "Past broadcast · 2 days ago · 18K views". */
+/**
+ * "2 days ago · 18K views"; [withKind], "Past broadcast · 2 days ago · 18K views": the Info panel says what the video
+ * is, the controls leave it to their badge.
+ */
 @Composable
-internal fun vodMeta(details: VideoDetails?, now: Instant): String {
+internal fun vodMeta(details: VideoDetails?, now: Instant, withKind: Boolean): String {
     val locale = LocalConfiguration.current.locales[0]
     val video = details?.video
     return listOfNotNull(
-        stringResource(R.string.vod_past_broadcast),
+        if (withKind) stringResource(R.string.vod_past_broadcast) else null,
         ageText(video?.createdAt, now),
         video?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
     ).joinToString(" · ")
@@ -96,7 +97,7 @@ internal fun VodControls(
     val video = details?.video
     val name = video?.channelName ?: login
     val brand = brandColor(details?.colorHex)
-    val meta = vodMeta(details, now)
+    val meta = vodMeta(details, now, withKind = false)
     val left = clear.x
     val right = clear.x + clear.width
     val barFocus = remember { FocusRequester() }
@@ -105,13 +106,7 @@ internal fun VodControls(
     val videoWidth = right - left
     Box(Modifier.fillMaxSize()) {
         if (beside) {
-            // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
-            BesideTitleRow(clear) {
-                PastBroadcastBadge(Modifier)
-                if (video != null) {
-                    Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            ScrimUnderTheBar(clear)
         } else {
             BottomScrim()
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
@@ -130,24 +125,31 @@ internal fun VodControls(
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
         if (beside) {
-            // The picture and the name, then the group: both centred in the band the large Pause fills.
-            BesideInfoAndButtons(
-                left, right, Modifier,
+            // The badge and the title above the video; the picture and the name, then the group, in the band under it.
+            BesideControls(
+                clear,
+                title = {
+                    // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
+                    PastBroadcastBadge(Modifier)
+                    if (video != null) {
+                        Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                },
                 info = { modifier ->
-                    PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier)
+                    PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier, detailsCount = true)
                 },
                 buttons = { ButtonGroup(buttons) },
             )
         } else {
-            Box(Modifier.absoluteOffset(left.px, space.playerToolbarOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ControlsToolbar(buttons) }
+            Box(Modifier.absoluteOffset(left.px, space.playerButtonsOver).width(videoWidth.px), contentAlignment = Alignment.TopCenter) { ButtonGroup(buttons) }
         }
         LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
 
-/** ⏯: Play while paused, Pause while playing: the group's large, icon-only button. */
+/** ⏯: Play while paused, Pause while playing: the group's first, icon-only button. */
 @Composable
 internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
     if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), large = true, onClick = onPlayPause,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
 )

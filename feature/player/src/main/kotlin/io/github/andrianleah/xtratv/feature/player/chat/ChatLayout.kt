@@ -1,8 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
-import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.mockupPx
-
 /** Where the video goes on the 1920×1080 mockup screen, in mockup px. */
 data class VideoFrame(val x: Int, val y: Int, val width: Int, val height: Int) {
     /** What lies to the right of the frame on the 1920-wide screen, in mockup px: the chat, where it covers the video's right side. */
@@ -14,12 +11,8 @@ private val Screen = VideoFrame(0, 0, 1920, 1080)
 /** The video's height beside a chat column [chatWidth] mockup px wide: 16:9 in the width the column leaves. */
 private fun besideHeight(chatWidth: Int): Int = (1920 - chatWidth) * 9 / 16
 
-/**
- * Where the video's top is beside a chat column [chatWidth] mockup px wide: the height of the band above it. Centred,
- * unless that would bring its bottom past `player-video-end`, above the bar's row: then it ends there (the design's
- * frames: the normal chat's video from 120 to 930; the narrow chat's, taller, is raised to end there too).
- */
-fun videoTop(chatWidth: Int): Int = minOf((1080 - besideHeight(chatWidth)) / 2, XtraTheme.space.playerVideoEnd.mockupPx - besideHeight(chatWidth))
+/** Where the video's top is beside a chat column [chatWidth] mockup px wide: centred, so the band above it is as high as the one below. */
+fun videoTop(chatWidth: Int): Int = (1080 - besideHeight(chatWidth)) / 2
 
 /** Beside the chat, the video shrinks to the space the column leaves on the other side (16:9, at [videoTop]); over the video or hidden, it is full size. */
 fun videoFrame(position: ChatPosition, shown: Boolean, side: ChatSide = ChatSide.Right, width: ChatWidth = ChatWidth.Normal): VideoFrame =

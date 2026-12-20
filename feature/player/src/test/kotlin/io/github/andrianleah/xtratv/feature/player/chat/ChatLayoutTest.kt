@@ -15,10 +15,10 @@ class ChatLayoutTest {
         assertEquals(false, emoteAnimates(switchedOn = false, lineFromNewest = 0))
     }
 
-    /** The design's frames: the normal chat's video from 120 to 930, above the bar's row at 932 (frames "Player — live bar: …, chat beside"). */
+    /** Beside the chat the video is centred: the normal chat's from 135 to 945. */
     @Test
     fun besideShrinksTheVideoLeftOfTheColumn() {
-        assertEquals(VideoFrame(0, 120, 1440, 810), videoFrame(ChatPosition.Beside, shown = true))
+        assertEquals(VideoFrame(0, 135, 1440, 810), videoFrame(ChatPosition.Beside, shown = true))
         assertEquals(full, videoFrame(ChatPosition.OverSeeThrough, shown = true))
         assertEquals(full, videoFrame(ChatPosition.OverSolid, shown = true))
         assertEquals(full, videoFrame(ChatPosition.Beside, shown = false))
@@ -26,10 +26,10 @@ class ChatLayoutTest {
 
     @Test
     fun frameFollowsSideAndWidth() {
-        assertEquals(VideoFrame(0, 120, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Normal))
-        assertEquals(VideoFrame(480, 120, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Left, ChatWidth.Normal))
-        // The narrow chat's taller video ends where the normal one does, above the bar; the wide one's, centred, ends above it already.
-        assertEquals(VideoFrame(0, 66, 1536, 864), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Narrow))
+        assertEquals(VideoFrame(0, 135, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Normal))
+        assertEquals(VideoFrame(480, 135, 1440, 810), videoFrame(ChatPosition.Beside, true, ChatSide.Left, ChatWidth.Normal))
+        // Centred at every width: the narrow chat's taller video reaches under the bar's top, the wide one's ends above it.
+        assertEquals(VideoFrame(0, 108, 1536, 864), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Narrow))
         assertEquals(VideoFrame(0, 162, 1344, 756), videoFrame(ChatPosition.Beside, true, ChatSide.Right, ChatWidth.Wide))
         assertEquals(full, videoFrame(ChatPosition.OverSolid, true, ChatSide.Left, ChatWidth.Wide))
         assertEquals(full, videoFrame(ChatPosition.Beside, false, ChatSide.Left, ChatWidth.Wide))

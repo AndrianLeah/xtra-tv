@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,47 +45,47 @@ class PlayerControlsTest {
         }
     }
 
-    private fun badgeTop(chatWidth: Int): Float {
-        show(chatWidth)
+    private fun showOn(side: ChatSide, chatWidth: Int, stream: LiveStream = watchedStream) = compose.setContent {
+        XtraTvTheme {
+            Controls(stream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, side, chatWidth = chatWidth, onOpen = {})
+        }
+    }
+
+    /** The narrow chat's video ends at 972, past the bar's top (932): the scrim, 260 high, lies under the bar over the video only. */
+    @Test
+    fun theScrimLiesUnderTheBarOverTheVideoOnly() {
+        showOn(ChatSide.Right, 384)
         compose.waitForIdle()
-        return compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot().top.value
+        val scrim = compose.onNodeWithTag("scrim-beside").getUnclippedBoundsInRoot()
+        assertEquals(listOf(0f, 356f, 768f, 486f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
     }
 
-    /**
-     * Pair 73: with the narrow chat the video is 864 high; it ends where the normal chat's does (930), above the bar's row,
-     * so the band above it is 66: the title row is centred in it (top 14).
-     */
     @Test
-    fun theTitleRowIsCentredInTheBandOverANarrowChat() {
-        val top = badgeTop(384)
-        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(33.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-        assertEquals(14.px.value, top, 1f)
-    }
-
-    /** Pair 74: with the wide chat the band is 162: the row's centre is at 81 (frame: top 62). */
-    @Test
-    fun theTitleRowIsCentredInTheBandOverAWideChat() {
-        badgeTop(576)
-        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(81.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-    }
-
-    /** The ad chips stand on the title row's top at every chat width. */
-    @Test
-    fun theAdChipsFollowTheTitleRow() {
-        val chips = mutableMapOf<Int, Float>()
-        compose.setContent { XtraTvTheme { for (width in listOf(384, 480, 576)) chips[width] = titleRowTop(width).value } }
+    fun theScrimFollowsTheVideoToTheRightOfALeftChat() {
+        showOn(ChatSide.Left, 384)
         compose.waitForIdle()
-        for (width in listOf(384, 480, 576)) assertEquals("width $width", badgeTopFor(width), chips.getValue(width), 1f)
+        val scrim = compose.onNodeWithTag("scrim-beside").getUnclippedBoundsInRoot()
+        assertEquals(listOf(192f, 356f, 960f, 486f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
     }
 
-    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 14.px.value; 480 -> 44.px.value; else -> 62.px.value }
-
-    /** The normal chat keeps the row at 44 where frames 29, 35, 40 and 41 draw it. */
+    /** The wide chat's video ends at 918, above the bar: nothing to lay a scrim under. */
     @Test
-    fun theNormalChatKeepsTheTitleRowAtTheFilesTop() {
-        assertEquals(44.px.value, badgeTop(480), 0.51f)
+    fun noScrimWhereTheVideoEndsAboveTheBar() {
+        showOn(ChatSide.Right, 576)
+        compose.waitForIdle()
+        compose.onNodeWithTag("scrim-beside").assertDoesNotExist()
+    }
+
+    /** The title row stands at the file's 44 beside every chat width: the video is centred, so no band asks for another top. */
+    @Test
+    fun theTitleRowStandsAt44BesideEveryChat() {
+        val width = mutableIntStateOf(384)
+        compose.setContent { XtraTvTheme { Controls(watchedStream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = width.intValue, onOpen = {}) } }
+        for (chat in listOf(384, 480, 576)) {
+            compose.runOnIdle { width.intValue = chat }
+            compose.waitForIdle()
+            assertEquals("width $chat", 44.px.value, compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot().top.value, 0.51f)
+        }
     }
 
     /** Mockup: the title starts 150 px from the left, after "LIVE". */
@@ -102,7 +104,7 @@ class PlayerControlsTest {
         assertTrue(compose.onNodeWithText("title").getUnclippedBoundsInRoot().left > badge.right)
     }
 
-    /** Mockup "Player — live bar: Live": centred at y 956, below the video (which ends at 930), as when behind. */
+    /** Mockup "Player — live bar: Live": centred at y 956, where the bar always is beside the chat (the video may end past its top, on the scrim). */
     @Test
     fun theLiveBarIsBelowTheVideo() {
         show()
@@ -121,11 +123,11 @@ class PlayerControlsTest {
         assertEquals((1920 - 480 - 56) / 2f, mark.right.value, 1f)
     }
 
-    private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside) = compose.setContent {
+    private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside, stream: LiveStream = watchedStream, chatWidth: Int = 480) = compose.setContent {
         val inputMode = LocalInputModeManager.current
         SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
         XtraTvTheme {
-            Controls(watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {}, follow = follow)
+            Controls(stream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = chatWidth, onOpen = {}, follow = follow)
         }
     }
 
@@ -159,5 +161,126 @@ class PlayerControlsTest {
         compose.onNodeWithContentDescription("Follow").assertDoesNotExist()
         compose.onNodeWithContentDescription("Following").assertDoesNotExist()
         compose.onNodeWithContentDescription("Try again").assertDoesNotExist()
+    }
+
+    /** Beside the chat the buttons start 8 px under the bar (980) and end by 1068; over the video, live, their top is 972. 1 px = 0.5 dp here. */
+    @Test
+    fun theButtonsStandClearOfTheBar() {
+        show()
+        compose.waitForIdle()
+        for (description in listOf("Chat", "Info")) {
+            val button = compose.onNodeWithContentDescription(description).getUnclippedBoundsInRoot()
+            assertTrue("$description top ${button.top}", button.top.value >= (980 + 8) / 2f - 0.01f)
+            assertTrue("$description bottom ${button.bottom}", button.bottom.value <= 1068 / 2f + 0.01f)
+        }
+    }
+
+    private fun overTheVideo(layout: ControlsLayout) {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.waitForIdle()
+        assertEquals("$layout", 972 / 2f, compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot().top.value, 0.51f)
+    }
+
+    @Test
+    fun theButtonsOverTheVideoStartAt972() = overTheVideo(ControlsLayout.Full)
+
+    @Test
+    fun theButtonsOverTheVideoAndTheChatStartAt972() = overTheVideo(ControlsLayout.OverWithChat)
+
+    /** Beside the narrow chat the live buttons and the heart leave "Luna" room: the block stays in the band under the bar (988 on). */
+    @Test
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun aLiveStreamKeepsTheChannelBelowBesideTheNarrowChat() {
+        showWithHeart(FollowState.Shown("42", followed = false), chatWidth = 384)
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("Luna").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
+    /**
+     * Live, the details line holds the uptime, which ticks every second: it never asks for width, or the block would
+     * jump by itself near the threshold. A short name with a details line far too long stays below, the line cut.
+     */
+    @Test
+    fun aLongLiveDetailsLineKeepsTheBlockBelow() {
+        showOn(ChatSide.Right, 576, watchedStream.copy(displayName = "Luna", category = "Just Chatting and ".repeat(8)))
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("Luna").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
+    /** Under the bar the channel's block is centred on the buttons' row (988 to 1068), its picture 88 high though the row is 80. */
+    @Test
+    fun theBlockIsCentredOnTheButtons() {
+        show()
+        compose.waitForIdle()
+        val block = compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot()
+        val chat = compose.onNodeWithContentDescription("Chat").getUnclippedBoundsInRoot()
+        assertEquals(88 / 2f, block.bottom.value - block.top.value, 0.01f)
+        assertEquals((chat.top.value + chat.bottom.value) / 2, (block.top.value + block.bottom.value) / 2, 0.51f)
+    }
+
+    /** With the chat on the left the video starts at 576: the moved block keeps the x it has under the bar, 48 into the video. */
+    @Test
+    fun theMovedBlockFollowsTheVideoWithTheChatOnTheLeft() {
+        showOn(ChatSide.Left, 576, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals((576 + 48) / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().left.value, 0.51f)
+        val first = compose.onNodeWithContentDescription("Chat").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot()
+        assertEquals("the buttons' centre is the video's", (576 + 1920) / 4f, (first.left.value + last.right.value) / 2, 0.51f)
+    }
+
+    /**
+     * Beside the narrow chat the video starts at 108, too high for the block and the title row (88 + 12 + the row) to be
+     * centred in the band above it: they start at the 16 px floor, on the video's top, the title row 12 under the block.
+     */
+    @Test
+    fun theMovedStackStartsSixteenFromTheTopBesideTheNarrowChat() {
+        showOn(ChatSide.Right, 384, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals(16 / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().top.value, 0.51f)
+        assertEquals((16 + 88 + 12) / 2f, compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot().top.value, 0.51f)
+    }
+
+    /** The moved title row (to 154) lies on the video from 108: the scrim starts at the video's top, as wide as it. */
+    @Test
+    fun aScrimLiesAtTheVideosTopUnderTheMovedTitleRowBesideTheNarrowChat() {
+        showOn(ChatSide.Right, 384, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        val scrim = compose.onNodeWithTag("scrim-top").getUnclippedBoundsInRoot()
+        assertEquals(listOf(0f, 108 / 2f, 1536 / 2f, (108 + 260) / 2f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
+    @Test
+    fun noTopScrimWhereTheTitleRowEndsAboveTheVideoOrTheBlockStaysBelow() {
+        showOn(ChatSide.Right, 576, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheTopScrimIsNotShown()
+    }
+
+    @Test
+    fun noTopScrimWhenTheBlockStaysBelow() {
+        showOn(ChatSide.Right, 384)
+        compose.waitForIdle()
+        compose.assertTheTopScrimIsNotShown()
+    }
+
+    /** Moving the block only places it elsewhere: when the controls open the focus is on Chat, as ever. */
+    @Test
+    @Config(qualifiers = "de-w960dp-h540dp-xhdpi")
+    fun theFocusStartsOnChatWhenTheBlockMoves() {
+        showWithHeart(FollowState.Shown("42", followed = false), stream = watchedStream.copy(displayName = widestName), chatWidth = 576)
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        compose.onNodeWithContentDescription("Chat").assertIsFocused()
     }
 }

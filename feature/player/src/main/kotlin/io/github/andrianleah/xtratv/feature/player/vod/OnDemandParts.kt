@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -38,19 +40,41 @@ import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
+import io.github.andrianleah.xtratv.core.designsystem.mockupPx
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 
 // What past broadcasts and clips share on screen: the seek row, the channel and video over the video, the Info panel.
 
 /** The dark gradient under the controls over the video: the one scrim, `md.sys.color.scrim`. */
 @Composable
 internal fun BoxScope.BottomScrim() {
-    Box(
-        Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.scrim)
-            .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.scrim))),
+    ScrimGradient(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(XtraTheme.size.scrim))
+}
+
+/**
+ * Beside the chat, where the bar lies on the video's last rows (the video's bottom is past the bar's top), the same
+ * gradient, `scrim-beside` high, ending at the [video]'s bottom and as wide as it, so the bar reads on the video.
+ */
+@Composable
+internal fun BoxScope.ScrimUnderTheBar(video: VideoFrame) {
+    val bottom = video.y + video.height
+    if (bottom <= XtraTheme.space.playerBarBeside.mockupPx) return
+    ScrimGradient(
+        Modifier.absoluteOffset(video.x.px, bottom.px - XtraTheme.size.scrimBeside).size(video.width.px, XtraTheme.size.scrimBeside).testTag("scrim-beside"),
     )
+}
+
+/**
+ * The one gradient, transparent to `md.sys.color.scrim`: darkest at the bottom, or at the top when [darkAtTop] (the
+ * scrim under a title row on the video's top, the one under the bar mirrored).
+ */
+@Composable
+internal fun ScrimGradient(modifier: Modifier, darkAtTop: Boolean = false) {
+    val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.scrim)
+    Box(modifier.background(Brush.verticalGradient(if (darkAtTop) colors.reversed() else colors)))
 }
 
 /** The channel's picture, name, [title] and [meta] over the video between [left] and [right] (mockup px): `PlayerInfo`, large; the picture is [pictureSize] (112 for a past broadcast or a clip, 88 for the live player). */

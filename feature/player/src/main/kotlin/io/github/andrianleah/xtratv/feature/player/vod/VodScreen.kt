@@ -116,7 +116,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                     chapters, chapterPlaying(chapters, viewModel.positionMs()),
                     { viewModel.seekToChapter(it); shell.send(UiEvent.Back) }, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER),
                 )
-                Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
+                Panel.Info -> OnDemandInfoPanel(details?.video?.title, vodMeta(details, now, withKind = true), viewModel.login, onChannel, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.Chat -> ChatOptionsPanel(viewModel.settingsStore, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER))
                 Panel.None, Panel.Unfollow -> Unit
             }

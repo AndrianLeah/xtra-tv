@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.feature.browse
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Category
@@ -35,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -215,6 +218,25 @@ class BrowseScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("tab-2").assertTextEquals("Followed")
         compose.onNodeWithTag("category-Art").assertExists()
+    }
+
+    /** In Polish the Followed tab says what the empty message under it says, "Obserwowane kategorie": whole on one line, with the pill still on the screen. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "pl-w960dp-h540dp-xhdpi")
+    fun polishTabsShowWhole() {
+        show(BrowseState(BrowseTab.Live, live("a"), followed = Paged.Ready(listOf(category("Art")), More.End)))
+        val tab = compose.onNodeWithTag("tab-2")
+        tab.assertTextEquals("Obserwowane kategorie")
+        val results = mutableListOf<TextLayoutResult>()
+        val _ = tab.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        // A text with maxLines = 1 reports one line even when it is cut: whole means the line reaches the string's end and ends inside the text's box (didOverflowWidth compares with the paragraph's constraint, not the box).
+        val layout = results.single()
+        assertTrue("cut: the line ends at ${layout.getLineEnd(0)} of ${layout.layoutInput.text.length}", layout.getLineEnd(0) == layout.layoutInput.text.length)
+        assertTrue("overflows: the line reaches ${layout.getLineRight(0)} of ${layout.size.width} px", layout.getLineRight(0) <= layout.size.width + 0.5f)
+        val pill = compose.onNodeWithTag("choice-pill").getUnclippedBoundsInRoot()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("the pill ends at ${pill.right}, the screen at ${screen.right}", pill.right <= screen.right)
     }
 
     /** Mockup "Browse — follows no category": it says so, and Categories (focused) opens that tab. */

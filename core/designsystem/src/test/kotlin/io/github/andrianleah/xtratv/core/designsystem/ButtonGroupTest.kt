@@ -1,11 +1,14 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -14,6 +17,9 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -22,6 +28,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -70,7 +77,48 @@ class ButtonGroupTest {
         compose.onNodeWithTag("a").assertIsFocused()
         val after = listOf("group", "a", "b").map(::width)
         assertTrue("$before → $after", after[1] > before[1] && after[2] < before[2])
-        assertEquals("the group", before[0].toFloat(), after[0].toFloat(), 3f)
+        assertEquals("the group", before[0], after[0])
+    }
+
+    /**
+     * With two to six members, the player's counts, the group keeps its width to the px: at rest, while the focus comes
+     * in, moves along and leaves, and on every frame of the widening between.
+     */
+    @Test
+    fun theGroupKeepsItsWidthToThePxOnEveryFrame() {
+        val count = mutableIntStateOf(2)
+        val requests = List(6) { FocusRequester() }
+        val outside = FocusRequester()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                Column {
+                    // Somewhere for the focus to be that is not the group.
+                    Box(Modifier.size(40.px).focusRequester(outside).focusable().testTag("outside"))
+                    ButtonGroup(List(count.intValue) { GroupButton(R.drawable.ic_chat, "Chat", "member $it", Modifier.focusRequester(requests[it])) {} }, Modifier.testTag("group"))
+                }
+            }
+        }
+        for (n in 2..6) {
+            compose.runOnIdle {
+                outside.requestFocus()
+                count.intValue = n
+            }
+            compose.waitForIdle()
+            compose.onNodeWithTag("outside").assertIsFocused()
+            val rest = width("group")
+            compose.mainClock.autoAdvance = false
+            for ((name, target) in listOf("member 0" to requests[0], "member ${n - 1}" to requests[n - 1], "outside" to outside)) {
+                compose.runOnIdle { target.requestFocus() }
+                repeat(40) { frame ->
+                    compose.mainClock.advanceTimeByFrame()
+                    assertEquals("$n members, focus on $name, frame $frame", rest, width("group"))
+                }
+                (if (name == "outside") compose.onNodeWithTag("outside") else compose.onNodeWithContentDescription(name)).assertIsFocused()
+            }
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     /** A member at rest is Regular (80 px) in `secondary-container`, its label in `on-secondary-container` (the old ChipText). */
@@ -183,5 +231,15 @@ class ButtonGroupTest {
         val label = compose.onNodeWithText("Stay here", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals(376f, button.width, 1f)
         assertEquals(button.center.x, label.center.x, 1f)
+    }
+
+    /** Pause, the first member, is round on the outside only: 80 px on the start corners, the inside 16 px on the end ones (a px is half a dp). */
+    @Test
+    fun theFirstMemberIsRoundOnTheOutsideOnly() {
+        val shape = groupShape(first = true, last = false, outside = 80f, round = 0f, inside = 16f) as RoundedCornerShape
+        val size = Size(1000f, 1000f)
+        val density = Density(1f)
+        val corners = listOf(shape.topStart, shape.bottomStart, shape.topEnd, shape.bottomEnd).map { it.toPx(size, density) }
+        assertEquals(listOf(40f, 40f, 8f, 8f), corners)
     }
 }

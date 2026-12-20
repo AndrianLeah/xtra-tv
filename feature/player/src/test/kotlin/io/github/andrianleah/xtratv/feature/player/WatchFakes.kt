@@ -1,5 +1,11 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
@@ -19,6 +25,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import org.junit.Assert.assertTrue
 
 internal val signedInPerson = Person("p1", twitchId = "7", login = "me", displayName = "Me", pictureUrl = null)
 
@@ -82,6 +89,39 @@ internal class FakePredictions(var json: String? = null) : PredictionSource {
 }
 
 internal val watchedStream = LiveStream("42", "luna", "Luna", null, "title", "Chess", 10, null, null, streamId = "s1", categoryId = "743")
+
+/** Twitch's widest channel name: 25 letters, the most it allows, all capital Ws. */
+internal val widestName = "W".repeat(25)
+
+/** Beside the chat, the bottom of the channel's [name] and the top of the title row. */
+private fun SemanticsNodeInteractionsProvider.nameBottomAndTitleTop(name: String) =
+    onNodeWithText(name).getUnclippedBoundsInRoot().bottom to onNodeWithTag("title-row").getUnclippedBoundsInRoot().top
+
+/** Whether the channel's block stands above the title row: [name]'s bottom at or above the row's top. */
+internal fun SemanticsNodeInteractionsProvider.blockIsAboveTheTitle(name: String): Boolean =
+    nameBottomAndTitleTop(name).let { (bottom, top) -> bottom <= top }
+
+internal fun SemanticsNodeInteractionsProvider.assertTheBlockIsAboveTheTitle(name: String) {
+    val (bottom, top) = nameBottomAndTitleTop(name)
+    assertTrue("$name ends at $bottom, the title row starts at $top", bottom <= top)
+}
+
+/** The top scrim is composed once, always, and placed only where the title row lies on the video: where it isn't, its node is there but not placed. */
+internal fun SemanticsNodeInteractionsProvider.assertTheTopScrimIsNotShown() {
+    assertTrue("scrim-top is placed", !onNodeWithTag("scrim-top").fetchSemanticsNode().layoutInfo.isPlaced)
+}
+
+/**
+ * Whether the one-line [text] is whole: a text with maxLines = 1 reports one line even when it is cut, so whole means the
+ * line reaches the string's end and ends inside the text's box (didOverflowWidth compares with the paragraph's constraint, not the box).
+ */
+internal fun SemanticsNodeInteractionsProvider.assertTheLineIsWhole(text: String) {
+    val results = mutableListOf<TextLayoutResult>()
+    val _ = onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+    val layout = results.single()
+    assertTrue("cut: the line ends at ${layout.getLineEnd(0)} of ${text.length}", layout.getLineEnd(0) == text.length)
+    assertTrue("overflows: the line reaches ${layout.getLineRight(0)} of ${layout.size.width} px", layout.getLineRight(0) <= layout.size.width + 0.5f)
+}
 
 /** Sessions that report nothing: nobody signed in, no chat. */
 internal val quietSessions = WatchSessions { stream, playing, scope -> quietSession(stream, playing, scope) }

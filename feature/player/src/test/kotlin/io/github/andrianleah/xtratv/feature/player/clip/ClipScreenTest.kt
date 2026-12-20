@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -251,4 +252,16 @@ class ClipScreenTest {
 
     private fun barWaves(): Boolean =
         compose.onNode(SemanticsMatcher.keyIsDefined(Waving), useUnmergedTree = true).fetchSemanticsNode().config[Waving]
+
+    /** Pause is the size of Speed and Info (80 px, 40 dp here), and the buttons' top is 968 (484 dp). */
+    @Test
+    fun pauseIsTheSizeOfTheOtherButtons() {
+        show()
+        press(Key.DirectionCenter)
+        val pause = compose.onNodeWithContentDescription("Pause").getUnclippedBoundsInRoot()
+        val speed = compose.onNodeWithContentDescription("Speed").getUnclippedBoundsInRoot()
+        assertEquals((speed.bottom.value - speed.top.value), (pause.bottom.value - pause.top.value), 0.01f)
+        assertEquals(40f, (pause.bottom.value - pause.top.value), 0.01f)
+        assertEquals(484f, pause.top.value, 0.51f)
+    }
 }

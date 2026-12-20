@@ -135,7 +135,7 @@ Tracking is decided per role: display and headline (Bricolage) are tracked, as t
 | `small` | 12 | chips, a group's inner corners (rows, code boxes) |
 | `medium` | 16 | a button group's inner corners, notices |
 | `large` | 24 | cards, previews, box art, a poll option's ends, a group of rows' ends |
-| `large-increased` | 32 | the large button (Pause) |
+| `large-increased` | 32 | a focused channel tile |
 | `extra-large` | 40 | the sign-in code's ends, the focused card, live cards |
 | `extra-large-increased` | 48 | dialogs |
 | `extra-extra-large` | 64 | large tiles |
@@ -224,7 +224,6 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.button-regular` | 44 | a regular button's horizontal padding |
 | `xtra.space.button-large` | 64 | a large button's horizontal padding |
 | `xtra.space.group-member` | 28 | a button group's member, with a label or an icon only: its horizontal padding |
-| `xtra.space.group-member-large` | 68 | a button group's large member (Pause): its horizontal padding |
 | `xtra.space.group-grow` | 28 | how much wider the focused member of a group gets |
 | `xtra.space.tab-x` | 40 | a tab's horizontal padding |
 | `xtra.space.grid-top` | 40 | a grid's first row under its top: room for the focused card's container |
@@ -232,21 +231,21 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.more-top` | 60 | a grid's failed next page: the last row of cards to its message ("Couldn't load more channels") |
 | `xtra.space.more-button` | 24 | the same: its message to Try again |
 | `xtra.space.player-margin` | 56 | beside the chat: the margin of the title, the time and the buttons from the video's edge |
-| `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) |
+| `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) and of the ad chips; it holds while the channel's block stays under the bar |
 | `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |
 | `xtra.space.player-badge-top` | 72 | over the video: the badge's top |
 | `xtra.space.player-info-beside` | 48 | beside the chat: where the channel's picture starts (its shape has an edge of its own) |
+| `xtra.space.player-info-above-gap` | 12 | beside the chat, when the buttons leave the channel's name too little room: the channel's block, moved above the title row, to that row |
+| `xtra.space.player-info-above-top` | 16 | the same: the least the block keeps from the screen's top (the block, the gap and the title row are centred in the band above the video) |
 | `xtra.space.player-info-over-x` | 108 | over the video: where the channel's picture starts (the bar starts after it, at 236) |
 | `xtra.space.player-info-over-top` | 680 | over the video: the info's top |
-| `xtra.space.player-band` | 972 | beside the chat: the top of the band, a large button high, in which the info and the buttons are centred |
-| `xtra.space.player-controls-over` | 960 | over the video, live: the controls' top |
-| `xtra.space.player-toolbar-over` | 944 | over the video, past broadcast and clip: the controls' pill's top (12 + 104 + 12 ends at 1072) |
+| `xtra.space.player-band` | 988 | beside the chat: the top of the band, a button high (8 under the bar, which ends at 980), in which the info and the buttons are centred |
+| `xtra.space.player-controls-over` | 972 | over the video, live: the buttons' top |
+| `xtra.space.player-buttons-over` | 968 | over the video, past broadcast and clip: the buttons' top (80 high, ending at 1048) |
 | `xtra.space.player-bar-beside` | 932 | beside the chat: the top of the bar's row (`size.bar/height` high) |
-| `xtra.space.player-video-end` | 930 | beside the chat: the lowest the video's bottom goes, above the bar's row (the file draws the normal chat's video from 120 to 930); a taller video, the narrow chat's, is raised to end there |
 | `xtra.space.player-bar-over` | 864 | over the video: the same |
 | `xtra.space.bar-gap` | 20 | the bar to the time that follows it, and that time to the button |
 | `xtra.space.bar-gap-tight` | 10 | the same beside the chat, where the bar runs to the LIVE mark |
-| `xtra.space.toolbar` | 12 | the dark toolbar's padding around the controls |
 | `xtra.space.seek-gap` | 16 | the seek preview to the time over the thumb, that time to the thumb, and the preview to the video's edge |
 | `xtra.space.chat-x` | 32 | the chat column's side padding |
 | `xtra.space.chat-y` | 40 | the chat column's top and bottom padding beside the video |
@@ -292,7 +291,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 |---|---|---|
 | `xtra.size.control/compact` | 48 | a button where a row has less room (live bar) |
 | `xtra.size.control/regular` | 80 | every button: one height |
-| `xtra.size.control/large` | 104 | the main action: Watch live, Try again, Pause |
+| `xtra.size.control/large` | 104 | the main action: Watch live, Try again |
 | `xtra.size.tab` | 72 |  |
 | `xtra.size.hairline` | 1 | a divider's line (the side panel's edge): the one value off the 4 px grid |
 | `xtra.size.focus-ring` | 4 | the ring of a focused tab, the frame of focused box art |
@@ -309,7 +308,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.switch/thumb-off` | 28 |  |
 | `xtra.size.icon/small` | 24 | the check |
 | `xtra.size.icon/medium` | 30 | icons in buttons, rows, navigation, sections |
-| `xtra.size.icon/large` | 52 | the large button's icon |
+| `xtra.size.icon/large` | 52 | the chevron of Show all |
 | `xtra.size.icon/dialog` | 60 | an icon in a dialog's shape |
 | `xtra.size.icon/state` | 110 | an icon in a message's shape |
 | `xtra.size.icon/field` | 36 | the search field's icon, a row's icon (a recent search) |
@@ -365,6 +364,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.wave/gap-thumb` | 24 | the same where the bar has a thumb |
 | `xtra.size.wave/speed` | 32 | px per second of a flowing wave (the download's); the player's stands still |
 | `xtra.size.scrim` | 640 | the height of the scrim under the controls over the video |
+| `xtra.size.scrim-beside` | 260 | beside the chat, the scrims over the video: under the bar at its bottom, and at its top under a moved title row |
 | `xtra.size.bar/height` | 48 | the row of a bar with its times |
 | `xtra.size.bar/time-beside` | 94 | beside the chat: the time before the bar, and the LIVE mark or the total after it |
 | `xtra.size.bar/time-over` | 120 | over the video: the time before the bar |
