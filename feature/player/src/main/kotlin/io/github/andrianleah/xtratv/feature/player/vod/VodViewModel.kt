@@ -15,6 +15,7 @@ import io.github.andrianleah.xtratv.core.player.shouldResume
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
@@ -68,6 +69,7 @@ class VodViewModel @Inject constructor(
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
     private val chapterSource: ChapterSource,
+    @ApplicationScope private val requests: CoroutineScope,
 ) : ViewModel() {
     val videoId: String = checkNotNull(saved["videoId"]) { "VodRoute without a video id" }
     val login: String = checkNotNull(saved["login"]) { "VodRoute without a login" }
@@ -251,9 +253,9 @@ class VodViewModel @Inject constructor(
 
     private fun lengthMs(): Long = player.durationMs().takeIf { it > 0 } ?: (_details.value?.video?.lengthSeconds?.times(1_000L) ?: 0L)
 
-    /** Saved even as the screen closes and this view model's scope goes: in a job of its own, not a child of that scope. */
+    /** Saved even as the screen closes and this view model's scope goes: in the application's scope, not in that one. */
     private fun save(ms: Long, length: Long) {
-        CoroutineScope(viewModelScope.coroutineContext + Job()).launch { positions.save(videoId, ms, length) }
+        requests.launch { positions.save(videoId, ms, length) }
     }
 
     private companion object {

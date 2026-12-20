@@ -258,7 +258,7 @@ private fun Page(
 
             // No highlights or no uploads says so, as a category's page does: only past broadcasts have a word of their own.
             val noVideos = stringResource(if (state.videoType == VideoType.Archive) R.string.channel_no_videos else R.string.channel_no_videos_of_kind)
-            Box(if (state.tab == ChannelTab.Schedule) Modifier.fillMaxSize() else Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }.focusGroup()) {
+            Box(if (state.tab == ChannelTab.Schedule) Modifier.fillMaxSize() else Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }) {
                 when (state.tab) {
                     ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", choices.listTakesFocus, choices.selectedTab, retry) { videos, more ->
                         CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),

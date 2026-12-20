@@ -46,6 +46,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
@@ -74,7 +77,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -110,7 +113,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
+            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -288,7 +291,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val shown = mutableStateOf(true)
         compose.setContent {

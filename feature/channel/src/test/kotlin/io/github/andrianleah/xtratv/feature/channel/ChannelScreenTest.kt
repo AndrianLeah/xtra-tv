@@ -763,4 +763,44 @@ class ChannelScreenTest {
         compose.waitForIdle()
         assertEquals(2, asked.count { it == "status luna" })
     }
+
+    /** Down from the tabs and from the pill goes back into the grid (what tracks the grid's focus must not trap it). */
+    private fun downReachesTheGrid(live: LiveStream?) {
+        val clips = listOf(io.github.andrianleah.xtratv.core.model.Clip("c1", "Clip 1", 30, 100, "Fan", null, null, "luna", "Luna"))
+        val state = androidx.compose.runtime.mutableStateOf(
+            ChannelState("luna", HeaderState.Ready(page(live)), videos = Paged.Ready((1..6).map { video("$it") }, More.End), clips = Paged.Ready(clips, More.End)),
+        )
+        compose.setContent {
+            TvMode { XtraTvTheme { ChannelContent(state.value, "1", onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {}) } }
+        }
+        compose.waitForIdle()
+        for ((tab, first) in listOf(ChannelTab.Videos to "video-1", ChannelTab.Clips to "clip-c1")) {
+            compose.runOnIdle { state.value = state.value.copy(tab = tab) }
+            compose.waitForIdle()
+            compose.onNodeWithTag(first).requestFocus()
+            press(Key.DirectionUp)
+            compose.onNodeWithTag("tab-${tab.ordinal}").assertIsFocused()
+            press(Key.DirectionDown)
+            compose.onNodeWithTag(first).assertIsFocused()
+            compose.onNodeWithTag("choice-pill").requestFocus()
+            press(Key.DirectionDown)
+            compose.onNodeWithTag(first).assertIsFocused()
+        }
+    }
+
+    @Test
+    fun downFromTheTabsAndThePillReachesTheGridOffline() = downReachesTheGrid(null)
+
+    @Test
+    fun downFromTheTabsAndThePillReachesTheGridLive() = downReachesTheGrid(stream)
+
+    /** Up from the tabs still reaches the header's buttons. */
+    @Test
+    fun upFromTheTabsReachesTheHeader() {
+        showFollow(FollowState.Shown("1", followed = false), live = null)
+        compose.waitForIdle()
+        compose.onNodeWithTag("tab-0").requestFocus()
+        press(Key.DirectionUp)
+        compose.onNodeWithText("Follow").assertIsFocused()
+    }
 }

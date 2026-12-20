@@ -23,7 +23,9 @@ import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -67,7 +69,7 @@ class VodViewModelTest {
     ) = VodViewModel(
         SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, VideoDetailsSource { found }, StoryboardSource { null },
         PositionSync(positions, history, people), player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()),
-        BadgeSource { emptyList() }, chapters,
+        BadgeSource { emptyList() }, chapters, CoroutineScope(SupervisorJob() + dispatcher),
     ).also { created += it }
 
     /** The view model saves every minute while it plays; in virtual time that would never let the test end. */
