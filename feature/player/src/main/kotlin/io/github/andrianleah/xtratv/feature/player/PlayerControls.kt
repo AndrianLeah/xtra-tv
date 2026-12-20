@@ -50,13 +50,11 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
-import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
-import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
-import io.github.andrianleah.xtratv.feature.player.vod.ScrimUnderTheBar
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
+import io.github.andrianleah.xtratv.feature.player.vod.ScrimUnderTheBar
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 
@@ -170,31 +168,20 @@ internal fun Controls(
 }
 
 /**
- * Beside the chat, the badge and the title in the black band above the video (mockup "Player · chat beside video"), at
- * [titleRowTop], so the row never lies over the video. [video] is the video's frame beside the chat, in mockup px. Live
- * streams and past broadcasts place it the same way.
+ * Beside the chat, the badge and the title above the video (mockup "Player · chat beside video"), [top] mockup px from
+ * the screen's top: the file's 44 at every chat width, as the ad chips at the video's top right. [video] is the video's
+ * frame beside the chat, in mockup px. Live streams and past broadcasts place it the same way.
  */
 @Composable
-internal fun BesideTitleRow(video: VideoFrame, content: @Composable RowScope.() -> Unit) {
+internal fun BesideTitleRow(video: VideoFrame, top: Dp = XtraTheme.space.playerTitleTop, content: @Composable RowScope.() -> Unit) {
     val space = XtraTheme.space
     // Beside the chat, the column takes the width the video leaves. The badge is the row's tallest item: the title's
     // line is lower, and is centred on it.
     Row(
-        Modifier.absoluteOffset(video.x.px + space.playerMargin, titleRowTop(chatWidth = 1920 - video.width))
+        Modifier.absoluteOffset(video.x.px + space.playerMargin, top)
             .width(video.width.px - space.page).heightIn(min = XtraTheme.size.liveBadge).testTag("title-row"),
         horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically, content = content,
     )
-}
-
-/**
- * The top of the [BesideTitleRow] and of its badge, beside a chat [chatWidth] mockup px wide: the file's 44 beside the
- * normal chat, the badge centred in the band above the video beside the narrow and the wide one (frames 73 and 74). The
- * ad chips follow it.
- */
-@Composable
-internal fun titleRowTop(chatWidth: Int): Dp {
-    val band = videoTop(chatWidth)
-    return if (chatWidth == ChatWidth.Normal.px) XtraTheme.space.playerTitleTop else (band.px - XtraTheme.size.liveBadge) / 2
 }
 
 /** What the live bar shows and does; the default is a stream that is live with no recording to rewind into. */

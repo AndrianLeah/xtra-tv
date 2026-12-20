@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -74,47 +75,16 @@ class PlayerControlsTest {
         compose.onNodeWithTag("scrim-beside").assertDoesNotExist()
     }
 
-    private fun badgeTop(chatWidth: Int): Float {
-        show(chatWidth)
-        compose.waitForIdle()
-        return compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot().top.value
-    }
-
-    /**
-     * Pair 73: with the narrow chat the video is 864 high and centred, so the band above it is 108:
-     * the title row is centred in it (top 35).
-     */
+    /** The title row stands at the file's 44 beside every chat width: the video is centred, so no band asks for another top. */
     @Test
-    fun theTitleRowIsCentredInTheBandOverANarrowChat() {
-        val top = badgeTop(384)
-        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(54.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-        assertEquals(35.px.value, top, 1f)
-    }
-
-    /** Pair 74: with the wide chat the band is 162: the row's centre is at 81 (frame: top 62). */
-    @Test
-    fun theTitleRowIsCentredInTheBandOverAWideChat() {
-        badgeTop(576)
-        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(81.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-    }
-
-    /** The ad chips stand on the title row's top at every chat width. */
-    @Test
-    fun theAdChipsFollowTheTitleRow() {
-        val chips = mutableMapOf<Int, Float>()
-        compose.setContent { XtraTvTheme { for (width in listOf(384, 480, 576)) chips[width] = titleRowTop(width).value } }
-        compose.waitForIdle()
-        for (width in listOf(384, 480, 576)) assertEquals("width $width", badgeTopFor(width), chips.getValue(width), 1f)
-    }
-
-    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 35.px.value; 480 -> 44.px.value; else -> 62.px.value }
-
-    /** The normal chat keeps the row at 44 where frames 29, 35, 40 and 41 draw it. */
-    @Test
-    fun theNormalChatKeepsTheTitleRowAtTheFilesTop() {
-        assertEquals(44.px.value, badgeTop(480), 0.51f)
+    fun theTitleRowStandsAt44BesideEveryChat() {
+        val width = mutableIntStateOf(384)
+        compose.setContent { XtraTvTheme { Controls(watchedStream, "luna", emptyList(), null, Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = width.intValue, onOpen = {}) } }
+        for (chat in listOf(384, 480, 576)) {
+            compose.runOnIdle { width.intValue = chat }
+            compose.waitForIdle()
+            assertEquals("width $chat", 44.px.value, compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot().top.value, 0.51f)
+        }
     }
 
     /** Mockup: the title starts 150 px from the left, after "LIVE". */

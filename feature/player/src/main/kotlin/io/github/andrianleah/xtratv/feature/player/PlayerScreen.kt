@@ -195,7 +195,7 @@ fun PlayerScreen(
         val space = XtraTheme.space
         val chatOnTheRight = clear.chatOnTheRight
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = if (beside) titleRowTop(chatStyle.width.px) else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
+            Modifier.align(Alignment.TopEnd).padding(top = if (beside) space.playerTitleTop else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
             AdFreeChip(ad, shell.ui.controlsVisible, Modifier)

@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,6 +37,27 @@ class VodControlsTest {
         }
         val scrim = compose.onNodeWithTag("scrim-beside").getBoundsInRoot()
         assertEquals(listOf(0f, 342.5f, 720f, 472.5f), listOf(scrim.left.value, scrim.top.value, scrim.right.value, scrim.bottom.value))
+    }
+
+    /** The past broadcast's title row stands at 44 beside every chat width, as the live one does (1 px = 0.5 dp at this test's scale). */
+    @Test
+    fun theTitleRowStandsAt44BesideEveryChat() {
+        val video = mutableStateOf(VideoFrame(0, 108, 1536, 864))
+        compose.setContent {
+            XtraTvTheme {
+                VodControls(
+                    details = null, login = "lirik", beside = true, clear = video.value,
+                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
+                    panel = Panel.None, onOpen = {}, moving = true,
+                )
+            }
+        }
+        for (frame in listOf(VideoFrame(0, 108, 1536, 864), VideoFrame(0, 135, 1440, 810), VideoFrame(0, 162, 1344, 756))) {
+            compose.runOnIdle { video.value = frame }
+            compose.waitForIdle()
+            assertEquals("video ${frame.width}", 22f, compose.onNodeWithTag("title-row").getBoundsInRoot().top.value, 0.51f)
+        }
     }
 
     /** "TRASMISSIONE PASSATA" is longer than the English badge and ran into the title on the emulator: the title follows it. */

@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
-
 /** Where the video goes on the 1920×1080 mockup screen, in mockup px. */
 data class VideoFrame(val x: Int, val y: Int, val width: Int, val height: Int) {
     /** What lies to the right of the frame on the 1920-wide screen, in mockup px: the chat, where it covers the video's right side. */
