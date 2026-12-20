@@ -291,6 +291,26 @@ class FollowToggleTest {
         assertEquals(emptySet<String>(), pending.names())
     }
 
+    /** A follow is not pending, but a list that loaded while it was on its way asks again when it ends: Back may have raced it. */
+    @Test
+    fun aFinishedFollowSettlesPendingFollowsToo() {
+        val pending = PendingFollows()
+        val withPending = FollowToggle(source, scope, scope, pending = pending)
+        withPending.load("Chess")
+        scope.runCurrent()
+        source.status.complete(FollowStatus("1", own = false, followed = false))
+        scope.runCurrent()
+
+        withPending.follow()
+        scope.runCurrent()
+        assertEquals(emptySet<String>(), pending.names())
+        assertEquals(0, pending.settled.value)
+
+        source.follows.single().complete(true)
+        scope.runCurrent()
+        assertEquals(1, pending.settled.value)
+    }
+
     /** The screen goes (its scope is cancelled) with the request on its way: Twitch still gets it. */
     @Test
     fun aFollowFinishesWhenTheScreenGoes() {

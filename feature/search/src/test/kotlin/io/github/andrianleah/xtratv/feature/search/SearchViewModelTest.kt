@@ -43,6 +43,22 @@ class SearchViewModelTest {
         assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
     }
 
+    /** The search key asks at once for the current text, and the typing's own wait does not ask again. */
+    @Test
+    fun searchNowSkipsTheDebounce() = runTest(dispatcher) {
+        val asked = mutableListOf<Pair<String, Long>>()
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore())
+
+        vm.query("min"); advanceTimeBy(100)
+        vm.searchNow("min")
+        runCurrent()
+        assertEquals(listOf("min" to 100L), asked)
+        assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
+
+        advanceTimeBy(1_000)
+        assertEquals(1, asked.size)
+    }
+
     @Test
     fun onlyTheLatestQueryWins() = runTest(dispatcher) {
         val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) }, MemorySettingsStore())

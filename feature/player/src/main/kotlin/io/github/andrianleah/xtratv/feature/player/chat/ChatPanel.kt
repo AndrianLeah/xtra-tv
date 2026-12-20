@@ -189,10 +189,10 @@ private fun emoteContent(key: String, parts: List<Part>, animate: Boolean, sizeP
         part as Part.EmoteImage
         val wide = part.effects and FfzEffects.WIDE != 0
         val widthPx = if (wide) sizePx * 2 else sizePx
-        val flips = Modifier.graphicsLayer(
-            scaleX = if (part.effects and FfzEffects.FLIP_X != 0) -1f else 1f,
-            scaleY = if (part.effects and FfzEffects.FLIP_Y != 0) -1f else 1f,
-        )
+        val flipX = part.effects and FfzEffects.FLIP_X != 0
+        val flipY = part.effects and FfzEffects.FLIP_Y != 0
+        // A graphics layer for the few flipped emotes only: most lines have none, and a layer per emote costs on the Shield.
+        val flips = if (flipX || flipY) Modifier.graphicsLayer(scaleX = if (flipX) -1f else 1f, scaleY = if (flipY) -1f else 1f) else Modifier
         val filter = if (part.effects and FfzEffects.CURSED != 0) EmoteEffects.cursed else null
         "emote$i" to InlineTextContent(Placeholder(widthPx.pxSp, sizePx.pxSp, PlaceholderVerticalAlign.Center)) {
             Box(Modifier.fillMaxSize().then(flips), contentAlignment = Alignment.Center) {

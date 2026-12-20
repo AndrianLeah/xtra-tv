@@ -79,6 +79,27 @@
       "4": "https://cdn.frankerfacez.com/emote/720729/4"
      },
      "animated": null
+    },
+    {
+     "id": 720800,
+     "name": "ffzNoFlags",
+     "modifier": true,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720800/1",
+      "2": "https://cdn.frankerfacez.com/emote/720800/2"
+     },
+     "animated": null
+    },
+    {
+     "id": 720801,
+     "name": "ffzZeroFlags",
+     "modifier": true,
+     "modifier_flags": 0,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720801/1",
+      "2": "https://cdn.frankerfacez.com/emote/720801/2"
+     },
+     "animated": null
     }
    ]
   },

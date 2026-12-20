@@ -27,6 +27,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -248,6 +249,8 @@ class VodViewModel @Inject constructor(
             closeChat()
         } else {
             _state.value = VodState.Failed
+            // As [stop] does: Try again offers where it stopped, not up to a minute before.
+            save(player.positionMs(), length)
         }
     }
 
@@ -255,7 +258,8 @@ class VodViewModel @Inject constructor(
 
     /** Saved even as the screen closes and this view model's scope goes: in the application's scope, not in that one. */
     private fun save(ms: Long, length: Long) {
-        requests.launch { positions.save(videoId, ms, length) }
+        // On the main thread, as the saves of the screen were: [PositionSync] keeps plain fields that one thread must touch.
+        requests.launch(Dispatchers.Main.immediate) { positions.save(videoId, ms, length) }
     }
 
     private companion object {

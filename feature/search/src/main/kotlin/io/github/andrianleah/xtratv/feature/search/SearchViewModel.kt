@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -31,19 +31,20 @@ sealed interface SearchState {
 }
 
 /**
- * Searches 400 ms after typing stops; a newer query cancels the one still loading, so only the latest shows.
- * [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
+ * Searches 400 ms after typing stops, or at once for [searchNow] (the keyboard's search key); a newer query cancels the one
+ * still loading, so only the latest shows. [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SearchViewModel @Inject constructor(private val source: SearchSource, private val settings: SettingsStore) : ViewModel() {
-    private data class Query(val text: String, val attempt: Int)
+    /** [now]: skip the debounce; it is not part of what makes a query a repeat. */
+    private data class Query(val text: String, val attempt: Int, val now: Boolean = false)
 
     private val queries = MutableStateFlow(Query("", 0))
 
     val state: StateFlow<SearchState> = queries
-        .debounce(400)
-        .distinctUntilChanged()
+        .debounce { if (it.now) 0L else 400L }
+        .distinctUntilChangedBy { it.text to it.attempt }
         .transformLatest { asked ->
             val query = asked.text.trim()
             if (query.isEmpty()) return@transformLatest emit(SearchState.Idle)
@@ -76,7 +77,12 @@ class SearchViewModel @Inject constructor(private val source: SearchSource, priv
     }
 
     fun query(text: String) {
-        queries.update { it.copy(text = text) }
+        queries.update { it.copy(text = text, now = false) }
+    }
+
+    /** Searches [text] at once, without the wait: the keyboard's search key. The same text already asked is not asked again. */
+    fun searchNow(text: String) {
+        queries.update { it.copy(text = text, now = true) }
     }
 
     fun retry() {

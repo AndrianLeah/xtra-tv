@@ -193,7 +193,7 @@ fun PlayerScreen(
         if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chips sit at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
-        val chatOnTheRight = 1920 - (clear.x + clear.width)
+        val chatOnTheRight = clear.chatOnTheRight
         Column(
             Modifier.align(Alignment.TopEnd).padding(top = if (beside) titleRowTop(chatStyle.width.px) else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),

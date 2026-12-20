@@ -128,7 +128,7 @@ class FollowToggle(
         mutable.value = shown.copy(followed = to, working = true, failed = false)
         val unfollowing = if (to) null else asked?.let { pending?.start(it) }
         // The request runs in the application's scope: the screen going (Back at once after the heart) does not cancel it,
-        // and an unfollow stays pending until Twitch has answered, not until the failure has been shown.
+        // and an unfollow stays pending until Twitch has answered, not until the failure has been shown; a follow only tells its end.
         val request = requests.async {
             try {
                 if (to) source.follow(shown.channelId) else source.unfollow(shown.channelId)
@@ -138,6 +138,7 @@ class FollowToggle(
                 false
             }
         }
+        if (to) pending?.let { request.invokeOnCompletion { _ -> it.followEnded() } }
         unfollowing?.let { request.invokeOnCompletion { _ -> it.finish() } }
         job = scope.launch {
             if (request.await()) {

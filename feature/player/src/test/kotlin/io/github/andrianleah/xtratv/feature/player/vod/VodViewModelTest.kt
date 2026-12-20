@@ -236,6 +236,22 @@ class VodViewModelTest {
         assertEquals(Triple(id, 15_128_000L, 15_128_000L), positions.sets.last())
     }
 
+    /** Playback fails mid-video: the position is saved as when leaving, so Try again offers where it stopped. */
+    @Test
+    fun aFailureMidVideoSavesThePosition() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(VodState.Failed, vm.state.value)
+        assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
+    }
+
     /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
     @Test
     fun aStoppedVodIgnoresAnotherScreensEnd() = vodTest {

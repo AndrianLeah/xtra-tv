@@ -14,6 +14,8 @@ Pinned commit: `307b8db1e` (thiscallnet `master`, 2026-12-18: #729). This reposi
 | `core/twitch/src/main/kotlin/io/github/andrianleah/xtratv/core/twitch/GqlClient.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/repository/GraphQLRepository.kt` | Only the `FollowingLive_CurrentUser` and `PlaybackAccessToken` queries |
 | `core/twitch/src/main/kotlin/io/github/andrianleah/xtratv/core/twitch/StreamSource.kt` (`resolveAnonymously`) | `app/src/main/java/com/github/andreyasadchy/xtra/repository/PlayerRepository.kt` (`loadStreamPlaybackAccessToken`) | Only the header rule for candidate tokens |
 | `core/twitch/src/main/kotlin/io/github/andrianleah/xtratv/core/twitch/UsherUrls.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/repository/PlayerRepository.kt` | Only the usher URL parameters |
+| `core/chat/src/main/kotlin/io/github/andrianleah/xtratv/core/chat/FfzEffects.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/ui/chat/v2/domain/FfzEffects.kt` | Only the flag bits (`HIDDEN`, `FLIP_X`, `FLIP_Y`, `WIDE`, `CURSED`) and the set we draw; the motion and colour effects are not ported |
+| `core/designsystem/src/main/kotlin/io/github/andrianleah/xtratv/core/designsystem/EmoteEffects.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/ui/chat/v2/ui/FfzEffectRenderer.kt` | Only the cursed colour matrix (grey, then contrast 1.75), as a Compose `ColorFilter`; the renderer is not ported |
 
 Moved from `ab820b2c1` to `307b8db1e` in Plan 16. Of the five commits on the copied files:
 

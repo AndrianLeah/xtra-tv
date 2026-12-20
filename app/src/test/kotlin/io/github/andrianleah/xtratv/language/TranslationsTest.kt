@@ -86,7 +86,7 @@ class TranslationsTest {
     @Test
     fun browseFollowedDiffersFromFollowingsTitle() {
         fun word(module: String, folder: String, key: String) = texts(File(root, "feature/$module/src/main/res/$folder/strings.xml"))[key]
-        val problems = (listOf("values") + folders).filter { word("browse", it, "browse_followed") == word("following", it, "following_title") }
+        val problems = (listOf("values") + folders).filter { word("browse", it, "browse_followed").equals(word("following", it, "following_title"), ignoreCase = true) }
         assertEquals("same word in: $problems", 0, problems.size)
     }
 }

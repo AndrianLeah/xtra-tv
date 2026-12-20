@@ -100,8 +100,7 @@ internal fun Controls(
     val left = clear.x
     val videoRight = clear.x + clear.width
     val videoWidth = videoRight - left
-    // What lies to the right of the video: the chat, where it covers the video's right side.
-    val chatEdge = 1920 - videoRight
+    val chatEdge = clear.chatOnTheRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             BesideTitleRow(clear) {

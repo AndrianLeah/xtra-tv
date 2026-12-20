@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -147,6 +148,48 @@ class SearchScreenTest {
 
         val first = compose.onNodeWithTag("channel-c0").fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
         return hidden to first
+    }
+
+    /** The search key before the results for the text arrive: it searches at once, and the focus goes to the first result when they land. */
+    @Test
+    fun theSearchKeyBeforeTheResultsFocusesTheFirstResultWhenTheyArrive() {
+        val searched = mutableListOf<String>()
+        var state by mutableStateOf<SearchState>(SearchState.Searching)
+        pressSearchKeyOver({ state }, { "lirik" }, searched)
+        assertEquals(listOf("lirik"), searched)
+
+        state = results
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-c0").assertIsFocused()
+    }
+
+    /** The text changes before the results arrive: nothing jumps. */
+    @Test
+    fun theSearchKeyIsForgottenWhenTheTextChangesBeforeTheResultsArrive() {
+        var state by mutableStateOf<SearchState>(SearchState.Searching)
+        var text by mutableStateOf("lirik")
+        pressSearchKeyOver({ state }, { text }, mutableListOf())
+
+        text = "liri"
+        compose.waitForIdle()
+        state = results
+        compose.waitForIdle()
+        compose.onNodeWithTag("channel-c0").assertIsNotFocused()
+    }
+
+    private fun pressSearchKeyOver(state: () -> SearchState, text: () -> String, searched: MutableList<String>) {
+        lateinit var inputMode: InputModeManager
+        compose.setContent {
+            inputMode = LocalInputModeManager.current
+            CompositionLocalProvider(LocalTopNav provides nav) {
+                TvMode { XtraTvTheme { SearchContent(state(), text(), null, {}, {}, {}, {}, onSearch = { searched += it }) } }
+            }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        compose.onNodeWithTag("search-field").requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithTag("search-field").performImeAction()
+        compose.waitForIdle()
     }
 
     @Test

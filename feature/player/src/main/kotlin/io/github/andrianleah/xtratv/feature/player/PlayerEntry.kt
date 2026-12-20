@@ -27,12 +27,13 @@ internal fun openChannel(fromChannel: Boolean, back: () -> Unit, open: () -> Uni
 object PlayerEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<PlayerRoute> { entry ->
-            val login = entry.toRoute<PlayerRoute>().login
+            val route = entry.toRoute<PlayerRoute>()
+            val login = route.login
             // The list it came from gives the focus to this stream's card on return.
             LaunchedEffect(entry) { navController.previousBackStackEntry?.savedStateHandle?.set(LAST_WATCHED, login) }
             PlayerScreen(
                 onLeave = { navController.popBackStack() },
-                onChannel = { navController.navigate(ChannelRoute(it)) },
+                onChannel = { channel -> openChannel(route.fromChannel, { navController.popBackStack() }, { navController.navigate(ChannelRoute(channel)) }) },
                 // In this screen's place: Back leads to the list, not through every stream seen.
                 onZap = { route -> navController.navigate(route) { popUpTo<PlayerRoute> { inclusive = true } } },
             )

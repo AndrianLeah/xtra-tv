@@ -65,7 +65,7 @@ class ProvidersTest {
         val ffz = FfzProvider(http, server.url("/"))
 
         val global = ffz.global()
-        assertEquals(listOf("ZrehplaR", "YooHoo", "ffzW", "ffzX", "ffzY", "ffzCursed"), global.map { it.name })
+        assertEquals(listOf("ZrehplaR", "YooHoo", "ffzW", "ffzX", "ffzY", "ffzCursed", "ffzNoFlags", "ffzZeroFlags"), global.map { it.name })
         assertEquals("https://cdn.frankerfacez.com/emote/9/2", global.first().url)
         assertEquals(listOf("https://cdn.frankerfacez.com/emote/246878/2"), ffz.channel("71092938").map { it.url })
     }
@@ -79,6 +79,18 @@ class ProvidersTest {
         assertEquals(5, global.getValue("ffzY").modifierFlags)
         assertEquals(16385, global.getValue("ffzCursed").modifierFlags)
         assertEquals(0, global.getValue("YooHoo").modifierFlags)
+    }
+
+    /**
+     * A modifier with no flags (missing or 0) still changes the emote before it, so it is HIDDEN, never drawn as a picture.
+     * thiscallnet draws it; the spec says never.
+     */
+    @Test
+    fun aModifierWithoutFlagsIsHiddenNotDrawn() = runTest {
+        val global = FfzProvider(http, server.url("/")).global().associateBy { it.name }
+
+        assertEquals(FfzEffects.HIDDEN, global.getValue("ffzNoFlags").modifierFlags)
+        assertEquals(FfzEffects.HIDDEN, global.getValue("ffzZeroFlags").modifierFlags)
     }
 
     @Test

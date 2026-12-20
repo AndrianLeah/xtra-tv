@@ -19,7 +19,7 @@
 - Never taken from XtraPlus: muted-audio recovery, subscriber-only broadcasts, audio normalization, card previews, several streams, picture-in-picture, the web login.
 - Commit messages: plain English sentences, as `git log` shows; no Claude attribution of any kind.
 - Gradle: `--tests` works on Android modules only with `testDebugUnitTest`; if KSP reports a snapshot error, add `--no-configuration-cache "-Pksp.incremental=false"`.
-- Devices: the emulator `XtraTV_API30` only (`uiautomator dump` allowed there). Nothing on the Shield in this plan. Follow or unfollow on the emulator's account (metricasystem) only with Andrian's OK.
+- Devices: the emulator `XtraTV_API30` only (`uiautomator dump` allowed there). Nothing on the Shield in this plan. Follow or unfollow on the emulator's test account only with Andrian's OK.
 
 ## Review Focus
 
