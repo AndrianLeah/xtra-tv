@@ -30,6 +30,6 @@ To see what changed upstream since the pin: `pwsh scripts/upstream-changes.ps1` 
 
 [razeNFR/XtraPlus](https://github.com/razeNFR/XtraPlus), another fork of Xtra, gave ideas, not code:
 
-- **The last clean source first** (Plan 16), from its `ui/tv/TvAdblockBackupPolicy.kt`: within one playback the splicer asks the player type that gave the last clean copy first, without its wait, at the next search, and forgets it when that search turns it down (`lastCleanType` in `ControlledVaftPlaylist`; log events `winner_asked_first`, `winner_forgotten`).
+- **The last clean source first** (Plan 16), from its `ui/tv/TvAdblockBackupPolicy.kt`: within one playback the splicer asks the player type whose copy cleaned the last break (an extra type or a proxy, at the wanted rendition) first, without its wait, at the next break, and forgets it when the search that opens that break ends without such a copy from it (`lastCleanType` in `ControlledVaftPlaylist`; log events `winner_asked_first`, `winner_forgotten`).
 - **Its extra clean-copy sources** (`site` as iOS and as PS5, `autoplay` with Twitch's Android phone client id) were measured on 2026-12-20 and not taken: none was clean in a break where every current source had the ad (spec `docs/superpowers/specs/2026-12-19-xtra-tv-1.0-design.md`, 16.2).
 - **The playlist proxies' hosts** (`PlaylistProxies`) are the ones of its list that answered on 2026-12-14.

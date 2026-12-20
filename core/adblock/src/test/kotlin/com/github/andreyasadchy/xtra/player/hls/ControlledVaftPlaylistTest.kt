@@ -22,6 +22,12 @@ class ControlledVaftPlaylistTest {
 
     /** Each event with its fields, in order; guarded by [events]. */
     private val logged = mutableListOf<Pair<String, Map<String, Any?>>>()
+
+    /** When each event of [logged] came, by [nowMs]; guarded by [events]. */
+    private val loggedAtMs = mutableListOf<Long>()
+
+    /** Milliseconds of a monotonic clock, for when a request or an event came. */
+    private fun nowMs() = System.nanoTime() / 1_000_000
     /** Master playlist file each candidate player type is served from. */
     private var candidateMaster: (playerType: String) -> String = { "master.m3u8" }
 
@@ -31,7 +37,7 @@ class ControlledVaftPlaylistTest {
     /** Device ids each splicer passed to its candidate source. */
     private val deviceIds = ConcurrentHashMap<ControlledVaftPlaylist, MutableSet<String>>()
 
-    /** A player type asked of the candidate source, and when, in milliseconds of a monotonic clock. */
+    /** A player type asked of the candidate source, and when, by [nowMs]. */
     private data class Ask(val type: String, val atMs: Long)
 
     /** What each splicer asked its candidate source for, in order. */
@@ -44,7 +50,7 @@ class ControlledVaftPlaylistTest {
             candidates = CandidateMasterSource { _, type, deviceId ->
                 deviceIds.getOrPut(created) { ConcurrentHashMap.newKeySet() } += deviceId
                 askedTypes.getOrPut(created) { java.util.Collections.synchronizedList(mutableListOf()) } +=
-                    Ask(type, System.nanoTime() / 1_000_000)
+                    Ask(type, nowMs())
                 "https://cand.test/$type/${candidateMaster(type)}"
             },
             channel = "fixture",
@@ -52,7 +58,7 @@ class ControlledVaftPlaylistTest {
                 put(primaryUri.toString(), Format.Builder().setHeight(1080).setWidth(1920).setFrameRate(60f)
                     .setCodecs("avc1.640028").setAverageBitrate(6_000_000).build())
             },
-            log = AdLog { name, fields -> synchronized(events) { events += name; logged += name to fields } },
+            log = AdLog { name, fields -> synchronized(events) { events += name; logged += name to fields; loggedAtMs += nowMs() } },
             clock = { System.currentTimeMillis() + clockOffsetMs },
             proxyTypes = proxyTypes,
         )
@@ -552,59 +558,174 @@ class ControlledVaftPlaylistTest {
         return since.firstOrNull { it.type == type }?.let { it.atMs - start }
     }
 
-    /** A break that only `frontpage` cleans, and its end; then a clock past every remembered route and cached master. */
-    private fun aBreakCleanedByFrontpage() {
-        network.playlists["front-master.m3u8"] = masterOf("front.m3u8")
-        candidateMaster = { type -> if (type == "frontpage") "front-master.m3u8" else "master.m3u8" }
+    /**
+     * How long after the first copy a search turned down, from log index [from] on, [type]'s copy was turned down; null
+     * when it was not. A remembered route's refresh (`refresh_…`) is not the search's.
+     */
+    private fun turnedDownAfter(type: String, from: Int): Long? {
+        val (log, times) = synchronized(events) { logged.toList() to loggedAtMs.toList() }
+        val skips = log.indices.drop(from).filter {
+            log[it].first == "candidate_skipped" && !(log[it].second["reason"] as String).startsWith("refresh_")
+        }
+        val start = skips.firstOrNull()?.let { times[it] } ?: return null
+        return skips.firstOrNull { log[it].second["playerType"] == type }?.let { times[it] - start }
+    }
+
+    private fun loggedSince(from: Int, name: String, playerType: String) =
+        logSoFar().drop(from).any { it.first == name && it.second["playerType"] == playerType }
+
+    /** Whether the search's read of [type]'s media playlist failed, from log index [from] on (not a route's refresh). */
+    private fun probeFailed(from: Int, type: String) = logSoFar().drop(from).any {
+        it.first == "candidate_skipped" && it.second["playerType"] == type && it.second["reason"] == "media_io"
+    }
+
+    /** The rendition the primary plays (1080p60) as the only variant: `front.m3u8`. */
+    private val wantedMaster = """
+        #EXTM3U
+        #EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080,FRAME-RATE=60,CODECS="avc1.640028"
+        front.m3u8
+    """.trimIndent()
+
+    /** A first break, s15–s17, that only [type] cleans, from `front.m3u8` in [master]; every other source has the ad. */
+    private fun aBreakCleanedBy(type: String, master: String = wantedMaster) {
+        network.playlists["clean-master.m3u8"] = master
+        candidateMaster = { if (it == type) "clean-master.m3u8" else "master.m3u8" }
         publish(media(10..14))
         network.playlists["replacement.m3u8"] = media(10..17, ads = setOf(15, 16, 17))
         network.playlists["front.m3u8"] = media(10..17)
-        awaitPublication(media(10..17, ads = setOf(15, 16, 17))) { it.segments.last().url.startsWith("https://cand.test/frontpage/") }
+        awaitPublication(media(10..17, ads = setOf(15, 16, 17))) { it.segments.last().url.startsWith("https://cand.test/$type/") }
+    }
+
+    /** The first break ends; then the clock moves past every remembered route and cached master. */
+    private fun theBreakEnds() {
         awaitPublication(media(12..21, ads = setOf(15, 16, 17))) { it.segments.last().url == "https://primary.test/chunked/s21.ts" }
         clockOffsetMs += 61_000
     }
 
+    /** The second break, s22–s25, as every source but `front.m3u8` has it. */
+    private val secondBreak = media(18..25, ads = (22..25).toSet())
+
+    /** The second break opens, `front.m3u8` [clean] or not; returns the index of its first ask. */
+    private fun theSecondBreakOpens(clean: Boolean): Int {
+        network.playlists["replacement.m3u8"] = secondBreak
+        network.playlists["front.m3u8"] = if (clean) media(18..25) else secondBreak
+        return asks().size
+    }
+
     @Test
     fun theLastCleanSourceIsAskedFirstAtTheNextBreak() {
-        aBreakCleanedByFrontpage()
-        val secondBreak = asks().size
-        network.playlists["replacement.m3u8"] = media(18..25, ads = (22..25).toSet())
-        network.playlists["front.m3u8"] = media(18..25)
+        aBreakCleanedBy("frontpage")
+        theBreakEnds()
+        val opened = theSecondBreakOpens(clean = true)
 
-        awaitPublication(media(18..25, ads = (22..25).toSet())) { it.segments.last().url == "https://cand.test/frontpage/s25.ts" }
+        awaitPublication(secondBreak) { it.segments.last().url == "https://cand.test/frontpage/s25.ts" }
 
         val first = waitOf("frontpage", from = 0)
         assertTrue("first break: $first ms; ${asks()}", first != null && first >= 500)
-        val second = waitOf("frontpage", from = secondBreak)
-        assertTrue("second break: $second ms; ${asks()}", second != null && second < 300)
-        // Every other source keeps its wait.
-        val since = asks().drop(secondBreak)
-        assertTrue(since.toString(), since.filter { it.type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES && it.type != "frontpage" }
-            .all { it.atMs - since.first().atMs >= 500 })
-        assertTrue(logSoFar().toString(), logSoFar().any { it.first == "winner_asked_first" && it.second["playerType"] == "frontpage" })
+        val second = waitOf("frontpage", from = opened)
+        assertTrue("second break: $second ms; ${asks()}", second != null && second < 450)
+        assertTrue(logSoFar().toString(), loggedSince(0, "winner_asked_first", "frontpage"))
     }
 
     @Test
     fun aFailedWinnerFallsBackToTheNormalOrder() {
-        aBreakCleanedByFrontpage()
-        val secondBreak = asks().size
+        aBreakCleanedBy("frontpage")
+        theBreakEnds()
         val loggedBefore = logSoFar().size
-        // At the second break frontpage has the ad too, like every other source.
-        val raw = media(18..25, ads = (22..25).toSet())
-        network.playlists["replacement.m3u8"] = raw
-        network.playlists["front.m3u8"] = raw
+        val opened = theSecondBreakOpens(clean = false)
 
-        awaitLog(raw) { log -> log.drop(loggedBefore).any { it.first == "resolved" } }
+        awaitLog(secondBreak) { log -> log.drop(loggedBefore).any { it.first == "resolved" } }
 
-        val since = logSoFar().drop(loggedBefore)
-        assertTrue(since.toString(), since.any { it.first == "winner_forgotten" && it.second["playerType"] == "frontpage" })
-        val first = waitOf("frontpage", from = secondBreak)
-        assertTrue("asked first: $first ms; ${asks()}", first != null && first < 300)
+        assertTrue(logSoFar().toString(), loggedSince(loggedBefore, "winner_forgotten", "frontpage"))
+        val first = waitOf("frontpage", from = opened)
+        assertTrue("asked first: $first ms; ${asks()}", first != null && first < 450)
+        // Every other source kept its wait: with the ad everywhere, the search asked them all.
+        val others = asks().drop(opened).filter { it.type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES && it.type != "frontpage" }
+        assertTrue(asks().toString(), others.isNotEmpty() && others.all { it.atMs - asks()[opened].atMs >= 500 })
         // The next search asks it after its wait, as before the first break.
         clockOffsetMs += 11_000 // the cached masters expire
         val nextSearch = asks().size
-        awaitLog(raw) { asks().drop(nextSearch).any { it.type == "frontpage" } }
+        awaitLog(secondBreak) { asks().drop(nextSearch).any { it.type == "frontpage" } }
         val next = waitOf("frontpage", from = nextSearch)
         assertTrue("next search: $next ms; ${asks()}", next != null && next >= 500)
+    }
+
+    /** A source that gives only a lower rendition must not win the race at every break (review of Plan 16, Task 3). */
+    @Test
+    fun aCopyBelowTheWantedRenditionIsNotRemembered() {
+        aBreakCleanedBy("frontpage", master = masterOf("front.m3u8")) // 720p30, below the primary's 1080p60
+        theBreakEnds()
+        val opened = theSecondBreakOpens(clean = true)
+
+        awaitPublication(secondBreak) { it.segments.last().url == "https://cand.test/frontpage/s25.ts" }
+
+        val second = waitOf("frontpage", from = opened)
+        assertTrue("second break: $second ms; ${asks()}", second != null && second >= 500)
+        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_asked_first" })
+    }
+
+    /** A main type has no wait to drop: it is not remembered, nor logged as asked first. */
+    @Test
+    fun aMainTypeThatCleansABreakIsNotRemembered() {
+        aBreakCleanedBy("popout")
+        theBreakEnds()
+        theSecondBreakOpens(clean = true)
+
+        awaitPublication(secondBreak) { it.segments.last().url == "https://cand.test/popout/s25.ts" }
+
+        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_asked_first" })
+    }
+
+    /** Only the search that opens a break uses the memory: one while a copy is in use neither skips the wait nor forgets. */
+    @Test
+    fun aSearchWithinABreakKeepsTheRememberedWaitAndSource() {
+        aBreakCleanedBy("frontpage")
+        // Within the break the copy in use fails, and so does frontpage's search probe.
+        val loggedBefore = logSoFar().size
+        network.failures += "front.m3u8"
+
+        awaitLog(media(10..17, ads = setOf(15, 16, 17))) { probeFailed(loggedBefore, "frontpage") }
+
+        val withinBreak = turnedDownAfter("frontpage", from = loggedBefore)
+        assertTrue("within the break: $withinBreak ms; ${logSoFar()}", withinBreak != null && withinBreak >= 500)
+        assertTrue(logSoFar().toString(), !loggedSince(loggedBefore, "winner_forgotten", "frontpage"))
+        // Still remembered: the next break asks it first.
+        network.failures -= "front.m3u8"
+        theBreakEnds()
+        val opened = theSecondBreakOpens(clean = true)
+        awaitPublication(secondBreak) { it.segments.last().url == "https://cand.test/frontpage/s25.ts" }
+        val second = waitOf("frontpage", from = opened)
+        assertTrue("second break: $second ms; ${asks()}", second != null && second < 450)
+    }
+
+    /** A search cancelled from outside (the primary came back) says nothing of its sources: the memory stays. */
+    @Test
+    fun aSearchCancelledFromOutsideKeepsTheRememberedSource() {
+        aBreakCleanedBy("frontpage")
+        theBreakEnds()
+        theSecondBreakOpens(clean = true)
+        // frontpage's copy is slow, and the read fails as OkHttp's does when the search is cancelled.
+        network.delays["front.m3u8"] = 1_200
+        network.interruptedAsIo += "front.m3u8"
+        val reads = network.opened { it == "front.m3u8" }
+        val loggedBefore = logSoFar().size
+        awaitLog(secondBreak) { network.opened { it == "front.m3u8" } > reads }
+
+        // The primary comes back clean while frontpage's copy is still being read: the read is interrupted.
+        val clean = media(18..25)
+        awaitPublication(clean) { it.segments.last().url == "https://primary.test/chunked/s25.ts" }
+        awaitLog(clean) { probeFailed(loggedBefore, "frontpage") }
+        network.delays.remove("front.m3u8")
+        Thread.sleep(100) // the cancelled probe's last steps
+
+        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_forgotten" })
+        // The third break asks it first.
+        clockOffsetMs += 61_000
+        network.playlists["replacement.m3u8"] = media(22..29, ads = (26..29).toSet())
+        network.playlists["front.m3u8"] = media(22..29)
+        val opened = asks().size
+        awaitPublication(media(22..29, ads = (26..29).toSet())) { it.segments.last().url == "https://cand.test/frontpage/s29.ts" }
+        val third = waitOf("frontpage", from = opened)
+        assertTrue("third break: $third ms; ${asks()}", third != null && third < 450)
     }
 }

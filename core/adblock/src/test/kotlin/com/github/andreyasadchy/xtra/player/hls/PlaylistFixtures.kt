@@ -48,6 +48,9 @@ internal class FakeNetwork : DataSource.Factory {
     /** File names that take this long (ms) to open, like a slow server. */
     val delays = ConcurrentHashMap<String, Long>()
 
+    /** File names whose delay, when the thread is interrupted, fails with an IOException, as OkHttp's reads do. */
+    val interruptedAsIo: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /** Called with each file name as it is opened, before its delay. */
     @Volatile var onOpen: (String) -> Unit = {}
 
@@ -64,7 +67,14 @@ internal class FakeNetwork : DataSource.Factory {
             val name = dataSpec.uri.lastPathSegment.orEmpty()
             opens.getOrPut(name) { AtomicInteger() }.incrementAndGet()
             onOpen(name)
-            delays[name]?.let { Thread.sleep(it) }
+            delays[name]?.let {
+                try {
+                    Thread.sleep(it)
+                } catch (error: InterruptedException) {
+                    if (name in interruptedAsIo) throw java.io.InterruptedIOException("interrupted: $name")
+                    throw error
+                }
+            }
             if (name in failures) throw java.io.IOException("offline: $name")
             bytes = if (name.endsWith(".m3u8")) {
                 (playlists[name] ?: fallback ?: throw java.io.IOException("no fixture for $name")).toByteArray()
