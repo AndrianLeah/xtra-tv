@@ -1,11 +1,13 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -19,6 +21,8 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
+import io.github.andrianleah.xtratv.feature.player.blockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -172,13 +176,6 @@ class VodControlsTest {
         return out.single()
     }
 
-    /** The channel's block stands above the title row: [name]'s bottom at or above the row's top. */
-    private fun assertTheBlockIsAboveTheTitle(name: String) {
-        val shown = compose.onNodeWithText(name).getUnclippedBoundsInRoot()
-        val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
-        assertTrue("$name ends at ${shown.bottom}, the title row starts at ${title.top}", shown.bottom <= title.top)
-    }
-
     /**
      * Mockup "Past broadcast — chat Wide": in Dutch the six buttons left the name an ellipsis. The block goes above the
      * title row with its name whole, the two inside the band above the video (162), and the buttons alone are centred
@@ -191,7 +188,7 @@ class VodControlsTest {
         showBeside(pastBroadcast())
         compose.waitForIdle()
         assertFalse("the name is whole", layoutOf("lunaplays").isLineEllipsized(0))
-        assertTheBlockIsAboveTheTitle("lunaplays")
+        compose.assertTheBlockIsAboveTheTitle("lunaplays")
         val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
         assertTrue("the title row ends at ${title.bottom}", title.bottom.value <= 162 / 2f + 0.01f)
         val first = compose.onNodeWithContentDescription("Pauzeren").getUnclippedBoundsInRoot()
@@ -216,7 +213,7 @@ class VodControlsTest {
     fun aLongNameEndsWithinTheVideo() {
         showBeside(pastBroadcast(widestName))
         compose.waitForIdle()
-        assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheBlockIsAboveTheTitle(widestName)
         val shown = compose.onNodeWithText(widestName).getUnclippedBoundsInRoot()
         assertTrue("the name ends at ${shown.right}", shown.right.value <= 1344 / 2f + 0.01f)
     }
@@ -251,7 +248,59 @@ class VodControlsTest {
     fun theFocusStartsOnTheBarWhenTheBlockMoves() {
         showBeside(pastBroadcast(widestName))
         compose.waitForIdle()
-        assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheBlockIsAboveTheTitle(widestName)
         compose.onNodeWithTag("seek-bar").assertIsFocused()
+    }
+
+    /**
+     * Where the block stands never depends on where the focus is. Either side of the narrowest video beside which
+     * "lunaplays" fits under the bar, with five buttons or six, the focus going from the bar to Pause leaves the block
+     * where it was, on every frame of the buttons' widening.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theFocusComingToTheButtonsLeavesTheBlockWhereItIs() {
+        val width = mutableIntStateOf(1344)
+        val chapters = mutableStateOf(true)
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                VodControls(
+                    details = pastBroadcast(), login = "lunaplays", beside = true, clear = VideoFrame(0, 162, width.intValue, 756),
+                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
+                    panel = Panel.None, onOpen = {}, moving = true, hasChapters = chapters.value,
+                )
+            }
+        }
+        // Whether the block is above the title with the video that many px wide and the focus on the bar, settled.
+        fun movedAt(video: Int): Boolean {
+            compose.runOnIdle { width.intValue = video }
+            compose.onNodeWithTag("seek-bar").requestFocus()
+            compose.waitForIdle()
+            return compose.blockIsAboveTheTitle("lunaplays")
+        }
+        for (withChapters in listOf(true, false)) {
+            compose.runOnIdle { chapters.value = withChapters }
+            var above = 800
+            var below = 1920
+            assertTrue(movedAt(above))
+            assertFalse(movedAt(below))
+            while (below - above > 1) {
+                val middle = (above + below) / 2
+                if (movedAt(middle)) above = middle else below = middle
+            }
+            for (video in listOf(above, below)) {
+                val moved = movedAt(video)
+                compose.mainClock.autoAdvance = false
+                compose.onNodeWithContentDescription("Pausa").requestFocus()
+                repeat(40) { frame ->
+                    compose.mainClock.advanceTimeByFrame()
+                    assertEquals("chapters $withChapters, video $video px, frame $frame", moved, compose.blockIsAboveTheTitle("lunaplays"))
+                }
+                compose.mainClock.autoAdvance = true
+            }
+        }
     }
 }

@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 /** Round outside, tight inside (docs, "Material 3 Expressive", rule 4). In px, as everywhere. */
 internal const val GROUP_INSIDE = 14f
@@ -50,8 +50,8 @@ class GroupButton(
 
 /**
  * Buttons that go together: the one with focus turns light, round and wider, the others give it the room, so the group
- * keeps its width. The first is round on its outside corners only, the last likewise. A member made wider than its content (a
- * modifier's width) keeps its icon and label in the middle.
+ * keeps its width, to the px and on every frame of the change. The first is round on its outside corners only, the last
+ * likewise. A member made wider than its content (a modifier's width) keeps its icon and label in the middle.
  */
 @Composable
 fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
@@ -59,30 +59,40 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     // md.sys.shape.corner.medium, in the px the shapes below are given in (two to a dp).
     val inside = with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
+    val widen = buttons.indices.map { index ->
+        animateFloatAsState(
+            when {
+                focused == index -> 1f
+                focused >= 0 && buttons.size > 1 -> -1f / (buttons.size - 1)
+                else -> 0f
+            },
+            MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
+        ).value
+    }
+    // Each member's room beyond its rest, in whole px: `group-grow` for the one with focus, a share of it less for the
+    // others. Rounded one by one they would not add up to nothing, so one member without the focus takes the remainder.
+    val grown = with(density) { widen.map { (XtraTheme.space.groupGrow.toPx() * it).roundToInt() } }.toMutableList()
+    if (buttons.size > 1) {
+        val absorbs = if (focused == buttons.lastIndex) buttons.lastIndex - 1 else buttons.lastIndex
+        grown[absorbs] -= grown.sum()
+    }
+    val rest = with(density) { XtraTheme.space.groupMember.roundToPx() }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
         buttons.forEachIndexed { index, button ->
             val here = focused == index
-            val widen by animateFloatAsState(
-                when {
-                    here -> 1f
-                    focused >= 0 && buttons.size > 1 -> -1f / (buttons.size - 1)
-                    else -> 0f
-                },
-                MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
-            )
             // Highlighted, it looks focused but takes no room from the others: nothing has moved.
             val lit = here || (focused < 0 && button.highlighted)
             val round by animateFloatAsState(if (lit) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
             val size = PillButtonSize.Regular
             val content = pillContent(lit)
-            val padding = XtraTheme.space.groupMember
+            val sides = (rest * 2 + grown[index]).coerceAtLeast(0)
             Row(
                 button.modifier
                     .onFocusChanged { if (it.isFocused) focused = index else if (focused == index) focused = -1 }
                     .height(size.height)
                     .background(pillContainer(lit), groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside))
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
-                    .padding(horizontal = (padding + XtraTheme.space.groupGrow / 2 * widen).coerceAtLeast(0.dp)),
+                    .padding(start = with(density) { (sides / 2).toDp() }, end = with(density) { (sides - sides / 2).toDp() }),
                 horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

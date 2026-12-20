@@ -191,13 +191,6 @@ class PlayerControlsTest {
     @Test
     fun theButtonsOverTheVideoAndTheChatStartAt972() = overTheVideo(ControlsLayout.OverWithChat)
 
-    /** The channel's block stands above the title row: [name]'s bottom at or above the row's top. */
-    private fun assertTheBlockIsAboveTheTitle(name: String) {
-        val shown = compose.onNodeWithText(name).getUnclippedBoundsInRoot()
-        val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
-        assertTrue("$name ends at ${shown.bottom}, the title row starts at ${title.top}", shown.bottom <= title.top)
-    }
-
     /** Beside the narrow chat the live buttons and the heart leave "Luna" room: the block stays in the band under the bar (988 on). */
     @Test
     @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
@@ -224,7 +217,7 @@ class PlayerControlsTest {
     fun theMovedBlockFollowsTheVideoWithTheChatOnTheLeft() {
         showOn(ChatSide.Left, 576, watchedStream.copy(displayName = widestName))
         compose.waitForIdle()
-        assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheBlockIsAboveTheTitle(widestName)
         assertEquals((576 + 48) / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().left.value, 0.51f)
     }
 
@@ -234,7 +227,7 @@ class PlayerControlsTest {
     fun theFocusStartsOnChatWhenTheBlockMoves() {
         showWithHeart(FollowState.Shown("42", followed = false), stream = watchedStream.copy(displayName = widestName), chatWidth = 576)
         compose.waitForIdle()
-        assertTheBlockIsAboveTheTitle(widestName)
+        compose.assertTheBlockIsAboveTheTitle(widestName)
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
     }
 }

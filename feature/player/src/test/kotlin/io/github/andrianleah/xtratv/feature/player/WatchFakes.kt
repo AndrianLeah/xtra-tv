@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
@@ -19,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import org.junit.Assert.assertTrue
 
 internal val signedInPerson = Person("p1", twitchId = "7", login = "me", displayName = "Me", pictureUrl = null)
 
@@ -85,6 +90,19 @@ internal val watchedStream = LiveStream("42", "luna", "Luna", null, "title", "Ch
 
 /** Twitch's widest channel name: 25 letters, the most it allows, all capital Ws. */
 internal val widestName = "W".repeat(25)
+
+/** Beside the chat, the bottom of the channel's [name] and the top of the title row. */
+private fun SemanticsNodeInteractionsProvider.nameBottomAndTitleTop(name: String) =
+    onNodeWithText(name).getUnclippedBoundsInRoot().bottom to onNodeWithTag("title-row").getUnclippedBoundsInRoot().top
+
+/** Whether the channel's block stands above the title row: [name]'s bottom at or above the row's top. */
+internal fun SemanticsNodeInteractionsProvider.blockIsAboveTheTitle(name: String): Boolean =
+    nameBottomAndTitleTop(name).let { (bottom, top) -> bottom <= top }
+
+internal fun SemanticsNodeInteractionsProvider.assertTheBlockIsAboveTheTitle(name: String) {
+    val (bottom, top) = nameBottomAndTitleTop(name)
+    assertTrue("$name ends at $bottom, the title row starts at $top", bottom <= top)
+}
 
 /** Sessions that report nothing: nobody signed in, no chat. */
 internal val quietSessions = WatchSessions { stream, playing, scope -> quietSession(stream, playing, scope) }
