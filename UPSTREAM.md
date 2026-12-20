@@ -6,7 +6,7 @@ Pinned commit: `307b8db1e` (thiscallnet `master`, 2026-12-18: #729). This reposi
 
 | Xtra TV file | thiscallnet path | What changed |
 |---|---|---|
-| `core/adblock/src/main/kotlin/com/github/andreyasadchy/xtra/player/hls/ControlledVaftPlaylist.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/player/hls/ControlledVaftPlaylist.kt` | Diagnostics, playlist capture, preferences, low-latency parts and the Xtra module removed; other player types from `CandidateMasterSource`, which gets the splicer's per-playback random device id (requested anonymously, as upstream's `loadStreamPlaylistUrl` with only Client-Id and X-Device-Id); ad markers from the raw playlist; injected clock; added `isWaiting()` and the `resolved`, `candidate_skipped` log events; #692's reasons as log events, not its export; `consumeRecovery` as at `ab820b2c1` (nothing calls it) |
+| `core/adblock/src/main/kotlin/com/github/andreyasadchy/xtra/player/hls/ControlledVaftPlaylist.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/player/hls/ControlledVaftPlaylist.kt` | Diagnostics, playlist capture, preferences, low-latency parts and the Xtra module removed; other player types from `CandidateMasterSource`, which gets the splicer's per-playback random device id (requested anonymously, as upstream's `loadStreamPlaylistUrl` with only Client-Id and X-Device-Id); ad markers from the raw playlist; injected clock; added `isWaiting()` and the `resolved`, `candidate_skipped` log events; #692's reasons as log events, not its export; `consumeRecovery` as at `ab820b2c1` (nothing calls it); the last clean source asked first (an idea of XtraPlus, below) |
 | `core/adblock/src/main/kotlin/com/github/andreyasadchy/xtra/player/hls/TwitchVaftDetector.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/util/m3u8/TwitchVaftDetector.kt` | Only the title and date-range rules; date ranges read from raw text (`dateRanges` takes the text); evidence recording removed, but `titleEvidence` (#692) kept for the log |
 | `core/adblock/src/main/kotlin/com/github/andreyasadchy/xtra/player/hls/TransportStreamClock.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/player/hls/TransportStreamClock.kt` | Unchanged |
 | `core/adblock/src/main/kotlin/com/github/andreyasadchy/xtra/player/hls/FragmentedMp4Clock.kt` | `app/src/main/java/com/github/andreyasadchy/xtra/player/hls/FragmentedMp4Clock.kt` | Unchanged |
@@ -25,3 +25,11 @@ Moved from `ab820b2c1` to `307b8db1e` in Plan 16. Of the five commits on the cop
 Not ported on purpose: thiscallnet's startup preloading (#680, #684: `PlaylistRequest`, `ProbedPlaylistDataSource`, `StreamPreloadCoordinator`); it is a speed-up, not ad handling.
 
 To see what changed upstream since the pin: `pwsh scripts/upstream-changes.ps1` (or Windows PowerShell). Port what matters, then move the pin.
+
+## Ideas from XtraPlus
+
+[razeNFR/XtraPlus](https://github.com/razeNFR/XtraPlus), another fork of Xtra, gave ideas, not code:
+
+- **The last clean source first** (Plan 16), from its `ui/tv/TvAdblockBackupPolicy.kt`: within one playback the splicer asks the player type that gave the last clean copy first, without its wait, at the next search, and forgets it when that search turns it down (`lastCleanType` in `ControlledVaftPlaylist`; log events `winner_asked_first`, `winner_forgotten`).
+- **Its extra clean-copy sources** (`site` as iOS and as PS5, `autoplay` with Twitch's Android phone client id) were measured on 2026-12-20 and not taken: none was clean in a break where every current source had the ad (spec `docs/superpowers/specs/2026-12-19-xtra-tv-1.0-design.md`, 16.2).
+- **The playlist proxies' hosts** (`PlaylistProxies`) are the ones of its list that answered on 2026-12-14.

@@ -40,6 +40,7 @@ import java.util.Collections
 import java.util.UUID
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLException
 import kotlin.math.abs
 
@@ -71,7 +72,8 @@ private fun probeFailure(error: Exception): String {
  * algorithm and function names, except [consumeRecovery], still as at ab820b2c1 (nothing calls it); removed:
  * diagnostics, playlist capture, preferences, low-latency parts and the Xtra module. Ad markers come from
  * [TwitchVaftDetector] with the raw playlist text; other player types come from [candidates]; time comes from
- * [clock]. Why a candidate is turned down, and a stall and its end, go to [log].
+ * [clock]. Why a candidate is turned down, and a stall and its end, go to [log]. Added: the player type that gave the
+ * last clean copy is asked first, without its wait, at the next search ([lastCleanType]).
  */
 @UnstableApi
 class ControlledVaftPlaylist(
@@ -162,6 +164,12 @@ class ControlledVaftPlaylist(
     private data class WarmRoute(val type: String, val uri: Uri, val format: Format, val verifiedMs: Long)
     private val warmRoutes = linkedMapOf<String, WarmRoute>()
     private val highMisses = ConcurrentHashMap<String, Long>()
+
+    /**
+     * The player type of the last clean copy [findCandidate] found in this playback, asked first at the next break (an
+     * idea of XtraPlus, see UPSTREAM.md); forgotten when that search turns it down for any reason.
+     */
+    private val lastCleanType = AtomicReference<String?>(null)
 
     private fun highRenditionCoolingDown(type: String): Boolean =
         highMisses[type]?.let { clock() - it < 10_000L } == true
@@ -832,24 +840,40 @@ class ControlledVaftPlaylist(
         )
     }
 
+    /**
+     * A clean copy from another player type, or null. A search for a clean copy ([betterThan] null) asks the type of
+     * the last one it found ([lastCleanType]) without its wait; a search for a better rendition keeps the plain order.
+     */
     private suspend fun findCandidate(wanted: Format, feed: Feed, betterThan: Format? = null): Candidate? {
         val deadline = clock() + 7_000L
-        return coroutineScope {
+        val found = coroutineScope {
             val results = Channel<Candidate?>(Channel.UNLIMITED)
             val proxies = proxyTypes()
             val types = PLAYER_TYPES.filter { it != primaryType } + proxies
+            val first = lastCleanType.get()?.takeIf { betterThan == null && it in types }
+            if (first != null) log.event("winner_asked_first", mapOf("channel" to channel, "playerType" to first))
             val finished = ConcurrentHashMap.newKeySet<String>()
+            /** [type] gave no candidate: logged (#692), and forgotten if it was asked first. */
+            fun rejected(type: String, reason: String, signal: String? = null) {
+                logSkipped(type, reason, signal)
+                if (type == first && lastCleanType.compareAndSet(type, null)) {
+                    log.event("winner_forgotten", mapOf("channel" to channel, "playerType" to type))
+                }
+            }
             val jobs = types.map { type -> launch {
                 // Why this player type gave no candidate: logged, since ad behaviour on Twitch changes often.
                 var skipped = "no_master"
                 // Which marker made the tail an ad, when that is why (#692).
                 var signal: String? = null
                 val candidate = try {
-                    // Backups for when Twitch puts the break on every main type; later, so the
-                    // healthy path does not double its token traffic (thiscallnet #673).
-                    if (type in EXTRA_PLAYER_TYPES) delay(600L)
-                    // Proxies last: Twitch's own backups answer first (about 1.3 s on the Shield).
-                    if (type in proxies) delay(PROXY_DELAY_MS)
+                    // The last clean source loses its own wait; the others keep theirs.
+                    if (type != first) {
+                        // Backups for when Twitch puts the break on every main type; later, so the
+                        // healthy path does not double its token traffic (thiscallnet #673).
+                        if (type in EXTRA_PLAYER_TYPES) delay(600L)
+                        // Proxies last: Twitch's own backups answer first (about 1.3 s on the Shield).
+                        if (type in proxies) delay(PROXY_DELAY_MS)
+                    }
                     val master = candidateMaster(type) { failure -> skipped = failure }
                     // Skip repeat upgrade probes, but keep the high rung as a
                     // last resort if every lower rendition fails during recovery.
@@ -917,11 +941,11 @@ class ControlledVaftPlaylist(
                     null
                 }
                 finished += type
-                if (candidate == null) logSkipped(type, skipped, signal.takeIf { skipped == "ad_tail" })
+                if (candidate == null) rejected(type, skipped, signal.takeIf { skipped == "ad_tail" })
                 results.trySend(candidate)
             } }
             // Nothing found in time: the types still being asked are turned down by the deadline (#692).
-            fun logDeadline() = types.filterNot { it in finished }.forEach { type -> logSkipped(type, "search_deadline") }
+            fun logDeadline() = types.filterNot { it in finished }.forEach { type -> rejected(type, "search_deadline") }
             var best: Candidate? = null
             var settleDeadline = deadline
             try {
@@ -954,6 +978,8 @@ class ControlledVaftPlaylist(
                 best
             } finally { jobs.forEach { it.cancel() }; results.close() }
         }
+        if (betterThan == null && found != null) lastCleanType.set(found.playerType)
+        return found
     }
 
     private suspend fun fetch(uri: Uri): HlsPlaylist = runInterruptible(Dispatchers.IO) {

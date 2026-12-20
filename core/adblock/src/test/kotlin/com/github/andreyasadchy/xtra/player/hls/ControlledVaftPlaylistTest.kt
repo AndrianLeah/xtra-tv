@@ -31,8 +31,11 @@ class ControlledVaftPlaylistTest {
     /** Device ids each splicer passed to its candidate source. */
     private val deviceIds = ConcurrentHashMap<ControlledVaftPlaylist, MutableSet<String>>()
 
-    /** Player types each splicer asked its candidate source for, in order. */
-    private val askedTypes = ConcurrentHashMap<ControlledVaftPlaylist, MutableList<String>>()
+    /** A player type asked of the candidate source, and when, in milliseconds of a monotonic clock. */
+    private data class Ask(val type: String, val atMs: Long)
+
+    /** What each splicer asked its candidate source for, in order. */
+    private val askedTypes = ConcurrentHashMap<ControlledVaftPlaylist, MutableList<Ask>>()
 
     private fun newSplicer(proxyTypes: () -> List<String> = { emptyList() }): ControlledVaftPlaylist {
         lateinit var created: ControlledVaftPlaylist
@@ -40,7 +43,8 @@ class ControlledVaftPlaylistTest {
             network = network,
             candidates = CandidateMasterSource { _, type, deviceId ->
                 deviceIds.getOrPut(created) { ConcurrentHashMap.newKeySet() } += deviceId
-                askedTypes.getOrPut(created) { java.util.Collections.synchronizedList(mutableListOf()) } += type
+                askedTypes.getOrPut(created) { java.util.Collections.synchronizedList(mutableListOf()) } +=
+                    Ask(type, System.nanoTime() / 1_000_000)
                 "https://cand.test/$type/${candidateMaster(type)}"
             },
             channel = "fixture",
@@ -379,7 +383,10 @@ class ControlledVaftPlaylistTest {
         assertEquals(listOf(before, during, after, trimmed, trimmed), windows)
     }
 
-    private fun asked(target: ControlledVaftPlaylist): List<String> = askedTypes[target]?.let { synchronized(it) { it.toList() } }.orEmpty()
+    private fun asks(target: ControlledVaftPlaylist = splicer): List<Ask> =
+        askedTypes[target]?.let { synchronized(it) { it.toList() } }.orEmpty()
+
+    private fun asked(target: ControlledVaftPlaylist): List<String> = asks(target).map { it.type }
 
     /** Proxies are the last candidates, and only for a playback that switched them on (Plan 7). */
     @Test
@@ -534,5 +541,70 @@ class ControlledVaftPlaylistTest {
         val stalled = log.indexOfFirst { it.first == "publication_stalled" }
         assertTrue(log.toString(), stalled >= 0 && (log[stalled].second["stalledMs"] as Long) >= 15_000)
         assertTrue(log.toString(), log.drop(stalled).any { it.first == "publication_resumed" })
+    }
+
+    // The winner memory (Plan 16, spec 16.2): the source that cleaned the last break is asked first at the next.
+
+    /** How long after the first ask from index [from] on [type] was asked; null when it was not. */
+    private fun waitOf(type: String, from: Int): Long? {
+        val since = asks().drop(from)
+        val start = since.firstOrNull()?.atMs ?: return null
+        return since.firstOrNull { it.type == type }?.let { it.atMs - start }
+    }
+
+    /** A break that only `frontpage` cleans, and its end; then a clock past every remembered route and cached master. */
+    private fun aBreakCleanedByFrontpage() {
+        network.playlists["front-master.m3u8"] = masterOf("front.m3u8")
+        candidateMaster = { type -> if (type == "frontpage") "front-master.m3u8" else "master.m3u8" }
+        publish(media(10..14))
+        network.playlists["replacement.m3u8"] = media(10..17, ads = setOf(15, 16, 17))
+        network.playlists["front.m3u8"] = media(10..17)
+        awaitPublication(media(10..17, ads = setOf(15, 16, 17))) { it.segments.last().url.startsWith("https://cand.test/frontpage/") }
+        awaitPublication(media(12..21, ads = setOf(15, 16, 17))) { it.segments.last().url == "https://primary.test/chunked/s21.ts" }
+        clockOffsetMs += 61_000
+    }
+
+    @Test
+    fun theLastCleanSourceIsAskedFirstAtTheNextBreak() {
+        aBreakCleanedByFrontpage()
+        val secondBreak = asks().size
+        network.playlists["replacement.m3u8"] = media(18..25, ads = (22..25).toSet())
+        network.playlists["front.m3u8"] = media(18..25)
+
+        awaitPublication(media(18..25, ads = (22..25).toSet())) { it.segments.last().url == "https://cand.test/frontpage/s25.ts" }
+
+        val first = waitOf("frontpage", from = 0)
+        assertTrue("first break: $first ms; ${asks()}", first != null && first >= 500)
+        val second = waitOf("frontpage", from = secondBreak)
+        assertTrue("second break: $second ms; ${asks()}", second != null && second < 300)
+        // Every other source keeps its wait.
+        val since = asks().drop(secondBreak)
+        assertTrue(since.toString(), since.filter { it.type in ControlledVaftPlaylist.EXTRA_PLAYER_TYPES && it.type != "frontpage" }
+            .all { it.atMs - since.first().atMs >= 500 })
+        assertTrue(logSoFar().toString(), logSoFar().any { it.first == "winner_asked_first" && it.second["playerType"] == "frontpage" })
+    }
+
+    @Test
+    fun aFailedWinnerFallsBackToTheNormalOrder() {
+        aBreakCleanedByFrontpage()
+        val secondBreak = asks().size
+        val loggedBefore = logSoFar().size
+        // At the second break frontpage has the ad too, like every other source.
+        val raw = media(18..25, ads = (22..25).toSet())
+        network.playlists["replacement.m3u8"] = raw
+        network.playlists["front.m3u8"] = raw
+
+        awaitLog(raw) { log -> log.drop(loggedBefore).any { it.first == "resolved" } }
+
+        val since = logSoFar().drop(loggedBefore)
+        assertTrue(since.toString(), since.any { it.first == "winner_forgotten" && it.second["playerType"] == "frontpage" })
+        val first = waitOf("frontpage", from = secondBreak)
+        assertTrue("asked first: $first ms; ${asks()}", first != null && first < 300)
+        // The next search asks it after its wait, as before the first break.
+        clockOffsetMs += 11_000 // the cached masters expire
+        val nextSearch = asks().size
+        awaitLog(raw) { asks().drop(nextSearch).any { it.type == "frontpage" } }
+        val next = waitOf("frontpage", from = nextSearch)
+        assertTrue("next search: $next ms; ${asks()}", next != null && next >= 500)
     }
 }
