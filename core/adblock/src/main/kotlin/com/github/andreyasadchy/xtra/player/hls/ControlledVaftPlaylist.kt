@@ -68,9 +68,10 @@ private fun probeFailure(error: Exception): String {
  * Owns the sequence that the HLS loader sees, before any media is queued.
  *
  * Ported from thiscallnet/Xtra `player/hls/ControlledVaftPlaylist.kt` at 307b8db1e (see UPSTREAM.md). Same
- * algorithm and function names; removed: diagnostics, playlist capture, preferences, low-latency parts and the
- * Xtra module. Ad markers come from [TwitchVaftDetector] with the raw playlist text; other player types come
- * from [candidates]; time comes from [clock]. Why a candidate is turned down, and a stall and its end, go to [log].
+ * algorithm and function names, except [consumeRecovery], still as at ab820b2c1 (nothing calls it); removed:
+ * diagnostics, playlist capture, preferences, low-latency parts and the Xtra module. Ad markers come from
+ * [TwitchVaftDetector] with the raw playlist text; other player types come from [candidates]; time comes from
+ * [clock]. Why a candidate is turned down, and a stall and its end, go to [log].
  */
 @UnstableApi
 class ControlledVaftPlaylist(
@@ -542,9 +543,7 @@ class ControlledVaftPlaylist(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: IOException) {
-                    log.event("candidate_skipped", mapOf(
-                        "channel" to channel, "playerType" to type, "reason" to "refresh_${probeFailure(error)}",
-                    ))
+                    logSkipped(type, "refresh_${probeFailure(error)}")
                     null
                 }
             }
@@ -635,6 +634,14 @@ class ControlledVaftPlaylist(
     }
 
     private fun route(uri: Uri): String = uri.buildUpon().clearQuery().build().toString()
+
+    /** Why [type] gave no candidate (#692); [signal] says which marker, when the reason is an ad tail. */
+    private fun logSkipped(type: String, reason: String, signal: String? = null) = log.event("candidate_skipped", buildMap {
+        put("channel", channel)
+        put("playerType", type)
+        put("reason", reason)
+        if (signal != null) put("signal", signal)
+    })
 
     private fun rangesOf(playlist: HlsMediaPlaylist): List<TwitchVaftDetector.AdRange> = rangesByPlaylist[playlist].orEmpty()
 
@@ -910,18 +917,11 @@ class ControlledVaftPlaylist(
                     null
                 }
                 finished += type
-                if (candidate == null) log.event("candidate_skipped", buildMap {
-                    put("channel", channel)
-                    put("playerType", type)
-                    put("reason", skipped)
-                    if (skipped == "ad_tail") put("signal", signal)
-                })
+                if (candidate == null) logSkipped(type, skipped, signal.takeIf { skipped == "ad_tail" })
                 results.trySend(candidate)
             } }
             // Nothing found in time: the types still being asked are turned down by the deadline (#692).
-            fun logDeadline() = types.filterNot { it in finished }.forEach { type ->
-                log.event("candidate_skipped", mapOf("channel" to channel, "playerType" to type, "reason" to "search_deadline"))
-            }
+            fun logDeadline() = types.filterNot { it in finished }.forEach { type -> logSkipped(type, "search_deadline") }
             var best: Candidate? = null
             var settleDeadline = deadline
             try {

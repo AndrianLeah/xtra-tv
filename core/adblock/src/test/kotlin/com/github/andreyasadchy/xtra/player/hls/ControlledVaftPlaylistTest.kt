@@ -287,10 +287,16 @@ class ControlledVaftPlaylistTest {
         assertTrue(events.toString(), "primary_restored" in events)
     }
 
-    /** A published window as text: its media and discontinuity sequences, then each segment's URI and discontinuity. */
+    /**
+     * A published window as text: its media and discontinuity sequences and start time, then each segment's URI,
+     * discontinuity and start relative to the window's.
+     */
     private fun HlsMediaPlaylist.window(): String = buildString {
         append("sequence=").append(mediaSequence).append(" discontinuity=").append(discontinuitySequence)
-        segments.forEach { append('\n').append(it.url).append(" +").append(it.relativeDiscontinuitySequence) }
+            .append(" start=").append(startTimeUs)
+        segments.forEach {
+            append('\n').append(it.url).append(" +").append(it.relativeDiscontinuitySequence).append(" @").append(it.relativeStartTimeUs)
+        }
     }
 
     /** Guards the ports from thiscallnet (Plan 16): the windows were recorded before them. */
@@ -312,27 +318,65 @@ class ControlledVaftPlaylistTest {
         windows += awaitPublication(media(12..21, ads = setOf(15), extraTags = range)) {
             it.segments.last().url == "https://primary.test/chunked/s21.ts"
         }.window()
+        // Past 30 segments the window drops its oldest; a reload that brings nothing new publishes it again.
+        val long = media(12..45, ads = setOf(15), extraTags = range)
+        windows += publish(long).window()
+        windows += publish(long).window()
 
+        // Recorded on e7868ada0, before the ports.
         val before = """
-            sequence=10 discontinuity=0
-            https://primary.test/chunked/s10.ts +0
-            https://primary.test/chunked/s11.ts +0
-            https://primary.test/chunked/s12.ts +0
-            https://primary.test/chunked/s13.ts +0
-            https://primary.test/chunked/s14.ts +0
+            sequence=10 discontinuity=0 start=1800000020000000
+            https://primary.test/chunked/s10.ts +0 @0
+            https://primary.test/chunked/s11.ts +0 @2000000
+            https://primary.test/chunked/s12.ts +0 @4000000
+            https://primary.test/chunked/s13.ts +0 @6000000
+            https://primary.test/chunked/s14.ts +0 @8000000
         """.trimIndent()
         val during = before + "\n" + """
-            https://cand.test/popout/s15.ts +1
-            https://cand.test/popout/s16.ts +1
-            https://cand.test/popout/s17.ts +1
+            https://cand.test/popout/s15.ts +1 @10000000
+            https://cand.test/popout/s16.ts +1 @12000000
+            https://cand.test/popout/s17.ts +1 @14000000
         """.trimIndent()
         val after = during + "\n" + """
-            https://primary.test/chunked/s18.ts +2
-            https://primary.test/chunked/s19.ts +2
-            https://primary.test/chunked/s20.ts +2
-            https://primary.test/chunked/s21.ts +2
+            https://primary.test/chunked/s18.ts +2 @16000000
+            https://primary.test/chunked/s19.ts +2 @18000000
+            https://primary.test/chunked/s20.ts +2 @20000000
+            https://primary.test/chunked/s21.ts +2 @22000000
         """.trimIndent()
-        assertEquals(listOf(before, during, after), windows)
+        val trimmed = """
+            sequence=16 discontinuity=1 start=1800000032000000
+            https://cand.test/popout/s16.ts +0 @0
+            https://cand.test/popout/s17.ts +0 @2000000
+            https://primary.test/chunked/s18.ts +1 @4000000
+            https://primary.test/chunked/s19.ts +1 @6000000
+            https://primary.test/chunked/s20.ts +1 @8000000
+            https://primary.test/chunked/s21.ts +1 @10000000
+            https://primary.test/chunked/s22.ts +1 @12000000
+            https://primary.test/chunked/s23.ts +1 @14000000
+            https://primary.test/chunked/s24.ts +1 @16000000
+            https://primary.test/chunked/s25.ts +1 @18000000
+            https://primary.test/chunked/s26.ts +1 @20000000
+            https://primary.test/chunked/s27.ts +1 @22000000
+            https://primary.test/chunked/s28.ts +1 @24000000
+            https://primary.test/chunked/s29.ts +1 @26000000
+            https://primary.test/chunked/s30.ts +1 @28000000
+            https://primary.test/chunked/s31.ts +1 @30000000
+            https://primary.test/chunked/s32.ts +1 @32000000
+            https://primary.test/chunked/s33.ts +1 @34000000
+            https://primary.test/chunked/s34.ts +1 @36000000
+            https://primary.test/chunked/s35.ts +1 @38000000
+            https://primary.test/chunked/s36.ts +1 @40000000
+            https://primary.test/chunked/s37.ts +1 @42000000
+            https://primary.test/chunked/s38.ts +1 @44000000
+            https://primary.test/chunked/s39.ts +1 @46000000
+            https://primary.test/chunked/s40.ts +1 @48000000
+            https://primary.test/chunked/s41.ts +1 @50000000
+            https://primary.test/chunked/s42.ts +1 @52000000
+            https://primary.test/chunked/s43.ts +1 @54000000
+            https://primary.test/chunked/s44.ts +1 @56000000
+            https://primary.test/chunked/s45.ts +1 @58000000
+        """.trimIndent()
+        assertEquals(listOf(before, during, after, trimmed, trimmed), windows)
     }
 
     private fun asked(target: ControlledVaftPlaylist): List<String> = askedTypes[target]?.let { synchronized(it) { it.toList() } }.orEmpty()
