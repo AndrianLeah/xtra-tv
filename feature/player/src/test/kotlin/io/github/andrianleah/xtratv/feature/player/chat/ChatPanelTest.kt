@@ -20,6 +20,7 @@ import io.github.andrianleah.xtratv.core.chat.ChatEvent
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.Emote
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
+import io.github.andrianleah.xtratv.core.chat.FfzEffects
 import io.github.andrianleah.xtratv.core.chat.NoticeKind
 import io.github.andrianleah.xtratv.core.chat.Part
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -288,5 +289,24 @@ class ChatPanelTest {
         style = ChatStyle(textSize = ChatTextSize.ExtraLarge, emoteSize = EmoteSize.Large)
         compose.waitForIdle()
         assertEquals(EmoteSize.Large.px.toFloat(), emoteHeight(), 1f)
+    }
+
+    @Test
+    fun aWideEmoteTakesTwiceItsHeight() {
+        val line = ChatLine("1", "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text("hello "), Part.EmoteImage(sourPls, emptyList(), FfzEffects.WIDE)), false, null)
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(line), ChatStyle()) } }
+        compose.waitForIdle()
+        val bounds = compose.onNodeWithContentDescription("SourPls").fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds.height * 2, bounds.width, 1f)
+    }
+
+    @Test
+    fun aModifierIsNeverDrawnAlone() {
+        val ffzX = Emote("ffzX", "https://cdn.test/ffzX", false, false, EmoteSource.Ffz, FfzEffects.HIDDEN or FfzEffects.FLIP_X)
+        val line = ChatLine("1", "Luna", 0xFFFF4500, emptyList(), listOf(Part.EmoteImage(ffzX, emptyList()), Part.Text(" hello")), false, null)
+        compose.setContent { XtraTvTheme { ChatPanel(listOf(line), ChatStyle()) } }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("ffzX").assertDoesNotExist()
+        compose.onNodeWithText("hello", substring = true).assertExists()
     }
 }

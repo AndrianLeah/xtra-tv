@@ -185,6 +185,12 @@ class TokensTest {
     }
 
     @Test
+    fun everyEffectIsDocumented() {
+        assertEquals(listOf("xtra.effect.cursed"), rows("xtra.effect").map { it.first() })
+        val _ = EmoteEffects.cursed
+    }
+
+    @Test
     fun nothingExtra() {
         val colours = rows("xtra.color").map { camel(it.first().removePrefix("xtra.color.").substringBefore('/')) }.toSet()
         val spaces = rows("xtra.space (4 px grid)").map { camel(it.first().removePrefix("xtra.space.")) }.toSet()

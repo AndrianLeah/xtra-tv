@@ -394,6 +394,12 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.opacity.person-lost` | 0.45 | a person who must sign in again, on Who's watching? |
 | `xtra.opacity.working` | 0.38 | a Follow button while Twitch answers |
 
+## xtra.effect
+
+| Token | Value | Used for |
+|---|---|---|
+| `xtra.effect.cursed` | colour filter: saturation 0, then contrast 1.75 | the emote before ffzCursed |
+
 ## md.sys.motion and md.sys.state
 
 - `md.sys.motion.spring.*`: the M3 Expressive springs of `MotionScheme.expressive()` (material3 1.5.0), unchanged: fast spatial for the shape morphs of buttons, tabs and rows and the switch's thumb; default spatial for a card's focus and the points burst; default then slow spatial for the Follow heart's burst and its settling into the cookie, slow effects for its six little hearts; effects for fades. `xtra.motion.opening`: the opening's 900 ms linear tween.
