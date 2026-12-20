@@ -179,7 +179,7 @@ class BrowseViewModel @Inject constructor(
             }
             ensureActive()
             // What is being unfollowed is no longer followed, whatever Twitch said before the unfollow landed.
-            val unfollowing = pending.unfollowing()
+            val unfollowing = pending.names()
             val shown = categories.filterNot { it.name in unfollowing }
             _state.update { it.copy(followed = if (shown.isEmpty()) Paged.Empty else Paged.Ready(shown, More.End)) }
         }

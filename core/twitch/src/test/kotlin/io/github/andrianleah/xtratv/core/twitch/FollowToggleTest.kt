@@ -277,17 +277,17 @@ class FollowToggleTest {
 
         withPending.unfollow()
         scope.runCurrent()
-        assertEquals(setOf("Chess"), pending.unfollowing())
+        assertEquals(setOf("Chess"), pending.names())
         assertEquals(0, pending.settled.value)
 
         source.unfollows.single().complete(true)
         scope.runCurrent()
-        assertEquals(emptySet<String>(), pending.unfollowing())
+        assertEquals(emptySet<String>(), pending.names())
         assertEquals(1, pending.settled.value)
 
         withPending.follow()
         scope.runCurrent()
-        assertEquals(emptySet<String>(), pending.unfollowing())
+        assertEquals(emptySet<String>(), pending.names())
     }
 
     /** The screen goes (its scope is cancelled) before Twitch answers: nothing stays pending. */
@@ -303,10 +303,10 @@ class FollowToggleTest {
         own.runCurrent()
         withPending.unfollow()
         own.runCurrent()
-        assertEquals(setOf("Chess"), pending.unfollowing())
+        assertEquals(setOf("Chess"), pending.names())
 
         job.cancel()
         own.runCurrent()
-        assertEquals(emptySet<String>(), pending.unfollowing())
+        assertEquals(emptySet<String>(), pending.names())
     }
 }

@@ -5,6 +5,13 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- emoji2 asks which app offers the emoji font (its action below); with targetSdk 30+ Android hides other apps from the query unless it is declared. -->
+    <queries>
+        <intent>
+            <action android:name="androidx.content.action.LOAD_EMOJI_FONT" />
+        </intent>
+    </queries>
+
     <application
         android:name=".XtraTvApp"
         android:allowBackup="false"

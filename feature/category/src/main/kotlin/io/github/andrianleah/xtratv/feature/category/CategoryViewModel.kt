@@ -130,7 +130,7 @@ class CategoryViewModel @Inject constructor(
         viewModelScope.launch {
             videosPager.state.collect { videos ->
                 // A first or a next page brings videos whose bars are not known yet: they are asked for first, so a card's first frame has its bar.
-                val watched = watchedShares.showWithin(videos)
+                val watched = watchedShares.show(videos, WatchedShares.LIST_WAIT_MS)
                 _state.update { it.copy(videos = videos, watched = watched) }
             }
         }

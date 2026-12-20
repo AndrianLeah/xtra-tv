@@ -8,6 +8,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -111,5 +113,36 @@ class WatchedSharesTest {
         watched.show(ready(v1))
         runCurrent()
         assertEquals(emptyMap<String, Float>(), watched.shares.value)
+    }
+
+    /** The list waits for the shares, and gets them with it. */
+    @Test
+    fun showWaitsForTheAnswerAndReturnsIt() = runTest(StandardTestDispatcher()) {
+        val watched = watched(Positions(mapOf("v1" to 500_000)))
+        assertEquals(mapOf("v1" to 0.5f), watched.show(ready(v1), waitMs = 250))
+    }
+
+    /** A slow answer never holds the list back past the wait, and lands in [WatchedShares.shares] when it comes. */
+    @Test
+    fun aSlowAnswerIsNotWaitedForButLands() = runTest(StandardTestDispatcher()) {
+        val gate = CompletableDeferred<Unit>()
+        val watched = watched(Positions(mapOf("v1" to 500_000), gate = gate))
+        val returned = async { watched.show(ready(v1), waitMs = 250) }
+        advanceTimeBy(249)
+        runCurrent()
+        assertEquals(false, returned.isCompleted)
+        advanceTimeBy(2)
+        runCurrent()
+        assertEquals(emptyMap<String, Float>(), returned.await())
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(mapOf("v1" to 0.5f), watched.shares.value)
+    }
+
+    /** A failure to read gives the list at once, with no shares. */
+    @Test
+    fun aFailureReturnsNoSharesAtOnce() = runTest(StandardTestDispatcher()) {
+        val watched = watched(Positions(mapOf("v1" to 500_000), fails = true))
+        assertEquals(emptyMap<String, Float>(), watched.show(ready(v1), waitMs = 250))
     }
 }

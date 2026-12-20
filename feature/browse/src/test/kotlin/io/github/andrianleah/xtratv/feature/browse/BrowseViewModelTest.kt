@@ -333,7 +333,7 @@ class BrowseViewModelTest {
         runCurrent()
         assertEquals(Paged.Ready(listOf(category("Chess"), category("Retro")), More.End), vm.state.value.followed)
 
-        val unfollow = pending.unfollowing("Chess")
+        val unfollow = pending.start("Chess")
         vm.refreshFollowed()
         runCurrent()
         assertEquals("in flight", Paged.Ready(listOf(category("Retro")), More.End), vm.state.value.followed)
@@ -360,7 +360,7 @@ class BrowseViewModelTest {
             pending = pending,
         )
         runCurrent()
-        val unfollow = pending.unfollowing("Chess")
+        val unfollow = pending.start("Chess")
         vm.refreshFollowed()
         runCurrent()
         unfollowLanded = true

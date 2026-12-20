@@ -123,7 +123,7 @@ class FollowToggle(
         if (shown.working || shown.followed == to) return
         job?.cancel()
         mutable.value = shown.copy(followed = to, working = true, failed = false)
-        val unfollowing = if (to) null else asked?.let { pending?.unfollowing(it) }
+        val unfollowing = if (to) null else asked?.let { pending?.start(it) }
         job = scope.launch {
             val accepted = try {
                 if (to) source.follow(shown.channelId) else source.unfollow(shown.channelId)

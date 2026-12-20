@@ -22,20 +22,19 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
     private var ready = false
     private var job: Job? = null
 
-    /** The list as it lands: a Ready one is asked for, unless this very list was asked last; a refresh still running is dropped. */
-    fun show(videos: Paged<Video>) {
-        ready = videos is Paged.Ready
-        if (videos is Paged.Ready) refresh(videos.items)
-    }
-
     /**
-     * [show], then waits for the answer for at most [waitMs]: the caller publishes the list with the shares known by then, so a
-     * card's first frame has its bar. Shares that are slow (or fail: none) never hold the list back past [waitMs]; a late
-     * answer still lands in [shares] when it comes.
+     * The list as it lands: a Ready one is asked for, unless this very list was asked last; a refresh still running is
+     * dropped. Waits for the answer for at most [waitMs] (0: not at all) and returns the shares known by then: the caller
+     * publishes the list with them, so a card's first frame has its bar. Slow shares (or none, when they fail) never hold
+     * the list back past [waitMs]; a late answer still lands in [shares] when it comes.
      */
-    suspend fun showWithin(videos: Paged<Video>, waitMs: Long = WAIT_MS): Map<String, Float> {
-        show(videos)
-        if (videos is Paged.Ready) withTimeoutOrNull(waitMs) { job?.join() }
+    @IgnorableReturnValue
+    suspend fun show(videos: Paged<Video>, waitMs: Long = 0): Map<String, Float> {
+        ready = videos is Paged.Ready
+        if (videos is Paged.Ready) {
+            refresh(videos.items)
+            if (waitMs > 0) withTimeoutOrNull(waitMs) { job?.join() }
+        }
         return mutableShares.value
     }
 
@@ -55,8 +54,8 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
         job = scope.launch { mutableShares.value = positions.shares(videos) }
     }
 
-    private companion object {
+    companion object {
         /** A DataStore read of a few keys takes milliseconds; a list never waits for it longer than a quarter of a second. */
-        const val WAIT_MS = 250L
+        const val LIST_WAIT_MS = 250L
     }
 }

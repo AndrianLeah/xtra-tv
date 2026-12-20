@@ -17,9 +17,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.text.TextLayoutResult
 import org.robolectric.annotation.GraphicsMode
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
