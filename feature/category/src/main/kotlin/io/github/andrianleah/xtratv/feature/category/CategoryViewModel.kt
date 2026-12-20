@@ -23,6 +23,7 @@ import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
@@ -80,6 +81,7 @@ class CategoryViewModel @Inject constructor(
     follows: CategoryFollowSource,
     private val settings: SettingsStore,
     private val positions: ResumePositions,
+    pending: PendingFollows,
 ) : ViewModel() {
     private val name: String = checkNotNull(saved["name"]) { "CategoryRoute without a name" }
 
@@ -89,7 +91,7 @@ class CategoryViewModel @Inject constructor(
     private val _state = MutableStateFlow(CategoryState(tab = savedTab()))
     val state: StateFlow<CategoryState> = _state.asStateFlow()
 
-    private val toggle = FollowToggle(follows, viewModelScope)
+    private val toggle = FollowToggle(follows, viewModelScope, pending = pending)
 
     /** Follow, in the header: hidden while nobody is signed in and until Twitch says whether this person follows the category. */
     val follow: StateFlow<FollowState> = toggle.state

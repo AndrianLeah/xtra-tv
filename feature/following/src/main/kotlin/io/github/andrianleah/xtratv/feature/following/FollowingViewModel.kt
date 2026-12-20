@@ -81,7 +81,7 @@ class FollowingViewModel @Inject constructor(
     /** Loads the selected tab's list, and tries again while Twitch cannot be reached. */
     private var tabJob: Job? = null
 
-    /** Asked once each time the screen finds nobody live: a list that changed every minute would move under the focus. */
+    /** The last answer of Twitch on who is popular, shown again when a refresh fails; asked at each refresh of the live list while nobody is live. */
     private var popular: List<LiveStream> = emptyList()
 
     /** The channel opened last, so focus goes back to its card when the stream is closed. */
@@ -246,14 +246,12 @@ class FollowingViewModel @Inject constructor(
     }
 
     private suspend fun popular(): List<LiveStream> {
-        if (popular.isEmpty()) {
-            popular = try {
-                popularLive.popularLive()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                emptyList()
-            }
+        popular = try {
+            popularLive.popularLive()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            popular
         }
         return popular
     }

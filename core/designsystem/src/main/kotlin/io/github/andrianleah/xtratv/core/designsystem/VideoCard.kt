@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.model.Clip
@@ -126,8 +130,19 @@ private fun VideoCardFrame(
     ) {
         Box(Modifier.size(XtraTheme.size.cardWidth, XtraTheme.size.cardPreview).clip(MaterialTheme.shapes.large).background(colors.surfaceContainerLow), content = preview)
         Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
-            Text(title, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(meta, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            CardLine(title, typography.titleSmall, if (focused) tones.text else colors.onSurface)
+            CardLine(meta, typography.bodySmall, colors.onSurfaceVariant)
         }
     }
+}
+
+/**
+ * One line of a card's text in a slot as tall as its style's line height. A Japanese or Chinese line is taller than that
+ * (the fallback font's own height), and a [Text] given less room than it needs clips its last line: here the line is
+ * measured whole and anchored to the slot's bottom, so the extra grows upward into the gap above and the card keeps its 398 × 302.
+ */
+@Composable
+private fun CardLine(text: String, style: TextStyle, color: Color) {
+    val slot = with(LocalDensity.current) { style.lineHeight.toDp() }
+    Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(slot).wrapContentHeight(Alignment.Bottom, unbounded = true))
 }

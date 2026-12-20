@@ -13,6 +13,7 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
 coreKtx = "1.19.1"
+emoji2 = "1.7.0"
 ksp = "2.3.15"
 hilt = "2.61"
 androidxHilt = "1.4.0"
@@ -42,6 +43,7 @@ compose-foundation = { module = "androidx.compose.foundation:foundation" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+emoji2 = { module = "androidx.emoji2:emoji2", version.ref = "emoji2" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 junit = { module = "junit:junit", version.ref = "junit" }

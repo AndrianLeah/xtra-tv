@@ -264,4 +264,49 @@ class FollowToggleTest {
         scope.runCurrent()
         assertEquals(shown(followed = true, working = true), toggle.state.value)
     }
+
+    /** The unfollow is told to [PendingFollows] by the name asked, until Twitch answers, and never for a follow. */
+    @Test
+    fun anUnfollowIsPendingUntilTwitchAnswers() {
+        val pending = PendingFollows()
+        val withPending = FollowToggle(source, scope, pending = pending)
+        withPending.load("Chess")
+        scope.runCurrent()
+        source.status.complete(FollowStatus("1", own = false, followed = true))
+        scope.runCurrent()
+
+        withPending.unfollow()
+        scope.runCurrent()
+        assertEquals(setOf("Chess"), pending.unfollowing())
+        assertEquals(0, pending.settled.value)
+
+        source.unfollows.single().complete(true)
+        scope.runCurrent()
+        assertEquals(emptySet<String>(), pending.unfollowing())
+        assertEquals(1, pending.settled.value)
+
+        withPending.follow()
+        scope.runCurrent()
+        assertEquals(emptySet<String>(), pending.unfollowing())
+    }
+
+    /** The screen goes (its scope is cancelled) before Twitch answers: nothing stays pending. */
+    @Test
+    fun aDroppedUnfollowIsNotPendingForEver() {
+        val pending = PendingFollows()
+        val job = kotlinx.coroutines.Job()
+        val own = TestScope(StandardTestDispatcher() + job)
+        val withPending = FollowToggle(source, own, pending = pending)
+        withPending.load("Chess")
+        own.runCurrent()
+        source.status.complete(FollowStatus("1", own = false, followed = true))
+        own.runCurrent()
+        withPending.unfollow()
+        own.runCurrent()
+        assertEquals(setOf("Chess"), pending.unfollowing())
+
+        job.cancel()
+        own.runCurrent()
+        assertEquals(emptySet<String>(), pending.unfollowing())
+    }
 }

@@ -56,12 +56,17 @@ class FollowToggle(
     private val source: FollowSource,
     private val scope: CoroutineScope,
     private val failedForMs: Long = 5_000,
+    private val pending: PendingFollows? = null,
 ) {
+    /** What [load] and [refresh] were last asked for: the name an unfollow is told to [pending] by. */
+    private var asked: String? = null
+
     private val mutable = MutableStateFlow<FollowState>(FollowState.Hidden)
     val state: StateFlow<FollowState> = mutable.asStateFlow()
     private var job: Job? = null
 
     fun load(login: String) {
+        asked = login
         job?.cancel()
         mutable.value = FollowState.Hidden
         job = scope.launch {
@@ -81,6 +86,7 @@ class FollowToggle(
      * failure shows.
      */
     fun refresh(login: String) {
+        asked = login
         val now = mutable.value
         if (job?.isActive == true || now is FollowState.Shown && (now.working || now.failed)) return
         job = scope.launch {
@@ -117,6 +123,7 @@ class FollowToggle(
         if (shown.working || shown.followed == to) return
         job?.cancel()
         mutable.value = shown.copy(followed = to, working = true, failed = false)
+        val unfollowing = if (to) null else asked?.let { pending?.unfollowing(it) }
         job = scope.launch {
             val accepted = try {
                 if (to) source.follow(shown.channelId) else source.unfollow(shown.channelId)
@@ -133,5 +140,6 @@ class FollowToggle(
                 mutable.value = shown.copy(followed = !to)
             }
         }
+        unfollowing?.let { job?.invokeOnCompletion { _ -> it.finish() } }
     }
 }

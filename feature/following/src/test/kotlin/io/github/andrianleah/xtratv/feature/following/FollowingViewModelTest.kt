@@ -115,18 +115,46 @@ class FollowingViewModelTest {
         stop()
     }
 
-    /** The page is not left empty: who is popular now, asked once while nobody is live. */
+    /** The page is not left empty: who is popular now. */
     @Test
     fun nobodyLiveBringsWhoIsPopular() = runTest(dispatcher) {
-        var asked = 0
-        val vm = viewModel(FakeSource(), popular = { asked++; listOf(stream("big")) })
+        val vm = viewModel(FakeSource(), popular = { listOf(stream("big")) })
         runCurrent()
         assertEquals(FollowingState.NobodyLive(listOf(stream("big"))), vm.state.value)
-        advanceTimeBy(61_000)
-        runCurrent()
-        assertEquals(FollowingState.NobodyLive(listOf(stream("big"))), vm.state.value)
-        assertEquals(1, asked)
         stop()
+    }
+
+    /** Popular right now follows the live list's rule: asked again every minute while Following stays open and nobody is live. */
+    @Test
+    fun popularIsRefreshedWhileFollowingStaysOpen() = runTest(dispatcher) {
+        var asked = 0
+        val vm = viewModel(FakeSource(), popular = { asked++; listOf(stream("big$asked")) })
+        try {
+            runCurrent()
+            assertEquals(FollowingState.NobodyLive(listOf(stream("big1"))), vm.state.value)
+            advanceTimeBy(61_000)
+            runCurrent()
+            assertEquals(2, asked)
+            assertEquals(FollowingState.NobodyLive(listOf(stream("big2"))), vm.state.value)
+        } finally {
+            stop() // a failed assertion must not leave the minute loop running: virtual time would never end
+        }
+    }
+
+    /** A refresh that fails keeps the list on show: Twitch not answering is not a reason to empty the page. */
+    @Test
+    fun aFailedPopularRefreshKeepsTheLastList() = runTest(dispatcher) {
+        var asked = 0
+        val vm = viewModel(FakeSource(), popular = { if (asked++ == 0) listOf(stream("big")) else throw IOException("down") })
+        try {
+            runCurrent()
+            advanceTimeBy(61_000)
+            runCurrent()
+            assertEquals(2, asked)
+            assertEquals(FollowingState.NobodyLive(listOf(stream("big"))), vm.state.value)
+        } finally {
+            stop()
+        }
     }
 
     @Test

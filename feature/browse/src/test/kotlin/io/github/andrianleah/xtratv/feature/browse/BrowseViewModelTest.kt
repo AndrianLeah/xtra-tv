@@ -12,6 +12,7 @@ import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
@@ -66,7 +67,8 @@ class BrowseViewModelTest {
         settings: SettingsStore = MemorySettingsStore(),
         tokens: TokenStore = FakeTokens(),
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = BrowseViewModel(live, top, followed, settings, tokens, saved)
+        pending: PendingFollows = PendingFollows(),
+    ) = BrowseViewModel(live, top, followed, settings, tokens, saved, pending)
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -314,5 +316,57 @@ class BrowseViewModelTest {
         val vm = viewModel(live = { _, _, _ -> Page(emptyList(), null) })
         runCurrent()
         assertEquals(Paged.Empty, vm.state.value.live)
+    }
+
+    /**
+     * Back races the unfollow on a category's page: Twitch still lists the category while the unfollow is on its way, and
+     * answers Followed without it once it has landed. The category is never shown, in flight or after.
+     */
+    @Test
+    fun aCategoryUnfollowedJustBeforeBackIsNotInFollowed() = runTest(dispatcher) {
+        var unfollowLanded = false
+        val pending = PendingFollows()
+        val vm = viewModel(
+            followed = { if (unfollowLanded) listOf(category("Retro")) else listOf(category("Chess"), category("Retro")) },
+            pending = pending,
+        )
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(category("Chess"), category("Retro")), More.End), vm.state.value.followed)
+
+        val unfollow = pending.unfollowing("Chess")
+        vm.refreshFollowed()
+        runCurrent()
+        assertEquals("in flight", Paged.Ready(listOf(category("Retro")), More.End), vm.state.value.followed)
+
+        unfollowLanded = true
+        unfollow.finish()
+        runCurrent()
+        assertEquals("landed", Paged.Ready(listOf(category("Retro")), More.End), vm.state.value.followed)
+    }
+
+    /** Twitch answered Followed before the unfollow landed, and the answer reaches the list after it did: asked again. */
+    @Test
+    fun anAnswerThatPredatesTheUnfollowIsAskedAgain() = runTest(dispatcher) {
+        val pending = PendingFollows()
+        var unfollowLanded = false
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var asked = 0
+        val vm = viewModel(
+            followed = {
+                val staleAnswer = !unfollowLanded
+                if (asked++ == 1) gate.await()
+                if (staleAnswer) listOf(category("Chess")) else emptyList()
+            },
+            pending = pending,
+        )
+        runCurrent()
+        val unfollow = pending.unfollowing("Chess")
+        vm.refreshFollowed()
+        runCurrent()
+        unfollowLanded = true
+        unfollow.finish()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(Paged.Empty, vm.state.value.followed)
     }
 }
