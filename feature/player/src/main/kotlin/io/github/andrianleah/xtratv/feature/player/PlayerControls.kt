@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -168,29 +169,26 @@ internal fun Controls(
 }
 
 /**
- * Beside the chat, the badge and the title in the black band above the video (mockup "Player · chat beside video"): at
- * the file's top beside the normal chat, centred in the band beside the narrow and the wide one (frames 73 and 74), so
- * the row never lies over the video. [video] is the video's frame beside the chat, in mockup px: the band is what lies
- * above it. Live streams and past broadcasts place it the same way.
+ * Beside the chat, the badge and the title in the black band above the video (mockup "Player · chat beside video"), at
+ * [titleRowTop], so the row never lies over the video. [video] is the video's frame beside the chat, in mockup px. Live
+ * streams and past broadcasts place it the same way.
  */
 @Composable
 internal fun BesideTitleRow(video: VideoFrame, content: @Composable RowScope.() -> Unit) {
     val space = XtraTheme.space
-    // Beside the chat, the column takes the width the video leaves.
-    val place = if (1920 - video.width == ChatWidth.Normal.px) {
-        Modifier.absoluteOffset(video.x.px + space.playerMargin, space.playerTitleTop)
-    } else {
-        Modifier.absoluteOffset(x = video.x.px + space.playerMargin).height(video.y.px)
-    }
+    // Beside the chat, the column takes the width the video leaves. The badge is the row's tallest item: the title's
+    // line is lower, and is centred on it.
     Row(
-        place.width(video.width.px - space.page).testTag("title-row"),
+        Modifier.absoluteOffset(video.x.px + space.playerMargin, titleRowTop(chatWidth = 1920 - video.width))
+            .width(video.width.px - space.page).heightIn(min = XtraTheme.size.liveBadge).testTag("title-row"),
         horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }
 
 /**
- * The top of the badge in the [BesideTitleRow]: the file's 44 beside the normal chat, centred in the band beside the
- * others. The ad chips follow it.
+ * The top of the [BesideTitleRow] and of its badge, beside a chat [chatWidth] mockup px wide: the file's 44 beside the
+ * normal chat, the badge centred in the band above the video beside the narrow and the wide one (frames 73 and 74). The
+ * ad chips follow it.
  */
 @Composable
 internal fun titleRowTop(chatWidth: Int): Dp {
