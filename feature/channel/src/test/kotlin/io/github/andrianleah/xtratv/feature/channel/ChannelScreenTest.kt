@@ -794,6 +794,20 @@ class ChannelScreenTest {
     @Test
     fun downFromTheTabsAndThePillReachesTheGridLive() = downReachesTheGrid(stream)
 
+    /** One level a row: Down from Watch live and from Follow enters the row of tabs (the selected tab), never skipping to a card. */
+    @Test
+    fun downFromTheHeaderReachesTheTabs() {
+        showFollow(FollowState.Shown("1", followed = false), videos = (1..6).map { video("$it") })
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("tab-0").assertIsFocused()
+
+        compose.onNodeWithText("Follow").requestFocus()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("tab-0").assertIsFocused()
+    }
+
     /** Up from the tabs still reaches the header's buttons. */
     @Test
     fun upFromTheTabsReachesTheHeader() {

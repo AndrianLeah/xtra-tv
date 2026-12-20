@@ -7,7 +7,7 @@
     <string name="browse_unreachable_title">Nie można połączyć się z Twitchem</string>
     <string name="browse_unreachable_body">Sprawdź połączenie sieciowe telewizora.</string>
     <string name="browse_retry">Spróbuj ponownie</string>
-    <string name="browse_followed">Śledzone</string>
+    <string name="browse_followed">Obserwowane kategorie</string>
     <string name="browse_followed_none_title">Nie obserwujesz jeszcze żadnej kategorii</string>
     <string name="browse_followed_none_body">Zacznij obserwować kategorię na jej stronie, a pojawi się tutaj z liczbą oglądających.</string>
     <string name="browse_followed_none_action">Kategorie</string>
