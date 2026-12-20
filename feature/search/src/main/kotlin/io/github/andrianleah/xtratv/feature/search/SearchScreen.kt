@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -173,8 +174,15 @@ internal fun SearchContent(
             Column {
                 Text(stringResource(R.string.search_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(space.titleField))
+                val keyboard = LocalSoftwareKeyboardController.current
                 SearchField(
                     text, onText,
+                    // The keyboard's search key: it closes, and the focus goes to the best match, as Down does.
+                    onSearch = {
+                        keyboard?.hide()
+                        if (rows?.first != null) firstResult.requestFocus()
+                    },
+                    modifier =
                     Modifier.fillMaxWidth().padding(end = space.page).focusRequester(field).testTag("search-field")
                         // Down goes to the best match, not to whichever card sits under the middle of the wide field.
                         .focusProperties {
@@ -228,7 +236,7 @@ internal fun SearchContent(
  * Up and Down leave the field (to the top bar, to the results) whatever device sends them; Left and Right still move the cursor.
  */
 @Composable
-private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier) {
+private fun SearchField(text: String, onText: (String) -> Unit, onSearch: () -> Unit, modifier: Modifier) {
     // [text] stays the one truth: what is typed goes up through [onText], and a new [text] from above comes down.
     val field = rememberTextFieldState(text)
     val shown by rememberUpdatedState(text)
@@ -246,7 +254,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
         textStyle = XtraTheme.type.search.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        onKeyboardAction = { onText(field.text.toString()) },
+        onKeyboardAction = { onText(field.text.toString()); onSearch() },
         interactionSource = interaction,
         modifier = modifier.onPreviewKeyEvent { event ->
             event.type == KeyEventType.KeyDown && when (event.key) {

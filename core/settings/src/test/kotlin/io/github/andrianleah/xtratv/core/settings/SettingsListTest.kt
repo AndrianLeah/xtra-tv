@@ -22,6 +22,7 @@ import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -50,6 +51,21 @@ class SettingsListTest {
         val inputMode = LocalInputModeManager.current
         SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
         XtraTvTheme { SettingsList(listOf(SettingItem.Switch(emotes), SettingItem.Choice(size)), store, noActions, compact = false) }
+    }
+
+    /** An action row that says it is not shown (Add person with the TV full) is not drawn. */
+    @Test
+    fun anActionNotShownIsNotDrawn() {
+        compose.setContent {
+            XtraTvTheme {
+                SettingsList(
+                    listOf(SettingItem.Action(android.R.string.copy, flowOf(null), shown = flowOf(false)) {}, SettingItem.Action(android.R.string.cut, flowOf(null)) {}),
+                    store, noActions, compact = false,
+                )
+            }
+        }
+        compose.onNodeWithTag("action-0").assertDoesNotExist()
+        compose.onNodeWithTag("action-1").assertExists()
     }
 
     @Test

@@ -1,6 +1,28 @@
 package io.github.andrianleah.xtratv.shell
 
+import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
+import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -210,5 +232,45 @@ class ShellTest {
         compose.waitForIdle()
         compose.onNodeWithTag("opening").assertDoesNotExist()
         compose.onNodeWithText("browse 0").assertExists()
+    }
+
+    /** A screen whose own control sits at the left, under the top bar, so the nearest item there is the first, not its own. */
+    private class BarScreen(route: Any, private val own: Int, private val below: String) {
+        val item = TopNavItem(route, own, DesignR.drawable.ic_settings, if (route == FollowingRoute) 0 else 1)
+        val entry = object : FeatureEntry {
+            override val topNavItem = item
+            override fun NavGraphBuilder.register(navController: NavController) {
+                if (route == FollowingRoute) composable<FollowingRoute> { content(route) } else composable<SettingsRoute> { content(route) }
+            }
+        }
+
+        @Composable
+        private fun content(route: Any) {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.align(Alignment.TopStart)) { TopNavigationBar(route) }
+                val focus = remember { FocusRequester() }
+                Button(onClick = {}, modifier = Modifier.align(Alignment.BottomStart).focusRequester(focus)) { Text(below) }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+            }
+        }
+    }
+
+    /** From Settings, Up goes to Settings in the top bar, not to Following, the nearest item to a control on the left. */
+    @Test
+    fun upFromSettingsEntersTheTopBarOnSettings() {
+        val following = BarScreen(FollowingRoute, DesignR.string.designsystem_live, "following below")
+        val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
+        compose.setContent {
+            // A remote's presses keep the app in keyboard mode, where a button holds the focus.
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("settings below").assertIsFocused()
+
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+
+        compose.onNodeWithContentDescription(ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)).assertIsFocused()
     }
 }

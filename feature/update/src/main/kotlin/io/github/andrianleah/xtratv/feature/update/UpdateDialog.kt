@@ -98,7 +98,7 @@ internal fun UpdateDialogContent(
                     UpdateUi.NeedsPermission -> Body(stringResource(R.string.update_permission_body))
                     UpdateUi.InstallFailed -> Body(stringResource(R.string.update_install_failed_body))
                     else -> Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group)) {
-                        release.notes.forEach { Body("•  $it") }
+                        release.notes.forEach { Bullet(it) }
                     }
                 }
                 when (ui) {
@@ -142,8 +142,17 @@ internal fun UpdateDialogContent(
 }
 
 @Composable
-private fun Body(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+private fun Body(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+}
+
+/** A note: a bullet and its text side by side, so a line that wraps starts under the text, not under the bullet, at any width of bullet or font. */
+@Composable
+private fun Bullet(text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel)) {
+        Text("•", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+        Body(text, Modifier.weight(1f))
+    }
 }
 
 @Composable

@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import io.github.andrianleah.xtratv.core.settings.AppStrings
 import java.util.Locale
+import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
@@ -63,6 +64,17 @@ class AccountSectionTest {
     fun addPersonOpensSignInWithAWayBack() = runTest {
         item(1).run(scope(true))
         assertEquals(listOf("navigate:${SignInRoute(back = true)}:false"), calls)
+    }
+
+    /** The TV holds at most [MAX_PEOPLE]: with that many, there is no one more to add, so the row is not shown. */
+    @Test
+    fun addPersonIsHiddenWithFivePeople() = runTest {
+        assertEquals(true, item(1).shown.first())
+        (3..MAX_PEOPLE).forEach { people.upsert(Person("p$it", "$it", "p$it", "P$it", null)) }
+        assertEquals(MAX_PEOPLE, people.all.value.size)
+        assertEquals(false, item(1).shown.first())
+        people.remove("p3")
+        assertEquals(true, item(1).shown.first())
     }
 
     @Test

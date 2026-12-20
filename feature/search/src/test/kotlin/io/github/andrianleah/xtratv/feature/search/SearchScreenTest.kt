@@ -22,6 +22,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -105,6 +108,32 @@ class SearchScreenTest {
         show()
         compose.onNodeWithTag("search-field").performKeyInput { pressKey(Key.DirectionUp) }
         compose.onNodeWithTag("search-field").assertIsNotFocused()
+    }
+
+    /** Gboard's search key: the keyboard closes and the focus goes to the best match, as Down does. */
+    @Test
+    fun theSearchKeyClosesTheKeyboardAndGoesToTheResults() {
+        var hidden = 0
+        val keyboard = object : SoftwareKeyboardController {
+            override fun show() = Unit
+            override fun hide() { hidden++ }
+        }
+        lateinit var inputMode: InputModeManager
+        compose.setContent {
+            inputMode = LocalInputModeManager.current
+            CompositionLocalProvider(LocalTopNav provides nav, LocalSoftwareKeyboardController provides keyboard) {
+                TvMode { XtraTvTheme { SearchContent(results, "lirik", null, {}, {}, {}, {}) } }
+            }
+        }
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        compose.onNodeWithTag("search-field").requestFocus()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("search-field").performImeAction()
+        compose.waitForIdle()
+
+        assertEquals(1, hidden)
+        compose.onNodeWithTag("channel-c0").assertIsFocused()
     }
 
     @Test

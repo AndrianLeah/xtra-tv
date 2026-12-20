@@ -132,7 +132,9 @@ private fun <T> LazyListScope.options(item: SettingItem.Options<T>, store: Setti
 @Composable
 private fun ActionRow(item: SettingItem.Action, index: Int, actions: ActionScope, compact: Boolean, ends: Ends, modifier: Modifier) {
     val detail by item.detail.collectAsState(null)
+    val shown by item.shown.collectAsState(true)
     val scope = rememberCoroutineScope()
+    if (!shown) return
     ValueRow(stringResource(item.title), detail, compact, ends, modifier.testTag("action-$index"), onClick = { scope.launch { item.run(actions) } })
 }
 
