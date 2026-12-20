@@ -19,6 +19,9 @@ class ControlledVaftPlaylistTest {
     private val primaryUri = Uri.parse("https://primary.test/chunked/index.m3u8")
     private val network = FakeNetwork()
     private val events = mutableListOf<String>()
+
+    /** Each event with its fields, in order; guarded by [events]. */
+    private val logged = mutableListOf<Pair<String, Map<String, Any?>>>()
     /** Master playlist file each candidate player type is served from. */
     private var candidateMaster: (playerType: String) -> String = { "master.m3u8" }
 
@@ -45,7 +48,7 @@ class ControlledVaftPlaylistTest {
                 put(primaryUri.toString(), Format.Builder().setHeight(1080).setWidth(1920).setFrameRate(60f)
                     .setCodecs("avc1.640028").setAverageBitrate(6_000_000).build())
             },
-            log = AdLog { name, _ -> synchronized(events) { events += name } },
+            log = AdLog { name, fields -> synchronized(events) { events += name; logged += name to fields } },
             clock = { System.currentTimeMillis() + clockOffsetMs },
             proxyTypes = proxyTypes,
         )
@@ -284,6 +287,54 @@ class ControlledVaftPlaylistTest {
         assertTrue(events.toString(), "primary_restored" in events)
     }
 
+    /** A published window as text: its media and discontinuity sequences, then each segment's URI and discontinuity. */
+    private fun HlsMediaPlaylist.window(): String = buildString {
+        append("sequence=").append(mediaSequence).append(" discontinuity=").append(discontinuitySequence)
+        segments.forEach { append('\n').append(it.url).append(" +").append(it.relativeDiscontinuitySequence) }
+    }
+
+    /** Guards the ports from thiscallnet (Plan 16): the windows were recorded before them. */
+    @Test
+    fun aPlaylistReplayedAfterThePortGivesTheSamePublishedWindow() {
+        // One player type answers, so the replacement's URIs are the same on every run.
+        candidateMaster = { type -> if (type == "popout") "master.m3u8" else "absent.m3u8" }
+        // Segment 15 is an ad by its title, 16 and 17 by a date range only.
+        val range = "#EXT-X-DATERANGE:ID=\"stitched-ad-16\",CLASS=\"twitch-stitched-ad\"," +
+            "START-DATE=\"${isoAt(16)}\",DURATION=4.000"
+        val windows = mutableListOf<String>()
+
+        windows += publish(media(10..14)).window()
+        network.playlists["replacement.m3u8"] = media(10..17)
+        windows += awaitPublication(media(10..17, ads = setOf(15), extraTags = range)) {
+            it.segments.last().url.startsWith("https://cand.test/")
+        }.window()
+        network.playlists["replacement.m3u8"] = media(12..21)
+        windows += awaitPublication(media(12..21, ads = setOf(15), extraTags = range)) {
+            it.segments.last().url == "https://primary.test/chunked/s21.ts"
+        }.window()
+
+        val before = """
+            sequence=10 discontinuity=0
+            https://primary.test/chunked/s10.ts +0
+            https://primary.test/chunked/s11.ts +0
+            https://primary.test/chunked/s12.ts +0
+            https://primary.test/chunked/s13.ts +0
+            https://primary.test/chunked/s14.ts +0
+        """.trimIndent()
+        val during = before + "\n" + """
+            https://cand.test/popout/s15.ts +1
+            https://cand.test/popout/s16.ts +1
+            https://cand.test/popout/s17.ts +1
+        """.trimIndent()
+        val after = during + "\n" + """
+            https://primary.test/chunked/s18.ts +2
+            https://primary.test/chunked/s19.ts +2
+            https://primary.test/chunked/s20.ts +2
+            https://primary.test/chunked/s21.ts +2
+        """.trimIndent()
+        assertEquals(listOf(before, during, after), windows)
+    }
+
     private fun asked(target: ControlledVaftPlaylist): List<String> = askedTypes[target]?.let { synchronized(it) { it.toList() } }.orEmpty()
 
     /** Proxies are the last candidates, and only for a playback that switched them on (Plan 7). */
@@ -328,5 +379,116 @@ class ControlledVaftPlaylistTest {
         } finally {
             withProxies.close()
         }
+    }
+
+    // The next four tests port thiscallnet's #692 (e1cc16b4a) as log events: why a copy is turned down, how it recovers.
+
+    private fun logSoFar(): List<Pair<String, Map<String, Any?>>> = synchronized(events) { logged.toList() }
+
+    /** Publishes [raw] until the log so far satisfies [until]; then that log. */
+    private fun awaitLog(
+        raw: String,
+        until: (List<Pair<String, Map<String, Any?>>>) -> Boolean,
+    ): List<Pair<String, Map<String, Any?>>> {
+        val deadline = System.currentTimeMillis() + 8_000
+        while (System.currentTimeMillis() < deadline) {
+            val log = logSoFar()
+            if (until(log)) return log
+            val _ = runCatching { publish(raw) }
+            Thread.sleep(50)
+        }
+        error("expected log was not reached; logged=${logSoFar()}")
+    }
+
+    /** The fields of each player type's first `candidate_skipped` event, less its channel and type. */
+    private fun List<Pair<String, Map<String, Any?>>>.firstSkips(): Map<String, Map<String, Any?>> =
+        filter { it.first == "candidate_skipped" }
+            .groupBy { it.second["playerType"] as String }
+            .mapValues { (_, skips) -> skips.first().second - "channel" - "playerType" }
+
+    private fun masterOf(rendition: String) = network.playlists.getValue("master.m3u8").replace("replacement.m3u8", rendition)
+
+    @Test
+    fun aCopyTurnedDownIsLoggedWithWhy() {
+        network.playlists["replacement.m3u8"] = media(10..14, ads = setOf(14))
+        network.playlists["media-master.m3u8"] = media(10..14)
+        network.playlists["offline-master.m3u8"] = masterOf("offline.m3u8")
+        network.failures += "offline.m3u8"
+        network.playlists["ranged-master.m3u8"] = masterOf("ranged.m3u8")
+        network.playlists["ranged.m3u8"] = media(10..14, extraTags = "#EXT-X-DATERANGE:ID=\"stitched-ad-14\"," +
+            "CLASS=\"twitch-stitched-ad\",START-DATE=\"${isoAt(14)}\",DURATION=2.000")
+        network.playlists["slow-master.m3u8"] = masterOf("slow.m3u8")
+        network.playlists["slow.m3u8"] = media(10..14)
+        network.delays["slow.m3u8"] = 2_500
+        network.playlists["nested-master.m3u8"] = masterOf("nested.m3u8")
+        network.playlists["nested.m3u8"] = network.playlists.getValue("master.m3u8")
+        candidateMaster = { type ->
+            when (type) {
+                "popout" -> "absent.m3u8"
+                "mobile_web" -> "media-master.m3u8"
+                "embed" -> "offline-master.m3u8"
+                "autoplay" -> "ranged-master.m3u8"
+                "picture-by-picture" -> "slow-master.m3u8"
+                "frontpage" -> "nested-master.m3u8"
+                else -> "master.m3u8"
+            }
+        }
+        val types = ControlledVaftPlaylist.PLAYER_TYPES.drop(1).toSet()
+
+        val skips = awaitLog(media(10..14, ads = (10..14).toSet())) { it.firstSkips().keys.containsAll(types) }.firstSkips()
+
+        assertEquals(mapOf("reason" to "master_io"), skips["popout"])
+        assertEquals(mapOf("reason" to "master_wrong_kind"), skips["mobile_web"])
+        assertEquals(mapOf("reason" to "media_io"), skips["embed"])
+        assertEquals(mapOf("reason" to "ad_tail", "signal" to "live_with_range"), skips["autoplay"])
+        assertEquals(mapOf("reason" to "ad_tail", "signal" to "known_marker"), skips["mobile_feed"])
+        assertEquals(mapOf("reason" to "media_timeout"), skips["picture-by-picture"])
+        assertEquals(mapOf("reason" to "media_wrong_kind"), skips["frontpage"])
+    }
+
+    @Test
+    fun aRememberedCopyThatFailsIsLoggedWithItsFailure() {
+        network.playlists["replacement.m3u8"] = media(10..14)
+        publish(media(10..12))
+        awaitPublication(media(10..14, ads = setOf(13, 14))) { it.segments.size == 5 }
+        awaitPublication(media(10..16)) { it.segments.size == 7 }
+        network.failures += "replacement.m3u8"
+
+        awaitLog(media(10..18, ads = setOf(17, 18))) { log ->
+            log.any { it.first == "candidate_skipped" && it.second["reason"] == "refresh_io" }
+        }
+    }
+
+    @Test
+    fun aSearchOutOfTimeLogsTheTypesStillBeingAsked() {
+        network.playlists["replacement.m3u8"] = media(10..14, ads = (10..14).toSet())
+        network.playlists["slower-master.m3u8"] = network.playlists.getValue("master.m3u8")
+        network.delays["slower-master.m3u8"] = 5_000
+        // The search's clock runs out as soon as popout's master is asked for; mobile_web's is still loading.
+        network.onOpen = { name -> if (name == "master.m3u8") clockOffsetMs = 10_000 }
+        candidateMaster = { type ->
+            when (type) {
+                "popout" -> "master.m3u8"
+                "mobile_web" -> "slower-master.m3u8"
+                else -> "absent.m3u8"
+            }
+        }
+
+        awaitLog(media(10..14, ads = (10..14).toSet())) { log ->
+            log.any { it.first == "candidate_skipped" && it.second["playerType"] == "mobile_web" && it.second["reason"] == "search_deadline" }
+        }
+    }
+
+    @Test
+    fun aStalledWindowAndItsResumeAreLogged() {
+        publish(media(10..14))
+        clockOffsetMs = 16_000 // no new segment for 16 s
+        publish(media(10..14))
+        publish(media(10..15))
+
+        val log = logSoFar()
+        val stalled = log.indexOfFirst { it.first == "publication_stalled" }
+        assertTrue(log.toString(), stalled >= 0 && (log[stalled].second["stalledMs"] as Long) >= 15_000)
+        assertTrue(log.toString(), log.drop(stalled).any { it.first == "publication_resumed" })
     }
 }
