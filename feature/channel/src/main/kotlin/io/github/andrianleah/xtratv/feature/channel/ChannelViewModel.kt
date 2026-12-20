@@ -105,9 +105,9 @@ class ChannelViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             videosPager.state.collect { list ->
-                _state.update { it.copy(videos = list) }
-                // A first or a next page brings videos whose bars are not known yet.
-                watchedShares.show(list)
+                // A first or a next page brings videos whose bars are not known yet: they are asked for first, so a card's first frame has its bar.
+                val watched = watchedShares.showWithin(list)
+                _state.update { it.copy(videos = list, watched = watched) }
             }
         }
         viewModelScope.launch { clipsPager.state.collect { list -> _state.update { it.copy(clips = list) } } }

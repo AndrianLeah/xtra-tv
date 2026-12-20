@@ -60,9 +60,9 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
         Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText)) {
             Avatar(stream.displayName, stream.avatarUrl, size = XtraTheme.size.pictureCard, brand = brand, key = stream.login, shaped = progress)
             Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
-                Text(stream.displayName, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stream.title, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                stream.category?.let { Text(it, style = typography.bodySmall, color = colors.outline, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                CardLine(stream.displayName, typography.titleSmall, if (focused) tones.text else colors.onSurface)
+                CardLine(stream.title, typography.bodySmall, colors.onSurfaceVariant)
+                stream.category?.let { CardLine(it, typography.bodySmall, colors.outline) }
             }
         }
     }

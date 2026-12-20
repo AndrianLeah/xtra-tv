@@ -28,6 +28,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -412,5 +415,35 @@ class ChannelViewModelTest {
         vm.retry()
         runCurrent()
         assertEquals(2, calls)
+    }
+
+    /** A card's first frame has its bar: no state shows the videos Ready before their shares are in it. */
+    @Test
+    fun theFirstReadyStateAlreadyCarriesTheWatchedShares() = runTest(dispatcher) {
+        val vm = viewModel(positions = Positions(mapOf("10" to 1_800_000L)))
+        val seen = mutableListOf<ChannelState>()
+        backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { vm.state.toList(seen) }
+        runCurrent()
+        val ready = seen.filter { it.videos is Paged.Ready }
+        assertTrue(ready.isNotEmpty())
+        assertTrue("a Ready state without its shares: ${ready.map { it.watched }}", ready.all { it.watched["10"] == 0.5f })
+    }
+
+    /** The shares are a nicety: slow ones never hold the list back for more than a quarter of a second, and land when they come. */
+    @Test
+    fun slowWatchedSharesDoNotHoldTheListBack() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ResumePositions {
+            override suspend fun get(videoId: String): Long? { gate.await(); return 1_800_000L }
+            override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+        }
+        val vm = viewModel(positions = slow)
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(vm.state.value.videos is Paged.Ready)
+        assertEquals(emptyMap<String, Float>(), vm.state.value.watched)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(0.5f, vm.state.value.watched["10"]!!, 0.001f)
     }
 }

@@ -61,7 +61,7 @@ private fun CategoryCardFrame(name: String, meta: String, onClick: () -> Unit, m
                 .then(if (focused) Modifier.border(XtraTheme.size.focusRing, colors.primary, MaterialTheme.shapes.large) else Modifier),
             content = art,
         )
-        Text(name, style = typography.labelMedium, color = if (focused) colors.onPrimaryContainer else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(meta, style = typography.bodySmall, color = colors.outline, maxLines = 1)
+        CardLine(name, typography.labelMedium, if (focused) colors.onPrimaryContainer else colors.onSurface)
+        CardLine(meta, typography.bodySmall, colors.outline)
     }
 }

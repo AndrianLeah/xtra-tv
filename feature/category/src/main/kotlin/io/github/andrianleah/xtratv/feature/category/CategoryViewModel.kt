@@ -129,9 +129,9 @@ class CategoryViewModel @Inject constructor(
         viewModelScope.launch { livePager.state.collect { live -> _state.update { it.copy(live = live) } } }
         viewModelScope.launch {
             videosPager.state.collect { videos ->
-                _state.update { it.copy(videos = videos) }
-                // A first or a next page brings videos whose bars are not known yet.
-                watchedShares.show(videos)
+                // A first or a next page brings videos whose bars are not known yet: they are asked for first, so a card's first frame has its bar.
+                val watched = watchedShares.showWithin(videos)
+                _state.update { it.copy(videos = videos, watched = watched) }
             }
         }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }

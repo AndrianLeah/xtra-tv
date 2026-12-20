@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How much of each video shown was watched, 0 to 1, from where it was left ([shares], by video id): the list as it lands
@@ -27,6 +28,17 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
         if (videos is Paged.Ready) refresh(videos.items)
     }
 
+    /**
+     * [show], then waits for the answer for at most [waitMs]: the caller publishes the list with the shares known by then, so a
+     * card's first frame has its bar. Shares that are slow (or fail: none) never hold the list back past [waitMs]; a late
+     * answer still lands in [shares] when it comes.
+     */
+    suspend fun showWithin(videos: Paged<Video>, waitMs: Long = WAIT_MS): Map<String, Float> {
+        show(videos)
+        if (videos is Paged.Ready) withTimeoutOrNull(waitMs) { job?.join() }
+        return mutableShares.value
+    }
+
     /** Back from a video, where each was left may have changed: the last list is asked again, while the list shown is Ready. */
     fun refreshAgain() {
         if (ready) last?.let(::ask)
@@ -41,5 +53,10 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
         last = videos
         job?.cancel()
         job = scope.launch { mutableShares.value = positions.shares(videos) }
+    }
+
+    private companion object {
+        /** A DataStore read of a few keys takes milliseconds; a list never waits for it longer than a quarter of a second. */
+        const val WAIT_MS = 250L
     }
 }

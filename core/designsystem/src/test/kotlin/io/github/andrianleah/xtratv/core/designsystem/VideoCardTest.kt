@@ -129,17 +129,7 @@ class VideoCardTest {
         compose.setContent {
             XtraTvTheme { VideoCard(title, "ルナ", null, "1:02:03", null, null, null, {}, Modifier.testTag("card")) }
         }
-        val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
-        for (text in listOf(title, "ルナ")) {
-            val node = compose.onNodeWithText(text, useUnmergedTree = true)
-            val box = node.getUnclippedBoundsInRoot()
-            val results = mutableListOf<TextLayoutResult>()
-            val _ = node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-            val layout = results.single()
-            val lastBottom = layout.getLineBottom(layout.lineCount - 1)
-            assertTrue("$text: last line bottom $lastBottom px is below its box ${layout.size.height} px", lastBottom <= layout.size.height + 0.5f)
-            assertTrue("$text: box bottom ${box.bottom} is below the card ${(card.bottom - card.top)}", box.bottom <= (card.bottom - card.top))
-        }
+        compose.assertTextLinesAreWhole(compose.onNodeWithTag("card"), title, "ルナ")
     }
 
     @Test

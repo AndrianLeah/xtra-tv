@@ -106,4 +106,13 @@ class StreamCardTest {
             assertTrue("the category ends at $bottom, inside the card's ${card.bottom} (${shown.length} characters)", bottom <= 344.px && bottom <= card.bottom)
         }
     }
+
+    /** A Japanese title or category is taller than its line height: every line of the card is laid out whole inside it. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aJapaneseStreamKeepsEveryLineWhole() {
+        val japanese = stream.copy(displayName = "ルナ", title = "日本語のタイトル：ルナの農場マラソン配信", category = "スターデューバレー")
+        compose.setContent { XtraTvTheme { StreamCard(japanese, viewers = "4.2K", uptime = "1:12:03", onClick = {}, modifier = Modifier.testTag("card")) } }
+        compose.assertTextLinesAreWhole(compose.onNodeWithTag("card"), "ルナ", japanese.title, japanese.category!!)
+    }
 }
