@@ -273,4 +273,33 @@ class ShellTest {
 
         compose.onNodeWithContentDescription(ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)).assertIsFocused()
     }
+
+    /** Left to another item, Down into the screen and Up again: the bar is entered on the screen's own item, not the one left. */
+    @Test
+    fun upAgainAfterVisitingAnotherItemStillEntersOnSettings() {
+        val following = BarScreen(FollowingRoute, DesignR.string.designsystem_live, "following below")
+        val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
+        }
+        compose.waitForIdle()
+        val own = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)
+        val other = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_live)
+        fun press(key: Key) {
+            compose.onRoot().performKeyInput { pressKey(key) }
+            compose.waitForIdle()
+        }
+        press(Key.DirectionUp)
+        compose.onNodeWithContentDescription(own).assertIsFocused()
+        press(Key.DirectionLeft)
+        compose.onNodeWithContentDescription(other).assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithText("settings below").assertIsFocused()
+
+        press(Key.DirectionUp)
+
+        compose.onNodeWithContentDescription(own).assertIsFocused()
+    }
 }

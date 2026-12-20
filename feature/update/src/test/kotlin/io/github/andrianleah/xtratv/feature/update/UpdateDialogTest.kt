@@ -17,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertTrue
@@ -147,5 +148,8 @@ class UpdateDialogTest {
         val textStart = layout.layoutInput.text.text.indexOf("Chat beside")
         val firstLineText = layout.getBoundingBox(textStart).left
         assertEquals(firstLineText, layout.getLineLeft(1), 0.5f)
+        // And the text itself sits to the right of its bullet, with room between them.
+        val bullet = compose.onNodeWithText("•").fetchSemanticsNode().boundsInRoot
+        assertTrue("the text starts right of the bullet (${node.boundsInRoot.left} vs ${bullet.right})", node.boundsInRoot.left > bullet.right)
     }
 }

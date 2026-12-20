@@ -177,10 +177,12 @@ internal fun SearchContent(
                 val keyboard = LocalSoftwareKeyboardController.current
                 SearchField(
                     text, onText,
-                    // The keyboard's search key: it closes, and the focus goes to the best match, as Down does.
+                    // The keyboard's search key: it closes, and the focus goes to the best match, as Down does, when the results
+                    // on screen are for this text (else they are the last query's, about to be replaced).
                     onSearch = {
                         keyboard?.hide()
-                        if (rows?.first != null) firstResult.requestFocus()
+                        val results = state as? SearchState.Results
+                        if (rows?.first != null && results != null && results.query == text.trim()) firstResult.requestFocus()
                     },
                     modifier =
                     Modifier.fillMaxWidth().padding(end = space.page).focusRequester(field).testTag("search-field")

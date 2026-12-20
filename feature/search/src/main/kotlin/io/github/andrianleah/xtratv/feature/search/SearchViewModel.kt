@@ -24,7 +24,8 @@ import javax.inject.Inject
 sealed interface SearchState {
     data object Idle : SearchState
     data object Searching : SearchState
-    data class Results(val results: SearchResults) : SearchState
+    /** What [query] (trimmed) found. */
+    data class Results(val results: SearchResults, val query: String) : SearchState
     data class NoResults(val query: String) : SearchState
     data object Unreachable : SearchState
 }
@@ -50,7 +51,7 @@ class SearchViewModel @Inject constructor(private val source: SearchSource, priv
             emit(
                 try {
                     source.search(query).let {
-                        if (it.channels.isEmpty() && it.categories.isEmpty() && it.videos.isEmpty()) SearchState.NoResults(query) else SearchState.Results(it)
+                        if (it.channels.isEmpty() && it.categories.isEmpty() && it.videos.isEmpty()) SearchState.NoResults(query) else SearchState.Results(it, query)
                     }
                 } catch (e: CancellationException) {
                     throw e

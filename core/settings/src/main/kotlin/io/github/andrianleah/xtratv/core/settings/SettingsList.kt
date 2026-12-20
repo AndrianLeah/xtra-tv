@@ -134,6 +134,7 @@ private fun ActionRow(item: SettingItem.Action, index: Int, actions: ActionScope
     val detail by item.detail.collectAsState(null)
     val shown by item.shown.collectAsState(true)
     val scope = rememberCoroutineScope()
+    // A hidden row keeps its index and its slot for Ends, so a hideable action must not be the first or last of its group.
     if (!shown) return
     ValueRow(stringResource(item.title), detail, compact, ends, modifier.testTag("action-$index"), onClick = { scope.launch { item.run(actions) } })
 }

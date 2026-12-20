@@ -23,6 +23,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.pressKey
@@ -57,6 +58,7 @@ class SearchScreenTest {
 
     private val results = SearchState.Results(
         SearchResults((0..6).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, emptyList()),
+        "lirik",
     )
     private val nav = TopNav(
         listOf(TopNavItem(FollowingRoute, R.string.search_title, DesignR.drawable.ic_following, 0), TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, 1)),
@@ -113,6 +115,17 @@ class SearchScreenTest {
     /** Gboard's search key: the keyboard closes and the focus goes to the best match, as Down does. */
     @Test
     fun theSearchKeyClosesTheKeyboardAndGoesToTheResults() {
+        assertEquals(1 to true, pressSearchKey(typed = "lirik"))
+    }
+
+    /** The results on screen are for an earlier text: the keyboard closes, the focus stays (the list is about to change). */
+    @Test
+    fun theSearchKeyWithStaleResultsOnlyClosesTheKeyboard() {
+        assertEquals(1 to false, pressSearchKey(typed = "lirikk"))
+    }
+
+    /** Presses the search key with [typed] in the field over the `lirik` results; returns the hides and whether the first result got the focus. */
+    private fun pressSearchKey(typed: String): Pair<Int, Boolean> {
         var hidden = 0
         val keyboard = object : SoftwareKeyboardController {
             override fun show() = Unit
@@ -122,7 +135,7 @@ class SearchScreenTest {
         compose.setContent {
             inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav, LocalSoftwareKeyboardController provides keyboard) {
-                TvMode { XtraTvTheme { SearchContent(results, "lirik", null, {}, {}, {}, {}) } }
+                TvMode { XtraTvTheme { SearchContent(results, typed, null, {}, {}, {}, {}) } }
             }
         }
         compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -132,8 +145,8 @@ class SearchScreenTest {
         compose.onNodeWithTag("search-field").performImeAction()
         compose.waitForIdle()
 
-        assertEquals(1, hidden)
-        compose.onNodeWithTag("channel-c0").assertIsFocused()
+        val first = compose.onNodeWithTag("channel-c0").fetchSemanticsNode().config.getOrElse(SemanticsProperties.Focused) { false }
+        return hidden to first
     }
 
     @Test
@@ -197,6 +210,7 @@ class SearchScreenTest {
     fun theResultsSitWhereTheFileDrawsThem() {
         val both = SearchState.Results(
             SearchResults((0..2).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }, listOf(Category("Chess", "Chess", null, 10)), videoList(1)),
+            "x",
         )
         compose.setContent {
             CompositionLocalProvider(LocalTopNav provides nav) { TvMode { XtraTvTheme { SearchContent(both, "x", null, {}, {}, {}, {}) } } }
@@ -220,7 +234,7 @@ class SearchScreenTest {
     private fun channelList(count: Int) = (0 until count).map { ChannelResult("c$it", "C$it", null, null, 100 - it, null) }
     private fun videoList(count: Int) = (0 until count).map { Video("v$it", "V$it", 3_600, null, 10, null, "c$it", "C$it") }
     private fun found(channels: Int = 0, videos: Int = 0, more: Set<SearchGroup> = emptySet()) =
-        SearchState.Results(SearchResults(channelList(channels), emptyList(), videoList(videos), more))
+        SearchState.Results(SearchResults(channelList(channels), emptyList(), videoList(videos), more), "lirik")
 
     private fun press(tag: String, key: Key) {
         compose.onNodeWithTag(tag).requestFocus()

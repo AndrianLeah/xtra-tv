@@ -10,7 +10,8 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -48,11 +49,13 @@ fun TopNavigation(
     person: TopNavPerson? = null,
     onPerson: () -> Unit = {},
 ) {
-    // Up from a screen enters the bar on the item of that screen, not on whichever item is nearest to the control it leaves.
+    // Up (or any move) from a screen enters the bar on the item of that screen, always, not on whichever item is nearest to the control it leaves.
     val own = remember { FocusRequester() }
     Row(
         modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.navPadding)
-            .focusRestorer(if (items.any { it.route == selected }) own else FocusRequester.Default)
+            .focusProperties {
+                onEnter = { if (requestedFocusDirection != FocusDirection.Enter && items.any { it.route == selected }) own.requestFocus() }
+            }
             .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group),
         verticalAlignment = Alignment.CenterVertically,
