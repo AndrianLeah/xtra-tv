@@ -17,7 +17,7 @@ already has (material3 1.5.0) draws them all, so nothing is added.
 2. **A wave says that something goes on**: a video that plays, a download. Paused, seeking or waiting, it is a straight line.
    A little lower and longer than Material's, and in the player it stands still: moving, it took the eye from the video and the Shield from 39 % to 91 %
    of a core (measured and asked for by Andrian on the TV, 2026-12-15). Only a download's wave flows.
-3. **The main action is larger**: Pause, Watch live.
+3. **The main action is larger**: Watch live.
 4. **Things that go together are a group**: round outside, tight inside, small gaps. The one with focus turns into a pill; in a
    group of buttons it also widens and the others give it room.
 5. **Few special moments have one large shape**: nobody live, skipping an ad, points claimed, the end of a stream, an error.
@@ -33,7 +33,7 @@ icons of the settings' sections are the one place with several colours at once (
 | Following, nobody live | A large shape and the message, then who is popular now, in the usual grid; focus on its first card |
 | Channel | The picture in its shape, larger; a larger Watch live with an icon; tabs as a connected group |
 | Who's watching? | A shape and a colour for each person |
-| Player, live and past | Wavy bar, with an upright bar where playback is; the controls as a group; a larger Pause; shapes in the arrows |
+| Player, live and past | Wavy bar, with an upright bar where playback is; the controls as a group; Pause the group's first member; shapes in the arrows |
 | Poll, prediction | The options as a group, higher, the leader filled with the accent, percentages in the display type |
 | Points claimed | "+50" in a magenta burst |
 | Quality and the other panels, Settings | Rows as groups; the chosen one has a check in a shape; switches have a check in the thumb |

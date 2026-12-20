@@ -595,7 +595,7 @@ class PlayerScreenTest {
         }
     }
 
-    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: nothing lies over the video. */
+    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: it ends at or above the video's top. */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {

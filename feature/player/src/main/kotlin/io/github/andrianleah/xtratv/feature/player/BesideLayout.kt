@@ -24,8 +24,10 @@ import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
  * When that room (the video's width less `player-info-beside`, `player-margin`, `player-title-gap` and the buttons) is
  * narrower than the block needs to show the channel's name whole, the block moves as it is, at the same x and as wide as
  * the bottom row (a longer name still ends inside the video), above the title row: the two, `player-info-above-gap`
- * apart, centred in the band above the video and never nearer the screen's top than `player-info-above-top`. Beside the narrow chat that band is shorter than the two,
- * so they lie on the video's top, as they may while the controls show. The buttons, alone, are centred under the video.
+ * apart, centred in the band above the video and never nearer the screen's top than `player-info-above-top`. At today's
+ * tokens the floor wins at every width: the stack starts at 16, and beside the narrow and the normal chat, whose band
+ * is shorter than the two, it lies on the video's top, as it may while the controls show. The buttons, alone, are
+ * centred under the video.
  * The language, the chat's width and the number of buttons decide it, measured as they are on the screen.
  *
  * [video] is the video's frame, in mockup px; [info] lays the block out with the modifier it is given, and [buttons] is

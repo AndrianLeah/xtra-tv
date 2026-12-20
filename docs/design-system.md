@@ -231,7 +231,7 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.more-top` | 60 | a grid's failed next page: the last row of cards to its message ("Couldn't load more channels") |
 | `xtra.space.more-button` | 24 | the same: its message to Try again |
 | `xtra.space.player-margin` | 56 | beside the chat: the margin of the title, the time and the buttons from the video's edge |
-| `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) |
+| `xtra.space.player-title-top` | 44 | beside the chat: the top of the title row (the badge and the title) and of the ad chips; it holds while the channel's block stays under the bar |
 | `xtra.space.player-title-gap` | 16 | the badge to the title; the info to the buttons beside the chat |
 | `xtra.space.player-badge-top` | 72 | over the video: the badge's top |
 | `xtra.space.player-info-beside` | 48 | beside the chat: where the channel's picture starts (its shape has an edge of its own) |

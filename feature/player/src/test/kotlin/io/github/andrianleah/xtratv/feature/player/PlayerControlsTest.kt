@@ -219,6 +219,22 @@ class PlayerControlsTest {
         compose.waitForIdle()
         compose.assertTheBlockIsAboveTheTitle(widestName)
         assertEquals((576 + 48) / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().left.value, 0.51f)
+        val first = compose.onNodeWithContentDescription("Chat").getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithContentDescription("Info").getUnclippedBoundsInRoot()
+        assertEquals("the buttons' centre is the video's", (576 + 1920) / 4f, (first.left.value + last.right.value) / 2, 0.51f)
+    }
+
+    /**
+     * Beside the narrow chat the video starts at 108, too high for the block and the title row (88 + 12 + the row) to be
+     * centred in the band above it: they start at the 16 px floor, on the video's top, the title row 12 under the block.
+     */
+    @Test
+    fun theMovedStackStartsSixteenFromTheTopBesideTheNarrowChat() {
+        showOn(ChatSide.Right, 384, watchedStream.copy(displayName = widestName))
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle(widestName)
+        assertEquals(16 / 2f, compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot().top.value, 0.51f)
+        assertEquals((16 + 88 + 12) / 2f, compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot().top.value, 0.51f)
     }
 
     /** Moving the block only places it elsewhere: when the controls open the focus is on Chat, as ever. */

@@ -91,7 +91,7 @@ internal fun ChaptersPanel(chapters: List<Chapter>, playing: Chapter?, onPick: (
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
-// The side panels opened from the controls pill: quality, stream info, chat position.
+// The side panels opened from the controls' buttons: quality, stream info, chat position.
 @OptIn(UnstableApi::class)
 @Composable
 internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPlayer: Any?, modifier: Modifier, onPick: (Quality?) -> Unit) {

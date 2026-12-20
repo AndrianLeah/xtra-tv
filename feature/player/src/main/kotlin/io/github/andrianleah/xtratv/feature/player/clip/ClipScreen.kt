@@ -47,7 +47,7 @@ import io.github.andrianleah.xtratv.feature.player.vod.playPause
 
 /**
  * A clip, full screen (mockups "Clip — playing, controls" and "Clip — ended"): OK or a D-pad key shows the channel,
- * the clip, the seek bar (as a VOD's) and the pill ⏯ · Info; Back closes the panel, then leaves.
+ * the clip, the seek bar (as a VOD's) and the buttons ⏯ · Info; Back closes the panel, then leaves.
  */
 @Composable
 fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel: ClipViewModel = hiltViewModel()) {

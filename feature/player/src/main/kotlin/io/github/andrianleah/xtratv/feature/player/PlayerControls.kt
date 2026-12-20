@@ -49,9 +49,7 @@ import io.github.andrianleah.xtratv.feature.player.vod.ScrimUnderTheBar
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 
-// The stream info and the controls pill, laid out for each chat position.
-/** Stream info and the controls pill, over a bottom scrim (mockup "Player · chat over video, solid"). */
-/** Where the stream info and the pill go: in the black bars beside the chat, or over the video. */
+/** Where the stream info and the buttons go: in the black bars beside the chat, or over the video (mockup "Player · chat over video, solid"). */
 internal enum class ControlsLayout { Beside, OverWithChat, Full }
 
 @Composable
@@ -70,7 +68,7 @@ internal fun Controls(
     /** The heart after Info: shown only live, once Twitch has said whether this person follows the channel. */
     follow: FollowState = FollowState.Hidden,
     onFollow: () -> Unit = {},
-    /** The pill's first action, where the focus starts. */
+    /** The group's first button, where the focus starts. */
     first: FocusRequester = remember { FocusRequester() },
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -147,7 +145,7 @@ internal fun Controls(
             ControlsLayout.Full -> ButtonsAndHeart(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), heart)
         }
         // When a panel closes, or the bar changes: behind live the bar takes the focus, as on past broadcasts; live, the
-        // pill's first action does. After the unfollow question, whatever the answer, the heart has it again.
+        // group's first button does. After the unfollow question, whatever the answer, the heart has it again.
         val behind = live.position is LivePosition.Behind
         var asked by remember { mutableStateOf(false) }
         LaunchedEffect(panel, behind) {

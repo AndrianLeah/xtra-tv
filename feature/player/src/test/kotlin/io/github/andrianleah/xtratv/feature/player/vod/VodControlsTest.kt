@@ -214,8 +214,10 @@ class VodControlsTest {
         showBeside(pastBroadcast(widestName))
         compose.waitForIdle()
         compose.assertTheBlockIsAboveTheTitle(widestName)
+        val block = compose.onNodeWithTag("channel-block").getUnclippedBoundsInRoot()
+        assertEquals("the block ends a margin before the video's end", (1344 - 56) / 2f, block.right.value, 0.51f)
         val shown = compose.onNodeWithText(widestName).getUnclippedBoundsInRoot()
-        assertTrue("the name ends at ${shown.right}", shown.right.value <= 1344 / 2f + 0.01f)
+        assertTrue("the name ends at ${shown.right}, the block at ${block.right}", shown.right.value <= block.right.value + 0.01f)
     }
 
     /** The badge says "PAST BROADCAST": the details under the name leave it out, beside the chat and over the video alike. */
