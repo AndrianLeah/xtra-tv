@@ -93,6 +93,9 @@ class LivePlayer(
     private val _paused = MutableStateFlow(false)
     override val paused: StateFlow<Boolean> = _paused.asStateFlow()
 
+    private val _moving = MutableStateFlow(false)
+    override val moving: StateFlow<Boolean> = _moving.asStateFlow()
+
     private val _speed = MutableStateFlow(1f)
     override val speed: StateFlow<Float> = _speed.asStateFlow()
 
@@ -140,6 +143,11 @@ class LivePlayer(
 
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) _ended.tryEmit(Unit)
+            }
+
+            // Moving only while it really plays: buffering, paused or ended, the video stands still.
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _moving.value = isPlaying
             }
 
             override fun onPlayerError(error: PlaybackException) {

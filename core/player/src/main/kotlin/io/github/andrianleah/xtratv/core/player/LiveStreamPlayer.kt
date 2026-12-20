@@ -20,6 +20,12 @@ interface LiveStreamPlayer {
     /** True while paused, by [togglePause] or the remote's play/pause key. */
     val paused: StateFlow<Boolean>
 
+    /**
+     * True while the video moves: it plays, neither paused nor waiting for data (Media3's `isPlaying`). A bar is a wave
+     * only then (docs, "Material 3 Expressive", rule 2).
+     */
+    val moving: StateFlow<Boolean>
+
     /** The playback speed, one of [PlaybackSpeeds]; 1 whenever something starts. */
     val speed: StateFlow<Float>
 

@@ -18,6 +18,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.semantics
+
+/** Whether a [WavyBar] draws its done part as a wave (true) or as a straight line: what tests read of its shape. */
+val Waving = SemanticsPropertyKey<Boolean>("Waving")
+private var SemanticsPropertyReceiver.waving by Waving
 
 /**
  * A bar whose done part is a wave while what it measures goes on ([moving]) and a straight line when it does not
@@ -32,7 +39,7 @@ fun WavyBar(fraction: () -> Float, moving: Boolean, modifier: Modifier = Modifie
     val stroke = with(LocalDensity.current) { Stroke((if (focused) size.waveStrokeFocused else size.waveStroke).toPx(), cap = StrokeCap.Round) }
     val thumbColor = colors.onPrimaryContainer
     Box(
-        modifier.drawWithContent {
+        modifier.semantics { waving = moving }.drawWithContent {
             drawContent()
             if (thumb) {
                 val bar = if (focused) Size(size.waveThumbFocusedWidth.toPx(), size.waveThumbFocusedHeight.toPx()) else Size(size.waveThumbWidth.toPx(), size.waveThumbHeight.toPx())

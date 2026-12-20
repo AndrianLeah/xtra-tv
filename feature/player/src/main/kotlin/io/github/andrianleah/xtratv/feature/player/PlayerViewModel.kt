@@ -156,6 +156,9 @@ class PlayerViewModel @Inject constructor(
     /** The "Ad break skipped · N s behind" chip's seconds; null when it is not shown. */
     val adSkippedBehindS: StateFlow<Int?> get() = timeline.adSkippedBehindS
 
+    /** The "Can't go back to live right now" notice shows. */
+    val backToLiveFailed: StateFlow<Boolean> get() = timeline.backToLiveFailed
+
     /** Twitch's side of watching this stream (Plan 9): minutes, the points bonus, polls and predictions. */
     private val watch = MutableStateFlow<WatchSession?>(null)
 
@@ -253,8 +256,8 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    /** Paused with a media key: a live stream has no button for it. */
-    val paused: StateFlow<Boolean> get() = player.paused
+    /** The video moves: neither paused (with a media key: a live stream has no button for it) nor waiting for data; the bar is a wave only then. */
+    val moving: StateFlow<Boolean> get() = player.moving
 
     /** Playing for real: the screen shows this stream, which is neither paused nor loading (live or behind on its recording). */
     private fun playing(): Boolean = active && _state.value is PlayerState.Playing && (player.mediaPlayer?.isPlaying ?: !player.paused.value)
@@ -350,7 +353,7 @@ class PlayerViewModel @Inject constructor(
     /** Behind: forward by [stepMs]. */
     fun forward(stepMs: Long) = timeline.forward(stepMs)
 
-    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on. */
+    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on and the screen says so. */
     fun backToLive() {
         if (timeline.position.value == LivePosition.Live || _state.value !is PlayerState.Playing) return
         backJob?.cancel()
@@ -362,7 +365,7 @@ class PlayerViewModel @Inject constructor(
                     timeline.wentLive("viewer")
                 }
                 MasterResult.Offline -> _state.value = PlayerState.Offline(login)
-                is MasterResult.Failed -> Unit
+                is MasterResult.Failed -> timeline.liveUnavailable()
             }
         }
     }

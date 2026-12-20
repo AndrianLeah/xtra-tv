@@ -31,7 +31,13 @@ import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.core.designsystem.Waving
+import androidx.compose.ui.test.SemanticsMatcher
+import org.junit.Assert.assertFalse
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import com.github.andreyasadchy.xtra.player.hls.AdLog
@@ -73,18 +79,21 @@ class PlayerScreenTest {
     /** The system's Back, as the activity sends it when no node has the focus to see the key first. */
     private var back: OnBackPressedDispatcher? = null
 
+    private lateinit var viewModel: PlayerViewModel
+
     private fun show(
         store: MemorySettingsStore = MemorySettingsStore(),
         sessions: WatchSessions = quietSessions,
         answers: FakeResolver = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
         follows: FakeFollows = FakeFollows(),
+        recordings: FakeRecordings = FakeRecordings(Recording.None),
     ): MutableState<Boolean> {
         val shown = mutableStateOf(true)
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
             StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, sessions, follows,
-        )
+            BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows,
+        ).also { this.viewModel = it }
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             val inputMode = LocalInputModeManager.current
@@ -532,6 +541,93 @@ class PlayerScreenTest {
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertTrue(zaps.isEmpty())
         assertEquals(0, leaves)
+    }
+
+    /** Spec 16.5: with the chat over the video on the left, "+50 Channel points" springs in past the column, not over it. */
+    @Test
+    fun thePointsBurstStaysOffAChatOverTheVideoOnTheLeft() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.side, ChatSide.Left) }
+        show(store, watching)
+        says(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        for (position in listOf(ChatPosition.OverSolid, ChatPosition.OverSeeThrough, ChatPosition.Beside)) {
+            runBlocking { store.set(ChatSettings.position, position) }
+            compose.waitForIdle()
+            val chat = compose.onNodeWithTag("chat-lines").getUnclippedBoundsInRoot()
+            val burst = compose.onNodeWithTag("points-burst", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val pill = compose.onNodeWithTag("points-pill", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("$position: the burst ${burst.left} starts past the column's edge ${chat.right}", burst.left >= chat.right)
+            assertTrue("$position: so does the pill", pill.left >= chat.right)
+        }
+    }
+
+    /** The bar's shape, as the wave says it ([Waving]). */
+    private fun barWaves(): Boolean =
+        compose.onNode(SemanticsMatcher.keyIsDefined(Waving), useUnmergedTree = true).fetchSemanticsNode().config[Waving]
+
+    /** Design rule 2: a wave while the video plays; waiting for data (buffering), a straight line, as when paused. */
+    @Test
+    fun theBarIsStraightWhileTheVideoWaits() {
+        show()
+        press(Key.DirectionCenter)
+        assertTrue("playing: a wave", barWaves())
+        compose.runOnIdle { player.moving.value = false }
+        compose.waitForIdle()
+        assertFalse("waiting: a straight line", barWaves())
+    }
+
+    /** Spec 16.5, design "Player — live bar: Live, chat beside": the video ends above the bar's row at every chat width. */
+    @Test
+    fun besideTheChatTheBarLeavesTheVideosLastRows() {
+        val store = MemorySettingsStore()
+        show(store)
+        press(Key.DirectionCenter)
+        for (width in ChatWidth.entries) {
+            runBlocking { store.set(ChatSettings.width, width) }
+            compose.waitForIdle()
+            val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
+            val bar = compose.onNodeWithTag("seek-bar").getUnclippedBoundsInRoot()
+            assertTrue("$width: the bar's row ${bar.top} starts at or below the video's bottom ${video.bottom}", bar.top >= video.bottom)
+        }
+    }
+
+    /** Spec 16.5: Back to live that can't open the live says so, and the recording plays on. */
+    @Test
+    fun theScreenSaysWhenBackToLiveFails() {
+        val ready = MasterResult.Ready("https://usher/luna.m3u8")
+        show(answers = FakeResolver(ready, MasterResult.Failed(RuntimeException("usher"))), recordings = FakeRecordings(Recording.Readable("2958400574", "rec")))
+        press(Key.DirectionCenter)
+        compose.runOnIdle { viewModel.rewind(10_000) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Back to live").requestFocus()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Can’t go back to live right now").assertExists()
+        compose.onNodeWithText("Back to live").assertExists()
+    }
+
+    /** Spec 16.5: after the question, whatever the answer (Cancel, Back, Unfollow), the heart has the focus again, not Chat. */
+    @Test
+    fun afterTheUnfollowQuestionTheFocusGoesBackToTheHeart() {
+        show(follows = FakeFollows(followed))
+        onTheHeart("Following")
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Cancel").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Following").assertIsFocused()
+
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertExists()
+        press(Key.Back)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Following").assertIsFocused()
+
+        press(Key.DirectionCenter)
+        press(Key.DirectionRight)
+        compose.onNodeWithText("Unfollow").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Follow").assertIsFocused()
     }
 
     /** A raid that came while a panel was open takes the focus when the panel closes: OK then stays here. */

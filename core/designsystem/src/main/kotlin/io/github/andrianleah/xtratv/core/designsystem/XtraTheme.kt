@@ -135,6 +135,7 @@ class XtraSpace {
     val playerControlsOver = 960.px
     val playerToolbarOver = 944.px
     val playerBarBeside = 932.px
+    val playerVideoEnd = 930.px
     val playerBarOver = 864.px
     val barGap = 20.px
     val barGapTight = 10.px

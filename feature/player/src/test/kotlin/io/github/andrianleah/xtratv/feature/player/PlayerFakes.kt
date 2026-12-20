@@ -31,6 +31,8 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
     override fun stop() { stops++; calls += "stop" }
     override fun selectQuality(quality: Quality?) { if (recordsQuality) calls += "quality:$quality" }
     override val paused = MutableStateFlow(false)
+    /** Playing unless paused; a test sets it false alone for a video that waits for data. */
+    override val moving = MutableStateFlow(true)
     override val speed = MutableStateFlow(1f)
     override fun setSpeed(speed: Float) { this.speed.value = speed }
     override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs"; position = startMs; speed.value = 1f }
@@ -40,7 +42,10 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
     override fun positionMs() = position
     override fun durationMs() = duration
     override fun seekBy(deltaMs: Long) { calls += "seek:$deltaMs"; position += deltaMs }
-    override fun togglePause() { paused.value = !paused.value }
+    override fun togglePause() {
+        paused.value = !paused.value
+        moving.value = !paused.value
+    }
 
     val recordings get() = calls.filter { it.startsWith("rec:") }
     val vods get() = calls.filter { it.startsWith("vod:") }

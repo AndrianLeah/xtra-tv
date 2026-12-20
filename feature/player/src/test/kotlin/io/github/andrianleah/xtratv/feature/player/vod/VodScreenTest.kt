@@ -34,6 +34,10 @@ import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.SemanticsMatcher
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -330,4 +334,18 @@ class VodScreenTest {
         assertEquals(11_220_000L, player.position)
         compose.onNodeWithText("Elden Ring").assertDoesNotExist()
     }
+
+    /** Design rule 2: the past broadcast's bar is a wave while it plays; waiting for data (buffering), a straight line, as when paused. */
+    @Test
+    fun theBarIsStraightWhileTheVideoWaits() {
+        val player = show()
+        press(Key.DirectionCenter)
+        assertTrue("playing: a wave", barWaves())
+        compose.runOnIdle { player.moving.value = false }
+        compose.waitForIdle()
+        assertFalse("waiting: a straight line", barWaves())
+    }
+
+    private fun barWaves(): Boolean =
+        compose.onNode(SemanticsMatcher.keyIsDefined(Waving), useUnmergedTree = true).fetchSemanticsNode().config[Waving]
 }

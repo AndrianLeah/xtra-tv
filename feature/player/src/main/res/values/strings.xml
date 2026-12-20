@@ -99,6 +99,7 @@
     <string name="clip_missing_body">It may have been deleted.</string>
     <string name="clip_failed_title">Can’t play this clip</string>
     <string name="live_back_to_live">Back to live</string>
+    <string name="live_back_to_live_failed">Can’t go back to live right now</string>
     <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Ad break skipped · %1$d s behind</string>
     <string name="points_claimed">+%1$d channel points</string>

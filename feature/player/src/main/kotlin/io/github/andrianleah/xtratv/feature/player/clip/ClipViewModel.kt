@@ -40,6 +40,8 @@ class ClipViewModel @Inject constructor(
     private val _playback = MutableStateFlow<ClipPlayback?>(null)
     val playback: StateFlow<ClipPlayback?> = _playback.asStateFlow()
     val paused: StateFlow<Boolean> get() = player.paused
+    /** The video moves: neither paused nor waiting for data; the bar is a wave only then. */
+    val moving: StateFlow<Boolean> get() = player.moving
     val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private var job: Job? = null

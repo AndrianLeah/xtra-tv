@@ -49,13 +49,16 @@ class PlayerControlsTest {
         return compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot().top.value
     }
 
-    /** Pair 73: with the narrow chat the video is 864 high and the band above it 108: the title row is centred in it (frame: top 35). */
+    /**
+     * Pair 73: with the narrow chat the video is 864 high; it ends where the normal chat's does (930), above the bar's row,
+     * so the band above it is 66: the title row is centred in it (top 14).
+     */
     @Test
     fun theTitleRowIsCentredInTheBandOverANarrowChat() {
         val top = badgeTop(384)
         val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
-        assertEquals(54.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
-        assertEquals(35.px.value, top, 1f)
+        assertEquals(33.px.value, (badge.top.value + badge.bottom.value) / 2, 0.51f)
+        assertEquals(14.px.value, top, 1f)
     }
 
     /** Pair 74: with the wide chat the band is 162: the row's centre is at 81 (frame: top 62). */
@@ -75,7 +78,7 @@ class PlayerControlsTest {
         for (width in listOf(384, 480, 576)) assertEquals("width $width", badgeTopFor(width), chips.getValue(width), 1f)
     }
 
-    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 35.px.value; 480 -> 44.px.value; else -> 62.px.value }
+    private fun badgeTopFor(chatWidth: Int): Float = when (chatWidth) { 384 -> 14.px.value; 480 -> 44.px.value; else -> 62.px.value }
 
     /** The normal chat keeps the row at 44 where frames 29, 35, 40 and 41 draw it. */
     @Test
@@ -99,7 +102,7 @@ class PlayerControlsTest {
         assertTrue(compose.onNodeWithText("title").getUnclippedBoundsInRoot().left > badge.right)
     }
 
-    /** Mockup "Player — live bar: Live": centred at y 956, below the video (which ends at 945), as when behind. */
+    /** Mockup "Player — live bar: Live": centred at y 956, below the video (which ends at 930), as when behind. */
     @Test
     fun theLiveBarIsBelowTheVideo() {
         show()

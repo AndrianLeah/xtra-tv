@@ -24,6 +24,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
@@ -40,6 +41,7 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
@@ -71,7 +73,8 @@ fun PlayerScreen(
     val canRewind by viewModel.canRewind.collectAsStateWithLifecycle()
     val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
     val claimedPoints by viewModel.claimedPoints.collectAsStateWithLifecycle()
-    val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val moving by viewModel.moving.collectAsStateWithLifecycle()
+    val backToLiveFailed by viewModel.backToLiveFailed.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
@@ -82,6 +85,8 @@ fun PlayerScreen(
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
+    // What the chat leaves of the video: the points and the chips keep to it.
+    val clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px)
     val shell = rememberPlayerShell(onLeave)
 
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
@@ -126,7 +131,7 @@ fun PlayerScreen(
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
         answer = if (raidCard != null && !covered && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {
-        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) {
+        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) {
             PlayerSurface(viewModel.mediaPlayer)
             if (skipping && beside) SkippingAd()
         }
@@ -161,7 +166,7 @@ fun PlayerScreen(
                     onOpen = { shell.send(UiEvent.Open(it)) },
                     live = LiveBarState(
                         position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
-                        canRewind = canRewind, playing = !paused,
+                        canRewind = canRewind, playing = moving,
                         onRewind = { viewModel.rewind(it) },
                         onSeek = { to ->
                             val delta = to - positionMs
@@ -186,18 +191,19 @@ fun PlayerScreen(
             PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
         }
         if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
-        // The chip sits at the video's top right: past the chat column when it is on the right.
+        // The chips sit at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
-        val chat = if (chatShown && playing && chatStyle.side == ChatSide.Right) chatStyle.width.px else 0
+        val chatOnTheRight = 1920 - (clear.x + clear.width)
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = if (beside) titleRowTop(chatStyle.width.px) else space.playerBadgeTop, end = chat.px + if (beside) space.playerMargin else space.page),
+            Modifier.align(Alignment.TopEnd).padding(top = if (beside) titleRowTop(chatStyle.width.px) else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
             AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
             AdBreakChip(adSkippedBehindS, Modifier)
+            BackToLiveFailedChip(backToLiveFailed && playing, Modifier)
         }
-        // At the video's top left: the chat never covers it, nor does it cover the chat.
-        PointsClaimed(claimedPoints, Modifier.absoluteOffset(frame.x.px + space.pointsLeft, maxOf(frame.y.px + space.pointsTop, space.pointsLeft)))
+        // At the top left of what the chat leaves of the video: the chat never covers it, nor does it cover the chat.
+        PointsClaimed(claimedPoints, Modifier.absoluteOffset(clear.x.px + space.pointsLeft, maxOf(clear.y.px + space.pointsTop, space.pointsLeft)))
         if (state is PlayerState.Playing) when (shell.ui.panel) {
             Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                 viewModel.selectQuality(it)

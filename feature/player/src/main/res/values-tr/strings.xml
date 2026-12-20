@@ -93,6 +93,7 @@
     <string name="clip_missing_body">Silinmiş olabilir.</string>
     <string name="clip_failed_title">Bu klip oynatılamıyor</string>
     <string name="live_back_to_live">Canlıya dön</string>
+    <string name="live_back_to_live_failed">Şu anda canlıya dönülemiyor</string>
     <string name="live_mark">CANLI</string>
     <string name="live_ad_break_skipped">Reklam arası atlandı · %1$d sn geride</string>
     <string name="points_claimed">+%1$d kanal puanı</string>

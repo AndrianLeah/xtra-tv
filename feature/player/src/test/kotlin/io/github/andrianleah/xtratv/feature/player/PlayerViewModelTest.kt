@@ -882,6 +882,24 @@ class PlayerViewModelTest {
         assertTrue(events.toString(), "back_to_live" in events)
     }
 
+    /** Spec 16.5: the live can't be opened: the recording plays on, the screen says so for a moment, and nothing else changes. */
+    @Test
+    fun aBackToLiveThatFailsStaysOnTheRecordingAndSaysSo() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, MasterResult.Failed(RuntimeException("usher")))
+        runCurrent()
+        vm.rewind(10_000)
+
+        vm.backToLive()
+        runCurrent()
+
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(1, player.played.size)
+        assertTrue("the notice shows", vm.backToLiveFailed.value)
+        advanceTimeBy(LiveTimeline.CHIP_MS); runCurrent()
+        assertFalse("then it goes", vm.backToLiveFailed.value)
+    }
+
     @Test
     fun aLongPauseResumesOnTheRecording() = runTest(dispatcher) {
         val (vm, player) = liveWith(FakeRecordings(readable))

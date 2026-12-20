@@ -161,6 +161,20 @@ class LivePlayerTest {
         }
     }
 
+    /** Waiting for its first data, the video stands still, and its bar is a straight line (docs, "Material 3 Expressive", rule 2). */
+    @Test
+    fun aVideoWaitingForDataDoesNotMove() {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
+            assertFalse(player.paused.value)
+            assertFalse(player.player.isPlaying)
+            assertFalse(player.moving.value)
+        } finally {
+            player.release()
+        }
+    }
+
     @Test
     fun selectQualityCapsVideoHeight() {
         val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })

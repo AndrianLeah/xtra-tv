@@ -17,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -46,6 +48,7 @@ import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
@@ -76,10 +79,6 @@ internal fun Controls(
     /** The pill's first action, where the focus starts. */
     first: FocusRequester = remember { FocusRequester() },
 ) {
-    // With the chat on the left, everything placed from the left edge moves past the column.
-    val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
-    // Where the video's area ends on the right: before the chat column when it lies over the video's right side.
-    val right = 1920 - if (layout == ControlsLayout.OverWithChat && chatSide == ChatSide.Right) chatWidth else 0
     val locale = LocalConfiguration.current.locales[0]
     val now by rememberTickingNow()
     val startedAt = info?.startedAt.toInstantOrNull()
@@ -93,8 +92,9 @@ internal fun Controls(
     val space = XtraTheme.space
     val beside = layout == ControlsLayout.Beside
     // The video's own edges (mockup px): beside, the black bars; over, the screen less the chat where it lies on it.
-    val left = start
-    val videoRight = if (beside) start + 1920 - chatWidth else right
+    val clear = clearOfChat(beside, chatShown = layout != ControlsLayout.Full, chatSide, chatWidth)
+    val left = clear.x
+    val videoRight = clear.x + clear.width
     val videoWidth = videoRight - left
     // What lies to the right of the video: the chat, where it covers the video's right side.
     val chatEdge = 1920 - videoRight
@@ -145,11 +145,12 @@ internal fun Controls(
             GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
-        // Keyed by the channel: another channel's state never plays the press burst.
+        val heartFocus = remember { FocusRequester() }
         val heart: @Composable () -> Unit = {
             if (follow is FollowState.Shown) {
+                // Keyed by the channel: another channel's state never plays the press burst.
                 key(follow.channelId) {
-                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, size = FollowButtonSize.Icon)
+                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, Modifier.focusRequester(heartFocus), size = FollowButtonSize.Icon)
                 }
             }
         }
@@ -163,9 +164,14 @@ internal fun Controls(
             ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page - space.toolbar), trailing = heart)
             ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), trailing = heart)
         }
-        // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
+        // When a panel closes, or the bar changes: behind live the bar takes the focus, as on past broadcasts; live, the
+        // pill's first action does. After the unfollow question, whatever the answer, the heart has it again.
         val behind = live.position is LivePosition.Behind
-        LaunchedEffect(panel, behind) { if (panel == Panel.None) (if (behind) barFocus else first).requestFocus() }
+        var asked by remember { mutableStateOf(false) }
+        LaunchedEffect(panel, behind) {
+            if (panel == Panel.None) (if (asked && follow is FollowState.Shown) heartFocus else if (behind) barFocus else first).requestFocus()
+            asked = panel == Panel.Unfollow
+        }
     }
 }
 

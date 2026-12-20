@@ -11,8 +11,13 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +57,18 @@ class WavyBarTest {
 
     @Test
     fun whatIsLeftIsNotInTheAccent() = assertEquals(0, draw(moving = true).high(580, 1010))
+
+    /** What tests of the screens read of the shape ([Waving]) is what is drawn: a wave while moving, a line otherwise. */
+    @Test
+    fun theShapeIsReadable() {
+        var moving by mutableStateOf(true)
+        compose.setContent { XtraTvTheme { WavyBar({ 0.5f }, moving, Modifier.size(1000.px, 64.px)) } }
+        fun waving() = compose.onNode(SemanticsMatcher.keyIsDefined(Waving)).fetchSemanticsNode().config[Waving]
+        assertTrue(waving())
+        moving = false
+        compose.waitForIdle()
+        assertFalse(waving())
+    }
 
     /** In the player the wave stands still: moving, it took the Shield from 39 % to 91 % of a core (2026-12-15), and the eye from the video. */
     @Test

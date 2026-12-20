@@ -93,6 +93,7 @@
     <string name="clip_missing_body">Vielleicht wurde er gelöscht.</string>
     <string name="clip_failed_title">Dieser Clip lässt sich nicht abspielen</string>
     <string name="live_back_to_live">Zurück zu Live</string>
+    <string name="live_back_to_live_failed">Zurück zu Live ist gerade nicht möglich</string>
     <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Werbung übersprungen · %1$d s zurück</string>
     <string name="points_claimed">+%1$d Kanalpunkte</string>

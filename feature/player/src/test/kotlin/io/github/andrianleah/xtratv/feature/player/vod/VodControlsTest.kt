@@ -7,7 +7,6 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,8 +27,7 @@ class VodControlsTest {
         compose.setContent {
             XtraTvTheme {
                 VodControls(
-                    details = details, login = "lirik", beside = true, frame = VideoFrame(0, 135, 1440, 810),
-                    chatShown = true, chatSide = ChatSide.Right, chatWidth = 480,
+                    details = details, login = "lirik", beside = true, clear = VideoFrame(0, 120, 1440, 810),
                     positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {},

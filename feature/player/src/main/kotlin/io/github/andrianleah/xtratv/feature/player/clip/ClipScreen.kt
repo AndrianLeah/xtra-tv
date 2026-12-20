@@ -54,6 +54,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val playing = state == ClipState.Playing
     val shell = rememberPlayerShell(onLeave)
@@ -79,6 +80,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
                         time.positionMs = it
                     },
                     paused = paused, onPlayPause = viewModel::togglePause, speed = speed, panel = shell.ui.panel, onOpen = { shell.send(UiEvent.Open(it)) },
+                    moving = moving,
                 )
             }
             ClipState.Ended -> ClipEnded(playback, onReplay = viewModel::replay, onLeave = onLeave)
@@ -124,13 +126,15 @@ internal fun ClipControls(
     speed: Float,
     panel: Panel,
     onOpen: (Panel) -> Unit,
+    /** The clip moves (it plays, and waits for no data): the bar is a wave only then. */
+    moving: Boolean = !paused,
 ) {
     val barFocus = remember { FocusRequester() }
     val clip = playback?.clip
     Box(Modifier.fillMaxSize()) {
         BottomScrim()
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
-        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = !paused)
+        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
         Box(Modifier.absoluteOffset(y = XtraTheme.space.playerToolbarOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             ControlsToolbar(
                 listOf(

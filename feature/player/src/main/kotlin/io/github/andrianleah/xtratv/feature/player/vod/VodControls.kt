@@ -37,7 +37,6 @@ import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
@@ -69,17 +68,15 @@ private fun PastBroadcastBadge(modifier: Modifier) {
 /**
  * The VOD's controls (mockups "VOD — chat replay beside, controls shown" and "VOD — chat hidden: …"): the channel
  * and the video, the seek row, and the group ⏯ · Chat · quality · Speed · Chapters · Info (Chapters, icon and name, only when there are two or more). [beside] lays them in the black bars around
- * the video, as live streams do.
+ * the video, as live streams do; they keep to [clear], what the chat leaves of the video. The bar is a wave while the
+ * video is [moving].
  */
 @Composable
 internal fun VodControls(
     details: VideoDetails?,
     login: String,
     beside: Boolean,
-    frame: VideoFrame,
-    chatShown: Boolean,
-    chatSide: ChatSide,
-    chatWidth: Int,
+    clear: VideoFrame,
     positionMs: Long,
     durationMs: Long,
     target: Long?,
@@ -94,14 +91,15 @@ internal fun VodControls(
     panel: Panel,
     onOpen: (Panel) -> Unit,
     hasChapters: Boolean = false,
+    moving: Boolean = !paused,
 ) {
     val now = remember { Instant.now() }
     val video = details?.video
     val name = video?.channelName ?: login
     val brand = brandColor(details?.colorHex)
     val meta = vodMeta(details, now)
-    val left = if (beside) frame.x else if (chatShown && chatSide == ChatSide.Left) chatWidth else 0
-    val right = if (beside) frame.x + frame.width else 1920 - if (chatShown && chatSide == ChatSide.Right) chatWidth else 0
+    val left = clear.x
+    val right = clear.x + clear.width
     val barFocus = remember { FocusRequester() }
 
     val space = XtraTheme.space
@@ -124,7 +122,7 @@ internal fun VodControls(
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
             OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
-        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = !paused)
+        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
 
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
