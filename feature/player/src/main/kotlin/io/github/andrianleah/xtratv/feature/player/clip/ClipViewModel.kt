@@ -72,6 +72,9 @@ class ClipViewModel @Inject constructor(
         }
     }
 
+    /** Try again after a failure: looks the clip up again. */
+    fun retry() = open()
+
     fun replay() = play()
 
     fun positionMs(): Long = player.positionMs()

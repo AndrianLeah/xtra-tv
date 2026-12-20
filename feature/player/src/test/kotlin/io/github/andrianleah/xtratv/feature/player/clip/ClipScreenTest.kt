@@ -76,6 +76,32 @@ class ClipScreenTest {
         return player
     }
 
+    /** A lookup that fails shows Try again, focused: OK looks the clip up again, and it plays. */
+    @Test
+    fun aFailedClipOffersTryAgain() {
+        var answers = 0
+        val player = FakePlayer().apply { duration = 30_000 }
+        val playback = ClipPlayback(
+            "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
+        )
+        val vm = ClipViewModel(
+            SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { if (answers++ == 0) error("offline") else playback }, player,
+        )
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { ClipScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused()
+        assertEquals(0, player.clips.size)
+
+        press(Key.DirectionCenter)
+        assertEquals(1, player.clips.size)
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(0, leaves)
+    }
+
     private fun press(key: Key) {
         compose.onRoot().performKeyInput { pressKey(key) }
         compose.waitForIdle()

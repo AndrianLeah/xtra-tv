@@ -76,6 +76,22 @@ class ClipViewModelTest {
         assertEquals(ClipState.Playing, vm.state.value)
     }
 
+    /** A lookup that failed is made again by Try again, and the clip plays once Twitch answers. */
+    @Test
+    fun retryLoadsAFailedClipAgain() = runTest(dispatcher) {
+        var answers = 0
+        val player = FakePlayer(recordsQuality = false)
+        val vm = viewModel(player, clips = { if (answers++ == 0) error("offline") else playback })
+        runCurrent()
+        assertEquals(ClipState.Failed, vm.state.value)
+        assertEquals(emptyList<String>(), player.calls)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(ClipState.Playing, vm.state.value)
+        assertEquals(listOf("clip:$url"), player.calls)
+    }
+
     @Test
     fun missingClipSaysSo() = runTest(dispatcher) {
         val player = FakePlayer(recordsQuality = false)
