@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How much of each video shown was watched, 0 to 1, from where it was left ([shares], by video id): the list as it lands
@@ -21,10 +22,20 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
     private var ready = false
     private var job: Job? = null
 
-    /** The list as it lands: a Ready one is asked for, unless this very list was asked last; a refresh still running is dropped. */
-    fun show(videos: Paged<Video>) {
+    /**
+     * The list as it lands: a Ready one is asked for, unless this very list was asked last; a refresh still running is
+     * dropped. Waits for the answer for at most [waitMs] (0: not at all) and returns the shares known by then: the caller
+     * publishes the list with them, so a card's first frame has its bar. Slow shares (or none, when they fail) never hold
+     * the list back past [waitMs]; a late answer still lands in [shares] when it comes.
+     */
+    @IgnorableReturnValue
+    suspend fun show(videos: Paged<Video>, waitMs: Long = 0): Map<String, Float> {
         ready = videos is Paged.Ready
-        if (videos is Paged.Ready) refresh(videos.items)
+        if (videos is Paged.Ready) {
+            refresh(videos.items)
+            if (waitMs > 0) withTimeoutOrNull(waitMs) { job?.join() }
+        }
+        return mutableShares.value
     }
 
     /** Back from a video, where each was left may have changed: the last list is asked again, while the list shown is Ready. */
@@ -41,5 +52,10 @@ class WatchedShares(private val scope: CoroutineScope, private val positions: Re
         last = videos
         job?.cancel()
         job = scope.launch { mutableShares.value = positions.shares(videos) }
+    }
+
+    companion object {
+        /** A DataStore read of a few keys takes milliseconds; a list never waits for it longer than a quarter of a second. */
+        const val LIST_WAIT_MS = 250L
     }
 }

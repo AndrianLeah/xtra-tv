@@ -35,11 +35,23 @@ import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.model.Paged
+import androidx.lifecycle.SavedStateHandle
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.player.ResumePositions
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
+import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -471,5 +483,32 @@ class CategoryScreenTest {
         show(CategoryState(info = chess, live = live("a", "b", more = More.Idle)))
         compose.onNodeWithTag("card-a").assertIsFocused()
         assertEquals(listOf("more"), calls)
+    }
+
+    /** The screen's start asks Twitch again whether this person follows the category (it may have changed in Browse): once with the page's own first question. */
+    @Test
+    fun theScreenStartRefreshesFollow() {
+        val asked = mutableListOf<String>()
+        val follows = object : CategoryFollowSource {
+            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("game-1", own = false, followed = false) }
+            override suspend fun follow(channelId: String) = true
+            override suspend fun unfollow(channelId: String) = true
+        }
+        val categories = object : CategorySource {
+            override suspend fun info(name: String): CategoryInfo? = null
+            override suspend fun streams(name: String, order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?) = Page<LiveStream>(emptyList(), null)
+            override suspend fun videos(name: String, type: VideoType, order: VideoOrder, languages: Set<StreamLanguage>, cursor: String?) = Page<Video>(emptyList(), null)
+            override suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?) = Page<Clip>(emptyList(), null)
+        }
+        val viewModel = CategoryViewModel(
+            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, MemorySettingsStore(), object : ResumePositions {
+                override suspend fun get(videoId: String): Long? = null
+                override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+            },
+            PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        )
+        compose.setContent { TvMode { XtraTvTheme { CategoryScreen(onStream = { _, _ -> }, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
+        compose.waitForIdle()
+        assertEquals(2, asked.count { it == "status Chess" })
     }
 }

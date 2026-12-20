@@ -1,10 +1,8 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -37,11 +35,11 @@ import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.BesideInfoAndButtons
+import io.github.andrianleah.xtratv.feature.player.BesideTitleRow
 import io.github.andrianleah.xtratv.feature.player.ControlsToolbar
 import io.github.andrianleah.xtratv.feature.player.speedLabel
 
@@ -69,17 +67,15 @@ private fun PastBroadcastBadge(modifier: Modifier) {
 /**
  * The VOD's controls (mockups "VOD — chat replay beside, controls shown" and "VOD — chat hidden: …"): the channel
  * and the video, the seek row, and the group ⏯ · Chat · quality · Speed · Chapters · Info (Chapters, icon and name, only when there are two or more). [beside] lays them in the black bars around
- * the video, as live streams do.
+ * the video, as live streams do; they keep to [clear], what the chat leaves of the video. The bar is a wave while the
+ * video is [moving].
  */
 @Composable
 internal fun VodControls(
     details: VideoDetails?,
     login: String,
     beside: Boolean,
-    frame: VideoFrame,
-    chatShown: Boolean,
-    chatSide: ChatSide,
-    chatWidth: Int,
+    clear: VideoFrame,
     positionMs: Long,
     durationMs: Long,
     target: Long?,
@@ -93,6 +89,7 @@ internal fun VodControls(
     speed: Float,
     panel: Panel,
     onOpen: (Panel) -> Unit,
+    moving: Boolean,
     hasChapters: Boolean = false,
 ) {
     val now = remember { Instant.now() }
@@ -100,8 +97,8 @@ internal fun VodControls(
     val name = video?.channelName ?: login
     val brand = brandColor(details?.colorHex)
     val meta = vodMeta(details, now)
-    val left = if (beside) frame.x else if (chatShown && chatSide == ChatSide.Left) chatWidth else 0
-    val right = if (beside) frame.x + frame.width else 1920 - if (chatShown && chatSide == ChatSide.Right) chatWidth else 0
+    val left = clear.x
+    val right = clear.x + clear.width
     val barFocus = remember { FocusRequester() }
 
     val space = XtraTheme.space
@@ -109,11 +106,7 @@ internal fun VodControls(
     Box(Modifier.fillMaxSize()) {
         if (beside) {
             // The title follows the badge, which is longer in Italian ("TRASMISSIONE PASSATA").
-            Row(
-                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop).width(videoWidth.px - space.page),
-                horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            BesideTitleRow(clear) {
                 PastBroadcastBadge(Modifier)
                 if (video != null) {
                     Text(video.title, style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -124,7 +117,7 @@ internal fun VodControls(
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
             OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
-        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = !paused)
+        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
 
         val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)

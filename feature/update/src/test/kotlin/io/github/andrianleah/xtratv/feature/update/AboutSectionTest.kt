@@ -12,6 +12,11 @@ import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -91,5 +96,21 @@ class AboutSectionTest {
         val about = section { throw IOException("offline") }
         action(about, 1).run(Navigations())
         assertEquals("Couldn’t check", action(about, 1).detail.first())
+    }
+
+    /** A check that stops (the screen went) leaves the row as it was: here the earlier "Up to date", not a blank. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aCancelledUpdateCheckLeavesTheAboutRowAsItWas() = runTest {
+        var hang = false
+        val about = section { if (hang) awaitCancellation() else null }
+        val check = action(about, 1)
+        check.run(Navigations())
+        val before = check.detail.first()
+        hang = true
+        val running = launch(UnconfinedTestDispatcher(testScheduler)) { check.run(Navigations()) }
+        assertEquals("Checking…", check.detail.first())
+        running.cancelAndJoin()
+        assertEquals(before, check.detail.first())
     }
 }

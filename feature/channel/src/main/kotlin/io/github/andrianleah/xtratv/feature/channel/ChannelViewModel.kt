@@ -13,6 +13,7 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -25,6 +26,7 @@ import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -74,6 +76,7 @@ class ChannelViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val positions: ResumePositions,
     private val saved: SavedStateHandle,
+    @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val login: String = checkNotNull(saved["login"])
     private val _state = MutableStateFlow(ChannelState(login))
@@ -84,7 +87,7 @@ class ChannelViewModel @Inject constructor(
     /** The choices the lists were last asked in; null until the settings are known. */
     private var asked: Choices? = null
     private val watchedShares = WatchedShares(viewModelScope, positions)
-    private val toggle = FollowToggle(follows, viewModelScope)
+    private val toggle = FollowToggle(follows, viewModelScope, requests)
 
     /** The pagers' keys are the grid's: a video's id, a clip's slug. Each asks in the choices shown. */
     private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor ->
@@ -105,9 +108,9 @@ class ChannelViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             videosPager.state.collect { list ->
-                _state.update { it.copy(videos = list) }
-                // A first or a next page brings videos whose bars are not known yet.
-                watchedShares.show(list)
+                // A first or a next page brings videos whose bars are not known yet: they are asked for first, so a card's first frame has its bar.
+                val watched = watchedShares.show(list, WatchedShares.LIST_WAIT_MS)
+                _state.update { it.copy(videos = list, watched = watched) }
             }
         }
         viewModelScope.launch { clipsPager.state.collect { list -> _state.update { it.copy(clips = list) } } }

@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,6 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -25,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -46,6 +51,8 @@ import io.github.andrianleah.xtratv.core.player.qualityLabels
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoTop
 import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
@@ -76,10 +83,6 @@ internal fun Controls(
     /** The pill's first action, where the focus starts. */
     first: FocusRequester = remember { FocusRequester() },
 ) {
-    // With the chat on the left, everything placed from the left edge moves past the column.
-    val start = if (layout != ControlsLayout.Full && chatSide == ChatSide.Left) chatWidth else 0
-    // Where the video's area ends on the right: before the chat column when it lies over the video's right side.
-    val right = 1920 - if (layout == ControlsLayout.OverWithChat && chatSide == ChatSide.Right) chatWidth else 0
     val locale = LocalConfiguration.current.locales[0]
     val now by rememberTickingNow()
     val startedAt = info?.startedAt.toInstantOrNull()
@@ -93,25 +96,14 @@ internal fun Controls(
     val space = XtraTheme.space
     val beside = layout == ControlsLayout.Beside
     // The video's own edges (mockup px): beside, the black bars; over, the screen less the chat where it lies on it.
-    val left = start
-    val videoRight = if (beside) start + 1920 - chatWidth else right
+    val clear = clearOfChat(beside, chatShown = layout != ControlsLayout.Full, chatSide, chatWidth)
+    val left = clear.x
+    val videoRight = clear.x + clear.width
     val videoWidth = videoRight - left
-    // What lies to the right of the video: the chat, where it covers the video's right side.
-    val chatEdge = 1920 - videoRight
+    val chatEdge = clear.chatOnTheRight
     Box(Modifier.fillMaxSize()) {
         if (beside) {
-            // Mockup "Player · chat beside video": the title in the black bar above the video: at the file's top beside the
-            // normal chat, centred in the bar beside the narrow and the wide one (frames 73 and 74).
-            val band = videoTop(chatWidth)
-            val titleRow = if (chatWidth == ChatWidth.Normal.px) {
-                Modifier.absoluteOffset(left.px + space.playerMargin, space.playerTitleTop)
-            } else {
-                Modifier.absoluteOffset(x = left.px + space.playerMargin).height(band.px)
-            }
-            Row(
-                titleRow.width(videoWidth.px - space.page),
-                horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically,
-            ) {
+            BesideTitleRow(clear) {
                 // The design's slot for "LIVE"; a longer mark ("В ЭФИРЕ") moves the title.
                 Box(Modifier.widthIn(min = XtraTheme.size.barTimeBeside - space.playerTitleGap)) { LiveBadge() }
                 if (shown.title.isNotEmpty()) {
@@ -145,11 +137,12 @@ internal fun Controls(
             GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
             GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
         )
-        // Keyed by the channel: another channel's state never plays the press burst.
+        val heartFocus = remember { FocusRequester() }
         val heart: @Composable () -> Unit = {
             if (follow is FollowState.Shown) {
+                // Keyed by the channel: another channel's state never plays the press burst.
                 key(follow.channelId) {
-                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, size = FollowButtonSize.Icon)
+                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, Modifier.focusRequester(heartFocus), size = FollowButtonSize.Icon)
                 }
             }
         }
@@ -163,15 +156,38 @@ internal fun Controls(
             ControlsLayout.OverWithChat -> ControlsToolbar(buttons, Modifier.align(Alignment.TopEnd).absoluteOffset(y = space.playerControlsOver).padding(end = chatEdge.px + space.page - space.toolbar), trailing = heart)
             ControlsLayout.Full -> ControlsToolbar(buttons, Modifier.align(Alignment.TopCenter).absoluteOffset(y = space.playerControlsOver), trailing = heart)
         }
-        // Behind live the bar takes the focus, as on past broadcasts; live, the pill's first action does.
+        // When a panel closes, or the bar changes: behind live the bar takes the focus, as on past broadcasts; live, the
+        // pill's first action does. After the unfollow question, whatever the answer, the heart has it again.
         val behind = live.position is LivePosition.Behind
-        LaunchedEffect(panel, behind) { if (panel == Panel.None) (if (behind) barFocus else first).requestFocus() }
+        var asked by remember { mutableStateOf(false) }
+        LaunchedEffect(panel, behind) {
+            if (panel == Panel.None) (if (asked && follow is FollowState.Shown) heartFocus else if (behind) barFocus else first).requestFocus()
+            asked = panel == Panel.Unfollow
+        }
     }
 }
 
 /**
- * The top of the title row in the band above the video beside the chat: the file's 44 beside the normal chat, the badge
- * centred in the band beside the others. The ad chips follow it.
+ * Beside the chat, the badge and the title in the black band above the video (mockup "Player · chat beside video"), at
+ * [titleRowTop], so the row never lies over the video. [video] is the video's frame beside the chat, in mockup px. Live
+ * streams and past broadcasts place it the same way.
+ */
+@Composable
+internal fun BesideTitleRow(video: VideoFrame, content: @Composable RowScope.() -> Unit) {
+    val space = XtraTheme.space
+    // Beside the chat, the column takes the width the video leaves. The badge is the row's tallest item: the title's
+    // line is lower, and is centred on it.
+    Row(
+        Modifier.absoluteOffset(video.x.px + space.playerMargin, titleRowTop(chatWidth = 1920 - video.width))
+            .width(video.width.px - space.page).heightIn(min = XtraTheme.size.liveBadge).testTag("title-row"),
+        horizontalArrangement = Arrangement.spacedBy(space.playerTitleGap), verticalAlignment = Alignment.CenterVertically, content = content,
+    )
+}
+
+/**
+ * The top of the [BesideTitleRow] and of its badge, beside a chat [chatWidth] mockup px wide: the file's 44 beside the
+ * normal chat, the badge centred in the band above the video beside the narrow and the wide one (frames 73 and 74). The
+ * ad chips follow it.
  */
 @Composable
 internal fun titleRowTop(chatWidth: Int): Dp {

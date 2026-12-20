@@ -18,15 +18,23 @@ import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.model.Paged
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -102,7 +110,7 @@ class CategoryViewModelTest {
         follows: CategoryFollowSource = FakeFollows(),
         settings: SettingsStore = MemorySettingsStore(),
         positions: ResumePositions = Positions(),
-    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions)
+    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -224,7 +232,7 @@ class CategoryViewModelTest {
     fun aSavedTabLoadsItsList() = runTest(dispatcher) {
         val categories = FakeCategories()
         val vm = CategoryViewModel(
-            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(),
+            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(), PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher),
         )
         runCurrent()
         assertEquals(CategoryTab.Videos, vm.state.value.tab)
@@ -443,5 +451,39 @@ class CategoryViewModelTest {
         vm.start()
         runCurrent()
         assertEquals(2, base.asked.count { it == "info" })
+    }
+
+    /** A card's first frame has its bar: no state shows the videos Ready before their shares are in it. */
+    @Test
+    fun theFirstReadyStateAlreadyCarriesTheWatchedShares() = runTest(dispatcher) {
+        val categories = FakeCategories(videos = { Page(listOf(video("1")), null) })
+        val vm = viewModel(categories, positions = Positions(mapOf("1" to 1_800_000L)))
+        val seen = mutableListOf<CategoryState>()
+        backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { vm.state.toList(seen) }
+        runCurrent()
+        vm.select(CategoryTab.Videos)
+        runCurrent()
+        val ready = seen.filter { it.videos is Paged.Ready }
+        assertTrue(ready.isNotEmpty())
+        assertTrue("a Ready state without its shares: ${ready.map { it.watched }}", ready.all { it.watched["1"] == 0.5f })
+    }
+
+    /** The shares are a nicety: slow ones never hold the list back for more than a quarter of a second, and land when they come. */
+    @Test
+    fun slowWatchedSharesDoNotHoldTheListBack() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        val slow = object : ResumePositions {
+            override suspend fun get(videoId: String): Long? { gate.await(); return 1_800_000L }
+            override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
+        }
+        val vm = viewModel(FakeCategories(videos = { Page(listOf(video("1")), null) }), positions = slow)
+        vm.select(CategoryTab.Videos)
+        advanceTimeBy(300)
+        runCurrent()
+        assertTrue(vm.state.value.videos is Paged.Ready)
+        assertEquals(emptyMap<String, Float>(), vm.state.value.watched)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(0.5f, vm.state.value.watched["1"]!!, 0.001f)
     }
 }

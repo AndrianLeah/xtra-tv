@@ -1,7 +1,6 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
 import androidx.compose.ui.unit.Dp
-import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.model.LiveStream
 
@@ -61,9 +59,9 @@ fun StreamCard(stream: LiveStream, viewers: String, uptime: String, onClick: () 
         Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText)) {
             Avatar(stream.displayName, stream.avatarUrl, size = XtraTheme.size.pictureCard, brand = brand, key = stream.login, shaped = progress)
             Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardLines)) {
-                Text(stream.displayName, style = typography.titleSmall, color = if (focused) tones.text else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stream.title, style = typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                stream.category?.let { Text(it, style = typography.bodySmall, color = colors.outline, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                CardLine(stream.displayName, typography.titleSmall, if (focused) tones.text else colors.onSurface)
+                CardLine(stream.title, typography.bodySmall, colors.onSurfaceVariant)
+                stream.category?.let { CardLine(it, typography.bodySmall, colors.outline) }
             }
         }
     }
@@ -81,12 +79,12 @@ fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, mod
 /** The same, with a size from `xtra.size` (picture sizes). */
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Dp, brand: Color, modifier: Modifier = Modifier, key: String = displayName, shaped: Float = 1f) =
-    Avatar(displayName, avatarUrl, (size.value * 2).roundToInt(), brand, shapeIndex(key), modifier, shaped)
+    Avatar(displayName, avatarUrl, size.mockupPx, brand, shapeIndex(key), modifier, shaped)
 
 /** The same, in the shape [shape] (an index of `shapesOf`) and a size from `xtra.size`. */
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Dp, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) =
-    Avatar(displayName, avatarUrl, (size.value * 2).roundToInt(), brand, shape, modifier, shaped)
+    Avatar(displayName, avatarUrl, size.mockupPx, brand, shape, modifier, shaped)
 
 @Composable
 fun Avatar(displayName: String, avatarUrl: String?, size: Int, brand: Color, shape: Int, modifier: Modifier = Modifier, shaped: Float = 1f) {

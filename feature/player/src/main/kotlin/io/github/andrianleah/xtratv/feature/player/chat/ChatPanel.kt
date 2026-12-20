@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +45,9 @@ import coil3.decode.BitmapFactoryDecoder
 import coil3.request.ImageRequest
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.Emote
+import io.github.andrianleah.xtratv.core.chat.FfzEffects
 import io.github.andrianleah.xtratv.core.chat.Part
+import io.github.andrianleah.xtratv.core.designsystem.EmoteEffects
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.pxSp
@@ -170,30 +174,37 @@ private fun sentTime(sentAt: Long, time: MessageTime): String? = when (time) {
 private val TIME_MINUTES = DateTimeFormatter.ofPattern("HH:mm")
 private val TIME_SECONDS = DateTimeFormatter.ofPattern("HH:mm:ss")
 
-/** Text parts as they are (in [actionColor] for /me), emotes as inline slots named `emote<index>`. */
+/** Text parts as they are (in [actionColor] for /me), emotes as inline slots named `emote<index>`; a modifier is never drawn alone. */
 private fun AnnotatedString.Builder.appendParts(parts: List<Part>, actionColor: Color?) = parts.forEachIndexed { i, part ->
     when (part) {
         is Part.Text -> if (actionColor != null) withStyle(SpanStyle(color = actionColor)) { append(part.text) } else append(part.text)
-        is Part.EmoteImage -> appendInlineContent("emote$i", part.emote.name)
+        is Part.EmoteImage -> if (part.emote.modifierFlags == 0) appendInlineContent("emote$i", part.emote.name)
     }
 }
 
-/** The images for [appendParts]' emote slots, each with its zero-width emotes stacked on top. */
+/** The images for [appendParts]' emote slots, each with its zero-width emotes stacked on top and its modifiers' effects. */
 @Composable
 private fun emoteContent(key: String, parts: List<Part>, animate: Boolean, sizePx: Int): Map<String, InlineTextContent> = remember(key, parts, animate, sizePx) {
-    parts.withIndex().filter { it.value is Part.EmoteImage }.associate { (i, part) ->
+    parts.withIndex().filter { (it.value as? Part.EmoteImage)?.emote?.modifierFlags == 0 }.associate { (i, part) ->
         part as Part.EmoteImage
-        "emote$i" to InlineTextContent(Placeholder(sizePx.pxSp, sizePx.pxSp, PlaceholderVerticalAlign.Center)) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmoteImage(part.emote, animate)
-                part.overlays.forEach { EmoteImage(it, animate) }
+        val wide = part.effects and FfzEffects.WIDE != 0
+        val widthPx = if (wide) sizePx * 2 else sizePx
+        val flipX = part.effects and FfzEffects.FLIP_X != 0
+        val flipY = part.effects and FfzEffects.FLIP_Y != 0
+        // A graphics layer for the few flipped emotes only: most lines have none, and a layer per emote costs on the Shield.
+        val flips = if (flipX || flipY) Modifier.graphicsLayer(scaleX = if (flipX) -1f else 1f, scaleY = if (flipY) -1f else 1f) else Modifier
+        val filter = if (part.effects and FfzEffects.CURSED != 0) EmoteEffects.cursed else null
+        "emote$i" to InlineTextContent(Placeholder(widthPx.pxSp, sizePx.pxSp, PlaceholderVerticalAlign.Center)) {
+            Box(Modifier.fillMaxSize().then(flips), contentAlignment = Alignment.Center) {
+                EmoteImage(part.emote, animate, wide, filter)
+                part.overlays.forEach { EmoteImage(it, animate, wide, filter) }
             }
         }
     }
 }
 
 @Composable
-private fun EmoteImage(emote: Emote, animate: Boolean) {
+private fun EmoteImage(emote: Emote, animate: Boolean, fill: Boolean, filter: ColorFilter?) {
     val context = LocalContext.current
     val request = remember(emote.url, animate) {
         ImageRequest.Builder(context).data(emote.url).apply {
@@ -201,5 +212,5 @@ private fun EmoteImage(emote: Emote, animate: Boolean) {
             if (!animate && emote.animated) decoderFactory(BitmapFactoryDecoder.Factory())
         }.build()
     }
-    AsyncImage(request, contentDescription = emote.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+    AsyncImage(request, contentDescription = emote.name, contentScale = if (fill) ContentScale.FillBounds else ContentScale.Fit, colorFilter = filter, modifier = Modifier.fillMaxSize())
 }

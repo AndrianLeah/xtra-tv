@@ -23,7 +23,9 @@ import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -67,7 +69,7 @@ class VodViewModelTest {
     ) = VodViewModel(
         SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, VideoDetailsSource { found }, StoryboardSource { null },
         PositionSync(positions, history, people), player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()),
-        BadgeSource { emptyList() }, chapters,
+        BadgeSource { emptyList() }, chapters, CoroutineScope(SupervisorJob() + dispatcher),
     ).also { created += it }
 
     /** The view model saves every minute while it plays; in virtual time that would never let the test end. */
@@ -232,6 +234,22 @@ class VodViewModelTest {
 
         assertEquals(VodState.Ended, vm.state.value)
         assertEquals(Triple(id, 15_128_000L, 15_128_000L), positions.sets.last())
+    }
+
+    /** Playback fails mid-video: the position is saved as when leaving, so Try again offers where it stopped. */
+    @Test
+    fun aFailureMidVideoSavesThePosition() = vodTest {
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val positions = Positions(emptyMap())
+        val vm = viewModel(player, positions)
+        runCurrent()
+        player.position = 5_000_000
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+
+        assertEquals(VodState.Failed, vm.state.value)
+        assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
     }
 
     /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
@@ -439,6 +457,22 @@ class VodViewModelTest {
         val vm = viewModel(FakePlayer(), chapters = ChapterSource { chapters.take(1) })
         runCurrent()
         assertEquals(emptyList<Chapter>(), vm.chapters.value)
+    }
+
+    /** A load that failed is asked again by Try again, and plays once Twitch answers. */
+    @Test
+    fun retryLoadsAFailedPastBroadcastAgain() = vodTest {
+        var answers = 0
+        val player = FakePlayer()
+        val vm = viewModel(player, vods = VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready(url) })
+        runCurrent()
+        assertEquals(VodState.Failed, vm.state.value)
+        assertEquals(emptyList<String>(), player.vods)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals(listOf("vod:$url@0"), player.vods)
     }
 
     @Test

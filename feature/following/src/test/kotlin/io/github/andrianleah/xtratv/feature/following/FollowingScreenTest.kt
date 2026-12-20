@@ -404,7 +404,7 @@ class FollowingScreenTest {
     fun nobodyFollowedOffersSearch() {
         var went: Any? = null
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Empty), navigate = { went = it })
-        compose.onNodeWithText("You don't follow anyone yet").assertIsDisplayed()
+        compose.onNodeWithText("You don’t follow anyone yet").assertIsDisplayed()
         compose.onNodeWithText("Follow a channel from its page, and it shows here with when it was last live.").assertIsDisplayed()
         compose.onNodeWithTag("choice-pill").assertDoesNotExist()
         compose.onNodeWithText("Search").assertIsFocused()
@@ -416,7 +416,7 @@ class FollowingScreenTest {
     fun anUnreachableChannelsTabOffersRetry() {
         var retried = false
         showTabs(FollowingTabs(FollowingTab.Channels, TabState.Unreachable(10)), onRetryTab = { retried = true })
-        compose.onNodeWithText("Can't reach Twitch").assertIsDisplayed()
+        compose.onNodeWithText("Can’t reach Twitch").assertIsDisplayed()
         assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
         compose.onNodeWithText("Try again").assertIsFocused()
         press(Key.DirectionCenter)

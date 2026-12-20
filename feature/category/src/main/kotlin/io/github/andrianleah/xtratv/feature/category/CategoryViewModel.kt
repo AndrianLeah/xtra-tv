@@ -22,10 +22,13 @@ import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -80,6 +83,8 @@ class CategoryViewModel @Inject constructor(
     follows: CategoryFollowSource,
     private val settings: SettingsStore,
     private val positions: ResumePositions,
+    pending: PendingFollows,
+    @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val name: String = checkNotNull(saved["name"]) { "CategoryRoute without a name" }
 
@@ -89,7 +94,7 @@ class CategoryViewModel @Inject constructor(
     private val _state = MutableStateFlow(CategoryState(tab = savedTab()))
     val state: StateFlow<CategoryState> = _state.asStateFlow()
 
-    private val toggle = FollowToggle(follows, viewModelScope)
+    private val toggle = FollowToggle(follows, viewModelScope, requests, pending = pending)
 
     /** Follow, in the header: hidden while nobody is signed in and until Twitch says whether this person follows the category. */
     val follow: StateFlow<FollowState> = toggle.state
@@ -127,9 +132,9 @@ class CategoryViewModel @Inject constructor(
         viewModelScope.launch { livePager.state.collect { live -> _state.update { it.copy(live = live) } } }
         viewModelScope.launch {
             videosPager.state.collect { videos ->
-                _state.update { it.copy(videos = videos) }
-                // A first or a next page brings videos whose bars are not known yet.
-                watchedShares.show(videos)
+                // A first or a next page brings videos whose bars are not known yet: they are asked for first, so a card's first frame has its bar.
+                val watched = watchedShares.show(videos, WatchedShares.LIST_WAIT_MS)
+                _state.update { it.copy(videos = videos, watched = watched) }
             }
         }
         viewModelScope.launch { clipsPager.state.collect { clips -> _state.update { it.copy(clips = clips) } } }

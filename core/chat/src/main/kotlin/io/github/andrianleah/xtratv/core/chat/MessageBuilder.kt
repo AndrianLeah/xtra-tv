@@ -1,14 +1,15 @@
 package io.github.andrianleah.xtratv.core.chat
 
-/** A piece of a chat line: text, or an emote with the zero-width emotes stacked on it. */
+/** A piece of a chat line: text, or an emote with the zero-width emotes stacked on it and the [FfzEffects] bits its modifiers set. */
 sealed interface Part {
     data class Text(val text: String) : Part
-    data class EmoteImage(val emote: Emote, val overlays: List<Emote>) : Part
+    data class EmoteImage(val emote: Emote, val overlays: List<Emote>, val effects: Int = 0) : Part
 }
 
 /**
  * Splits a message into text and emotes: Twitch's own ranges first (counted in code points), then each word
- * looked up in [emotes]. A zero-width emote right after an emote (one space between) stacks on it.
+ * looked up in [emotes]. A zero-width emote right after an emote (one space between) stacks on it; a modifier
+ * changes that emote the same way, and is dropped when no emote is before it.
  */
 fun buildParts(event: ChatEvent.Message, emotes: Emotes, sources: Set<EmoteSource> = AllEmoteSources): List<Part> =
     buildParts(event.text, event.twitchEmotes, emotes, sources)
@@ -21,24 +22,46 @@ fun buildParts(text: String, twitchEmotes: List<TwitchEmoteRange>, emotes: Emote
         val last = parts.lastOrNull()
         if (last is Part.Text) parts[parts.lastIndex] = Part.Text(last.text + text) else parts += Part.Text(text)
     }
+    /** The emote part right before the end, across one blank text (a single space), or null. A blank text is removed. */
+    fun previousEmote(): Part.EmoteImage? {
+        val last = parts.lastOrNull()
+        if (last is Part.EmoteImage) return last
+        val beforeLast = parts.getOrNull(parts.lastIndex - 1)
+        if (last is Part.Text && last.text.isBlank() && beforeLast is Part.EmoteImage) {
+            parts.removeAt(parts.lastIndex)
+            return beforeLast
+        }
+        return null
+    }
+    var skipSpace = false
     fun addEmote(emote: Emote) {
-        if (emote.zeroWidth) {
-            val last = parts.lastOrNull()
-            val beforeLast = parts.getOrNull(parts.lastIndex - 1)
-            if (last is Part.EmoteImage) {
-                parts[parts.lastIndex] = last.copy(overlays = last.overlays + emote)
+        if (emote.modifierFlags != 0) {
+            val base = previousEmote()
+            if (base != null) {
+                parts[parts.lastIndex] = base.copy(effects = base.effects or (emote.modifierFlags and FfzEffects.DRAWN))
                 return
             }
-            if (last is Part.Text && last.text.isBlank() && beforeLast is Part.EmoteImage) {
+            // Nothing to change: the modifier and the space that led to it go.
+            val last = parts.lastOrNull()
+            if (last is Part.Text) {
                 parts.removeAt(parts.lastIndex)
-                parts[parts.lastIndex] = beforeLast.copy(overlays = beforeLast.overlays + emote)
+                addText(last.text.removeSuffix(" "))
+            }
+            skipSpace = parts.isEmpty()
+            return
+        }
+        if (emote.zeroWidth) {
+            val base = previousEmote()
+            if (base != null) {
+                parts[parts.lastIndex] = base.copy(overlays = base.overlays + emote)
                 return
             }
         }
         parts += Part.EmoteImage(emote, emptyList())
     }
     fun addWords(text: String) = text.split(' ').forEachIndexed { index, word ->
-        if (index > 0) addText(" ")
+        if (index == 0) skipSpace = false
+        if (index > 0 && !skipSpace) addText(" ") else skipSpace = false
         val emote = if (word.isEmpty()) null else emotes.find(word, sources)
         if (emote != null) addEmote(emote) else addText(word)
     }

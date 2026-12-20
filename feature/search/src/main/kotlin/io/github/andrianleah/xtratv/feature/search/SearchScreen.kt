@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -98,6 +99,7 @@ fun SearchScreen(
         state, text, lastOpened, { text = it; viewModel.query(it) },
         { lastOpened = channelKey(it); onChannel(it) }, { lastOpened = categoryKey(it.name); onCategory(it) }, viewModel::retry,
         recent, viewModel::clearRecent,
+        onSearch = viewModel::searchNow,
         onVideo = { lastOpened = videoKey(it.id); onVideo(it) },
         onShowAll = { query, group -> lastOpened = allKey(group); onShowAll(query, group) },
         onRemember = viewModel::rememberSearch,
@@ -158,6 +160,7 @@ internal fun SearchContent(
     onVideo: (Video) -> Unit = {},
     onShowAll: (query: String, SearchGroup) -> Unit = { _, _ -> },
     onRemember: (query: String) -> Unit = {},
+    onSearch: (text: String) -> Unit = {},
 ) {
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
@@ -165,6 +168,8 @@ internal fun SearchContent(
     val firstRecent = remember { FocusRequester() }
     val showRecent = text.isBlank() && recent.isNotEmpty()
     val rows = remember(state) { (state as? SearchState.Results)?.let { ResultRows(it.results) } }
+    // The search key's wish to focus the first result, for this text (trimmed), kept until the results for it land.
+    var focusFor by remember { mutableStateOf<String?>(null) }
     val canReturn = rows != null && lastOpened != null && lastOpened in rows.keys
     val space = XtraTheme.space
     ScreenScaffold(
@@ -173,8 +178,17 @@ internal fun SearchContent(
             Column {
                 Text(stringResource(R.string.search_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(space.titleField))
+                val keyboard = LocalSoftwareKeyboardController.current
                 SearchField(
                     text, onText,
+                    // The keyboard's search key: it closes and searches at once, and the focus goes to the best match, as Down
+                    // does, when the results for this text are on screen or as soon as they land.
+                    onSearch = { typed ->
+                        keyboard?.hide()
+                        if (typed.isNotBlank()) focusFor = typed.trim()
+                        onSearch(typed)
+                    },
+                    modifier =
                     Modifier.fillMaxWidth().padding(end = space.page).focusRequester(field).testTag("search-field")
                         // Down goes to the best match, not to whichever card sits under the middle of the wide field.
                         .focusProperties {
@@ -221,6 +235,19 @@ internal fun SearchContent(
         }
     }
     LaunchedEffect(Unit) { (if (canReturn) opened else field).requestFocus() }
+    // The wish is kept only while the text is the one searched, and ends with the answer for it.
+    LaunchedEffect(focusFor, state, text) {
+        val wanted = focusFor ?: return@LaunchedEffect
+        when {
+            text.trim() != wanted -> focusFor = null
+            state is SearchState.Results && state.query == wanted -> {
+                focusFor = null
+                if (rows?.first != null) firstResult.requestFocus()
+            }
+            state is SearchState.NoResults && state.query == wanted -> focusFor = null
+            state === SearchState.Unreachable -> focusFor = null
+        }
+    }
 }
 
 /**
@@ -228,7 +255,7 @@ internal fun SearchContent(
  * Up and Down leave the field (to the top bar, to the results) whatever device sends them; Left and Right still move the cursor.
  */
 @Composable
-private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifier) {
+private fun SearchField(text: String, onText: (String) -> Unit, onSearch: (String) -> Unit, modifier: Modifier) {
     // [text] stays the one truth: what is typed goes up through [onText], and a new [text] from above comes down.
     val field = rememberTextFieldState(text)
     val shown by rememberUpdatedState(text)
@@ -246,7 +273,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
         textStyle = XtraTheme.type.search.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        onKeyboardAction = { onText(field.text.toString()) },
+        onKeyboardAction = { onText(field.text.toString()); onSearch(field.text.toString()) },
         interactionSource = interaction,
         modifier = modifier.onPreviewKeyEvent { event ->
             event.type == KeyEventType.KeyDown && when (event.key) {

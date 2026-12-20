@@ -34,11 +34,24 @@ import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.SemanticsMatcher
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -64,7 +77,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -87,9 +100,11 @@ class VodScreenTest {
     private var leaves = 0
 
     /** The past broadcast "Day 2" of luna, playing on [player]; [saved] is where it was left last time. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList()): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList(), store: MemorySettingsStore = MemorySettingsStore(),
+        vods: VodResolver = VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+    ): FakePlayer {
         val vm = VodViewModel(
-            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), vods,
             VideoDetailsSource { day2 }, StoryboardSource { null },
             PositionSync(
                 object : ResumePositions {
@@ -98,7 +113,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters },
+            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -107,6 +122,21 @@ class VodScreenTest {
         }
         compose.waitForIdle()
         return player
+    }
+
+    /** A load that fails shows Try again, focused: OK loads it again, and it plays. */
+    @Test
+    fun aFailedPastBroadcastOffersTryAgain() {
+        var answers = 0
+        val player = show(vods = VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready("https://usher.test/vod/1.m3u8") })
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused()
+        assertEquals(0, player.vods.size)
+
+        press(Key.DirectionCenter)
+        assertEquals(1, player.vods.size)
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(0, leaves)
     }
 
     private fun press(key: Key) {
@@ -168,12 +198,12 @@ class VodScreenTest {
     fun theControlsStayWhilePaused() {
         val player = show()
         press(Key.DirectionCenter)
-        player.paused.value = true
+        player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Play").assertExists()
-        player.paused.value = false
+        player.pause(false)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_500)
         compose.waitForIdle()
@@ -261,7 +291,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val shown = mutableStateOf(true)
         compose.setContent {
@@ -330,4 +360,34 @@ class VodScreenTest {
         assertEquals(11_220_000L, player.position)
         compose.onNodeWithText("Elden Ring").assertDoesNotExist()
     }
+
+    /** Design rule 2: the past broadcast's bar is a wave while it plays; waiting for data (buffering), a straight line, as when paused. */
+    @Test
+    fun theBarIsStraightWhileTheVideoWaits() {
+        val player = show()
+        press(Key.DirectionCenter)
+        assertTrue("playing: a wave", barWaves())
+        compose.runOnIdle { player.moving.value = false }
+        compose.waitForIdle()
+        assertFalse("waiting: a straight line", barWaves())
+    }
+
+    /** Beside the chat, the title row stays in the band above the video, whatever the chat's width: nothing lies over the video. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {
+        val store = MemorySettingsStore()
+        show(store = store)
+        press(Key.DirectionCenter)
+        for (width in ChatWidth.entries) {
+            runBlocking { store.set(ChatSettings.width, width) }
+            compose.waitForIdle()
+            val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
+            val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
+            assertTrue("$width: the title row ends at ${title.bottom}, at or above the video's top ${video.top}", title.bottom <= video.top)
+        }
+    }
+
+    private fun barWaves(): Boolean =
+        compose.onNode(SemanticsMatcher.keyIsDefined(Waving), useUnmergedTree = true).fetchSemanticsNode().config[Waving]
 }

@@ -52,7 +52,7 @@ import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.player.AdState
 import kotlinx.coroutines.delay
 
-// What covers or marks the video: the ad wait, the ad-free chip, and the end of a stream.
+// What covers or marks the video: the ad wait, the chips over it, the points, and the end of a stream.
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player — skipping an ad"). Never an ad frame. */
 @Composable
 internal fun SkippingAd(modifier: Modifier = Modifier) {
@@ -93,6 +93,12 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
 internal fun AdBreakChip(seconds: Int?, modifier: Modifier) {
     if (seconds == null) return
     OverlayChip(stringResource(R.string.live_ad_break_skipped, seconds), modifier, dotColor = XtraTheme.colors.adFree)
+}
+
+/** "Can’t go back to live right now", while [shown]: Back to live could not open the live stream, and the recording plays on. */
+@Composable
+internal fun BackToLiveFailedChip(shown: Boolean, modifier: Modifier) {
+    if (shown) OverlayChip(stringResource(R.string.live_back_to_live_failed), modifier)
 }
 
 /**

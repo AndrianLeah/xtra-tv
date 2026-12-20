@@ -19,6 +19,7 @@ import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
@@ -36,6 +37,7 @@ import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -77,6 +79,7 @@ class PlayerViewModel @Inject constructor(
     log: AdLog,
     private val sessions: WatchSessions,
     follows: FollowSource,
+    @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope, history = chatHistory)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
@@ -94,7 +97,7 @@ class PlayerViewModel @Inject constructor(
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
 
-    private val toggle = FollowToggle(follows, viewModelScope)
+    private val toggle = FollowToggle(follows, viewModelScope, requests)
 
     /** The heart at the end of the controls: hidden until Twitch says whether this person follows the channel. */
     val follow: StateFlow<FollowState> = toggle.state
@@ -155,6 +158,9 @@ class PlayerViewModel @Inject constructor(
 
     /** The "Ad break skipped · N s behind" chip's seconds; null when it is not shown. */
     val adSkippedBehindS: StateFlow<Int?> get() = timeline.adSkippedBehindS
+
+    /** The "Can't go back to live right now" notice shows. */
+    val backToLiveFailed: StateFlow<Boolean> get() = timeline.backToLiveFailed
 
     /** Twitch's side of watching this stream (Plan 9): minutes, the points bonus, polls and predictions. */
     private val watch = MutableStateFlow<WatchSession?>(null)
@@ -253,15 +259,23 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    /** Paused with a media key: a live stream has no button for it. */
-    val paused: StateFlow<Boolean> get() = player.paused
+    /** The video moves: neither paused (with a media key: a live stream has no button for it) nor waiting for data; the bar is a wave only then. */
+    val moving: StateFlow<Boolean> get() = player.moving
 
-    /** Playing for real: the screen shows this stream, which is neither paused nor loading (live or behind on its recording). */
-    private fun playing(): Boolean = active && _state.value is PlayerState.Playing && (player.mediaPlayer?.isPlaying ?: !player.paused.value)
+    /** Playing for real: the screen shows this stream, and it [moving] (live or behind on its recording). */
+    private fun playing(): Boolean = active && _state.value is PlayerState.Playing && player.moving.value
 
     private fun startWatching(stream: LiveStream) {
         stopWatching()
         watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
+    }
+
+    /** A fresh playlist after the stream ended: a broadcast restarted meanwhile has a new id, which the minutes must use. */
+    private fun followBroadcast() {
+        viewModelScope.launch {
+            val id = runCatching { streamInfo.streamInfo(login)?.streamId }.getOrNull() ?: return@launch
+            if (active) watch.value?.broadcastRestarted(id)
+        }
     }
 
     private fun stopWatching() {
@@ -350,7 +364,7 @@ class PlayerViewModel @Inject constructor(
     /** Behind: forward by [stepMs]. */
     fun forward(stepMs: Long) = timeline.forward(stepMs)
 
-    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on. */
+    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on and the screen says so. */
     fun backToLive() {
         if (timeline.position.value == LivePosition.Live || _state.value !is PlayerState.Playing) return
         backJob?.cancel()
@@ -362,7 +376,7 @@ class PlayerViewModel @Inject constructor(
                     timeline.wentLive("viewer")
                 }
                 MasterResult.Offline -> _state.value = PlayerState.Offline(login)
-                is MasterResult.Failed -> Unit
+                is MasterResult.Failed -> timeline.liveUnavailable()
             }
         }
     }
@@ -384,6 +398,7 @@ class PlayerViewModel @Inject constructor(
                 player.play(login, result.url)
                 timeline.wentLive("recovery")
                 _state.value = playing
+                followBroadcast()
             }
             MasterResult.Offline -> _state.value = PlayerState.Offline(login)
             is MasterResult.Failed -> _state.value = PlayerState.Failed

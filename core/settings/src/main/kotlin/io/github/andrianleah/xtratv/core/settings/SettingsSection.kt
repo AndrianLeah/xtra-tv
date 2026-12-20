@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.settings
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * One section of the Settings screen, contributed by the module that owns its options through a Hilt `@IntoSet`.
@@ -28,8 +29,13 @@ sealed interface SettingItem {
     /** A choice with too many options to go through one press at a time: each is a row, [detail] what it says besides its name. */
     data class Options<T>(val setting: ChoiceSetting<T>, @StringRes val detail: (T) -> Int?) : SettingItem
 
-    /** A row that does something (sign out) instead of holding a value; [detail] is shown as its value. */
-    data class Action(@StringRes val title: Int, val detail: Flow<String?>, val run: suspend ActionScope.() -> Unit) : SettingItem
+    /** A row that does something (sign out) instead of holding a value; [detail] is shown as its value, and the row only while [shown] says true. */
+    data class Action(
+        @StringRes val title: Int,
+        val detail: Flow<String?>,
+        val shown: Flow<Boolean> = flowOf(true),
+        val run: suspend ActionScope.() -> Unit,
+    ) : SettingItem
 }
 
 /** What an [SettingItem.Action] may do outside its section. */

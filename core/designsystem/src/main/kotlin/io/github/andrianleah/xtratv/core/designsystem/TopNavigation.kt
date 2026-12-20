@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
@@ -44,12 +49,21 @@ fun TopNavigation(
     person: TopNavPerson? = null,
     onPerson: () -> Unit = {},
 ) {
+    // Up (or any move) from a screen enters the bar on the item of that screen, always, not on whichever item is nearest to the control it leaves.
+    val own = remember { FocusRequester() }
     Row(
-        modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.navPadding),
+        modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape).padding(XtraTheme.space.navPadding)
+            .focusProperties {
+                onEnter = { if (requestedFocusDirection != FocusDirection.Enter && items.any { it.route == selected }) own.requestFocus() }
+            }
+            .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        items.forEach { item -> TopNavButton(item, item.route == selected) { onSelect(item) } }
+        items.forEach { item ->
+            val isOwn = item.route == selected
+            TopNavButton(item, isOwn, if (isOwn) Modifier.focusRequester(own) else Modifier) { onSelect(item) }
+        }
         if (person != null) PersonButton(person, onPerson)
     }
 }
@@ -68,14 +82,14 @@ fun TopNavigationBar(route: Any) {
 }
 
 @Composable
-private fun TopNavButton(item: TopNavItem, selected: Boolean, onClick: () -> Unit) {
+private fun TopNavButton(item: TopNavItem, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val label = stringResource(item.label)
     val colors = MaterialTheme.colorScheme
     val size = XtraTheme.size
     Row(
-        Modifier
+        modifier
             .height(size.navItem)
             .background(if (focused) colors.inverseSurface else Color.Transparent, CircleShape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)

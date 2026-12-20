@@ -69,4 +69,24 @@ class TranslationsTest {
         }
         assertEquals(problems.take(20).joinToString("\n"), 0, problems.size)
     }
+
+    /** Every text is typed with ’ like the rest of the app: `\'` is an Android escape, not a character of the text. */
+    @Test
+    fun noStringHasAnEscapedApostrophe() {
+        val problems = mutableListOf<String>()
+        for (module in modules) for (folder in listOf("values") + folders) {
+            texts(File(module, "$folder/strings.xml")).forEach { (key, text) ->
+                if ("\\'" in text) problems += "${module.relativeTo(root).path.substringBefore("src")}$folder: $key has \\'"
+            }
+        }
+        assertEquals(problems.joinToString("\n"), 0, problems.size)
+    }
+
+    /** Browse's "Followed" (the categories you follow) and Following's title are two screens: the words differ in every language. */
+    @Test
+    fun browseFollowedDiffersFromFollowingsTitle() {
+        fun word(module: String, folder: String, key: String) = texts(File(root, "feature/$module/src/main/res/$folder/strings.xml"))[key]
+        val problems = (listOf("values") + folders).filter { word("browse", it, "browse_followed").equals(word("following", it, "following_title"), ignoreCase = true) }
+        assertEquals("same word in: $problems", 0, problems.size)
+    }
 }

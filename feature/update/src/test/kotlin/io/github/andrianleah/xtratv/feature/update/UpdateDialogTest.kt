@@ -16,6 +16,11 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
@@ -66,7 +71,7 @@ class UpdateDialogTest {
         compose.waitForIdle()
         compose.onNodeWithText("Update available").assertExists()
         compose.onNodeWithText("Xtra TV 0.4.0 · you have 0.3.2").assertExists()
-        compose.onNodeWithText("•  7TV zero-width emotes").assertExists()
+        compose.onNodeWithText("7TV zero-width emotes").assertExists()
         compose.onNodeWithText("Update").assertIsFocused()
     }
 
@@ -118,5 +123,33 @@ class UpdateDialogTest {
             "On the TV: Settings → Device Preferences → Security & restrictions → Unknown sources → Xtra TV. " +
                 "Android then closes Xtra TV: open it again and choose Update.",
         ).assertExists()
+    }
+
+    /** A note that wraps starts its second line under the text of its first, not under its bullet. */
+    @Test
+    fun aWrappedNoteLineStartsUnderTheTextNotTheBullet() {
+        val note = "Chat beside the video now keeps its place when the stream restarts, and a followed channel that goes live while the list is open appears at once without leaving the screen"
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    UpdateDialogContent(
+                        UpdateUi.Offer(newer, Version(0, 3, 2)), newer.copy(notes = listOf(note)), Version(0, 3, 2),
+                        canOpenSettings = true, onUpdate = {}, onLater = {}, onRetry = {}, onOpenSettings = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val node = compose.onNode(hasText("keeps its place", substring = true)).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val layout = layouts.single()
+        assertTrue("the note wraps", layout.lineCount > 1)
+        val textStart = layout.layoutInput.text.text.indexOf("Chat beside")
+        val firstLineText = layout.getBoundingBox(textStart).left
+        assertEquals(firstLineText, layout.getLineLeft(1), 0.5f)
+        // And the text itself sits to the right of its bullet, with room between them.
+        val bullet = compose.onNodeWithText("•").fetchSemanticsNode().boundsInRoot
+        assertTrue("the text starts right of the bullet (${node.boundsInRoot.left} vs ${bullet.right})", node.boundsInRoot.left > bullet.right)
     }
 }

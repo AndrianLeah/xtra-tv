@@ -5,8 +5,8 @@
     <string name="following_none_body">Search for a channel or a category to watch something now.</string>
     <string name="following_none_popular">Meanwhile, here is who is on now.</string>
     <string name="following_popular">Popular right now</string>
-    <string name="following_unreachable_title">Can\'t reach Twitch</string>
-    <string name="following_unreachable_body">Check the TV\'s network connection. Trying again in %1$d seconds.</string>
+    <string name="following_unreachable_title">Can’t reach Twitch</string>
+    <string name="following_unreachable_body">Check the TV’s network connection. Trying again in %1$d seconds.</string>
     <string name="following_search">Search</string>
     <string name="following_retry">Try again</string>
     <plurals name="following_live_count">
@@ -27,7 +27,7 @@
     <string name="following_order_followed">Followed since</string>
     <string name="following_channel_live">Live · %1$s</string>
     <string name="following_never_live">No broadcasts yet</string>
-    <string name="following_channels_none_title">You don\'t follow anyone yet</string>
+    <string name="following_channels_none_title">You don’t follow anyone yet</string>
     <string name="following_channels_none_body">Follow a channel from its page, and it shows here with when it was last live.</string>
     <string name="following_video_meta">%1$s · %2$s views</string>
     <string name="following_video_meta_type">%1$s · %2$s · %3$s views</string>

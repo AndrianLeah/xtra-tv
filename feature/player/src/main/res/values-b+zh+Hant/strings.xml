@@ -93,6 +93,7 @@
     <string name="clip_missing_body">可能已被刪除。</string>
     <string name="clip_failed_title">無法播放此剪輯</string>
     <string name="live_back_to_live">返回直播</string>
+    <string name="live_back_to_live_failed">暫時無法返回直播</string>
     <string name="live_mark">直播</string>
     <string name="live_ad_break_skipped">已略過廣告 · 延遲 %1$d 秒</string>
     <string name="points_claimed">忠誠點數 +%1$d</string>

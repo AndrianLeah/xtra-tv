@@ -37,6 +37,7 @@ class UpdateChecker(
             running?.let { false to it } ?: (true to CompletableDeferred<CheckStatus>().also { running = it })
         }
         if (!mine) return result.await()
+        val before = _status.value
         _status.value = CheckStatus.Checking
         val status = try {
             val latest = source.latest()
@@ -44,7 +45,8 @@ class UpdateChecker(
         } catch (e: CancellationException) {
             lock.withLock { running = null }
             result.cancel()
-            _status.value = CheckStatus.NotChecked
+            // A check that stops (its screen went) leaves what was known before it.
+            _status.value = before
             throw e
         } catch (e: Exception) {
             CheckStatus.Failed(clock())

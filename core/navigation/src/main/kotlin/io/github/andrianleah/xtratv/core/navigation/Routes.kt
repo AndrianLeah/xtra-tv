@@ -44,9 +44,12 @@ data class CategoryRoute(val name: String, val displayName: String)
 @Serializable
 data class ChannelRoute(val login: String)
 
-/** A past broadcast of [login]'s channel. */
+/**
+ * A past broadcast of [login]'s channel. [fromChannel]: opened from that channel's page, so Channel in its Info goes back
+ * to the page instead of opening a second one.
+ */
 @Serializable
-data class VodRoute(val videoId: String, val login: String)
+data class VodRoute(val videoId: String, val login: String, val fromChannel: Boolean = false)
 
 /**
  * Search's Show all: the whole [group] of what [query] finds, a page that keeps loading. [group] is a `SearchGroup`'s
@@ -55,15 +58,16 @@ data class VodRoute(val videoId: String, val login: String)
 @Serializable
 data class SearchAllRoute(val query: String, val group: String)
 
-/** A clip of [login]'s channel. */
+/** A clip of [login]'s channel. [fromChannel]: as for [VodRoute]. */
 @Serializable
-data class ClipRoute(val slug: String, val login: String)
+data class ClipRoute(val slug: String, val login: String, val fromChannel: Boolean = false)
 
 /**
  * [login]'s live stream. [zap]: the list it was opened from ([ZapList.encode]), for the arrows; none from a channel
  * page. [arrivedFrom]: the [ZapDirection]'s name when an arrow led here, so an offline stream is skipped that way.
  * Debug builds only, for ad tests: [master] plays that playlist instead of resolving one, and [forceBreakAfterS]
- * acts as an ad break with no clean copy that many seconds after the stream starts.
+ * acts as an ad break with no clean copy that many seconds after the stream starts. [fromChannel]: as for [VodRoute]; a
+ * raid or an arrow leads to another channel, so those routes keep `false`.
  */
 @Serializable
 data class PlayerRoute(
@@ -72,4 +76,5 @@ data class PlayerRoute(
     val forceBreakAfterS: Int? = null,
     val zap: String? = null,
     val arrivedFrom: String? = null,
+    val fromChannel: Boolean = false,
 )

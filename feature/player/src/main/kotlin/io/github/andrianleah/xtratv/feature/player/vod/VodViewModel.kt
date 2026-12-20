@@ -15,6 +15,7 @@ import io.github.andrianleah.xtratv.core.player.shouldResume
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
@@ -26,6 +27,7 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -68,6 +70,7 @@ class VodViewModel @Inject constructor(
     emoteCatalog: EmoteCatalog,
     badges: BadgeSource,
     private val chapterSource: ChapterSource,
+    @ApplicationScope private val requests: CoroutineScope,
 ) : ViewModel() {
     val videoId: String = checkNotNull(saved["videoId"]) { "VodRoute without a video id" }
     val login: String = checkNotNull(saved["login"]) { "VodRoute without a login" }
@@ -83,6 +86,8 @@ class VodViewModel @Inject constructor(
 
     val qualities: StateFlow<List<Quality>> get() = player.qualities
     val paused: StateFlow<Boolean> get() = player.paused
+    /** The video moves: neither paused nor waiting for data; the bar is a wave only then. */
+    val moving: StateFlow<Boolean> get() = player.moving
     val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private val _selected = MutableStateFlow<Quality?>(null)
@@ -128,6 +133,9 @@ class VodViewModel @Inject constructor(
     fun resume() {
         (_state.value as? VodState.Resume)?.let { play(it.savedMs) }
     }
+
+    /** Try again after a failure: loads the video again, asking where to start as when the screen opened. */
+    fun retry() = open(askToResume = true, startAtMs = null)
 
     fun startOver() = play(0)
 
@@ -241,14 +249,17 @@ class VodViewModel @Inject constructor(
             closeChat()
         } else {
             _state.value = VodState.Failed
+            // As [stop] does: Try again offers where it stopped, not up to a minute before.
+            save(player.positionMs(), length)
         }
     }
 
     private fun lengthMs(): Long = player.durationMs().takeIf { it > 0 } ?: (_details.value?.video?.lengthSeconds?.times(1_000L) ?: 0L)
 
-    /** Saved even as the screen closes and this view model's scope goes: in a job of its own, not a child of that scope. */
+    /** Saved even as the screen closes and this view model's scope goes: in the application's scope, not in that one. */
     private fun save(ms: Long, length: Long) {
-        CoroutineScope(viewModelScope.coroutineContext + Job()).launch { positions.save(videoId, ms, length) }
+        // On the main thread, as the saves of the screen were: [PositionSync] keeps plain fields that one thread must touch.
+        requests.launch(Dispatchers.Main.immediate) { positions.save(videoId, ms, length) }
     }
 
     private companion object {

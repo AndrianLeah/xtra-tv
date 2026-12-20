@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.channel
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,11 +13,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -171,6 +177,10 @@ private fun Page(
     val choices = rememberChoicesFocus(listTakesFocus = page.live == null || lastOpened != null, key = lastOpened)
     LaunchedEffect(Unit) { if (!choices.listTakesFocus) watchFocus.requestFocus() }
     val question = rememberFollowQuestion()
+    // Try again, as Browse's and a category's, starts the list over: its first item takes the focus once it shows.
+    val retry = { choices.startOver(onRetry) }
+    // Up from a grid's first row lands on the pill, not on a button of the header above it. Schedule keeps its own way up.
+    var gridHasFocus by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
@@ -206,7 +216,12 @@ private fun Page(
                         }
                     },
                     actions = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(space.pills)) {
+                        Row(
+                            Modifier
+                                .focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Up && gridHasFocus) choices.pillFocus.requestFocus() } }
+                                .focusGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(space.pills),
+                        ) {
                             if (page.live != null) {
                                 PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
                             }
@@ -243,45 +258,47 @@ private fun Page(
 
             // No highlights or no uploads says so, as a category's page does: only past broadcasts have a word of their own.
             val noVideos = stringResource(if (state.videoType == VideoType.Archive) R.string.channel_no_videos else R.string.channel_no_videos_of_kind)
-            when (state.tab) {
-                ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", choices.listTakesFocus, choices.selectedTab, onRetry) { videos, more ->
-                    CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
-                        more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
-                    ) { video, modifier ->
-                        VideoCard(
-                            video = video,
-                            meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
-                            now = now,
-                            onClick = { onVideo(video) },
-                            modifier = modifier,
-                            watched = state.watched[video.id],
-                            brandHex = page.colorHex,
-                        )
+            Box(if (state.tab == ChannelTab.Schedule) Modifier.fillMaxSize() else Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }) {
+                when (state.tab) {
+                    ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", choices.listTakesFocus, choices.selectedTab, retry) { videos, more ->
+                        CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
+                            more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
+                        ) { video, modifier ->
+                            VideoCard(
+                                video = video,
+                                meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
+                                now = now,
+                                onClick = { onVideo(video) },
+                                modifier = modifier,
+                                watched = state.watched[video.id],
+                                brandHex = page.colorHex,
+                            )
+                        }
                     }
-                }
-                ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", choices.listTakesFocus, choices.selectedTab, onRetry) { clips, more ->
-                    CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
-                        more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
-                    ) { clip, modifier ->
-                        val views = formatViewers(clip.views, locale)
-                        // A channel's clips carry no age, as before.
-                        VideoCard(
-                            clip = clip,
-                            meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
-                            now = null,
-                            onClick = { onClip(clip) },
-                            modifier = modifier,
-                            brandHex = page.colorHex,
-                        )
+                    ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", choices.listTakesFocus, choices.selectedTab, retry) { clips, more ->
+                        CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
+                            more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
+                        ) { clip, modifier ->
+                            val views = formatViewers(clip.views, locale)
+                            // A channel's clips carry no age, as before.
+                            VideoCard(
+                                clip = clip,
+                                meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
+                                now = null,
+                                onClick = { onClip(clip) },
+                                modifier = modifier,
+                                brandHex = page.colorHex,
+                            )
+                        }
                     }
+                    ChannelTab.Schedule -> TabList(
+                        state.schedule, DesignR.drawable.ic_video,
+                        stringResource(R.string.channel_schedule_none, page.displayName), stringResource(R.string.channel_schedule_none_body),
+                        choices.listTakesFocus, choices.selectedTab, retry,
+                        // One short question, and no cards to stand for while it is asked: nothing shows until Twitch answers.
+                        loading = {},
+                    ) { segments, _ -> ScheduleList(segments, page.colorHex, choices.listTakesFocus, onWatchLive.takeIf { page.live != null }) }
                 }
-                ChannelTab.Schedule -> TabList(
-                    state.schedule, DesignR.drawable.ic_video,
-                    stringResource(R.string.channel_schedule_none, page.displayName), stringResource(R.string.channel_schedule_none_body),
-                    choices.listTakesFocus, choices.selectedTab, onRetry,
-                    // One short question, and no cards to stand for while it is asked: nothing shows until Twitch answers.
-                    loading = {},
-                ) { segments, _ -> ScheduleList(segments, page.colorHex, choices.listTakesFocus, onWatchLive.takeIf { page.live != null }) }
             }
             if (question.asking && follow is FollowState.Shown) {
                 UnfollowDialog(page.displayName, onConfirm = { question.asking = false; onUnfollow() }, onCancel = { question.asking = false })
@@ -328,7 +345,6 @@ private fun <T> TabList(
         loading = loading,
         // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one. Frozen at first show, as the focus is taken once.
         empty = { FocusedMessage(emptyTitle, emptyIcon, XtraTheme.space.stateList, emptyBody, takeFocus = remember { takeFocus }, fallbackFocus = tabsFocus) },
-        // Try again reloads without ChoicesFocus.startOver, unlike Browse and a category: kept as it is, since starting over would move the focus.
         unreachable = { Unreachable(onRetry, XtraTheme.space.stateList) },
         ready = ready,
     )

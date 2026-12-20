@@ -40,7 +40,23 @@ class SearchViewModelTest {
         runCurrent()
 
         assertEquals(listOf("min" to 600L), asked)
-        assertEquals(SearchState.Results(results("min")), vm.state.value)
+        assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
+    }
+
+    /** The search key asks at once for the current text, and the typing's own wait does not ask again. */
+    @Test
+    fun searchNowSkipsTheDebounce() = runTest(dispatcher) {
+        val asked = mutableListOf<Pair<String, Long>>()
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore())
+
+        vm.query("min"); advanceTimeBy(100)
+        vm.searchNow("min")
+        runCurrent()
+        assertEquals(listOf("min" to 100L), asked)
+        assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
+
+        advanceTimeBy(1_000)
+        assertEquals(1, asked.size)
     }
 
     @Test
@@ -51,7 +67,7 @@ class SearchViewModelTest {
         vm.query("minecraft"); advanceTimeBy(500)
         advanceTimeBy(2_000)
 
-        assertEquals(SearchState.Results(results("minecraft")), vm.state.value)
+        assertEquals(SearchState.Results(results("minecraft"), "minecraft"), vm.state.value)
     }
 
     @Test
@@ -75,7 +91,7 @@ class SearchViewModelTest {
         val found = SearchResults(emptyList(), emptyList(), listOf(Video("v1", "Day 214", 3_600, null, 10, null, "mara", "Mara")))
         val vm = SearchViewModel(SearchSource { found }, MemorySettingsStore())
         vm.query("day 214"); advanceTimeBy(500)
-        assertEquals(SearchState.Results(found), vm.state.value)
+        assertEquals(SearchState.Results(found, "day 214"), vm.state.value)
     }
 
     @Test
@@ -84,7 +100,7 @@ class SearchViewModelTest {
         val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) }, MemorySettingsStore())
         vm.query("min"); advanceTimeBy(500)
         vm.retry(); advanceTimeBy(500)
-        assertEquals(SearchState.Results(results("min")), vm.state.value)
+        assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
     }
 
     @Test

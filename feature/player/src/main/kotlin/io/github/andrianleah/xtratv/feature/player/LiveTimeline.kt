@@ -51,6 +51,11 @@ internal class LiveTimeline(
     /** The "Ad break skipped · 18 s behind" chip's seconds, for [CHIP_MS] after a switch because of an ad. */
     val adSkippedBehindS: StateFlow<Int?> = _adSkippedBehindS.asStateFlow()
 
+    private val _backToLiveFailed = MutableStateFlow(false)
+    /** The "Can't go back to live right now" notice, for [CHIP_MS] after a Back to live that could not open the live stream. */
+    val backToLiveFailed: StateFlow<Boolean> = _backToLiveFailed.asStateFlow()
+    private var notice: Job? = null
+
     /**
      * The screen shows this playback: between [stop] and [reset] (the channel's page or a past broadcast on top, sleep,
      * Home) nothing here acts on the shared player, which another screen may be using.
@@ -106,6 +111,7 @@ internal class LiveTimeline(
         _canRewind.value = false
         chip?.cancel()
         _adSkippedBehindS.value = null
+        dropNotice()
         _position.value = LivePosition.Live
         player.useProxies(false)
         active = true
@@ -139,9 +145,26 @@ internal class LiveTimeline(
         val wasBehind = _position.value != LivePosition.Live
         chip?.cancel()
         _adSkippedBehindS.value = null
+        dropNotice()
         _position.value = LivePosition.Live
         player.useProxies(recording == Recording.None)
         if (wasBehind) log.event("back_to_live", mapOf("channel" to login, "why" to why))
+    }
+
+    /** Back to live could not open the live stream: the recording plays on, and the notice says so for [CHIP_MS]. */
+    fun liveUnavailable() {
+        log.event("back_to_live_failed", mapOf("channel" to login))
+        notice?.cancel()
+        notice = scope.launch {
+            _backToLiveFailed.value = true
+            delay(CHIP_MS)
+            _backToLiveFailed.value = false
+        }
+    }
+
+    private fun dropNotice() {
+        notice?.cancel()
+        _backToLiveFailed.value = false
     }
 
     /** Live: into the recording, [stepMs] behind its edge (when one is readable). Behind: back by [stepMs]. */

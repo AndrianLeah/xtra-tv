@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.graphics.toArgb
 import org.robolectric.annotation.GraphicsMode
 import androidx.test.core.app.ApplicationProvider
 import coil3.ImageLoader
@@ -118,5 +120,35 @@ class VideoCardTest {
         val watched = compose.onNodeWithTag("watched").captureToImage().asAndroidBitmap()
         val unwatched = compose.onNodeWithTag("unwatched").captureToImage().asAndroidBitmap()
         assertFalse(watched.sameAs(unwatched))
+    }
+
+    private fun lastLineBottomsInsideTheirBoxes(title: String) {
+        compose.setContent {
+            XtraTvTheme { VideoCard(title, "ルナ", null, "1:02:03", null, null, null, {}, Modifier.testTag("card")) }
+        }
+        compose.assertTextLinesAreWhole(compose.onNodeWithTag("card"), title, "ルナ")
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aJapaneseTitleKeepsItsLastLineWhole() = lastLineBottomsInsideTheirBoxes("日本語のタイトル：ルナの農場マラソン配信")
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aChineseTitleKeepsItsLastLineWhole() = lastLineBottomsInsideTheirBoxes("中文标题：露娜的农场马拉松直播回放")
+
+    /** The bar is drawn by the card's first composition, not by an animation that starts from empty. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theWatchedBarIsThereOnTheFirstFrame() {
+        val accent = AccentTones.shape.toArgb()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            XtraTvTheme { VideoCard("A title", "Luna", null, "1:00", null, 1f, null, {}, Modifier.testTag("card")) }
+        }
+        val card = compose.onNodeWithTag("card").captureToImage().asAndroidBitmap()
+        val y = card.height * (224 - 4) / 302
+        val pixels = (0 until card.width).map { card.getPixel(it, y) }
+        assertTrue("no bar on the first frame: ${pixels.distinct().take(5)}", pixels.count { it == accent } > card.width / 2)
     }
 }

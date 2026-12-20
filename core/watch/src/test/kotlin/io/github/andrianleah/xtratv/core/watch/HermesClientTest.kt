@@ -292,4 +292,39 @@ class HermesClientTest {
         assertNotEquals(-1, request.path!!.indexOf("clientId"))
         assertFalse(request.path!!.contains("secret-token"))
     }
+
+    /** The wait before each new attempt, as the client asks for it (the test's delay answers at once: virtual time). */
+    private fun waitsOf(failures: Int, thenOpens: Boolean): Pair<List<Long>, Job> {
+        repeat(failures) { server.enqueue(MockResponse().setResponseCode(500)) }
+        if (thenOpens) {
+            server.enqueue(
+                MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+                    override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.close(1000, null) }
+                }),
+            )
+        }
+        val waits = java.util.concurrent.CopyOnWriteArrayList<Long>()
+        val patient = HermesClient(OkHttpClient(), clientId = "tvclient", url = server.url("/v1").toString(), delay = { waits += it })
+        val job = scope.launch { patient.events("42", null, null, setOf(HermesTopic.Polls)).collect {} }
+        val wanted = failures + if (thenOpens) 1 else 0
+        val until = System.currentTimeMillis() + 10_000
+        while (waits.size < wanted && System.currentTimeMillis() < until) Thread.sleep(10)
+        return waits to job
+    }
+
+    @Test
+    fun afterTwentyFailuresItKeepsTryingEveryMinute() {
+        val (waits, job) = waitsOf(failures = 23, thenOpens = false)
+
+        assertTrue("still trying after twenty failures", job.isActive)
+        assertEquals(List(19) { 1_000L } + List(4) { 60_000L }, waits.take(23))
+    }
+
+    @Test
+    fun aSuccessAfterTheLongWaitsGoesBackToTheNormalSchedule() {
+        val (waits, job) = waitsOf(failures = 22, thenOpens = true)
+
+        assertTrue(job.isActive)
+        assertEquals(List(19) { 1_000L } + List(3) { 60_000L } + 1_000L, waits.take(23))
+    }
 }

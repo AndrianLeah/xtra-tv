@@ -51,10 +51,11 @@ class HermesClient(
                 if (end.opened) {
                     failures = 0
                     everOpened = true
-                } else if (++failures >= MAX_ATTEMPTS) {
-                    break
+                } else {
+                    failures++
                 }
-                delay(if (end.httpCode == 429) 60_000 else 1_000)
+                // Twitch refusing too often, or twenty failures in a row: a slow poll, never a stop (a success starts over).
+                delay(if (end.httpCode == 429 || failures >= MAX_ATTEMPTS) SLOW_RETRY_MS else 1_000)
             }
         }
     }
@@ -186,6 +187,7 @@ class HermesClient(
         /** Until Twitch says welcome (and its keepalive), as the original waits. */
         const val FIRST_TIMEOUT_MS = 15_000L
         const val MAX_ATTEMPTS = 20
+        const val SLOW_RETRY_MS = 60_000L
         const val MAX_SEEN = 200
     }
 }

@@ -93,6 +93,7 @@
     <string name="clip_missing_body">Mógł zostać usunięty.</string>
     <string name="clip_failed_title">Nie można odtworzyć tego klipu</string>
     <string name="live_back_to_live">Wróć na żywo</string>
+    <string name="live_back_to_live_failed">Nie można teraz wrócić na żywo</string>
     <string name="live_mark">NA ŻYWO</string>
     <string name="live_ad_break_skipped">Reklamy pominięte · %1$d s opóźnienia</string>
     <string name="points_claimed">Punkty kanału: +%1$d</string>

@@ -1,6 +1,28 @@
 package io.github.andrianleah.xtratv.shell
 
+import android.content.Context
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.test.core.app.ApplicationProvider
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
+import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -104,9 +126,22 @@ class ShellTest {
     /** Review Focus 5: a tab saved for the previous person (here Browse, pressed once) is not restored for the next. */
     @Test
     fun theStartScreenAfterASwitchHasNothingBehind() {
-        compose.setContent { Shell(setOf(Following, Browse, Who), start = FollowingRoute) }
-        compose.onNodeWithText("following: to browse").performClick()
-        compose.onNodeWithText("browse 0").performClick()
+        compose.setContent {
+            // A remote's presses keep the app in keyboard mode, where a button holds the focus.
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(Following, Browse, Who), start = FollowingRoute)
+        }
+        compose.waitForIdle()
+        fun press(key: Key) {
+            compose.onRoot().performKeyInput { pressKey(key) }
+            compose.waitForIdle()
+        }
+        press(Key.DirectionDown)
+        compose.onNodeWithText("following: to browse").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("browse 0").assertIsFocused()
+        press(Key.DirectionCenter)
         compose.onNodeWithText("browse 1").assertExists()
         // Back on Following, Browse's state is saved for its tab.
         compose.onNodeWithText("browse: to following").performClick()
@@ -210,5 +245,74 @@ class ShellTest {
         compose.waitForIdle()
         compose.onNodeWithTag("opening").assertDoesNotExist()
         compose.onNodeWithText("browse 0").assertExists()
+    }
+
+    /** A screen whose own control sits at the left, under the top bar, so the nearest item there is the first, not its own. */
+    private class BarScreen(route: Any, private val own: Int, private val below: String) {
+        val item = TopNavItem(route, own, DesignR.drawable.ic_settings, if (route == FollowingRoute) 0 else 1)
+        val entry = object : FeatureEntry {
+            override val topNavItem = item
+            override fun NavGraphBuilder.register(navController: NavController) {
+                if (route == FollowingRoute) composable<FollowingRoute> { content(route) } else composable<SettingsRoute> { content(route) }
+            }
+        }
+
+        @Composable
+        private fun content(route: Any) {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.align(Alignment.TopStart)) { TopNavigationBar(route) }
+                val focus = remember { FocusRequester() }
+                Button(onClick = {}, modifier = Modifier.align(Alignment.BottomStart).focusRequester(focus)) { Text(below) }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+            }
+        }
+    }
+
+    /** From Settings, Up goes to Settings in the top bar, not to Following, the nearest item to a control on the left. */
+    @Test
+    fun upFromSettingsEntersTheTopBarOnSettings() {
+        val following = BarScreen(FollowingRoute, DesignR.string.designsystem_live, "following below")
+        val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
+        compose.setContent {
+            // A remote's presses keep the app in keyboard mode, where a button holds the focus.
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("settings below").assertIsFocused()
+
+        compose.onRoot().performKeyInput { pressKey(Key.DirectionUp) }
+
+        compose.onNodeWithContentDescription(ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)).assertIsFocused()
+    }
+
+    /** Left to another item, Down into the screen and Up again: the bar is entered on the screen's own item, not the one left. */
+    @Test
+    fun upAgainAfterVisitingAnotherItemStillEntersOnSettings() {
+        val following = BarScreen(FollowingRoute, DesignR.string.designsystem_live, "following below")
+        val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
+        }
+        compose.waitForIdle()
+        val own = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)
+        val other = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_live)
+        fun press(key: Key) {
+            compose.onRoot().performKeyInput { pressKey(key) }
+            compose.waitForIdle()
+        }
+        press(Key.DirectionUp)
+        compose.onNodeWithContentDescription(own).assertIsFocused()
+        press(Key.DirectionLeft)
+        compose.onNodeWithContentDescription(other).assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNodeWithText("settings below").assertIsFocused()
+
+        press(Key.DirectionUp)
+
+        compose.onNodeWithContentDescription(own).assertIsFocused()
     }
 }

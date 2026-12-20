@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
 import io.github.andrianleah.xtratv.feature.player.CHAT_LAYER
 import io.github.andrianleah.xtratv.feature.player.COVER_LAYER
@@ -31,6 +32,7 @@ import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
 import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
@@ -49,6 +51,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
     val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
@@ -72,7 +75,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
 
     // The prompt and the end screens take their keys themselves.
     PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
-        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px)) { PlayerSurface(viewModel.mediaPlayer) }
+        Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) { PlayerSurface(viewModel.mediaPlayer) }
         // Above the controls' bottom scrim; the panels stay above the chat.
         if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
         when (val current = state) {
@@ -80,8 +83,8 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
             is VodState.Resume -> ResumePrompt(current.savedMs, details, viewModel::resume, viewModel::startOver)
             VodState.Playing -> if (shell.ui.controlsVisible) {
                 VodControls(
-                    details = details, login = viewModel.login, beside = beside, frame = frame,
-                    chatShown = chatShown, chatSide = chatStyle.side, chatWidth = chatStyle.width.px,
+                    details = details, login = viewModel.login, beside = beside,
+                    clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px),
                     positionMs = time.positionMs, durationMs = time.durationMs, target = target,
                     onTarget = { target = it },
                     onSeek = {
@@ -90,7 +93,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                     },
                     paused = paused, onPlayPause = viewModel::togglePause,
                     storyboard = storyboard, qualities = qualities, selected = selected, speed = speed, panel = shell.ui.panel,
-                    onOpen = { shell.send(UiEvent.Open(it)) }, hasChapters = chapters.isNotEmpty(),
+                    onOpen = { shell.send(UiEvent.Open(it)) }, hasChapters = chapters.isNotEmpty(), moving = moving,
                 )
             }
             VodState.Ended -> VodEnded(details, viewModel.login, onLeave, viewModel::replay)
@@ -100,7 +103,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 stringResource(R.string.vod_subs_body, details?.video?.channelName ?: viewModel.login),
                 onLeave,
             )
-            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.vod_failed_body), onLeave)
+            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.vod_failed_body), onLeave, viewModel::retry)
         }
         if (playing) {
             when (shell.ui.panel) {

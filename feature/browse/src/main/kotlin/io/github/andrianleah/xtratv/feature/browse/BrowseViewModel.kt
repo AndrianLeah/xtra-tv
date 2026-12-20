@@ -17,6 +17,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -50,7 +52,8 @@ data class BrowseState(
 /**
  * The live streams load as soon as the order and the languages remembered are known, and again each time either changes
  * (the languages are every list's, a category's too); the categories load once; Followed loads when someone is signed in,
- * and again, quietly, each time Browse shows ([refreshFollowed]). Switching tabs asks nothing.
+ * and again, quietly, each time Browse shows ([refreshFollowed]) and each time an unfollow ends ([PendingFollows]), a category
+ * being unfollowed left out meanwhile. Switching tabs asks nothing.
  */
 @HiltViewModel
 class BrowseViewModel @Inject constructor(
@@ -60,6 +63,7 @@ class BrowseViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val tokens: TokenStore,
     private val saved: SavedStateHandle,
+    private val pending: PendingFollows,
 ) : ViewModel() {
     private val _state = MutableStateFlow(firstState())
     val state: StateFlow<BrowseState> = _state.asStateFlow()
@@ -85,6 +89,8 @@ class BrowseViewModel @Inject constructor(
                 livePager.load()
             }
         }
+        // A category's unfollow ended (Back may have raced it): what Twitch answered before it landed may be out of date.
+        viewModelScope.launch { pending.settled.drop(1).collect { refreshFollowed() } }
         categoriesPager.load()
         if (_state.value.followed != null) loadFollowed(quiet = false)
     }
@@ -172,7 +178,10 @@ class BrowseViewModel @Inject constructor(
                 return@launch
             }
             ensureActive()
-            _state.update { it.copy(followed = if (categories.isEmpty()) Paged.Empty else Paged.Ready(categories, More.End)) }
+            // What is being unfollowed is no longer followed, whatever Twitch said before the unfollow landed.
+            val unfollowing = pending.names()
+            val shown = categories.filterNot { it.name in unfollowing }
+            _state.update { it.copy(followed = if (shown.isEmpty()) Paged.Empty else Paged.Ready(shown, More.End)) }
         }
     }
 

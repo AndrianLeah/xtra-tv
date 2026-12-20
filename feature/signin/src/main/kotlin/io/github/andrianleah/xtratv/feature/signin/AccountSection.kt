@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.signin
 
 import io.github.andrianleah.xtratv.core.accounts.AtStart
+import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
@@ -27,7 +28,8 @@ fun accountSection(people: People, strings: AppStrings) = SettingsSection(
     order = 10,
     items = listOf(
         SettingItem.Action(R.string.account_signed_in_as, detail = people.current.map { it?.name() }) { },
-        SettingItem.Action(R.string.account_add_person, detail = flowOf(null)) {
+        // The TV holds at most MAX_PEOPLE: with that many, there is no one more to add.
+        SettingItem.Action(R.string.account_add_person, detail = flowOf(null), shown = people.all.map { it.size < MAX_PEOPLE }) {
             navigate(SignInRoute(back = true), clearBackStack = false)
         },
         SettingItem.Action(

@@ -48,7 +48,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -64,7 +66,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlayerViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val info = LiveStream("1", "luna", "Luna", null, "title", "cat", 10, null, null)
+    private var info = LiveStream("1", "luna", "Luna", null, "title", "cat", 10, null, null)
 
     private val readable = Recording.Readable("2958400574", "rec")
     private val events = mutableListOf<String>()
@@ -89,7 +91,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, StreamInfoSource { info }, player,
-        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows,
+        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
@@ -276,6 +278,7 @@ class PlayerViewModelTest {
                 override fun start(chatShown: Boolean) { calls += "start chat=$chatShown" }
                 override fun chatShown(shown: Boolean) { calls += "chat=$shown" }
                 override fun stop() { calls += "stop" }
+                override fun broadcastRestarted(id: String) { calls += "broadcast $id" }
             }
         }
     }
@@ -287,9 +290,12 @@ class PlayerViewModelTest {
         runCurrent()
         assertEquals(listOf("create luna", "start chat=true"), sessions.calls)
         assertTrue(sessions.playing())
-        player.paused.value = true
+        player.pause(true)
         assertFalse("paused: no minutes", sessions.playing())
-        player.paused.value = false
+        player.pause(false)
+        player.moving.value = false
+        assertFalse("waiting for data: no minutes", sessions.playing())
+        player.moving.value = true
 
         vm.settingsStore.set(io.github.andrianleah.xtratv.feature.player.chat.ChatSettings.shown, false)
         runCurrent()
@@ -298,6 +304,19 @@ class PlayerViewModelTest {
         vm.stop()
         assertEquals("stop", sessions.calls.last())
         assertFalse("a stopped screen plays nothing", sessions.playing())
+    }
+
+    /** The stream ends and plays again from a fresh playlist: the broadcast may be a new one, and the minutes follow it. */
+    @Test
+    fun aStreamThatPlaysAgainGivesTheSessionItsCurrentBroadcast() = runTest(dispatcher) {
+        val sessions = Recorded()
+        info = info.copy(streamId = "s1")
+        val (_, player) = liveWith(FakeRecordings(Recording.None), ready, ready, sessions = sessions)
+        runCurrent()
+        info = info.copy(streamId = "s2")
+        player.ended.emit(Unit)
+        runCurrent()
+        assertEquals("broadcast s2", sessions.calls.last())
     }
 
     /** Sessions that hear [hermes]; signed out, nothing runs on a timer. A raid that goes waits its whole jitter. */
@@ -882,15 +901,33 @@ class PlayerViewModelTest {
         assertTrue(events.toString(), "back_to_live" in events)
     }
 
+    /** Spec 16.5: the live can't be opened: the recording plays on, the screen says so for a moment, and nothing else changes. */
+    @Test
+    fun aBackToLiveThatFailsStaysOnTheRecordingAndSaysSo() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, MasterResult.Failed(RuntimeException("usher")))
+        runCurrent()
+        vm.rewind(10_000)
+
+        vm.backToLive()
+        runCurrent()
+
+        assertEquals(LivePosition.Behind(BehindReason.Rewind), vm.position.value)
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(1, player.played.size)
+        assertTrue("the notice shows", vm.backToLiveFailed.value)
+        advanceTimeBy(LiveTimeline.CHIP_MS); runCurrent()
+        assertFalse("then it goes", vm.backToLiveFailed.value)
+    }
+
     @Test
     fun aLongPauseResumesOnTheRecording() = runTest(dispatcher) {
         val (vm, player) = liveWith(FakeRecordings(readable))
         runCurrent()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(11_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         val behind = player.recordings.single().substringAfter('@').toLong()
@@ -903,10 +940,10 @@ class PlayerViewModelTest {
         val (vm, player) = liveWith(FakeRecordings(readable))
         runCurrent()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(5_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         assertEquals(emptyList<String>(), player.recordings)
@@ -1030,10 +1067,10 @@ class PlayerViewModelTest {
         runCurrent()
         vm.stop()
 
-        player.paused.value = true
+        player.pause(true)
         runCurrent()
         advanceTimeBy(11_000); runCurrent()
-        player.paused.value = false
+        player.pause(false)
         runCurrent()
 
         assertEquals(emptyList<String>(), player.recordings)

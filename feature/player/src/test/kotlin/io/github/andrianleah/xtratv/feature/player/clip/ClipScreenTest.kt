@@ -22,6 +22,10 @@ import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.SemanticsMatcher
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,11 +62,11 @@ class ClipScreenTest {
     private var leaves = 0
 
     /** The clip "that jump", playing on [player]. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 30_000 }): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 30_000 }, clips: (ClipPlayback) -> ClipPlayback = { it }): FakePlayer {
         val playback = ClipPlayback(
             "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
         )
-        val vm = ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { playback }, player)
+        val vm = ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { clips(playback) }, player)
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -70,6 +74,21 @@ class ClipScreenTest {
         }
         compose.waitForIdle()
         return player
+    }
+
+    /** A lookup that fails shows Try again, focused: OK looks the clip up again, and it plays. */
+    @Test
+    fun aFailedClipOffersTryAgain() {
+        var answers = 0
+        val player = show(clips = { found -> if (answers++ == 0) error("offline") else found })
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertIsFocused()
+        assertEquals(0, player.clips.size)
+
+        press(Key.DirectionCenter)
+        assertEquals(1, player.clips.size)
+        compose.onNodeWithText("Try again").assertDoesNotExist()
+        assertEquals(0, leaves)
     }
 
     private fun press(key: Key) {
@@ -131,12 +150,12 @@ class ClipScreenTest {
     fun theControlsStayWhilePaused() {
         val player = show()
         press(Key.DirectionCenter)
-        player.paused.value = true
+        player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Play").assertExists()
-        player.paused.value = false
+        player.pause(false)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(5_500)
         compose.waitForIdle()
@@ -218,4 +237,18 @@ class ClipScreenTest {
         compose.onNodeWithContentDescription("Info").assertExists()
         compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
     }
+
+    /** Design rule 2: the clip's bar is a wave while it plays; waiting for data (buffering), a straight line, as when paused. */
+    @Test
+    fun theBarIsStraightWhileTheVideoWaits() {
+        val player = show()
+        press(Key.DirectionCenter)
+        assertTrue("playing: a wave", barWaves())
+        compose.runOnIdle { player.moving.value = false }
+        compose.waitForIdle()
+        assertFalse("waiting: a straight line", barWaves())
+    }
+
+    private fun barWaves(): Boolean =
+        compose.onNode(SemanticsMatcher.keyIsDefined(Waving), useUnmergedTree = true).fetchSemanticsNode().config[Waving]
 }

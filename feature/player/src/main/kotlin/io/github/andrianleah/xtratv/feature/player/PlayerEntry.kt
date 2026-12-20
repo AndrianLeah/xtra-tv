@@ -21,24 +21,36 @@ import io.github.andrianleah.xtratv.feature.player.clip.ClipScreen
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
 import io.github.andrianleah.xtratv.feature.player.vod.VodScreen
 
+/** Channel from an Info panel: back to the channel page the video was opened from, or else open that page. */
+internal fun openChannel(fromChannel: Boolean, back: () -> Unit, open: () -> Unit) = if (fromChannel) back() else open()
+
 object PlayerEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<PlayerRoute> { entry ->
-            val login = entry.toRoute<PlayerRoute>().login
+            val route = entry.toRoute<PlayerRoute>()
+            val login = route.login
             // The list it came from gives the focus to this stream's card on return.
             LaunchedEffect(entry) { navController.previousBackStackEntry?.savedStateHandle?.set(LAST_WATCHED, login) }
             PlayerScreen(
                 onLeave = { navController.popBackStack() },
-                onChannel = { navController.navigate(ChannelRoute(it)) },
+                onChannel = { channel -> openChannel(route.fromChannel, { navController.popBackStack() }, { navController.navigate(ChannelRoute(channel)) }) },
                 // In this screen's place: Back leads to the list, not through every stream seen.
                 onZap = { route -> navController.navigate(route) { popUpTo<PlayerRoute> { inclusive = true } } },
             )
         }
-        composable<VodRoute> {
-            VodScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
+        composable<VodRoute> { entry ->
+            val fromChannel = entry.toRoute<VodRoute>().fromChannel
+            VodScreen(
+                onLeave = { navController.popBackStack() },
+                onChannel = { login -> openChannel(fromChannel, { navController.popBackStack() }, { navController.navigate(ChannelRoute(login)) }) },
+            )
         }
-        composable<ClipRoute> {
-            ClipScreen(onLeave = { navController.popBackStack() }, onChannel = { navController.navigate(ChannelRoute(it)) })
+        composable<ClipRoute> { entry ->
+            val fromChannel = entry.toRoute<ClipRoute>().fromChannel
+            ClipScreen(
+                onLeave = { navController.popBackStack() },
+                onChannel = { login -> openChannel(fromChannel, { navController.popBackStack() }, { navController.navigate(ChannelRoute(login)) }) },
+            )
         }
     }
 }

@@ -111,7 +111,7 @@ Each is built by the first plan that needs it, designed in its whole shape so la
    c. `user.follows` (with `lastBroadcast` and `followedAt`) and `user.followedVideos` answer with the TV token.
    If (a) or (b) fails, Follow leaves the plan and the lists stay. The dev build must be signed in with Andrian's
    account on the emulator; signing in is his.
-   **Done 2026-12-17** (account `metricasystem`, channel `riotgames`, Andrian's choice of a big channel without
+   **Done 2026-12-17** (the emulator's test account, channel `riotgames`, Andrian's choice of a big channel without
    follow alerts): following, the follow state and unfollowing all work with the TV token; `user.follows` gives the
    list with `followedAt` and `lastBroadcast`. Two findings change the build:
    - every query sent with the token must be a named operation: an anonymous one answers `"service error"` on
@@ -145,7 +145,7 @@ Each is built by the first plan that needs it, designed in its whole shape so la
 ## Plan 13 · Browse and categories (0.7)
 
 - **Checked with Twitch first, 2026-12-17** (debug-only probe in the dev build on the emulator, never committed,
-  through `GqlClient`; account `metricasystem`; Chess followed and unfollowed with Andrian's OK, so the account
+  through `GqlClient`; the emulator's test account; Chess followed and unfollowed with Andrian's OK, so the account
   follows no category again; the answers are in `.superpowers/sdd/plan-13-browse/`). Everything works with the TV
   token as named plain queries, except the two game mutations, which are persisted:
   - Orders: `RELEVANCE` is not Most viewers (10 of 30 in common, big and small channels mixed), so Recommended
@@ -351,6 +351,9 @@ Each is built by the first plan that needs it, designed in its whole shape so la
   "Speed", "Chapters", "Now", "from %1$s · %2$s", and a chapter's length ("2 h 05 min", "35 min").
 
 ## 1.0 · A faster start
+
+*(2026-12-19: replaced by `2026-12-19-xtra-tv-1.0-design.md`, which splits 1.0 into Plan 16 · Up to date and fixed
+and Plan 17 · A faster start. The paragraph below is the original.)*
 
 Measure the cold start to Following and to a playing live on the Shield; add a baseline profile (AndroidX's
 `profileinstaller` and baseline-profile Gradle plugin, generated on the emulator); measure again; release 1.0 with

@@ -18,9 +18,9 @@ object ChannelEntry : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
         composable<ChannelRoute> {
             ChannelScreen(
-                onWatchLive = { navController.navigate(PlayerRoute(it)) },
-                onVideo = { navController.navigate(VodRoute(it.id, it.channelLogin)) },
-                onClip = { navController.navigate(ClipRoute(it.slug, it.channelLogin)) },
+                onWatchLive = { navController.navigate(PlayerRoute(it, fromChannel = true)) },
+                onVideo = { navController.navigate(VodRoute(it.id, it.channelLogin, fromChannel = true)) },
+                onClip = { navController.navigate(ClipRoute(it.slug, it.channelLogin, fromChannel = true)) },
             )
         }
     }

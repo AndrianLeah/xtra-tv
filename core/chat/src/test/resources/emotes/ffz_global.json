@@ -35,6 +35,8 @@
     {
      "id": 723890,
      "name": "ffzW",
+     "modifier": true,
+     "modifier_flags": 9,
      "urls": {
       "1": "https://cdn.frankerfacez.com/emote/723890/1",
       "2": "https://cdn.frankerfacez.com/emote/723890/2",
@@ -45,10 +47,57 @@
     {
      "id": 720508,
      "name": "ffzX",
+     "modifier": true,
+     "modifier_flags": 3,
      "urls": {
       "1": "https://cdn.frankerfacez.com/emote/720508/1",
       "2": "https://cdn.frankerfacez.com/emote/720508/2",
       "4": "https://cdn.frankerfacez.com/emote/720508/4"
+     },
+     "animated": null
+    },
+    {
+     "id": 720509,
+     "name": "ffzY",
+     "modifier": true,
+     "modifier_flags": 5,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720509/1",
+      "2": "https://cdn.frankerfacez.com/emote/720509/2",
+      "4": "https://cdn.frankerfacez.com/emote/720509/4"
+     },
+     "animated": null
+    },
+    {
+     "id": 720729,
+     "name": "ffzCursed",
+     "modifier": true,
+     "modifier_flags": 16385,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720729/1",
+      "2": "https://cdn.frankerfacez.com/emote/720729/2",
+      "4": "https://cdn.frankerfacez.com/emote/720729/4"
+     },
+     "animated": null
+    },
+    {
+     "id": 720800,
+     "name": "ffzNoFlags",
+     "modifier": true,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720800/1",
+      "2": "https://cdn.frankerfacez.com/emote/720800/2"
+     },
+     "animated": null
+    },
+    {
+     "id": 720801,
+     "name": "ffzZeroFlags",
+     "modifier": true,
+     "modifier_flags": 0,
+     "urls": {
+      "1": "https://cdn.frankerfacez.com/emote/720801/1",
+      "2": "https://cdn.frankerfacez.com/emote/720801/2"
      },
      "animated": null
     }
