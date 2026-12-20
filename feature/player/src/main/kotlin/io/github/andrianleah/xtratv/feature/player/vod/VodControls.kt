@@ -136,7 +136,7 @@ internal fun VodControls(
                     }
                 },
                 info = { modifier ->
-                    PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier)
+                    PlayerInfo(name, meta, null, picture = { size -> Avatar(name, details?.avatarUrl, size, brand, key = video?.channelLogin ?: login) }, modifier = modifier, detailsCount = true)
                 },
                 buttons = { ButtonGroup(buttons) },
             )

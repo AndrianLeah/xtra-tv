@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.Dp
  * size it is given. Every line is cut with an ellipsis before it can run under what is beside the block.
  *
  * Its widest intrinsic width is what it needs to show the name whole: the picture, the gap and the name on one line. The
- * lines under the name ask for no room of their own, they are cut instead.
+ * lines under the name ask for no room of their own, they are cut instead, except the [meta] line when [detailsCount] is
+ * on: then the widest is the picture, the gap and the longer of the name and the details line. A past broadcast turns it
+ * on, its details being fixed while the screen is open; live leaves it off, its details hold the uptime, which ticks every
+ * second and would make the block jump by itself near the threshold.
  */
 @Composable
 fun PlayerInfo(
@@ -38,6 +41,7 @@ fun PlayerInfo(
     badge: @Composable (() -> Unit)? = null,
     large: Boolean = false,
     pictureSize: Dp = XtraTheme.size.pictureMedium,
+    detailsCount: Boolean = false,
 ) {
     val typography = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
@@ -49,7 +53,7 @@ fun PlayerInfo(
             if (!title.isNullOrEmpty()) {
                 Text(title, style = typography.bodyMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = AsksForNoWidth)
             }
-            Text(meta, style = typography.bodySmall, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = AsksForNoWidth)
+            Text(meta, style = typography.bodySmall, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (detailsCount) Modifier else AsksForNoWidth)
         }
     }
 }

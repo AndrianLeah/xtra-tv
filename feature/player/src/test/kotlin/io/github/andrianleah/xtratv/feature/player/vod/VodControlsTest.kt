@@ -22,6 +22,7 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
+import io.github.andrianleah.xtratv.feature.player.assertTheLineIsWhole
 import io.github.andrianleah.xtratv.feature.player.blockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
@@ -196,6 +197,23 @@ class VodControlsTest {
         assertEquals("the buttons' centre", 1344 / 4f, (first.left.value + last.right.value) / 2, 0.51f)
     }
 
+    /**
+     * On the emulator "qoqsik" fit beside the six buttons but the details under it ("2 giorni fa · 117,4K vi…") were cut:
+     * on a past broadcast the details count too, so the block goes above the title and shows both whole.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheWideChatALongDetailsLineMovesTheBlock() {
+        val details = VideoDetails(
+            Video("1", "Cozy farm marathon", 18_000, Instant.now().minus(Duration.ofDays(2)).minusSeconds(60).toString(), 117_400, null, "qoqsik", "qoqsik"),
+            "", null, null, null,
+        )
+        showBeside(details)
+        compose.waitForIdle()
+        compose.assertTheBlockIsAboveTheTitle("qoqsik")
+        compose.assertTheLineIsWhole("2 giorni fa · 117,4K visualizzazioni")
+    }
+
     /** Beside the normal chat, without chapters, the five buttons leave the name its room: the block stays in the band under the bar (988 on). */
     @Test
     @Config(qualifiers = "en-w960dp-h540dp-xhdpi")
@@ -204,6 +222,18 @@ class VodControlsTest {
         showBeside(pastBroadcast(), VideoFrame(0, 135, 1440, 810), hasChapters = false)
         compose.waitForIdle()
         val name = compose.onNodeWithText("lunaplays").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
+    /** The details counting must not push a short name with short details off the band under the bar: English, the Normal chat, no chapters. */
+    @Test
+    @Config(qualifiers = "en-w960dp-h540dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun besideTheNormalChatShortDetailsKeepTheBlockBelow() {
+        val details = VideoDetails(Video("1", "Cozy farm", 18_000, Instant.now().minus(Duration.ofDays(2)).minusSeconds(60).toString(), 18_000, null, "luna", "luna"), "", null, null, null)
+        showBeside(details, VideoFrame(0, 135, 1440, 810), hasChapters = false)
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("luna").getUnclippedBoundsInRoot()
         assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
     }
 

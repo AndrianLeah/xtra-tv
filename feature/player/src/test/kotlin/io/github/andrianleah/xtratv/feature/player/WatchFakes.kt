@@ -1,6 +1,8 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -102,6 +104,18 @@ internal fun SemanticsNodeInteractionsProvider.blockIsAboveTheTitle(name: String
 internal fun SemanticsNodeInteractionsProvider.assertTheBlockIsAboveTheTitle(name: String) {
     val (bottom, top) = nameBottomAndTitleTop(name)
     assertTrue("$name ends at $bottom, the title row starts at $top", bottom <= top)
+}
+
+/**
+ * Whether the one-line [text] is whole: a text with maxLines = 1 reports one line even when it is cut, so whole means the
+ * line reaches the string's end and ends inside the text's box (didOverflowWidth compares with the paragraph's constraint, not the box).
+ */
+internal fun SemanticsNodeInteractionsProvider.assertTheLineIsWhole(text: String) {
+    val results = mutableListOf<TextLayoutResult>()
+    val _ = onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+    val layout = results.single()
+    assertTrue("cut: the line ends at ${layout.getLineEnd(0)} of ${text.length}", layout.getLineEnd(0) == text.length)
+    assertTrue("overflows: the line reaches ${layout.getLineRight(0)} of ${layout.size.width} px", layout.getLineRight(0) <= layout.size.width + 0.5f)
 }
 
 /** Sessions that report nothing: nobody signed in, no chat. */

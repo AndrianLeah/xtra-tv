@@ -117,6 +117,16 @@ class PlayerInfoTest {
         assertEquals(compose.onNodeWithTag("room").getBoundsInRoot().right.value, compose.onNodeWithText("Streamer").getBoundsInRoot().right.value, 1f)
     }
 
+    /** With [detailsCount] the block's widest is the picture, the gap and the longer of the name and the details line: both whole. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun withDetailsCountingTheWidestIsTheLongerLine() {
+        compose.setContent { XtraTvTheme { Box(Modifier.width(IntrinsicSize.Max).testTag("room")) { PlayerInfo("Streamer", meta, null, picture(), detailsCount = true) } } }
+        assertFalse("the name is whole", layoutOf("Streamer").isLineEllipsized(0))
+        assertFalse("the details are whole", layoutOf(meta).isLineEllipsized(0))
+        assertEquals(compose.onNodeWithTag("room").getBoundsInRoot().right.value, compose.onNodeWithText(meta).getBoundsInRoot().right.value, 1f)
+    }
+
     @Test
     fun theBlockSitsOnTheTokens() {
         compose.setContent {

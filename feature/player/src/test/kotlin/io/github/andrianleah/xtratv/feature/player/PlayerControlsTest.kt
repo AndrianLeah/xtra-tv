@@ -201,6 +201,18 @@ class PlayerControlsTest {
         assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
     }
 
+    /**
+     * Live, the details line holds the uptime, which ticks every second: it never asks for width, or the block would
+     * jump by itself near the threshold. A short name with a details line far too long stays below, the line cut.
+     */
+    @Test
+    fun aLongLiveDetailsLineKeepsTheBlockBelow() {
+        showOn(ChatSide.Right, 576, watchedStream.copy(displayName = "Luna", category = "Just Chatting and ".repeat(8)))
+        compose.waitForIdle()
+        val name = compose.onNodeWithText("Luna").getUnclippedBoundsInRoot()
+        assertTrue("the name starts at ${name.top}", name.top.value >= 988 / 2f - 0.01f)
+    }
+
     /** Under the bar the channel's block is centred on the buttons' row (988 to 1068), its picture 88 high though the row is 80. */
     @Test
     fun theBlockIsCentredOnTheButtons() {
