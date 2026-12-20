@@ -62,11 +62,11 @@ class ClipScreenTest {
     private var leaves = 0
 
     /** The clip "that jump", playing on [player]. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 30_000 }): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 30_000 }, clips: (ClipPlayback) -> ClipPlayback = { it }): FakePlayer {
         val playback = ClipPlayback(
             "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
         )
-        val vm = ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { playback }, player)
+        val vm = ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { clips(playback) }, player)
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -80,18 +80,7 @@ class ClipScreenTest {
     @Test
     fun aFailedClipOffersTryAgain() {
         var answers = 0
-        val player = FakePlayer().apply { duration = 30_000 }
-        val playback = ClipPlayback(
-            "https://clips.test/a.mp4", Clip("a", "that jump", 30, 8_100, "kairo_tv", null, "2026-12-10T20:00:00Z", "luna", "Luna"), null, null,
-        )
-        val vm = ClipViewModel(
-            SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { if (answers++ == 0) error("offline") else playback }, player,
-        )
-        compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
-            XtraTvTheme { ClipScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
-        }
+        val player = show(clips = { found -> if (answers++ == 0) error("offline") else found })
         compose.waitForIdle()
         compose.onNodeWithText("Try again").assertIsFocused()
         assertEquals(0, player.clips.size)

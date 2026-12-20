@@ -97,9 +97,11 @@ class VodScreenTest {
     private var leaves = 0
 
     /** The past broadcast "Day 2" of luna, playing on [player]; [saved] is where it was left last time. */
-    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList(), store: MemorySettingsStore = MemorySettingsStore()): FakePlayer {
+    private fun show(player: FakePlayer = FakePlayer().apply { duration = 3_600_000 }, saved: Long? = null, chapters: List<Chapter> = emptyList(), store: MemorySettingsStore = MemorySettingsStore(),
+        vods: VodResolver = VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+    ): FakePlayer {
         val vm = VodViewModel(
-            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), VodResolver { VodResult.Ready("https://usher.test/vod/1.m3u8") },
+            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")), vods,
             VideoDetailsSource { day2 }, StoryboardSource { null },
             PositionSync(
                 object : ResumePositions {
@@ -123,25 +125,7 @@ class VodScreenTest {
     @Test
     fun aFailedPastBroadcastOffersTryAgain() {
         var answers = 0
-        val player = FakePlayer().apply { duration = 3_600_000 }
-        val vm = VodViewModel(
-            SavedStateHandle(mapOf("videoId" to "1", "login" to "luna")),
-            VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready("https://usher.test/vod/1.m3u8") },
-            VideoDetailsSource { day2 }, StoryboardSource { null },
-            PositionSync(
-                object : ResumePositions {
-                    override suspend fun get(videoId: String): Long? = null
-                    override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
-                },
-                FakeHistory(), WatchPeople(null),
-            ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() },
-        )
-        compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
-            XtraTvTheme { VodScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
-        }
+        val player = show(vods = VodResolver { if (answers++ == 0) VodResult.Failed(java.io.IOException("offline")) else VodResult.Ready("https://usher.test/vod/1.m3u8") })
         compose.waitForIdle()
         compose.onNodeWithText("Try again").assertIsFocused()
         assertEquals(0, player.vods.size)
