@@ -45,6 +45,7 @@ import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
@@ -607,6 +608,20 @@ class PlayerScreenTest {
             val video = compose.onNodeWithTag("player-video").getUnclippedBoundsInRoot()
             val title = compose.onNodeWithTag("title-row").getUnclippedBoundsInRoot()
             assertTrue("$width: the title row ends at ${title.bottom}, at or above the video's top ${video.top}", title.bottom <= video.top)
+        }
+    }
+
+    /** The ad chips stand where the title row does, at 44, beside every chat width. */
+    @Test
+    fun theAdChipsStandAt44BesideEveryChat() {
+        val store = MemorySettingsStore()
+        show(store)
+        press(Key.DirectionCenter)
+        compose.runOnIdle { player.adState.value = AdState.AlternateSource("embed", 720) }
+        for (width in ChatWidth.entries) {
+            runBlocking { store.set(ChatSettings.width, width) }
+            compose.waitForIdle()
+            assertEquals("$width", 44.px.value, compose.onNodeWithTag("overlay-chip").getUnclippedBoundsInRoot().top.value, 0.51f)
         }
     }
 

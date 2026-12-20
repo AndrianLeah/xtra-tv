@@ -33,7 +33,7 @@ fun LiveBadge(modifier: Modifier = Modifier, label: String = stringResource(R.st
 @Composable
 fun OverlayChip(text: String, modifier: Modifier = Modifier, dotColor: Color? = null) {
     Row(
-        modifier.background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal = XtraTheme.space.overlayChipX, vertical = XtraTheme.space.overlayChipY),
+        modifier.testTag("overlay-chip").background(MaterialTheme.colorScheme.surfaceContainer, CircleShape).padding(horizontal = XtraTheme.space.overlayChipX, vertical = XtraTheme.space.overlayChipY),
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.chipGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
