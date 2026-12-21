@@ -1,0 +1,56 @@
+# Every Monday: the thiscallnet commits that touch files Xtra TV copied (UPSTREAM.md), kept as one open issue
+# labelled upstream and closed once the pin moves past them. A pull request that changes the check runs it without the issue.
+name: Upstream
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - UPSTREAM.md
+      - scripts/upstream-changes.ps1
+      - .github/workflows/upstream.yml
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Compare with thiscallnet
+        run: |
+          git remote add thiscallnet https://github.com/thiscallnet/Xtra.git
+          pwsh -NoProfile -File scripts/upstream-changes.ps1 -IssueBody "$RUNNER_TEMP/upstream.md"
+          if [ -f "$RUNNER_TEMP/upstream.md" ]; then
+            cat "$RUNNER_TEMP/upstream.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nothing to port since the pin." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Open, update or close the issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BODY: ${{ runner.temp }}/upstream.md
+        run: |
+          label=upstream
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ -f "$BODY" ]; then
+            gh label create "$label" --color 7A3CFA --description "thiscallnet commits to port (UPSTREAM.md)" --force
+            if [ -z "$open" ]; then
+              gh issue create --title "Upstream changes to port" --label "$label" --body-file "$BODY"
+            elif [ "$(gh issue view "$open" --json body --jq .body | tr -d '\r')" != "$(tr -d '\r' < "$BODY")" ]; then
+              gh issue edit "$open" --body-file "$BODY"
+              gh issue comment "$open" --body "The list changed: new upstream commits, or a moved pin."
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Nothing left to port since the pin in UPSTREAM.md."
+          fi
