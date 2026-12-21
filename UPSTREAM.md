@@ -26,7 +26,7 @@ Moved from `ab820b2c1` to `307b8db1e` in Plan 16. Of the five commits on the cop
 
 Not ported on purpose: thiscallnet's startup preloading (#680, #684: `PlaylistRequest`, `ProbedPlaylistDataSource`, `StreamPreloadCoordinator`); it is a speed-up, not ad handling.
 
-To see what changed upstream since the pin: `pwsh scripts/upstream-changes.ps1` (or Windows PowerShell). Port what matters, then move the pin.
+To see what changed upstream since the pin: `pwsh scripts/upstream-changes.ps1` (or Windows PowerShell). It fails when the pin is not on thiscallnet's `master` or a path above is not at the pin, so a pull request that changes this file runs it. Every Monday the Upstream workflow (`.github/workflows/upstream.yml`) runs it too and keeps one open issue, labelled `upstream`, while copied files have changed since the pin; it closes that issue once the pin moves past them. Port what matters, then move the pin.
 
 ## Ideas from XtraPlus
 
