@@ -53,7 +53,10 @@ class ClipViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             video.ends.collect { finished ->
-                if (_state.value == ClipState.Playing) _state.value = if (finished) ClipState.Ended else ClipState.Failed
+                if (_state.value != ClipState.Playing) return@collect
+                _state.value = if (finished) ClipState.Ended else ClipState.Failed
+                // Left empty, or the remote's play key would start the clip again behind that screen, heard and not seen.
+                player.stop()
             }
         }
         open()

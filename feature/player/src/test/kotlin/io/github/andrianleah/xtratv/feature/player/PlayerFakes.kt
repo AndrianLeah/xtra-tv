@@ -58,6 +58,8 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
         starts("stop")
         qualities.value = emptyList()
         moving.value = false
+        position = 0
+        duration = 0
     }
     override fun selectQuality(quality: Quality?) { if (recordsQuality) calls += "quality:$quality" }
     override val paused = MutableStateFlow(false)

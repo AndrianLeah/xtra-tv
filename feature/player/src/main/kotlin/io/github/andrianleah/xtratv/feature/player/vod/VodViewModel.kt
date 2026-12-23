@@ -247,7 +247,10 @@ class VodViewModel @Inject constructor(
         chat.open(login, channelId)
     }
 
-    /** At the end: the end screen, and the position forgotten (nothing to resume). Earlier: it failed. */
+    /**
+     * At the end: the end screen, and the position forgotten (nothing to resume). Earlier: it failed. Either way the player
+     * is left empty, or the remote's play key would start the video again behind that screen, heard and not seen.
+     */
     private fun onEnded(finished: Boolean) {
         saver?.cancel()
         chat.close()
@@ -259,6 +262,8 @@ class VodViewModel @Inject constructor(
             // As [stop] does: Try again offers where it stopped, not up to a minute before.
             save(player.positionMs())
         }
+        // After the saves, which read the position and the length from it.
+        player.stop()
     }
 
     private fun listedLengthMs(): Long = _details.value?.video?.lengthSeconds?.times(1_000L) ?: 0L

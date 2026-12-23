@@ -233,7 +233,9 @@ class PlayerViewModel @Inject constructor(
         }
         viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it); openChat() } }
         viewModelScope.launch { watch.flatMapLatest { it?.raidFollow ?: emptyFlow() }.collect { followRaid(it) } }
-        // Ended or failed: nothing plays, so nothing is reported. Ended under a raid card: the raid first, while the session knows it.
+        // Ended or failed: nothing plays, so nothing is reported, and the player is left empty, or the remote's play key would
+        // start the stream (or its recording) again behind the end screen, heard and not seen. Ended under a raid card: the
+        // raid first, while the session knows it; one followed at once has already left the player to the next screen.
         viewModelScope.launch {
             state.collect {
                 if (it is PlayerState.Offline) raids.streamEnded()?.let(::followRaid)
@@ -241,6 +243,7 @@ class PlayerViewModel @Inject constructor(
                     details?.cancel()
                     stopWatching()
                     chat.close()
+                    if (active) player.stop()
                 }
             }
         }
@@ -393,11 +396,7 @@ class PlayerViewModel @Inject constructor(
                     play(result.url)
                     timeline.wentLive("viewer")
                 }
-                MasterResult.Offline -> {
-                    // The recording still plays: not under the end screen.
-                    player.stop()
-                    _state.value = PlayerState.Offline(login)
-                }
+                MasterResult.Offline -> _state.value = PlayerState.Offline(login)
                 is MasterResult.Failed -> timeline.liveUnavailable()
             }
         }

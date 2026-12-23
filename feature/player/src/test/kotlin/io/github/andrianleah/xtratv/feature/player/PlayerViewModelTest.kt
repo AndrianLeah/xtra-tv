@@ -687,13 +687,13 @@ class PlayerViewModelTest {
             send(HermesEvent.RaidUpdate(driftwave))
             vm.stayHere()
             end()
-            assertEquals(0, player.stops)
+            assertEquals("the end screen leaves nothing in the player", 1, player.stops)
 
             val route = vm.openRaided()
             assertEquals("driftwave", route?.login)
             assertEquals("the list unchanged", list("luna"), ZapList.decode(route?.zap))
             assertNull(route?.arrivedFrom)
-            assertEquals("this screen stopped first", 1, player.stops)
+            assertEquals("this screen stopped first", 2, player.stops)
             assertNull("a second press while leaving", vm.openRaided())
         }
     }
@@ -721,7 +721,7 @@ class PlayerViewModelTest {
             val route = routes.single()
             assertEquals("before its jitter", "driftwave", route.login)
             assertEquals(list("luna"), ZapList.decode(route.zap))
-            assertEquals(1, player.stops)
+            assertEquals("once: the player is the next screen's now", 1, player.stops)
 
             advanceTimeBy(5_000); runCurrent()
             assertEquals("followed once", 1, routes.size)
@@ -736,7 +736,7 @@ class PlayerViewModelTest {
             assertEquals(PlayerState.Offline("luna"), vm.state.value)
             assertEquals(driftwaveEntry, vm.raided.value)
             assertTrue("the end screen comes: nothing opens by itself", routes.isEmpty())
-            assertEquals(0, player.stops)
+            assertEquals(1, player.stops)
         }
     }
 
@@ -1159,6 +1159,36 @@ class PlayerViewModelTest {
         assertEquals(4, resolver.calls)
         assertEquals(2, player.played.size)
         assertEquals(PlayerState.Playing(info), vm.state.value)
+    }
+
+    /** Nothing is left for the remote's play key to start behind the end screen: the stream would be heard and not seen. */
+    @Test
+    fun aStreamThatEndsLeavesThePlayerEmpty() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, MasterResult.Offline)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+        assertEquals(1, player.stops)
+    }
+
+    /** The same behind the error screen, once the network is back; Try again plays the stream as before. */
+    @Test
+    fun aStreamThatFailsLeavesThePlayerEmpty() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.None), ready, down, down, down, down, down, ready)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        advanceTimeBy(29_999); runCurrent()
+        assertEquals("while it still tries", 0, player.stops)
+        advanceTimeBy(1); runCurrent()
+        assertEquals(PlayerState.Failed, vm.state.value)
+        assertEquals(1, player.stops)
+
+        vm.retry()
+        runCurrent()
+        assertEquals("play", player.calls.last { !it.startsWith("proxies:") })
+        assertEquals(1, player.stops)
     }
 
     /** Half a minute without an answer is the error screen, and Try again there opens the stream. */

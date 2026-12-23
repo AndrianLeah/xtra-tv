@@ -56,6 +56,7 @@ class ClipViewModelTest {
         assertEquals(listOf("clip:$url"), player.calls)
     }
 
+    /** The end screen leaves nothing in the player for the remote's play key to start behind it, heard and not seen. */
     @Test
     fun endedOffersReplay() = runTest(dispatcher) {
         val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
@@ -65,11 +66,29 @@ class ClipViewModelTest {
         player.ended.tryEmit(Unit)
         runCurrent()
         assertEquals(ClipState.Ended, vm.state.value)
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
 
         vm.replay()
         runCurrent()
-        assertEquals(listOf("clip:$url", "clip:$url"), player.calls)
+        assertEquals(listOf("clip:$url", "stop", "clip:$url"), player.calls)
         assertEquals(ClipState.Playing, vm.state.value)
+    }
+
+    /** The same when playback fails mid-clip; Try again looks the clip up and plays it. */
+    @Test
+    fun aClipThatFailsLeavesThePlayerEmpty() = runTest(dispatcher) {
+        val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        player.position = 5_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(ClipState.Failed, vm.state.value)
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(listOf("clip:$url", "stop", "clip:$url"), player.calls)
     }
 
     /** A lookup that failed is made again by Try again, and the clip plays once Twitch answers. */
@@ -137,7 +156,7 @@ class ClipViewModelTest {
         vm.resume()
         runCurrent()
         assertEquals(ClipState.Ended, vm.state.value)
-        assertEquals(listOf("clip:$url", "stop"), player.calls)
+        assertEquals("at the end, and as its screen went", listOf("clip:$url", "stop", "stop"), player.calls)
 
         vm.replay()
         runCurrent()

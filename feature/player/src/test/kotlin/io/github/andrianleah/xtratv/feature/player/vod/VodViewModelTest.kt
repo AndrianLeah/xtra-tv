@@ -224,6 +224,7 @@ class VodViewModelTest {
 
         assertEquals(VodState.Ended, vm.state.value)
         assertEquals(Triple(id, 15_128_000L, 15_128_000L), positions.sets.last())
+        assertEquals("nothing left for the play key to start, heard and not seen", 1, player.stops)
     }
 
     /** Playback fails mid-video: the position is saved as when leaving, so Try again offers where it stopped. */
@@ -240,6 +241,7 @@ class VodViewModelTest {
 
         assertEquals(VodState.Failed, vm.state.value)
         assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
+        assertEquals("nothing left for the play key to start, heard and not seen", 1, player.stops)
     }
 
     /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
