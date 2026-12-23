@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /** A count takes the form its language has for it: "1 viewer", and for a count written short the form of that. */
 @RunWith(RobolectricTestRunner::class)
@@ -37,8 +38,18 @@ class CountsTest {
         compose.onNodeWithText("4,2K vues").assertExists()
     }
 
+    /** The Shield's Android: its plural rules have no form for a million. */
+    @Test
+    @Config(sdk = [30])
+    fun aMillionInFrenchOnAndroid11ReadsLikeThousands() {
+        RuntimeEnvironment.setQualifiers("+fr")
+        show(R.plurals.designsystem_views to 1_250_000)
+        compose.onNodeWithText("1,3M vues").assertExists()
+    }
+
     @Test
     fun aShortCountHasTheQuantityOfWhatItIsWrittenIn() {
-        assertEquals(listOf(0, 1, 999, 1_000, 1_000, 1_000_000), listOf(0, 1, 999, 1_001, 999_999, 2_000_001).map(::shortQuantity))
+        assertEquals(listOf(0, 1, 999, 1_000, 1_000), listOf(0, 1, 999, 1_001, 999_949).map(::shortQuantity))
+        assertEquals("written 1M", listOf(1_000_000, 1_000_000, 1_000_000), listOf(999_950, 999_999, 2_000_001).map(::shortQuantity))
     }
 }

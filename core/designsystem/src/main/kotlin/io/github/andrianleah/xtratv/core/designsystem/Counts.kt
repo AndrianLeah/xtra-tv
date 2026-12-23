@@ -7,11 +7,12 @@ import androidx.compose.ui.res.pluralStringResource
 
 /**
  * The quantity whose form a count written short ([formatViewers]) takes: below a thousand the count itself; 4.2K takes
- * a thousand's and 1.3M a million's ("de vues" in French).
+ * a thousand's and 1.3M a million's ("de vues" in French), where the system's plural rules have one: Android 11's don't,
+ * and there 1.3M reads like 4.2K ("vues").
  */
 internal fun shortQuantity(count: Int): Int = when {
     count < 1_000 -> count
-    count < 1_000_000 -> 1_000
+    count < FIRST_MILLION -> 1_000
     else -> 1_000_000
 }
 

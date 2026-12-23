@@ -7,12 +7,14 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 
+/** From here on a count is written in millions: in thousands it would round to 1000K. */
+internal const val FIRST_MILLION = 999_950
+
 /** 740, 4.2K (4,2K in Italian), 12.3K, 1.3M. */
 fun formatViewers(count: Int, locale: Locale): String {
     if (count < 1_000) return count.toString()
     val format = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
-    // From here on thousands would round to 1000K.
-    return if (count < 999_950) format.format(count / 1_000.0) + "K" else format.format(count / 1_000_000.0) + "M"
+    return if (count < FIRST_MILLION) format.format(count / 1_000.0) + "K" else format.format(count / 1_000_000.0) + "M"
 }
 
 /** How long the stream has been live: 1:12:03, or 12:03 under an hour; empty when unknown. */
