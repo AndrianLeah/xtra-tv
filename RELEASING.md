@@ -16,7 +16,7 @@ GitHub release; Xtra TV finds it on its next start (or Settings → About → Ch
    - 7TV zero-width emotes
    ```
 
-4. Tag and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
+4. Tag a commit on `main` and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
 5. The **Release** workflow publishes `xtra-tv.apk` under Releases. Check the page and its notes.
 
 Every release names its APK `xtra-tv.apk`, so https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk

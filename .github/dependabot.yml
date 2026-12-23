@@ -15,7 +15,8 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: github-actions
-    directory: /
+    # "/" is the workflows; the composite actions they share have to be named.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: monthly
     groups:

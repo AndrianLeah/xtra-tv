@@ -1,0 +1,22 @@
+# The landing site, tested, built into build/site and checked: the same on a pull request and before it is deployed.
+name: Landing site
+description: Test, build and check the landing site.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+    - name: Python tests
+      shell: bash
+      run: python3 -I -m unittest discover -s site
+    - name: Node tests
+      shell: bash
+      run: node --test "site/tests/*.test.mjs"
+    - name: Build the site
+      shell: bash
+      run: python3 -I site/build.py --out build/site
+    - name: Check the site
+      shell: bash
+      run: python3 -I site/check.py build/site
