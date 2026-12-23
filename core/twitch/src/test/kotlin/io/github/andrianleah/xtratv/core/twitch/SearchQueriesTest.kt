@@ -70,6 +70,21 @@ class SearchQueriesTest {
         assertEquals(SearchResults(emptyList(), emptyList()), search.search("zzzz"))
     }
 
+    /** Nothing found beside a group Twitch could not search is not "no results"; what another group found is shown. */
+    @Test
+    fun aGroupThatFailedIsNotNoResults() = runTest {
+        val errors = """"errors":[{"message":"service timeout","path":["searchFor","channels"]}]"""
+        server.enqueue(MockResponse().setBody("""{$errors,"data":{"searchFor":{"channels":null,"games":null,"videos":null}}}"""))
+        server.enqueue(MockResponse().setBody("""{$errors,"data":{"searchFor":{"channels":null,"games":{"edges":[]},"videos":{"edges":[]}}}}"""))
+        server.enqueue(MockResponse().setBody("""{$errors,"data":{"searchFor":{"channels":null,"games":{"edges":[{"item":{"name":"Chess"}}]},"videos":{"edges":[]}}}}"""))
+
+        for (answer in listOf("every group failed", "one failed, the others found nothing")) {
+            val failure = runCatching { search.search("chess") }.exceptionOrNull()
+            assertTrue("$answer: $failure", failure is TwitchGqlException)
+        }
+        assertEquals(listOf("Chess"), search.search("chess").categories.map { it.name })
+    }
+
     @Test
     fun searchFindsVideos() = runTest {
         answer("search.json")

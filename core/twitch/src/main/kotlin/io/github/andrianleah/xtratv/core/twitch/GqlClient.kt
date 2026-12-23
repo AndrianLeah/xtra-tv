@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.network.HttpReply
 import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.coroutines.Dispatchers
@@ -32,11 +33,18 @@ class GqlClient(
      * Sends a plain [query] and gives what [read] finds in the answer's data; null when that is not there.
      *
      * Twitch sends its own failures with code 200: no data, or errors and null in place of what was asked. Those throw a
-     * [TwitchGqlException]; errors beside what [read] finds do not.
+     * [TwitchGqlException]. Errors beside what [read] finds do not, when that is [sure]: a channel without its stream, or an
+     * empty list, may be what the errors are about, and throws too.
      */
     internal suspend inline fun <reified D, T : Any> query(
-        query: String, variables: JsonObject, withAuth: Boolean = true, operationName: String? = null, noinline read: (D) -> T?,
-    ): T? = found(send(plain(query, variables, operationName), withAuth), serializer<GqlAnswer<D>>(), read)
+        query: String, variables: JsonObject, withAuth: Boolean = true, operationName: String? = null,
+        noinline sure: (T) -> Boolean = { true }, noinline read: (D) -> T?,
+    ): T? = found(send(plain(query, variables, operationName), withAuth), serializer<GqlAnswer<D>>(), read, sure)
+
+    /** [query], for a page of a list: an empty one, the last, when there is no list; empty beside errors, it throws. */
+    internal suspend inline fun <reified D, T> page(
+        query: String, variables: JsonObject, withAuth: Boolean = true, noinline read: (D) -> Page<T>?,
+    ): Page<T> = query(query, variables, withAuth, sure = { it.items.isNotEmpty() }, read = read).orEmpty()
 
     /** [query], for [operation], one of Twitch's own queries: sent by its [hash]. */
     internal suspend inline fun <reified D, T : Any> persistedQuery(
@@ -57,9 +65,13 @@ class GqlClient(
     internal suspend fun persistedMutation(operation: String, hash: String, input: JsonObject, result: String): JsonObject? =
         done(send(persisted(operation, hash, buildJsonObject { put("input", input) }), withAuth = true), result)
 
-    private suspend fun <D, T : Any> found(text: String, answers: KSerializer<GqlAnswer<D>>, read: (D) -> T?): T? = withContext(background) {
+    private suspend fun <D, T : Any> found(
+        text: String, answers: KSerializer<GqlAnswer<D>>, read: (D) -> T?, sure: (T) -> Boolean = { true },
+    ): T? = withContext(background) {
         val answer = gqlJson.decodeFromString(answers, text)
-        answer.data?.let(read) ?: if (answer.failed) throw answer.failure() else null
+        val found = answer.data?.let(read)
+        if (answer.failed && (found == null || !sure(found))) throw answer.failure()
+        found
     }
 
     private suspend fun done(text: String, result: String): JsonObject? = withContext(background) {

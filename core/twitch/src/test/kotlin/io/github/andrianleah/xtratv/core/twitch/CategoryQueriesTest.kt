@@ -172,6 +172,18 @@ class CategoryQueriesTest {
         assertNull(categories.followStatus("nothing"))
     }
 
+    /** The follow may be what Twitch could not say: that is not "not followed". One that is there is sure. */
+    @Test
+    fun anErrorBesideNoFollowIsAFailure() = runTest {
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["game","self","follow"]}],"data":{"currentUser":{"id":"1"},"game":{"id":"743","self":{"follow":null}}}}"""))
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error"}],"data":{"currentUser":{"id":"1"},"game":{"id":"743","self":{"follow":{"followedAt":null}}}}}"""))
+
+        val failure = runCatching { categories.followStatus("Chess") }.exceptionOrNull()
+
+        assertTrue("$failure", failure is TwitchGqlException)
+        assertEquals(FollowStatus("743", own = false, followed = true), categories.followStatus("Chess"))
+    }
+
     @Test
     fun followSendsTheGameId() = runTest {
         answer("category_follow_ok.json")

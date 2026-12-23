@@ -19,12 +19,12 @@ class BrowseQueries(private val gql: GqlClient) : LiveStreamsSource, TopCategori
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(LIVE_QUERY, variables) { data: StreamsData -> data.streams?.page(cursor) { it.toLiveStream() } }.orEmpty()
+        return gql.page(LIVE_QUERY, variables) { data: StreamsData -> data.streams?.page(cursor) { it.toLiveStream() } }
     }
 
     override suspend fun topCategories(cursor: String?): Page<Category> {
         val variables = buildJsonObject { cursor?.let { put("cursor", it) } }
-        return gql.query(TOP_CATEGORIES_QUERY, variables) { data: TopData -> data.games?.page(cursor) { it.toCategory() } }.orEmpty()
+        return gql.page(TOP_CATEGORIES_QUERY, variables) { data: TopData -> data.games?.page(cursor) { it.toCategory() } }
     }
 
     @Serializable private class StreamsData(val streams: NodeEdgesJson<StreamNodeJson>? = null)

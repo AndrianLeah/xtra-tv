@@ -18,7 +18,7 @@ import kotlinx.serialization.json.putJsonArray
  */
 class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedLiveSource, FollowedChannelsSource, FollowedVideosSource {
     override suspend fun followStatus(name: String): FollowStatus? =
-        gql.query(STATUS_QUERY, buildJsonObject { put("login", name) }) { data: StatusData ->
+        gql.query(STATUS_QUERY, buildJsonObject { put("login", name) }, sure = { it.followed }) { data: StatusData ->
             val me = data.currentUser?.id
             val channel = data.user?.id
             if (me == null || channel == null) null else FollowStatus(id = channel, own = me == channel, followed = data.user.self?.follower != null)
@@ -40,13 +40,13 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedLiveSour
     }
 
     override suspend fun followedLive(): List<LiveStream> = everyPage({ it.login }) { cursor ->
-        gql.query(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }) { data: FollowsData ->
+        gql.query(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }, sure = { it.items.isNotEmpty() }) { data: FollowsData ->
             data.currentUser?.followedLiveUsers?.page(cursor) { it.toLiveStream() }
         }
     }
 
     override suspend fun followedChannels(): List<FollowedChannel> = everyPage({ it.login }) { cursor ->
-        gql.query(FOLLOWED_CHANNELS_QUERY, buildJsonObject { put("cursor", cursor) }) { data: FollowsData ->
+        gql.query(FOLLOWED_CHANNELS_QUERY, buildJsonObject { put("cursor", cursor) }, sure = { it.items.isNotEmpty() }) { data: FollowsData ->
             data.currentUser?.follows?.let { follows -> Page(follows.edges.mapNotNull { it.toChannel() }, follows.next(cursor)) }
         }
     }
@@ -79,8 +79,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedLiveSour
             putJsonArray("ids") { channelIds.forEach { add(it) } }
             put("first", perChannel)
         }
-        // No list at all is Twitch's error, not "no videos": it fails, so the tab offers to try again.
-        return gql.query(FOLLOWED_VIDEOS_QUERY, variables) { data: VideosData ->
+        // No list at all, or no video beside an error, is Twitch's failure, not "no videos": the tab offers to try again.
+        return gql.query(FOLLOWED_VIDEOS_QUERY, variables, sure = { it.isNotEmpty() }) { data: VideosData ->
             data.users?.filterNotNull()?.flatMap { user ->
                 val login = user.login ?: return@flatMap emptyList()
                 user.videos?.edges.orEmpty().mapNotNull { it.node?.toVideo(login, user.displayName ?: login) }

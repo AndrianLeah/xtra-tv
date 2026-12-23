@@ -78,6 +78,18 @@ class FollowQueriesTest {
         assertNull(follows.followStatus("nobody"))
     }
 
+    /** The follow may be what Twitch could not say: that is not "not followed". One that is there is sure. */
+    @Test
+    fun anErrorBesideNoFollowIsAFailure() = runTest {
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["user","self","follower"]}],"data":{"currentUser":{"id":"1"},"user":{"id":"2","self":{"follower":null}}}}"""))
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error"}],"data":{"currentUser":{"id":"1"},"user":{"id":"2","self":{"follower":{"followedAt":null}}}}}"""))
+
+        val failure = runCatching { follows.followStatus("lunaplays") }.exceptionOrNull()
+
+        assertTrue("$failure", failure is TwitchGqlException)
+        assertEquals(FollowStatus("2", own = false, followed = true), follows.followStatus("lunaplays"))
+    }
+
     @Test
     fun followSendsTheInput() = runTest {
         answer("follow_ok.json")

@@ -12,7 +12,7 @@ import kotlinx.serialization.json.put
 /** Search: the first 10 of channels, categories and videos, and each group continued 30 at a time (checked against Twitch on 2026-12-17). */
 class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSource {
     override suspend fun search(query: String): SearchResults =
-        gql.query(SEARCH_QUERY, buildJsonObject { put("q", query) }, withAuth = false) { data: SearchData -> data.searchFor?.toResults() }
+        gql.query(SEARCH_QUERY, buildJsonObject { put("q", query) }, withAuth = false, sure = { !it.isEmpty }) { data: SearchData -> data.searchFor?.toResults() }
             ?: SearchResults(emptyList(), emptyList())
 
     private fun SearchFor.toResults(): SearchResults {
@@ -41,7 +41,7 @@ class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSourc
             put("index", group.twitch)
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(SEARCH_GROUP_QUERY, variables, withAuth = false) { data: SearchData -> data.searchFor?.let(page) }.orEmpty()
+        return gql.page(SEARCH_GROUP_QUERY, variables, withAuth = false) { data: SearchData -> data.searchFor?.let(page) }
     }
 
     private fun SearchFor.channelPage(): Page<ChannelResult>? = channels?.page { user ->

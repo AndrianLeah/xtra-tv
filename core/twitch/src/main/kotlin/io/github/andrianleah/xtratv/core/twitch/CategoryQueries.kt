@@ -40,7 +40,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(STREAMS_QUERY, variables) { data: GameData<StreamsGame> -> data.game?.streams?.page(cursor) { it.toLiveStream() } }.orEmpty()
+        return gql.page(STREAMS_QUERY, variables) { data: GameData<StreamsGame> -> data.game?.streams?.page(cursor) { it.toLiveStream() } }
     }
 
     override suspend fun videos(
@@ -53,7 +53,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.videoCode) } }
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(VIDEOS_QUERY, variables) { data: GameData<VideosGame> -> data.game?.videos?.page(cursor) { it.toOwnedVideo() } }.orEmpty()
+        return gql.page(VIDEOS_QUERY, variables) { data: GameData<VideosGame> -> data.game?.videos?.page(cursor) { it.toOwnedVideo() } }
     }
 
     override suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?): Page<Clip> {
@@ -63,12 +63,12 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(CLIPS_QUERY, variables) { data: GameData<ClipsGame> -> data.game?.clips?.page(cursor) { it.toBroadcastClip() } }.orEmpty()
+        return gql.page(CLIPS_QUERY, variables) { data: GameData<ClipsGame> -> data.game?.clips?.page(cursor) { it.toBroadcastClip() } }
     }
 
     /** Null when nobody is signed in or no category has that name. */
     override suspend fun followStatus(name: String): FollowStatus? =
-        gql.query(FOLLOW_QUERY, buildJsonObject { put("name", name) }) { data: StatusData ->
+        gql.query(FOLLOW_QUERY, buildJsonObject { put("name", name) }, sure = { it.followed }) { data: StatusData ->
             val id = data.game?.id
             if (data.currentUser?.id == null || id == null) null else FollowStatus(id = id, own = false, followed = data.game.self?.follow != null)
         }
@@ -85,7 +85,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
     }
 
     override suspend fun followedCategories(): List<Category> =
-        gql.query(FOLLOWED_QUERY, buildJsonObject { }) { data: FollowedData ->
+        gql.query(FOLLOWED_QUERY, buildJsonObject { }, sure = { it.isNotEmpty() }) { data: FollowedData ->
             data.currentUser?.followedGames?.let { games -> games.nodes.orEmpty().mapNotNull { it?.toCategory() }.sortedByDescending { it.viewers } }
         } ?: throw TwitchGqlException("no followed categories in the answer")
 

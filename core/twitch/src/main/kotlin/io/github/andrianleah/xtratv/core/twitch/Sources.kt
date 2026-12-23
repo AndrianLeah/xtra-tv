@@ -67,7 +67,10 @@ data class SearchResults(
     val categories: List<Category>,
     val videos: List<Video> = emptyList(),
     val more: Set<SearchGroup> = emptySet(),
-)
+) {
+    /** Nothing found in any group. */
+    val isEmpty: Boolean get() = channels.isEmpty() && categories.isEmpty() && videos.isEmpty()
+}
 
 /** Channels, categories and videos matching a query, each group in Twitch's own order. */
 fun interface SearchSource {

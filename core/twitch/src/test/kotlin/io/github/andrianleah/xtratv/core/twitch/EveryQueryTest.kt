@@ -92,6 +92,16 @@ class EveryQueryTest {
         }
     }
 
+    /** The error can be on what lies inside: a null or an empty list there, which alone means "not live" or "no videos", then means nothing. */
+    @Test
+    fun aServiceErrorInsideWhatWasAskedIsNeverNothingThere() = runTest {
+        alwaysAnswer("service_error_inside.json")
+
+        val taken = queries().mapValues { (_, ask) -> runCatching { ask() } }.filterValues { it.exceptionOrNull() !is TwitchGqlException }
+
+        assertEquals(NEVER_SAID, taken.keys)
+    }
+
     /** Twitch answers "service error" to a query without a name sent with an account's token. */
     @Test
     fun everyQueryHasAName() {
@@ -118,6 +128,8 @@ class EveryQueryTest {
         .also { assertTrue("no query found in the code", it.isNotEmpty()) }
 
     private companion object {
+        /** Asked behind a video that plays on: nothing on screen says that there is none. */
+        val NEVER_SAID = setOf("a channel's recording", "a video's chapters", "a prediction", "where a video was left", "a video's chat")
         val WRITTEN = Regex("""= "((?:query|mutation)\b[^"]*)""")
         val NAMED = Regex("""(?:query|mutation) (\w+)""")
         val SENT = Regex(""""query":"query (\w+)""")

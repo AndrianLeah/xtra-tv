@@ -19,7 +19,7 @@ import kotlinx.serialization.json.putJsonArray
 /** A channel's page, stream, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
 class ChannelQueries(private val gql: GqlClient) : ChannelSource, StreamInfoSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
     override suspend fun channel(login: String): ChannelPage? =
-        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }) { data: UserData<CasterJson> -> data.user?.toPage() }
+        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }, sure = { it.live != null }) { data: UserData<CasterJson> -> data.user?.toPage() }
 
     private fun CasterJson.toPage(): ChannelPage? {
         val userLogin = login ?: return null
@@ -41,22 +41,22 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, StreamInfoSour
             put("sort", order.twitch)
             cursor?.let { put("cursor", it) }
         }
-        return gql.query(VIDEOS_QUERY, variables) { data: UserData<VideosUser> ->
+        return gql.page(VIDEOS_QUERY, variables) { data: UserData<VideosUser> ->
             val channelLogin = data.user?.login ?: login
             data.user?.videos?.page(cursor) { it.toVideo(channelLogin, data.user.displayName ?: channelLogin) }
-        }.orEmpty()
+        }
     }
 
     override suspend fun clips(login: String, period: ClipPeriod, cursor: String?): Page<Clip> {
         val variables = buildJsonObject { put("login", login); put("period", period.twitch); cursor?.let { put("cursor", it) } }
-        return gql.query(CLIPS_QUERY, variables) { data: UserData<ClipsUser> ->
+        return gql.page(CLIPS_QUERY, variables) { data: UserData<ClipsUser> ->
             val channelLogin = data.user?.login ?: login
             data.user?.clips?.page(cursor) { it.toClip(channelLogin, data.user.displayName ?: channelLogin) }
-        }.orEmpty()
+        }
     }
 
     override suspend fun schedule(login: String): List<ScheduleSegment> =
-        gql.query(SCHEDULE_QUERY, buildJsonObject { put("login", login) }) { data: UserData<ScheduleUser> ->
+        gql.query(SCHEDULE_QUERY, buildJsonObject { put("login", login) }, sure = { it.isNotEmpty() }) { data: UserData<ScheduleUser> ->
             data.user?.channel?.schedule?.segmentList?.edges?.mapNotNull { it.node?.toSegment() }
         }.orEmpty()
 

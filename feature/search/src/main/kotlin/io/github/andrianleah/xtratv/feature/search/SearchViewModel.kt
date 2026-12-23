@@ -65,9 +65,7 @@ class SearchViewModel @Inject constructor(
             emit(SearchState.Searching)
             emit(
                 try {
-                    source.search(query).let {
-                        if (it.channels.isEmpty() && it.categories.isEmpty() && it.videos.isEmpty()) SearchState.NoResults(query) else SearchState.Results(it, query)
-                    }
+                    source.search(query).let { if (it.isEmpty) SearchState.NoResults(query) else SearchState.Results(it, query) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

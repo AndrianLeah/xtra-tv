@@ -112,6 +112,24 @@ class BrowseChannelQueriesTest {
         assertEquals("2026-12-10T19:30:00Z", page.lastLiveAt)
     }
 
+    /** The stream may be what Twitch could not say: that is not "offline". */
+    @Test
+    fun anErrorBesideNoStreamIsAFailure() = runTest {
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["user","stream"]}],"data":{"user":{"id":"1","login":"luna","stream":null}}}"""))
+
+        val failure = runCatching { channels.channel("luna") }.exceptionOrNull()
+
+        assertTrue("$failure", failure is TwitchGqlException)
+    }
+
+    /** A channel seen live is live, whatever else of its page is missing. */
+    @Test
+    fun anErrorBesideTheStreamIsLetGo() = runTest {
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["user","followers"]}],"data":{"user":{"id":"1","login":"luna","followers":null,"stream":{"viewersCount":12}}}}"""))
+
+        assertEquals(12, channels.channel("luna")?.live?.viewers)
+    }
+
     @Test
     fun unknownChannelIsNull() = runTest {
         server.enqueue(ok("channel_unknown.json"))
