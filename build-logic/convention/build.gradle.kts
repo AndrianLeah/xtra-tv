@@ -11,6 +11,7 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.kotlin.serialization.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
+    testImplementation(libs.junit)
 }
 
 gradlePlugin {
