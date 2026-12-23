@@ -1338,4 +1338,21 @@ class PlayerViewModelTest {
         assertEquals(1, chat.listening)
         assertEquals(listOf("luna"), chat.opened)
     }
+
+    /** Left in the back stack, the chat switched on in the player on top: this one's opens once its screen is back. */
+    @Test
+    fun aStoppedScreenDoesNotOpenItsChat() = runTest(dispatcher) {
+        val chat = QuietChat()
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val vm = viewModel(FakeResolver(ready, ready), FakePlayer(), store = store, chat = chat)
+        runCurrent()
+        vm.stop()
+        store.set(ChatSettings.shown, true)
+        runCurrent()
+        assertEquals(emptyList<String>(), chat.opened)
+
+        vm.resume()
+        runCurrent()
+        assertEquals(listOf("luna"), chat.opened)
+    }
 }

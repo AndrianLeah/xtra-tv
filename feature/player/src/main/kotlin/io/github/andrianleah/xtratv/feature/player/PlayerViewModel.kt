@@ -260,8 +260,12 @@ class PlayerViewModel @Inject constructor(
         watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
     }
 
-    /** Once it is shown, and the details say whose chat it is. Hidden later, it goes on, so showing it again shows it at once. */
+    /**
+     * Once it is shown, and the details say whose chat it is. Hidden later, it goes on, so showing it again shows it at
+     * once. Not for a screen left in the back stack: the setting is the whole app's, and another player may change it.
+     */
     private fun openChat() {
+        if (!active) return
         val channelId = (_state.value as? PlayerState.Playing)?.info?.userId ?: return
         if (!chat.isOpen && chatShown.value && channelId.isNotBlank()) chat.open(login, channelId)
     }

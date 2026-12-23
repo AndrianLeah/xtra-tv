@@ -238,11 +238,11 @@ class VodViewModel @Inject constructor(
     }
 
     /**
-     * Once it is shown while the video plays, as in a live stream. The emote services and badges know the channel by id,
-     * which the video's details carry.
+     * Once it is shown while the video plays on this screen, as in a live stream. The emote services and badges know the
+     * channel by id, which the video's details carry.
      */
     private fun openChat() {
-        if (chat.isOpen || !options.shown.value || _state.value != VodState.Playing) return
+        if (!video.active || chat.isOpen || !options.shown.value || _state.value != VodState.Playing) return
         val channelId = _details.value?.channelId?.takeIf { it.isNotBlank() } ?: return
         chat.open(login, channelId)
     }

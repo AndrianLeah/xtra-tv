@@ -576,4 +576,21 @@ class VodViewModelTest {
         advanceTimeBy(1_100)
         assertTrue("$asked", asked > 0)
     }
+
+    /** Left in the back stack, the chat switched on in the player on top: this one's opens once its screen is back. */
+    @Test
+    fun aStoppedVodDoesNotOpenItsReplay() = vodTest {
+        var asked = 0
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val vm = viewModel(FakePlayer(), found = details.copy(channelId = "52130765"), store = store, comments = { _, _ -> asked++; VodCommentPage(emptyList(), null) })
+        runCurrent()
+        vm.stop()
+        store.set(ChatSettings.shown, true)
+        advanceTimeBy(1_100)
+        assertEquals(0, asked)
+
+        vm.resumeAfterStop()
+        advanceTimeBy(1_100)
+        assertTrue("$asked", asked > 0)
+    }
 }
