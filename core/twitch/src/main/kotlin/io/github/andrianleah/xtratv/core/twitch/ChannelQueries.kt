@@ -19,7 +19,9 @@ import kotlinx.serialization.json.putJsonArray
 /** A channel's page, stream, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
 class ChannelQueries(private val gql: GqlClient) : ChannelSource, StreamInfoSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
     override suspend fun channel(login: String): ChannelPage? =
-        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }, sure = { it.live != null }) { data: UserData<CasterJson> -> data.user?.toPage() }
+        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }, sure = { it.live != null || !failedOn("stream") }) { data: UserData<CasterJson> ->
+            data.user?.toPage()
+        }
 
     private fun CasterJson.toPage(): ChannelPage? {
         val userLogin = login ?: return null

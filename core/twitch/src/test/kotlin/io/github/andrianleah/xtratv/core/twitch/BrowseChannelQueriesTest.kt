@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
@@ -114,12 +115,33 @@ class BrowseChannelQueriesTest {
 
     /** The stream may be what Twitch could not say: that is not "offline". */
     @Test
-    fun anErrorBesideNoStreamIsAFailure() = runTest {
-        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["user","stream"]}],"data":{"user":{"id":"1","login":"luna","stream":null}}}"""))
+    fun anErrorOnTheStreamThatIsMissingIsAFailure() = runTest {
+        val onTheStream = """{"message":"service error","path":["user","stream"]}"""
+        val insideTheStream = """{"message":"service error","path":["user","stream","viewersCount"]}"""
+        val onTheFollowers = """{"message":"service error","path":["user","followers"]}"""
+        val onNothingNamed = """{"message":"service error"}"""
+        for (errors in listOf(onTheStream, insideTheStream, "$onTheFollowers,$onTheStream", onNothingNamed)) {
+            server.enqueue(MockResponse().setBody("""{"errors":[$errors],"data":{"user":{"id":"1","login":"luna","stream":null}}}"""))
 
-        val failure = runCatching { channels.channel("luna") }.exceptionOrNull()
+            val failure = runCatching { channels.channel("luna") }.exceptionOrNull()
 
-        assertTrue("$failure", failure is TwitchGqlException)
+            assertTrue("$errors: $failure", failure is TwitchGqlException)
+        }
+    }
+
+    /** Twitch names the field it failed on: when that is not the stream, a channel without one is offline, and its page is good. */
+    @Test
+    fun anErrorOnAnotherFieldLeavesAnOfflineChannelItsPage() = runTest {
+        val errors = """{"message":"service error","path":["user","followers"]},{"message":"service error","path":["user","lastBroadcast"]}"""
+        server.enqueue(MockResponse().setBody("""{"errors":[$errors],"data":{"user":{"id":"1","login":"luna","followers":null,"lastBroadcast":null,"stream":null}}}"""))
+
+        assertEquals(
+            ChannelPage(
+                id = "1", login = "luna", displayName = "luna", avatarUrl = null, colorHex = null, followers = 0, description = null,
+                live = null, lastLiveAt = null,
+            ),
+            channels.channel("luna"),
+        )
     }
 
     /** A channel seen live is live, whatever else of its page is missing. */
