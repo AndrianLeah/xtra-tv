@@ -6,17 +6,21 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
@@ -27,31 +31,28 @@ import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
+import io.github.andrianleah.xtratv.core.twitch.VodCommentPage
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.SemanticsMatcher
-import io.github.andrianleah.xtratv.core.designsystem.Waving
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -77,7 +78,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -113,7 +114,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, store, VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -291,7 +292,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val shown = mutableStateOf(true)
         compose.setContent {

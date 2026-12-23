@@ -126,4 +126,26 @@ class ClipViewModelTest {
 
         assertEquals(listOf("clip:$url", "stop"), player.calls)
     }
+
+    /** Ended, the TV asleep, back: the end screen waits as it was left, and Replay looks the clip up again. */
+    @Test
+    fun backAfterTheEndShowsTheEndScreen() = runTest(dispatcher) {
+        var asked = 0
+        val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
+        val vm = viewModel(player, clips = { asked++; playback })
+        runCurrent()
+        player.position = 30_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(ClipState.Ended, vm.state.value)
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
+
+        vm.replay()
+        runCurrent()
+        assertEquals(ClipState.Playing, vm.state.value)
+        assertEquals("its address has expired", 2, asked)
+    }
 }

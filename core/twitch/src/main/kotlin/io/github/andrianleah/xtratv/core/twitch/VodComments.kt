@@ -16,30 +16,55 @@ data class VodComment(
     val fragments: List<Pair<String, String?>>,
 )
 
-/** A VOD's chat from [offsetSeconds] on (Twitch also returns a few from just before). */
-fun interface VodCommentsSource {
-    suspend fun comments(videoId: String, offsetSeconds: Int): List<VodComment>
+/** Where a page of a past broadcast's chat starts. */
+sealed interface CommentsFrom {
+    /** At [seconds] into the video, for the start and after a seek: Twitch also returns the 10 to 20 seconds before it. */
+    data class Offset(val seconds: Int) : CommentsFrom
+
+    /** Right after the page whose [VodCommentPage.next] this is. */
+    data class Cursor(val value: String) : CommentsFrom
 }
 
-/** The comments of a past broadcast (plain query, checked against Twitch on 2026-12-13). */
+/** Some of a past broadcast's chat, in order, and where the page after it starts; null when there is none. */
+data class VodCommentPage(val comments: List<VodComment>, val next: CommentsFrom.Cursor?)
+
+/** A past broadcast's chat, a page at a time (about 60 comments: 40 to 90 seconds of a busy chat). */
+fun interface VodCommentsSource {
+    suspend fun comments(videoId: String, from: CommentsFrom): VodCommentPage
+}
+
+/** The comments of a past broadcast (plain query, checked against Twitch on 2026-12-23, with its cursors). */
 class VodCommentsQueries(private val gql: GqlClient) : VodCommentsSource {
-    override suspend fun comments(videoId: String, offsetSeconds: Int): List<VodComment> =
-        gqlJson.decodeFromString<CommentsResponse>(gql.query(COMMENTS_QUERY, buildJsonObject { put("id", videoId); put("offset", offsetSeconds) }))
-            .data?.video?.comments?.edges.orEmpty().mapNotNull { edge ->
-                val node = edge.node ?: return@mapNotNull null
-                val id = node.id ?: return@mapNotNull null
-                val login = node.commenter?.login ?: return@mapNotNull null
-                VodComment(
-                    id = id,
-                    offsetSeconds = node.contentOffsetSeconds ?: 0,
-                    createdAt = node.createdAt,
-                    login = login,
-                    displayName = node.commenter.displayName ?: login,
-                    color = node.message?.userColor?.takeIf { it.isNotBlank() },
-                    badges = node.message?.userBadges.orEmpty().filter { !it.setID.isNullOrEmpty() && !it.version.isNullOrEmpty() }.map { it.setID!! to it.version!! },
-                    fragments = node.message?.fragments.orEmpty().map { it.text.orEmpty() to it.emote?.emoteID },
-                )
+    override suspend fun comments(videoId: String, from: CommentsFrom): VodCommentPage {
+        val variables = buildJsonObject {
+            put("id", videoId)
+            when (from) {
+                is CommentsFrom.Offset -> put("offset", from.seconds)
+                is CommentsFrom.Cursor -> put("after", from.value)
             }
+        }
+        val text = gql.query(COMMENTS_QUERY, variables)
+        val page = gqlJson.decodeFromString<CommentsResponse>(text).data?.video?.comments
+            ?: throw TwitchHttpException(200, "no comments in the answer: $text")
+        return VodCommentPage(mapped(page), page.next((from as? CommentsFrom.Cursor)?.value)?.let(CommentsFrom::Cursor))
+    }
+
+    private fun mapped(page: NodeEdgesJson<CommentJson>): List<VodComment> =
+        page.edges.mapNotNull { edge ->
+            val node = edge.node ?: return@mapNotNull null
+            val id = node.id ?: return@mapNotNull null
+            val login = node.commenter?.login ?: return@mapNotNull null
+            VodComment(
+                id = id,
+                offsetSeconds = node.contentOffsetSeconds ?: 0,
+                createdAt = node.createdAt,
+                login = login,
+                displayName = node.commenter.displayName ?: login,
+                color = node.message?.userColor?.takeIf { it.isNotBlank() },
+                badges = node.message?.userBadges.orEmpty().filter { !it.setID.isNullOrEmpty() && !it.version.isNullOrEmpty() }.map { it.setID!! to it.version!! },
+                fragments = node.message?.fragments.orEmpty().map { it.text.orEmpty() to it.emote?.emoteID },
+            )
+        }
 
     @Serializable private class CommentsResponse(val data: CommentsData? = null)
     @Serializable private class CommentsData(val video: VideoJson? = null)
@@ -58,7 +83,7 @@ class VodCommentsQueries(private val gql: GqlClient) : VodCommentsSource {
     @Serializable private class BadgeRef(val setID: String? = null, val version: String? = null)
 
     companion object {
-        const val COMMENTS_QUERY = "query Comments(\$id: ID!, \$offset: Int) { video(id: \$id) { comments(contentOffsetSeconds: \$offset) { edges { node { " +
+        const val COMMENTS_QUERY = "query Comments(\$id: ID!, \$offset: Int, \$after: Cursor) { video(id: \$id) { comments(contentOffsetSeconds: \$offset, after: \$after) { edges { cursor node { " +
             "id contentOffsetSeconds createdAt commenter { login displayName } message { fragments { text emote { emoteID } } userBadges { setID version } userColor } } } " +
             "pageInfo { hasNextPage } } } }"
     }

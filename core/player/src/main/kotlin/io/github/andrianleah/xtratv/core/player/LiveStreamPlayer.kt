@@ -60,6 +60,9 @@ interface LiveStreamPlayer {
     /** Moves by [deltaMs], kept between the start and the end of the video. */
     fun seekBy(deltaMs: Long)
 
+    /** Moves to [ms], kept as [seekBy] is. */
+    fun seekTo(ms: Long)
+
     fun togglePause()
 
     /** Plays at [speed] (pitch stays natural); the next [play], [playVod], [playRecording] or [playClip] goes back to 1. */

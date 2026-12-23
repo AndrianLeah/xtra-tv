@@ -1,9 +1,10 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
+import io.github.andrianleah.xtratv.core.twitch.CommentsFrom
 import io.github.andrianleah.xtratv.core.twitch.VodComment
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -24,23 +25,23 @@ class ReplayChatSource(
 ) : ChatEventSource {
     override fun events(channelLogin: String): Flow<ChatEvent> = flow {
         val buffer = ArrayList<VodComment>()
-        // Ids already shown, with their offset: only the last seconds are kept, where pages overlap.
+        // Ids already shown, with their offset: only the last seconds are kept, where a page asked by time overlaps the last.
         val seen = HashMap<String, Int>()
         var lastSecond = -1L
+        // The page after the last one; null at the start, after a jump, and when there was none or it failed: then the
+        // page is asked for by the time the video is at.
+        var next: CommentsFrom.Cursor? = null
         var fetchAgainAt = Long.MIN_VALUE
 
-        suspend fun load(from: Int) {
-            val page = try {
-                comments.comments(videoId, from)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                emptyList()
-            }
-            // A page starts up to ~10 s before [from]: what lies before the ids still remembered was shown already.
+        suspend fun load(second: Long) {
+            val from = next ?: CommentsFrom.Offset(maxOf(second, seen.values.maxOrNull()?.toLong() ?: second).toInt())
+            val page = quietly { comments.comments(videoId, from) }
+            next = page?.next
+            // A page asked by time starts before it: what lies before the ids still remembered was shown already.
             val floor = seen.values.maxOrNull()?.let { it - SEEN_WINDOW_S } ?: Int.MIN_VALUE
-            page.filter { it.offsetSeconds >= floor && it.id !in seen && buffer.none { b -> b.id == it.id } }.let { buffer += it }
-            buffer.sortBy { it.offsetSeconds }
+            buffer += page?.comments.orEmpty().filter { it.offsetSeconds >= floor && it.id !in seen }.distinctBy { it.id }.sortedBy { it.offsetSeconds }
+            // It failed, or the chat ends here (for now, in a broadcast still on): not again at every tick.
+            if (next == null && buffer.isEmpty()) fetchAgainAt = second + RETRY_S
         }
 
         while (currentCoroutineContext().isActive) {
@@ -50,12 +51,10 @@ class ReplayChatSource(
                 emit(ChatEvent.Cleared)
                 buffer.clear()
                 seen.clear()
+                next = null
                 fetchAgainAt = Long.MIN_VALUE
             }
-            if (buffer.isEmpty() && second >= fetchAgainAt) {
-                load(maxOf(second, seen.values.maxOrNull()?.toLong() ?: second).toInt())
-                if (buffer.isEmpty()) fetchAgainAt = second + 10
-            }
+            if (buffer.isEmpty() && second >= fetchAgainAt) load(second)
             val due = buffer.takeWhile { it.offsetSeconds <= second }
             buffer.subList(0, due.size).clear()
             for (comment in due) {
@@ -71,6 +70,9 @@ class ReplayChatSource(
 
 /** How many seconds of shown comment ids are remembered, where pages overlap. */
 private const val SEEN_WINDOW_S = 2
+
+/** How much of the video goes by before the chat is asked for again after a failure or its end. */
+private const val RETRY_S = 10
 
 /** The comment as a chat message: fragment texts joined, each emote fragment a Twitch emote range in code points. */
 fun VodComment.toMessage(): ChatEvent.Message {

@@ -27,7 +27,8 @@ class ResumePositionsTest {
         assertFalse(shouldResume(30_000, hour))
         assertTrue(shouldResume(hour / 2, hour))
         assertFalse(shouldResume(hour * 97 / 100, hour))
-        assertFalse(shouldResume(hour / 2, 0))
+        assertTrue("an unknown length says nothing", shouldResume(hour / 2, 0))
+        assertFalse(shouldResume(30_000, 0))
     }
 
     @Test
@@ -100,5 +101,15 @@ class ResumePositionsTest {
         }
 
         assertEquals(SavedPosition(600_000, 0), DataStoreResumePositions(store).entry("1"))
+    }
+
+    /** Left before the player knew the length: a position to come back to is saved, and one already saved is not forgotten. */
+    @Test
+    fun anUnknownLengthForgetsNothing() = runTest {
+        val positions = DataStoreResumePositions(settingsDataStore(folder.newFile("vod_positions.preferences_pb").toOkioPath(), backgroundScope))
+        positions.set("1", 600_000, 0)
+        assertEquals(600_000L, positions.get("1"))
+        positions.set("1", 5_000, 0)
+        assertEquals(600_000L, positions.get("1"))
     }
 }

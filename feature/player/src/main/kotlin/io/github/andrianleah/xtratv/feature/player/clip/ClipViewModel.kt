@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
+import io.github.andrianleah.xtratv.feature.player.OnDemandPlayback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,17 +46,22 @@ class ClipViewModel @Inject constructor(
     val speed: StateFlow<Float> get() = player.speed
     val mediaPlayer get() = player.mediaPlayer
     private var job: Job? = null
-    /** The screen shows this clip (from [open] to [stop]); left in the back stack it ignores the shared player. */
-    private var active = false
+    /** The clip's signed address: it expires, so [stop] forgets it. */
+    private var url: String? = null
+    private val video = OnDemandPlayback(player, END_SLACK_MS) { (_playback.value?.clip?.durationSeconds ?: 0) * 1_000L }
 
     init {
-        viewModelScope.launch { player.ended.collect { onEnded() } }
+        viewModelScope.launch {
+            video.ends.collect { finished ->
+                if (_state.value == ClipState.Playing) _state.value = if (finished) ClipState.Ended else ClipState.Failed
+            }
+        }
         open()
     }
 
-    /** Looks the clip up (its signed URL expires, so again after each return to the screen) and plays it. */
+    /** Looks the clip up and plays it. */
     fun open() {
-        active = true
+        video.open()
         job?.cancel()
         _state.value = ClipState.Opening
         job = viewModelScope.launch {
@@ -68,6 +74,7 @@ class ClipViewModel @Inject constructor(
             }
             if (found == null) return@launch run { _state.value = ClipState.Missing }
             _playback.value = found
+            url = found.url
             play()
         }
     }
@@ -75,42 +82,33 @@ class ClipViewModel @Inject constructor(
     /** Try again after a failure: looks the clip up again. */
     fun retry() = open()
 
-    fun replay() = play()
+    /** From the end screen: at once, or looked up again if the screen has gone and come back since. */
+    fun replay() = if (url != null) play() else open()
 
     fun positionMs(): Long = player.positionMs()
 
-    fun durationMs(): Long = player.durationMs().takeIf { it > 0 } ?: ((_playback.value?.clip?.durationSeconds ?: 0) * 1_000L)
+    fun durationMs(): Long = video.lengthMs()
 
-    fun seekTo(ms: Long) = player.seekBy(ms - player.positionMs())
+    fun seekTo(ms: Long) = player.seekTo(ms)
 
     fun togglePause() = player.togglePause()
 
     fun setSpeed(speed: Float) = player.setSpeed(speed)
 
-    /** The screen is back: looks the clip up again if [stop] ran since the last [open]. */
-    fun resume() {
-        if (!active) open()
-    }
+    /** The screen is back: looks the clip up again if [stop] ran since the last [open], unless it had ended. */
+    fun resume() = video.comeBack(ended = _state.value == ClipState.Ended, reopen = ::open)
 
-    fun stop() {
-        if (!active) return
-        active = false
+    fun stop() = video.leave {
         job?.cancel()
-        player.stop()
+        url = null
     }
 
     private fun play() {
-        val url = _playback.value?.url ?: return
+        val url = url ?: return
         // Clips are single files at their best quality: no Auto cap from the last stream must apply.
         player.selectQuality(null)
         player.playClip(url)
         _state.value = ClipState.Playing
-    }
-
-    private fun onEnded() {
-        if (!active || _state.value != ClipState.Playing) return
-        val length = durationMs()
-        _state.value = if (length > 0 && player.positionMs() >= length - END_SLACK_MS) ClipState.Ended else ClipState.Failed
     }
 
     private companion object {

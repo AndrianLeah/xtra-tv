@@ -38,18 +38,24 @@ fun Storyboard.frameAt(seconds: Long): StoryboardFrame? {
     return StoryboardFrame(images[index / perSheet], col = cell % cols, row = cell / cols)
 }
 
+/** A storyboard sheet that has loaded, with its address. */
+internal class LoadedSheet(private val address: String, private val bitmap: ImageBitmap) {
+    /** This sheet's picture when [frame] is on it; null for another sheet's frame, whose cell here shows another moment. */
+    fun pictureOf(frame: StoryboardFrame): ImageBitmap? = bitmap.takeIf { frame.image == address }
+}
+
 /** The storyboard frame at [targetMs] (the design's seek preview: 320 × 180, radius 16), over the seek bar. */
 @Composable
 internal fun SeekPreview(storyboard: Storyboard, targetMs: Long, modifier: Modifier = Modifier) {
     val frame = storyboard.frameAt(targetMs / 1_000) ?: return
     val context = LocalContext.current
     // One sheet at a time (about 1100×1240 px): the next sheet replaces it as the target moves on.
-    val sheet by produceState<ImageBitmap?>(null, frame.image) {
+    val sheet by produceState<LoadedSheet?>(null, frame.image) {
         val request = ImageRequest.Builder(context).data(frame.image).size(Size.ORIGINAL).build()
-        value = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
+        value = (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()?.let { LoadedSheet(frame.image, it) }
     }
     Box(modifier.size(XtraTheme.size.previewWidth, XtraTheme.size.previewHeight).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        val image = sheet ?: return@Box
+        val image = sheet?.pictureOf(frame) ?: return@Box
         Canvas(Modifier.fillMaxSize()) {
             drawImage(
                 image,

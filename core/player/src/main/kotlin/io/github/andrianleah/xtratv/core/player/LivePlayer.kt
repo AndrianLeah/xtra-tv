@@ -287,6 +287,8 @@ class LivePlayer(
 
     override fun seekBy(deltaMs: Long) = player.seekTo(seekTarget(player.currentPosition, deltaMs, durationMs()))
 
+    override fun seekTo(ms: Long) = player.seekTo(seekTarget(ms, deltaMs = 0, durationMs()))
+
     override fun togglePause() {
         player.playWhenReady = !player.playWhenReady
     }

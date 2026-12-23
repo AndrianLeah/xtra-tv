@@ -20,7 +20,10 @@ interface ResumePositions {
     /** [get]'s position with the time it was saved, to weigh it against Twitch's; a store that keeps no time says 0. */
     suspend fun entry(videoId: String): SavedPosition? = get(videoId)?.let { SavedPosition(it, savedAtMs = 0) }
 
-    /** Saves [ms] of a [durationMs] video; a position not worth resuming ([shouldResume]) forgets the video instead. */
+    /**
+     * Saves [ms] of a [durationMs] video; a position not worth resuming ([shouldResume]) forgets the video instead, unless
+     * the length is unknown (0): then nothing says that it was watched, and what was saved stays.
+     */
     suspend fun set(videoId: String, ms: Long, durationMs: Long)
 }
 
@@ -35,9 +38,9 @@ suspend fun ResumePositions.shares(videos: List<Video>): Map<String, Float> = qu
     videos.mapNotNull { video -> share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
 }.orEmpty()
 
-/** Worth offering to resume: past the first minute, and before the last 5 % (the credits, the raid). */
+/** Worth offering to resume: past the first minute, and before the last 5 % (the credits, the raid) when the length is known (not 0). */
 fun shouldResume(savedMs: Long?, durationMs: Long): Boolean =
-    savedMs != null && durationMs > 0 && savedMs >= 60_000 && savedMs * 100 < durationMs * 95
+    savedMs != null && savedMs >= 60_000 && (durationMs <= 0 || savedMs * 100 < durationMs * 95)
 
 /**
  * Positions in their own DataStore file: the [LIMIT] most recently watched videos, the oldest forgotten first. Each keeps
@@ -56,6 +59,7 @@ class DataStoreResumePositions(
     }
 
     override suspend fun set(videoId: String, ms: Long, durationMs: Long) {
+        if (durationMs <= 0 && !shouldResume(ms, durationMs)) return
         store.edit { prefs ->
             val others = prefs[ORDER]?.split(',')?.filter { it.isNotEmpty() && it != videoId }.orEmpty()
             val order = if (shouldResume(ms, durationMs)) listOf(videoId) + others else others
