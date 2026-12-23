@@ -118,7 +118,9 @@ Who's watching?
 - Sign out (Settings → Account): removes the current person only, with their settings and resume points, after a
   confirmation that says so ("Sign out Andrian? Their settings and resume points on this TV are deleted.") *(Claude's
   call: unlike today, the press now deletes data that a QR scan does not bring back)*. Then: one person left →
-  straight in as them; several → "Who's watching?" (or the startup person); none → Sign in.
+  straight in as them; several → "Who's watching?" (or the startup person); none → Sign in. Twitch is asked, once and in
+  the background, to cancel the access token taken off the TV (`oauth2/revoke`), which otherwise never expires; offline it
+  is only deleted here.
 - Twitch refusing a person's refresh token (password changed, access revoked): today that signs the app out. Now that
   person stays on the TV with their settings, marked "Sign in again" on "Who's watching?"; choosing them opens Sign in,
   and signing in as the same account restores them. That Sign in screen also offers "Remove from this TV" (with the

@@ -14,12 +14,14 @@ import kotlinx.coroutines.withContext
 /**
  * Keeps the token in app-private preferences and renews it shortly before it expires or when Twitch rejects it.
  * Signs out only when Twitch refuses the refresh token, never on a network failure; [onRefused] then says so (Plan 8:
- * the person stays on the TV, marked "Sign in again").
+ * the person stays on the TV, marked "Sign in again"). [onForgotten] has each sign-in that was still good when the person
+ * was taken off the TV.
  */
 class PrefsTokenStore(
     private val prefs: SharedPreferences,
     private val refresh: suspend (refreshToken: String) -> AuthToken,
     private val nowEpochSec: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val onForgotten: (AuthToken) -> Unit = {},
     private val onRefused: () -> Unit = {},
 ) : TokenStore {
     private val lock = Mutex()
@@ -61,6 +63,7 @@ class PrefsTokenStore(
     /** The person is taken off the TV, their file with them. */
     @Synchronized
     fun forget() {
+        stored()?.let(onForgotten)
         forgotten = true
     }
 
@@ -73,7 +76,7 @@ class PrefsTokenStore(
 
     @Synchronized
     private fun writeNow(token: AuthToken) {
-        if (forgotten) return
+        if (forgotten) return onForgotten(token)
         prefs.edit(commit = true) {
             putString(ACCESS, token.accessToken)
             putString(REFRESH, token.refreshToken)

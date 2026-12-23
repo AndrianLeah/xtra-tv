@@ -88,7 +88,7 @@ class LegacyMoveTest {
 
         move()
 
-        val tokens = CurrentTokens(people, PrefsPersonTokens(context, { error("no network") }) { people })
+        val tokens = CurrentTokens(people, PrefsPersonTokens(context, { error("no network") }, { error("no network") }, this) { people })
         assertEquals(AuthToken("old-access", "old-refresh", far), tokens.current())
     }
 }

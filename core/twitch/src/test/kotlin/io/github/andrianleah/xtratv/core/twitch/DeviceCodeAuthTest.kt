@@ -108,4 +108,18 @@ class DeviceCodeAuthTest {
         assertTrue(form, form.contains("refresh_token=r"))
         assertTrue(form, form.contains("client_id=cid"))
     }
+
+    /** Twitch answers 200 with nothing in it. */
+    @Test
+    fun revokeNamesTheTokenAndWhoseItIs() = runTest {
+        server.enqueue(MockResponse())
+
+        auth.revoke("a")
+
+        assertEquals(1, server.requestCount)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/oauth2/revoke", request.path)
+        assertEquals("client_id=cid&token=a", request.body.readUtf8())
+    }
 }

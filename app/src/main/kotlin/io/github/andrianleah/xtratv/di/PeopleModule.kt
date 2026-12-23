@@ -15,6 +15,7 @@ import io.github.andrianleah.xtratv.core.accounts.PersonTokens
 import io.github.andrianleah.xtratv.core.accounts.PrefsPeople
 import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.accounts.newPersonId
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import io.github.andrianleah.xtratv.people.LegacyMove
@@ -44,9 +45,11 @@ object PeopleModule {
     fun personData(@ApplicationContext context: Context, people: People): PersonData =
         PersonData(context.filesDir.toOkioPath() / "datastore" / "people", people.current, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
+    /** Taking someone off the TV has Twitch cancel their sign-in: that request outlives the screen, so it is the app's. */
     @Provides @Singleton
-    fun personTokens(@ApplicationContext context: Context, auth: DeviceCodeAuth, people: Provider<People>): PersonTokens =
-        PrefsPersonTokens(context, auth::refresh) { people.get() }
+    fun personTokens(
+        @ApplicationContext context: Context, auth: DeviceCodeAuth, @ApplicationScope requests: CoroutineScope, people: Provider<People>,
+    ): PersonTokens = PrefsPersonTokens(context, auth::refresh, auth::revoke, requests) { people.get() }
 
     @Provides @Singleton
     fun currentTokens(people: People, tokens: PersonTokens): CurrentTokens = CurrentTokens(people, tokens)

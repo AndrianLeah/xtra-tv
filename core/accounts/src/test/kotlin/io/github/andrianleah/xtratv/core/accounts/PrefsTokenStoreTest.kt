@@ -29,7 +29,7 @@ class PrefsTokenStoreTest {
     private val stored = AuthToken("old-access", "old-refresh", now + 30)
 
     private suspend fun provider(refresh: suspend (String) -> AuthToken) =
-        PrefsTokenStore(prefs, refresh) { now }.also { it.save(stored) }
+        PrefsTokenStore(prefs, refresh, nowEpochSec = { now }).also { it.save(stored) }
 
     @Test
     fun keepsTokenWhenRefreshFailsOnNetwork() = runTest {
@@ -64,7 +64,7 @@ class PrefsTokenStoreTest {
 
     @Test
     fun signedInFollowsStoredToken() = runTest {
-        val tokens = PrefsTokenStore(prefs, { error("no refresh") }) { now }
+        val tokens = PrefsTokenStore(prefs, { error("no refresh") }, nowEpochSec = { now })
 
         assertEquals(false, tokens.signedIn())
         tokens.save(stored)

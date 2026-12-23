@@ -63,6 +63,11 @@ class DeviceCodeAuth(
         return json.decodeFromString<TokenResponse>(body.orThrow()).toToken()
     }
 
+    /** Twitch refuses [accessToken] from then on, wherever it is kept. Its documents don't say what becomes of the refresh token. */
+    suspend fun revoke(accessToken: String) {
+        val _ = post("oauth2/revoke", "client_id" to clientId, "token" to accessToken).orThrow()
+    }
+
     // Twitch's TV client gets tokens with no expires_in: they never expire by time, only when Twitch rejects them (401).
     private fun TokenResponse.toToken() = AuthToken(accessToken, refreshToken, expiresIn?.let { nowEpochSec() + it } ?: Long.MAX_VALUE)
 
