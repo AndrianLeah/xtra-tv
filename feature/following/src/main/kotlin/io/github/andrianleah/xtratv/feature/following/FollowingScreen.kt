@@ -47,6 +47,7 @@ import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.rememberChoicesFocus
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
@@ -140,7 +141,7 @@ internal fun FollowingContent(
                         onSelect = onTab,
                         // The Order pill on Channels only, and not when nobody is followed (mockup "Following — follows nobody"),
                         // but it stays while its panel is open: the focus goes back to it.
-                        pill = if (tabs.tab == FollowingTab.Channels && (tabs.channels != TabState.Empty || choices.choosing)) stringResource(tabs.order.label) else null,
+                        pill = if (tabs.tab == FollowingTab.Channels && (tabs.channels != Paged.Empty || choices.choosing)) stringResource(tabs.order.label) else null,
                         // Only opens the panel, as it always has: openPanel()'s listTakesFocus has no reader here.
                         onPill = { choices.choosing = true },
                         pillFocus = choices.pillFocus,
@@ -177,17 +178,17 @@ private fun LiveTab(state: FollowingState, lastOpened: String?, onOpen: (LiveStr
         } else {
             PopularInstead(state.popular, lastOpened) { onOpen(it, state.popular) }
         }
-        is FollowingState.Unreachable -> Unreachable(state.retryInSec, onRetry)
+        FollowingState.Unreachable -> Unreachable(onRetry)
         FollowingState.SignedOut -> Unit
     }
 }
 
 /** "Can't reach Twitch" under the tabs, with Try again, which takes the focus when it appears if [takeFocus] (Live and Channels). */
 @Composable
-internal fun Unreachable(retryInSec: Int, onRetry: () -> Unit, takeFocus: Boolean = true) {
+internal fun Unreachable(onRetry: () -> Unit, takeFocus: Boolean = true) {
     FocusedMessage(
         title = stringResource(R.string.following_unreachable_title), icon = DesignR.drawable.ic_info, top = XtraTheme.space.stateTabs,
-        body = stringResource(R.string.following_unreachable_body, retryInSec), action = stringResource(R.string.following_retry), onAction = onRetry,
+        body = stringResource(R.string.following_unreachable_body, RefreshingList.RETRY_SEC), action = stringResource(R.string.following_retry), onAction = onRetry,
         // Frozen at first show: Channels passes !ordering, and closing the Order panel must not move the focus.
         takeFocus = remember { takeFocus },
     )

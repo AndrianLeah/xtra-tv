@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
@@ -47,6 +49,8 @@ class FollowingViewModelTest {
         }
     }
 
+    private fun <T> ready(items: List<T>) = Paged.Ready(items, More.End)
+
     private class Account(var signedIn: Boolean = true) : SignedIn {
         override fun signedIn() = signedIn
     }
@@ -83,7 +87,7 @@ class FollowingViewModelTest {
 
     private fun video(id: String, login: String = "luna") = Video(id, "title $id", 600, "2026-12-16T20:00:00Z", 10, null, login, login)
 
-    private fun FollowingViewModel.channelLogins() = (tabs.value.channels as? TabState.Ready)?.items?.map { it.login }
+    private fun FollowingViewModel.channelLogins() = (tabs.value.channels as? Paged.Ready)?.items?.map { it.login }
 
     /** The view model refreshes every minute; in virtual time that would never let the test end. */
     private fun stop() = created.forEach { it.viewModelScope.cancel() }
@@ -173,7 +177,7 @@ class FollowingViewModelTest {
         }
         val vm = viewModel(source)
         runCurrent()
-        assertEquals(FollowingState.Unreachable(10), vm.state.value)
+        assertEquals(FollowingState.Unreachable, vm.state.value)
 
         advanceTimeBy(10_001)
 
@@ -223,10 +227,10 @@ class FollowingViewModelTest {
         assertEquals("not asked while the Live tab shows", 0, channels.calls)
 
         vm.select(FollowingTab.Channels)
-        assertEquals(TabState.Loading, vm.tabs.value.channels)
+        assertEquals(Paged.Loading, vm.tabs.value.channels)
         runCurrent()
 
-        assertEquals(TabState.Ready(listOf(followed("luna"))), vm.tabs.value.channels)
+        assertEquals(ready(listOf(followed("luna"))), vm.tabs.value.channels)
         assertEquals(1, channels.calls)
         stop()
     }
@@ -257,11 +261,11 @@ class FollowingViewModelTest {
         val vm = viewModel(FakeSource(), channels = channels)
         vm.select(FollowingTab.Channels)
         runCurrent()
-        assertEquals(TabState.Unreachable(10), vm.tabs.value.channels)
+        assertEquals(Paged.Unreachable, vm.tabs.value.channels)
 
         advanceTimeBy(10_001)
 
-        assertEquals(TabState.Ready(listOf(followed("luna"))), vm.tabs.value.channels)
+        assertEquals(ready(listOf(followed("luna"))), vm.tabs.value.channels)
         stop()
     }
 
@@ -279,7 +283,7 @@ class FollowingViewModelTest {
         vm.start()
         runCurrent()
         assertEquals(2, channels.calls)
-        assertFalse("no loading while Twitch answers", vm.tabs.value.channels == TabState.Loading)
+        assertFalse("no loading while Twitch answers", vm.tabs.value.channels == Paged.Loading)
         assertEquals("the list stays until the answer", listOf("kairo", "luna"), vm.channelLogins())
 
         answer.complete(listOf(followed("luna")))
@@ -299,7 +303,7 @@ class FollowingViewModelTest {
         runCurrent()
 
         assertEquals(FollowingTab.Channels, again.tabs.value.tab)
-        assertEquals("its list loads at once", TabState.Ready(listOf(followed("luna"))), again.tabs.value.channels)
+        assertEquals("its list loads at once", ready(listOf(followed("luna"))), again.tabs.value.channels)
         stop()
     }
 
@@ -317,14 +321,14 @@ class FollowingViewModelTest {
             },
         )
         vm.select(FollowingTab.Videos)
-        assertEquals(TabState.Loading, vm.tabs.value.videos)
+        assertEquals(Paged.Loading, vm.tabs.value.videos)
         runCurrent()
 
         assertEquals(30, asked?.first?.size)
         assertEquals(recentlyLive(followedChannels), asked?.first)
         assertEquals(5, asked?.second)
-        assertEquals(TabState.Ready(listOf(video("v1"), video("v2"))), vm.tabs.value.videos)
-        assertEquals("the channels came with them", 41, (vm.tabs.value.channels as TabState.Ready).items.size)
+        assertEquals(ready(listOf(video("v1"), video("v2"))), vm.tabs.value.videos)
+        assertEquals("the channels came with them", 41, (vm.tabs.value.channels as Paged.Ready).items.size)
         assertEquals(mapOf("v1" to 0.5f), vm.tabs.value.watched)
         stop()
     }
@@ -336,7 +340,7 @@ class FollowingViewModelTest {
         vm.select(FollowingTab.Videos)
         runCurrent()
 
-        assertEquals(TabState.Empty, vm.tabs.value.videos)
+        assertEquals(Paged.Empty, vm.tabs.value.videos)
         assertEquals(0, asked)
         stop()
     }
@@ -350,11 +354,11 @@ class FollowingViewModelTest {
         )
         vm.select(FollowingTab.Videos)
         runCurrent()
-        assertEquals(TabState.Unreachable(10), vm.tabs.value.videos)
+        assertEquals(Paged.Unreachable, vm.tabs.value.videos)
 
         advanceTimeBy(10_001)
 
-        assertEquals(TabState.Ready(listOf(video("v1"))), vm.tabs.value.videos)
+        assertEquals(ready(listOf(video("v1"))), vm.tabs.value.videos)
         stop()
     }
 }
