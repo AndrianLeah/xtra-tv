@@ -58,7 +58,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val playing = state == ClipState.Playing
-    val shell = rememberPlayerShell(onLeave, awake = state == ClipState.Opening || playing && !paused)
+    val shell = rememberPlayerShell(onLeave)
     var target by remember { mutableStateOf<Long?>(null) }
 
     LifecycleStartEffect(viewModel) {
@@ -67,7 +67,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     }
     val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs)
 
-    PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
+    PlayerRoot(shell, awake = state == ClipState.Opening || playing && !paused, keysTaken = !playing, tickPaused = { paused || target != null }) {
         PlayerSurface(viewModel.mediaPlayer)
         val meta = clipMeta(playback)
         when (state) {

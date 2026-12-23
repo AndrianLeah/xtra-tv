@@ -63,7 +63,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val playing = state == VodState.Playing
     val frame = videoFrame(chatStyle.position, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
-    val shell = rememberPlayerShell(onLeave, awake = state == VodState.Opening || playing && !paused)
+    val shell = rememberPlayerShell(onLeave)
     val now = remember { java.time.Instant.now() }
     var target by remember { mutableStateOf<Long?>(null) }
 
@@ -76,7 +76,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs)
 
     // The prompt and the end screens take their keys themselves.
-    PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
+    PlayerRoot(shell, awake = state == VodState.Opening || playing && !paused, keysTaken = !playing, tickPaused = { paused || target != null }) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) { PlayerSurface(viewModel.mediaPlayer) }
         // Above the controls' bottom scrim; the panels stay above the chat.
         if (chatShown && playing) ChatPanel({ chatLines.value }, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))

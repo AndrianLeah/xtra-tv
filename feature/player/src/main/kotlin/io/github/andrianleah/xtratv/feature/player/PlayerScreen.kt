@@ -94,7 +94,7 @@ fun PlayerScreen(
     val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
     // What the chat leaves of the video: the points and the chips keep to it.
     val clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px)
-    val shell = rememberPlayerShell(onLeave, awake = !ended && !paused)
+    val shell = rememberPlayerShell(onLeave)
 
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
     // The view model knows it was stopped: the composition may be gone and back (Info → Channel → Back).
@@ -123,7 +123,7 @@ fun PlayerScreen(
     // controls stay here.
     val raidCard = raid.takeIf { playing }
     PlayerRoot(
-        shell, keysTaken = ended, tickPaused = { false },
+        shell, awake = !ended && !paused, keysTaken = ended, tickPaused = { false },
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
         answer = if (raidCard != null && !covered && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {

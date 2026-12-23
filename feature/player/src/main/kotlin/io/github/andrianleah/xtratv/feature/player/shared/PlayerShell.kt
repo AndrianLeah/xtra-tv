@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -30,7 +29,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -66,24 +65,18 @@ internal class PlayerShell(private val onLeave: () -> Unit) {
     }
 }
 
-/** This screen's [PlayerShell]. While [awake] (a video plays or is about to) it also keeps the TV on, and the system's Back is [UiEvent.Back]. */
+/** This screen's [PlayerShell]; the system's Back is [UiEvent.Back]. */
 @Composable
-internal fun rememberPlayerShell(onLeave: () -> Unit, awake: Boolean): PlayerShell {
+internal fun rememberPlayerShell(onLeave: () -> Unit): PlayerShell {
     val leave by rememberUpdatedState(onLeave)
     val shell = remember { PlayerShell { leave() } }
-    // The TV's screen-off timeout (5 min on the Shield) must not blank a video nobody touches. A paused picture, an end
-    // screen or a question stands still: there the timeout is what saves an OLED from it.
-    val view = LocalView.current
-    DisposableEffect(view, awake) {
-        view.keepScreenOn = awake
-        onDispose { view.keepScreenOn = false }
-    }
     BackHandler { shell.send(UiEvent.Back) }
     return shell
 }
 
 /**
- * The player's black full-screen root, around the screen's [content].
+ * The player's black full-screen root, around the screen's [content]. While [awake] (a video plays or is about to) it
+ * keeps the TV on.
  *
  * While the controls show, a tick every [PLAYER_TICK_MS] counts towards hiding them, unless [tickPaused] (read at each
  * tick: paused, or seeking). The remote's keys come here first: Back on its key up, before the focus system (left to it,
@@ -97,6 +90,7 @@ internal fun rememberPlayerShell(onLeave: () -> Unit, awake: Boolean): PlayerShe
 @Composable
 internal fun PlayerRoot(
     shell: PlayerShell,
+    awake: Boolean,
     keysTaken: Boolean,
     tickPaused: () -> Boolean,
     modifier: Modifier = Modifier,
@@ -136,7 +130,11 @@ internal fun PlayerRoot(
             }
             .then(modifier)
             .focusRequester(root)
-            .focusable(),
+            .focusable()
+            // The TV's screen-off timeout (5 min on the Shield) must not blank a video nobody touches. A paused picture, an
+            // end screen or a question stands still: there the timeout is what saves an OLED from it. Compose counts who
+            // asks, so a player that leaves does not let the screen go off on the one that took its place.
+            .then(if (awake) Modifier.keepScreenOn() else Modifier),
         content = content,
     )
     LaunchedEffect(shell.ui.controlsVisible, shell.ui.panel, keysTaken) { if (!shell.ui.controlsVisible && !keysTaken) root.requestFocus() }
