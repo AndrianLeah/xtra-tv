@@ -47,12 +47,6 @@ enum class SignInProblem {
     Full,
 }
 
-/** "29:41": minutes and seconds left until [expiresAtEpochSec]. */
-fun countdown(nowEpochSec: Long, expiresAtEpochSec: Long): String {
-    val left = (expiresAtEpochSec - nowEpochSec).coerceAtLeast(0)
-    return "%d:%02d".format(left / 60, left % 60)
-}
-
 @HiltViewModel
 class SignInViewModel @Inject constructor(
     saved: SavedStateHandle,

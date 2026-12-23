@@ -44,6 +44,7 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 
 /** Mockups "Sign in" and "Sign in · code expired": code and QR for twitch.tv/activate, no typing on the TV. */
@@ -102,7 +103,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRemove: 
             is SignInState.Showing -> if (state.unreachable) {
                 Waiting(stringResource(R.string.signin_unreachable), null)
             } else {
-                Waiting(stringResource(R.string.signin_waiting), stringResource(R.string.signin_expires_in, countdown(now.epochSecond, state.expiresAtEpochSec)))
+                Waiting(stringResource(R.string.signin_waiting), stringResource(R.string.signin_expires_in, formatDuration(state.expiresAtEpochSec - now.epochSecond)))
             }
             is SignInState.Expired -> Problem(stringResource(R.string.signin_expired), stringResource(R.string.signin_expired_body), stringResource(R.string.signin_new_code), onNewCode, focus)
             is SignInState.Failed -> when (state.why) {

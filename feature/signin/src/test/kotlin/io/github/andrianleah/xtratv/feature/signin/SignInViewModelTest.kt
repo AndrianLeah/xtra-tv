@@ -161,13 +161,6 @@ class SignInViewModelTest {
         stopPolling()
     }
 
-    @Test
-    fun countdownFormatsMinutesAndSeconds() {
-        assertEquals("29:41", countdown(0, 1_781))
-        assertEquals("0:05", countdown(0, 5))
-        assertEquals("0:00", countdown(100, 5))
-    }
-
     /** Confirmed on the phone, then Twitch cannot be reached: the sign-in is kept and added once it answers, with no new code. */
     @Test
     fun aConfirmedSignInOutlivesTheNetwork() = runTest(dispatcher) {
