@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /** How old a list of live streams may be when its page shows again: older than this, it is asked again ([Pager.refresh]). */
-const val LIVE_LIST_AGE_MS = 5 * 60_000L
+const val LIVE_LIST_AGE_MS = 3 * 60_000L
 
 /**
  * Holds a list's state and loads it page after page: appends the next page, drops the repeats Twitch sends, ends at
