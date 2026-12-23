@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.text.format.DateFormat
+import android.content.Context
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -52,5 +55,6 @@ object UpdateFeatureModule {
     fun entry(checker: UpdateChecker, store: SettingsStore, downloader: ReleaseDownloader): FeatureEntry = UpdateEntry(checker, store, downloader)
 
     @Provides @IntoSet
-    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion): SettingsSection = aboutSection(strings, checker, installed)
+    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, @ApplicationContext context: Context): SettingsSection =
+        aboutSection(strings, checker, installed, use24Hour = { DateFormat.is24HourFormat(context) })
 }

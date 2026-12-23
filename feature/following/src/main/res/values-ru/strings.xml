@@ -32,8 +32,6 @@
     <string name="following_never_live">Эфиров не было</string>
     <string name="following_channels_none_title">Вы пока никого не отслеживаете</string>
     <string name="following_channels_none_body">Начните отслеживать канал на его странице — он появится здесь вместе с датой последнего эфира.</string>
-    <string name="following_video_meta">%1$s · Просмотров: %2$s</string>
-    <string name="following_video_meta_type">%1$s · %2$s · Просмотров: %3$s</string>
     <string name="following_video_highlight">Лучший момент</string>
     <string name="following_video_upload">Загруженное</string>
     <string name="following_videos_none_title">Пока нет видео</string>

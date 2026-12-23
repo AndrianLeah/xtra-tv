@@ -20,6 +20,7 @@
     <string name="about_check_now">立即检查更新</string>
     <string name="about_checking">正在检查…</string>
     <string name="about_up_to_date">已是最新版本 · 今天 %1$s 检查过</string>
+    <string name="about_up_to_date_on">已是最新版本 · %1$s %2$s 检查过</string>
     <string name="about_available">Xtra TV %1$s 可用</string>
     <string name="about_failed">无法检查</string>
     <string name="about_licence">许可证</string>

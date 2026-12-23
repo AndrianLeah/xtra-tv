@@ -11,7 +11,6 @@
     <string name="chapter_from">%1$s から · %2$s</string>
     <string name="chapter_hours">%1$d 時間 %2$02d 分</string>
     <string name="chapter_minutes">%d 分</string>
-    <string name="player_viewers">視聴者 %1$s人</string>
     <string name="player_live_for">配信時間 %1$s、開始 %2$s</string>
     <string name="player_skipping_title">広告をスキップしています</string>
     <string name="player_skipping_body">広告のない配信を探しています。通常は数秒かかります。</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">チャンネル</string>
     <string name="vod_badge">過去の配信</string>
     <string name="vod_past_broadcast">過去の配信</string>
-    <string name="vod_views">視聴回数 %1$s回</string>
     <string name="vod_resume_title">%1$sから再開しますか？</string>
     <string name="vod_resume">再開</string>
     <string name="vod_start_over">最初から</string>

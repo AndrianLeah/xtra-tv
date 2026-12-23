@@ -64,7 +64,7 @@ import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
 import io.github.andrianleah.xtratv.core.designsystem.rememberChoicesFocus
@@ -85,7 +85,6 @@ import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 
 @Composable
 fun ChannelScreen(
@@ -197,7 +196,6 @@ private fun Page(
     onMore: () -> Unit,
     onRetryMore: () -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     val space = XtraTheme.space
     // The list takes the focus at once on an offline channel or back from a video; a live channel starts on Watch live.
@@ -215,7 +213,7 @@ private fun Page(
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
             title = {
-                Header(page, now, locale) {
+                Header(page, now) {
                     HeaderButtons(
                         live = page.live != null,
                         follow = follow,
@@ -256,7 +254,7 @@ private fun Page(
                         ) { video, modifier ->
                             VideoCard(
                                 video = video,
-                                meta = stringResource(R.string.channel_views, formatViewers(video.views, locale)),
+                                meta = countText(DesignR.plurals.designsystem_views, video.views),
                                 now = now,
                                 onClick = { onVideo(video) },
                                 modifier = modifier,
@@ -269,11 +267,11 @@ private fun Page(
                         CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                             more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
                         ) { clip, modifier ->
-                            val views = formatViewers(clip.views, locale)
+                            val views = countText(DesignR.plurals.designsystem_views, clip.views)
                             // A channel's clips carry no age, as before.
                             VideoCard(
                                 clip = clip,
-                                meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: stringResource(R.string.channel_views, views),
+                                meta = clip.clipper?.let { stringResource(R.string.channel_clipped_by, it, views) } ?: views,
                                 now = null,
                                 onClick = { onClip(clip) },
                                 modifier = modifier,
@@ -309,7 +307,7 @@ private val ChannelTab.label: Int
 
 /** The page's title: the picture, then the name with what is live, the followers ([now] dates the last stream) and the description, and the [buttons]. */
 @Composable
-private fun Header(page: ChannelPage, now: Instant, locale: Locale, buttons: @Composable () -> Unit) {
+private fun Header(page: ChannelPage, now: Instant, buttons: @Composable () -> Unit) {
     val space = XtraTheme.space
     val colors = MaterialTheme.colorScheme
     PageHeader(
@@ -322,15 +320,15 @@ private fun Header(page: ChannelPage, now: Instant, locale: Locale, buttons: @Co
                 page.live?.let { live ->
                     Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
                         LiveBadge()
-                        val viewers = formatViewers(live.viewers, locale)
+                        val viewers = countText(DesignR.plurals.designsystem_viewers, live.viewers)
                         Text(
-                            live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
+                            live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: viewers,
                             style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
-            val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
+            val followers = countText(R.plurals.channel_followers, page.followers)
             val lastLive = if (page.live == null) page.lastLiveAt?.let { ageText(it, now) } else null
             Text(
                 if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,

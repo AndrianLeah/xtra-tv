@@ -52,7 +52,7 @@ internal fun PredictionCard(
     LiveCard(
         kind = stringResource(R.string.prediction), status = wins ?: locked ?: left?.let { stringResource(R.string.prediction_closes_in, it) },
         shortStatus = if (wins != null) null else locked ?: left, good = wins != null, title = prediction.title,
-        leader = wins ?: leader?.let { "${it.title} ${percent(it.points, total)}" }, leaderGood = wins != null,
+        leader = wins ?: leader?.let { "${it.title} ${percent(it.points, total, locale)}" }, leaderGood = wins != null,
         modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
     ) {
         val outcomes = shownOutcomes(prediction.outcomes, winner)
@@ -78,7 +78,7 @@ internal fun PredictionCard(
                         val people = pluralStringResource(R.plurals.prediction_people, outcome.users, NumberFormat.getIntegerInstance(locale).format(outcome.users))
                         Text("$points · $people", style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(percent(outcome.points, total), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 1)
+                    Text(percent(outcome.points, total, locale), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 1)
                 }
             }
         }

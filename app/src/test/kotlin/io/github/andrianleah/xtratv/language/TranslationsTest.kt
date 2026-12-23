@@ -45,7 +45,23 @@ class TranslationsTest {
         else -> setOf("one", "other")
     }
 
-    private fun placeholders(text: String) = Regex("""%\d\$[sd]""").findAll(text).map { it.value }.sorted().toList()
+    /** The forms a language may add: the romance ones say a million their own way ("1,2 M de vues"). */
+    private fun optionalForms(folder: String): Set<String> = when (folder) {
+        "values-it", "values-es", "values-pt", "values-fr" -> setOf("many")
+        else -> emptySet()
+    }
+
+    /** What `String.format` fills in: `%s`, `%d`, `%1$s`, `%2$02d`; `%%` is a percent sign. */
+    private fun placeholders(text: String) =
+        Regex("""%(\d+\$)?[-+0-9.,]*[a-zA-Z]""").findAll(text.replace("%%", "")).map { it.value }.sorted().toList()
+
+    @Test
+    fun everyPlaceholderIsSeen() {
+        assertEquals(listOf("%d"), placeholders("%d min"))
+        assertEquals(listOf("%s"), placeholders("Now · %s"))
+        assertEquals(listOf("%1\$d", "%2\$02d"), placeholders("%1\$d h %2\$02d min"))
+        assertEquals(listOf("%1\$s"), placeholders("%%%1\$s, 50% off"))
+    }
 
     @Test
     fun everyLanguageHasEveryText() {
@@ -59,7 +75,8 @@ class TranslationsTest {
                 val there = texts(File(module, "$folder/strings.xml"))
                 val where = "${module.relativeTo(root).path.substringBefore("src")}$folder"
                 (expected.toSet() - there.keys).forEach { problems += "$where: $it is missing" }
-                (there.keys - expected.toSet()).forEach { problems += "$where: $it is not in English" }
+                val optional = english.keys.filter { it.endsWith("#other") }.flatMap { key -> optionalForms(folder).map { key.substringBefore("#") + "#$it" } }
+                (there.keys - expected.toSet() - optional.toSet()).forEach { problems += "$where: $it is not in English" }
                 there.forEach { (key, text) ->
                     val original = english[key] ?: english[key.substringBefore("#") + "#other"] ?: return@forEach
                     if (placeholders(text) != placeholders(original)) problems += "$where: $key has ${placeholders(text)}, not ${placeholders(original)}"

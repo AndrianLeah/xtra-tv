@@ -20,6 +20,7 @@
     <string name="about_check_now">Перевірити оновлення зараз</string>
     <string name="about_checking">Перевіряємо…</string>
     <string name="about_up_to_date">Остання версія · перевірено сьогодні о %1$s</string>
+    <string name="about_up_to_date_on">Остання версія · перевірено %1$s о %2$s</string>
     <string name="about_available">Доступна Xtra TV %1$s</string>
     <string name="about_failed">Не вдалося перевірити</string>
     <string name="about_licence">Ліцензія</string>

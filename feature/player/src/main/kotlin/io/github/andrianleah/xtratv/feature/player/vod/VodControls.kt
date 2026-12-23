@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -27,7 +28,6 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -52,12 +52,11 @@ import java.time.Instant
  */
 @Composable
 internal fun vodMeta(details: VideoDetails?, now: Instant, withKind: Boolean): String {
-    val locale = LocalConfiguration.current.locales[0]
     val video = details?.video
     return listOfNotNull(
         if (withKind) stringResource(R.string.vod_past_broadcast) else null,
         ageText(video?.createdAt, now),
-        video?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
+        video?.let { countText(DesignR.plurals.designsystem_views, it.views) },
     ).joinToString(" · ")
 }
 

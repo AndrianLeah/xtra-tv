@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_followers">%1$s 位追隨者</string>
+    <plurals name="channel_followers">
+        <item quantity="other">%1$s 位追隨者</item>
+    </plurals>
     <string name="channel_last_live">%1$s · 上次直播 %2$s</string>
-    <string name="channel_live_details">%1$s · %2$s 位觀眾</string>
-    <string name="channel_viewers">%1$s 位觀眾</string>
     <string name="channel_watch_live">觀看直播</string>
     <string name="channel_videos">影片</string>
     <string name="channel_clips">剪輯</string>
-    <string name="channel_views">觀看次數 %1$s</string>
-    <string name="channel_clipped_by">剪輯者 %1$s · 觀看次數 %2$s</string>
+    <string name="channel_clipped_by">剪輯者 %1$s · %2$s</string>
     <string name="channel_no_videos">還沒有過去的直播</string>
     <string name="channel_no_videos_of_kind">還沒有這類影片</string>
     <string name="channel_no_clips">這段期間沒有剪輯</string>

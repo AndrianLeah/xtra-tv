@@ -1,9 +1,9 @@
 package io.github.andrianleah.xtratv.feature.following
 
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
@@ -11,7 +11,6 @@ import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.VideoCard
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.videoKey
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
@@ -55,10 +54,9 @@ internal fun VideosTab(
  */
 @Composable
 private fun Videos(videos: List<Video>, colors: Map<String, String?>, watched: Map<String, Float>, lastVideo: String?, onVideo: (Video) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastVideo?.let(::videoKey), takeFocus = true, top = XtraTheme.space.gridTabs, resetKey = Unit) { video, modifier ->
-        val views = formatViewers(video.views, locale)
+        val views = countText(DesignR.plurals.designsystem_views, video.views)
         VideoCard(
             video = video,
             meta = when (video.type) {

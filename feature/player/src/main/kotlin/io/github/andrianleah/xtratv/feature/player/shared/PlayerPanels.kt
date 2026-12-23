@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.feature.player.shared
 
+import androidx.compose.ui.platform.LocalContext
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.designsystem.countText
+import io.github.andrianleah.xtratv.core.designsystem.clockFormatter
+import android.text.format.DateFormat
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +31,6 @@ import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
@@ -43,7 +47,6 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
@@ -133,10 +136,10 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
         Column(verticalArrangement = Arrangement.spacedBy(XtraTheme.space.infoLines)) {
             Text(info.title, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
             info.category?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
-            Text(stringResource(R.string.player_viewers, formatViewers(info.viewers, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(countText(DesignR.plurals.designsystem_viewers, info.viewers), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             if (started != null) {
                 Text(
-                    stringResource(R.string.player_live_for, formatUptime(started, now), DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault()).format(started)),
+                    stringResource(R.string.player_live_for, formatUptime(started, now), clockFormatter(locale, DateFormat.is24HourFormat(LocalContext.current)).withZone(ZoneId.systemDefault()).format(started)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )

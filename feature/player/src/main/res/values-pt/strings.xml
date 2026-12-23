@@ -11,7 +11,6 @@
     <string name="chapter_from">a partir de %1$s · %2$s</string>
     <string name="chapter_hours">%1$d h %2$02d min</string>
     <string name="chapter_minutes">%d min</string>
-    <string name="player_viewers">%1$s espectadores</string>
     <string name="player_live_for">Ao vivo há %1$s, desde %2$s</string>
     <string name="player_skipping_title">Pulando um anúncio</string>
     <string name="player_skipping_body">Procurando uma cópia da transmissão sem anúncios. Costuma levar alguns segundos.</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Canal</string>
     <string name="vod_badge">TRANSMISSÃO ANTERIOR</string>
     <string name="vod_past_broadcast">Transmissão anterior</string>
-    <string name="vod_views">%1$s visualizações</string>
     <string name="vod_resume_title">Continuar de %1$s?</string>
     <string name="vod_resume">Continuar</string>
     <string name="vod_start_over">Começar do início</string>

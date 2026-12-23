@@ -1,10 +1,16 @@
 package io.github.andrianleah.xtratv.feature.player.shared
 
+import android.content.Context
+import android.provider.Settings
+import androidx.test.core.app.ApplicationProvider
+import java.time.LocalDateTime
+import java.time.ZoneId
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,6 +42,19 @@ class InfoPanelTest {
         compose.waitForIdle()
         compose.onNodeWithText("Channel").assertIsFocused().performClick()
         assertEquals("luna", opened)
+    }
+
+    /** The start is written as the TV's clock is set, and one viewer is one. */
+    @Test
+    @Config(qualifiers = "en-rUS-w960dp-h540dp-xhdpi")
+    fun theStartFollowsTheTvsClockAndOneViewerIsOne() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        Settings.System.putString(context.contentResolver, Settings.System.TIME_12_24, "12")
+        val started = LocalDateTime.of(2026, 12, 15, 21, 5).atZone(ZoneId.systemDefault()).toInstant()
+        val info = LiveStream("1", "luna", "Luna", null, "title", "Chess", 1, started.toString(), null)
+        compose.setContent { XtraTvTheme { InfoPanel(info, onChannel = {}, modifier = Modifier) } }
+        compose.onNodeWithText("9:05", substring = true).assertTextContains("PM", substring = true)
+        compose.onNodeWithText("1 viewer").assertExists()
     }
 
     /** A past broadcast's Info panel is the same panel: the same gaps. */

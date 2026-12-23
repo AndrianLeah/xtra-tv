@@ -20,6 +20,7 @@
     <string name="about_check_now">Check for updates now</string>
     <string name="about_checking">Checking…</string>
     <string name="about_up_to_date">Up to date · checked today at %1$s</string>
+    <string name="about_up_to_date_on">Up to date · checked on %1$s at %2$s</string>
     <string name="about_available">Xtra TV %1$s available</string>
     <string name="about_failed">Couldn’t check</string>
     <string name="about_licence">Licence</string>

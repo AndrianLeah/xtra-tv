@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.category
 
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -19,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,7 +44,6 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
@@ -147,7 +146,6 @@ internal fun CategoryContent(
     lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
-    val locale = LocalConfiguration.current.locales[0]
     val name = state.info?.displayName ?: title
     val choices = rememberChoicesFocus()
     val question = rememberFollowQuestion()
@@ -216,7 +214,7 @@ internal fun CategoryContent(
                     ) { video, modifier ->
                         val now = remember { Instant.now() }
                         VideoCard(
-                            video, stringResource(R.string.category_card_meta, video.channelName, formatViewers(video.views, locale)), now,
+                            video, stringResource(R.string.category_card_meta, video.channelName, countText(DesignR.plurals.designsystem_views, video.views)), now,
                             { onVideo(video) }, modifier, watched = state.watched[video.id],
                         )
                     }
@@ -241,7 +239,7 @@ internal fun CategoryContent(
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         val now = remember { Instant.now() }
-                        VideoCard(clip, stringResource(R.string.category_card_meta, clip.channelName, formatViewers(clip.views, locale)), now, { onClip(clip) }, modifier)
+                        VideoCard(clip, stringResource(R.string.category_card_meta, clip.channelName, countText(DesignR.plurals.designsystem_views, clip.views)), now, { onClip(clip) }, modifier)
                     }
                 }
             }
@@ -287,7 +285,6 @@ internal fun CategoryContent(
 private fun Header(name: String, info: CategoryInfo?, follow: FollowState, followModifier: Modifier, onFollowPress: (FollowState.Shown) -> Unit) {
     val size = XtraTheme.size
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
     PageHeader(
         picture = { modifier ->
             Box(
@@ -300,10 +297,10 @@ private fun Header(name: String, info: CategoryInfo?, follow: FollowState, follo
         lines = {
             Text(name, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (info != null) {
-                val viewers = formatViewers(info.viewers, locale)
+                val viewers = countText(DesignR.plurals.designsystem_viewers, info.viewers)
                 Text(
-                    info.channels?.let { stringResource(R.string.category_viewers_channels, viewers, formatViewers(it, locale)) }
-                        ?: stringResource(R.string.category_viewers, viewers),
+                    info.channels?.let { stringResource(R.string.category_viewers_channels, viewers, countText(R.plurals.category_channels_live, it)) }
+                        ?: viewers,
                     style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

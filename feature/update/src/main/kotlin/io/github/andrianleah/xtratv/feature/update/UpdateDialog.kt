@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import io.github.andrianleah.xtratv.core.designsystem.formatPercent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,7 +108,7 @@ internal fun UpdateDialogContent(
                         Progress(ui.bytes, ui.total, moving = true, Modifier.focusRequester(first).focusable())
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Note(stringResource(R.string.update_downloading, megabytes(ui.bytes, locale), megabytes(ui.total, locale)), XtraTheme.colors.onSurfaceMeta)
-                            Text(percent(ui.bytes, ui.total), style = XtraTheme.type.numeral, color = colors.onSurface)
+                            Text(percent(ui.bytes, ui.total, locale), style = XtraTheme.type.numeral, color = colors.onSurface)
                         }
                     }
                     is UpdateUi.DownloadFailed -> {
@@ -168,7 +169,8 @@ private fun Progress(bytes: Long, total: Long, moving: Boolean, modifier: Modifi
 
 private fun fraction(bytes: Long, total: Long): Float = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-private fun percent(bytes: Long, total: Long): String = "${(fraction(bytes, total) * 100).toInt()}%"
+/** Cut, not rounded: a download says 100 only when it is all there. */
+private fun percent(bytes: Long, total: Long, locale: Locale): String = formatPercent((fraction(bytes, total) * 100).toInt(), locale)
 
 /** The focused button first; [primary] may be missing (no settings screen to open), then the other takes focus. */
 @Composable

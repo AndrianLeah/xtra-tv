@@ -28,8 +28,6 @@
     <string name="following_never_live">Nooit live</string>
     <string name="following_channels_none_title">Je volgt nog niemand</string>
     <string name="following_channels_none_body">Volg een kanaal vanaf zijn pagina, dan staat het hier met wanneer het voor het laatst live was.</string>
-    <string name="following_video_meta">%1$s · %2$s weergaven</string>
-    <string name="following_video_meta_type">%1$s · %2$s · %3$s weergaven</string>
     <string name="following_video_highlight">Highlight</string>
     <string name="following_video_upload">Upload</string>
     <string name="following_videos_none_title">Nog geen video’s</string>

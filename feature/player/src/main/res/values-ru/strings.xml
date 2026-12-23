@@ -11,7 +11,6 @@
     <string name="chapter_from">с %1$s · %2$s</string>
     <string name="chapter_hours">%1$d ч %2$02d мин</string>
     <string name="chapter_minutes">%d мин</string>
-    <string name="player_viewers">Зрителей: %1$s</string>
     <string name="player_live_for">В эфире %1$s, начало в %2$s</string>
     <string name="player_skipping_title">Пропускаем рекламу</string>
     <string name="player_skipping_body">Ищем копию трансляции без рекламы. Обычно это занимает несколько секунд.</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Канал</string>
     <string name="vod_badge">ПРОШЛАЯ ТРАНСЛЯЦИЯ</string>
     <string name="vod_past_broadcast">Прошлая трансляция</string>
-    <string name="vod_views">Просмотров: %1$s</string>
     <string name="vod_resume_title">Продолжить с %1$s?</string>
     <string name="vod_resume">Продолжить</string>
     <string name="vod_start_over">С начала</string>

@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.clip
 
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +25,6 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
@@ -101,13 +101,12 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
 /** "Clip · clipped by kairo_tv · 8.1K views · 3 days ago". */
 @Composable
 private fun clipMeta(playback: ClipPlayback?): String {
-    val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     val clip = playback?.clip
     return listOfNotNull(
         stringResource(R.string.clip_label),
         clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) },
-        clip?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
+        clip?.let { countText(DesignR.plurals.designsystem_views, it.views) },
         ageText(clip?.createdAt, now),
     ).joinToString(" · ")
 }

@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
@@ -35,7 +35,6 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -74,14 +73,13 @@ internal fun Controls(
     /** The group's first button, where the focus starts. */
     first: FocusRequester = remember { FocusRequester() },
 ) {
-    val locale = LocalConfiguration.current.locales[0]
     val now by rememberTickingNow()
     val startedAt = info?.startedAt.toInstantOrNull()
     val brand = brandColor(info?.colorHex)
     val shown = info ?: LiveStream(login, login, login, null, "", null, 0, null, null)
     val meta = listOfNotNull(
         shown.category,
-        info?.let { stringResource(R.string.player_viewers, formatViewers(it.viewers, locale)) },
+        info?.let { countText(DesignR.plurals.designsystem_viewers, it.viewers) },
         formatUptime(startedAt, now).takeIf { it.isNotEmpty() },
     ).joinToString("  ·  ")
     val space = XtraTheme.space

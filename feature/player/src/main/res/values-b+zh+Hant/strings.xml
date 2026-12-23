@@ -11,7 +11,6 @@
     <string name="chapter_from">從 %1$s 開始 · %2$s</string>
     <string name="chapter_hours">%1$d 小時 %2$02d 分鐘</string>
     <string name="chapter_minutes">%d 分鐘</string>
-    <string name="player_viewers">%1$s 位觀眾</string>
     <string name="player_live_for">已直播 %1$s，開始於 %2$s</string>
     <string name="player_skipping_title">正在略過廣告</string>
     <string name="player_skipping_body">正在尋找沒有廣告的直播來源，通常需要幾秒鐘。</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">頻道</string>
     <string name="vod_badge">過去的直播</string>
     <string name="vod_past_broadcast">過去的直播</string>
-    <string name="vod_views">觀看次數 %1$s</string>
     <string name="vod_resume_title">要從 %1$s 繼續觀看嗎？</string>
     <string name="vod_resume">繼續</string>
     <string name="vod_start_over">從頭開始</string>

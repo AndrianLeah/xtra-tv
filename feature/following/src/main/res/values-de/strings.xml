@@ -28,8 +28,6 @@
     <string name="following_never_live">Noch nie live</string>
     <string name="following_channels_none_title">Du folgst noch niemandem</string>
     <string name="following_channels_none_body">Folge einem Kanal auf seiner Seite, dann erscheint er hier mit dem Zeitpunkt, an dem er zuletzt live war.</string>
-    <string name="following_video_meta">%1$s · %2$s Aufrufe</string>
-    <string name="following_video_meta_type">%1$s · %2$s · %3$s Aufrufe</string>
     <string name="following_video_highlight">Highlight</string>
     <string name="following_video_upload">Upload</string>
     <string name="following_videos_none_title">Noch keine Videos</string>

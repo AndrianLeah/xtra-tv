@@ -36,8 +36,13 @@ class AboutSectionTest {
 
     private val locale = MutableStateFlow(Locale.ENGLISH)
 
-    private fun section(source: ReleaseSource) =
-        aboutSection(LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) }, ZoneOffset.UTC)
+    private var use24Hour = true
+    private var now = Instant.ofEpochMilli(at)
+
+    private fun section(source: ReleaseSource) = aboutSection(
+        LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) },
+        use24Hour = { use24Hour }, now = { now }, zone = ZoneOffset.UTC,
+    )
 
     private class Navigations : ActionScope {
         val routes = mutableListOf<Pair<Route, Boolean>>()
@@ -88,6 +93,25 @@ class AboutSectionTest {
         check.run(Navigations())
         assertEquals("Up to date · checked today at 17:02", check.detail.first())
         assertEquals("0.3.2", action(about, 0).detail.first())
+    }
+
+    /** The time is written as the TV's clock is set, not as its language habitually does. */
+    @Test
+    fun theTimeFollowsTheTvsClock() = runTest {
+        use24Hour = false
+        locale.value = Locale.US
+        val about = section { null }
+        action(about, 1).run(Navigations())
+        assertEquals("Up to date · checked today at 5:02 PM", action(about, 1).detail.first()?.replace('\u202F', ' '))
+    }
+
+    /** The app stays open overnight: yesterday's check says its day. */
+    @Test
+    fun aCheckFromAnotherDaySaysWhichDay() = runTest {
+        val about = section { null }
+        action(about, 1).run(Navigations())
+        now = Instant.parse("2026-12-15T08:00:00Z")
+        assertEquals("Up to date · checked on Dec 14 at 17:02", action(about, 1).detail.first())
     }
 
     @Test

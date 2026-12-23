@@ -26,8 +26,6 @@
     <string name="following_never_live">尚無直播紀錄</string>
     <string name="following_channels_none_title">你還沒有追隨任何頻道</string>
     <string name="following_channels_none_body">在頻道頁面追隨頻道後，它會顯示在這裡，並附上最近一次直播的時間。</string>
-    <string name="following_video_meta">%1$s · %2$s 次觀看</string>
-    <string name="following_video_meta_type">%1$s · %2$s · %3$s 次觀看</string>
     <string name="following_video_highlight">精華片段</string>
     <string name="following_video_upload">上傳</string>
     <string name="following_videos_none_title">還沒有影片</string>

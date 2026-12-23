@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import io.github.andrianleah.xtratv.core.designsystem.formatPercent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +52,7 @@ import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
 import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.roundToInt
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
@@ -113,7 +115,7 @@ internal fun PollCard(
     val leader = poll.choices.maxByOrNull { it.votes }
     LiveCard(
         kind = stringResource(R.string.poll), status = over ?: left?.let { stringResource(R.string.poll_time_left, it) }, shortStatus = over ?: left,
-        good = false, title = poll.title, leader = leader?.let { "${it.title} ${percent(it.votes, total)}" }, leaderGood = false,
+        good = false, title = poll.title, leader = leader?.let { "${it.title} ${percent(it.votes, total, locale)}" }, leaderGood = false,
         modifier = modifier, collapsed = collapsed, buttons = buttons, onCollapse = onCollapse, onClose = onClose,
     ) {
         Options {
@@ -126,7 +128,7 @@ internal fun PollCard(
                     index == 0, index == poll.choices.lastIndex, onShare = if (leads) colors.onPrimary else null,
                 ) { color ->
                     Text(choice.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(percent(choice.votes, total), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 1)
+                    Text(percent(choice.votes, total, locale), style = MaterialTheme.typography.headlineSmall, color = color, maxLines = 1)
                 }
             }
         }
@@ -266,7 +268,8 @@ private fun ShareRow(modifier: Modifier, content: @Composable RowScope.() -> Uni
 
 internal fun share(part: Long, total: Long): Float = if (total > 0) (part.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-internal fun percent(part: Long, total: Long): String = "${(share(part, total) * 100).roundToInt()}%"
+/** Rounded to the nearest, as Twitch shows shares. */
+internal fun percent(part: Long, total: Long, locale: Locale): String = formatPercent((share(part, total) * 100).roundToInt(), locale)
 
 /** As the quantity of a plural, and for [formatViewers]. */
 internal fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()

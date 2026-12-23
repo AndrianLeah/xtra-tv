@@ -11,7 +11,6 @@
     <string name="chapter_from">başlangıç %1$s · %2$s</string>
     <string name="chapter_hours">%1$d sa %2$02d dk</string>
     <string name="chapter_minutes">%d dk</string>
-    <string name="player_viewers">%1$s izleyici</string>
     <string name="player_live_for">%1$s süredir canlı, başlangıç %2$s</string>
     <string name="player_skipping_title">Reklam atlanıyor</string>
     <string name="player_skipping_body">Yayının reklamsız bir kopyası aranıyor. Genellikle birkaç saniye sürer.</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Kanal</string>
     <string name="vod_badge">GEÇMİŞ YAYIN</string>
     <string name="vod_past_broadcast">Geçmiş yayın</string>
-    <string name="vod_views">%1$s görüntüleme</string>
     <string name="vod_resume_title">%1$s noktasından devam edilsin mi?</string>
     <string name="vod_resume">Devam et</string>
     <string name="vod_start_over">Baştan başla</string>

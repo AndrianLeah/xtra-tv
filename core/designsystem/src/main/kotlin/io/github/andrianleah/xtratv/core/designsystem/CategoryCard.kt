@@ -19,17 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.model.Category
 
 /** Mockup component "Category card": box art 180×240 with the `large` corners, name, viewers; focus frames the art in the accent. */
 @Composable
 fun CategoryCard(category: Category, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val locale = LocalConfiguration.current.locales[0]
-    val viewers = stringResource(R.string.designsystem_viewers, formatViewers(category.viewers, locale))
+    val viewers = countText(R.plurals.designsystem_viewers, category.viewers)
     CategoryCardFrame(category.displayName, viewers, onClick, modifier.testTag("category-${category.name}")) {
         if (category.boxArtUrl != null) {
             AsyncImage(category.boxArtUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

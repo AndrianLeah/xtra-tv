@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="designsystem_live">直播</string>
-    <string name="designsystem_viewers">%1$s 位观众</string>
+    <plurals name="designsystem_viewers">
+        <item quantity="other">%1$s 位观众</item>
+    </plurals>
+    <plurals name="designsystem_views">
+        <item quantity="other">%1$s 次观看</item>
+    </plurals>
     <plurals name="designsystem_minutes_ago">
         <item quantity="other">%1$d 分钟前</item>
     </plurals>

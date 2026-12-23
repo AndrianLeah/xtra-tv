@@ -32,8 +32,6 @@
     <string name="following_never_live">Brak transmisji</string>
     <string name="following_channels_none_title">Jeszcze nikogo nie obserwujesz</string>
     <string name="following_channels_none_body">Zacznij obserwować kanał na jego stronie, a pojawi się tutaj z informacją, kiedy ostatnio nadawał na żywo.</string>
-    <string name="following_video_meta">%1$s · Wyświetlenia: %2$s</string>
-    <string name="following_video_meta_type">%1$s · %2$s · Wyświetlenia: %3$s</string>
     <string name="following_video_highlight">Najważniejsze momenty</string>
     <string name="following_video_upload">Przesłany film</string>
     <string name="following_videos_none_title">Na razie brak filmów</string>
