@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
@@ -18,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /** Mockup "Player — quality, 720p60 focused, Source chosen". */
+@OptIn(ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PlayerPanelsTest {
@@ -26,8 +32,12 @@ class PlayerPanelsTest {
     private val source = Quality(1080, 60f)
     private val hd = Quality(720, 60f)
 
-    private fun show(selected: Quality?) {
-        compose.setContent { XtraTvTheme { QualityPanel(listOf(source, hd), selected, mediaPlayer = null, Modifier) {} } }
+    private fun show(selected: Quality?, playing: Quality? = null) {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { QualityPanel(listOf(source, hd), selected, playing, Modifier) {} }
+        }
         compose.waitForIdle()
     }
 
@@ -96,5 +106,24 @@ class PlayerPanelsTest {
         compose.onNodeWithText("from 2:05:00 · 35 min").assertExists()
         compose.onNodeWithText("Art").performClick()
         assertEquals(listOf(chapters[1]), picked)
+    }
+
+    @Test
+    fun theChosenQualityHasTheFocus() {
+        show(selected = hd)
+        compose.onNodeWithText("720p60").assertIsFocused()
+    }
+
+    /** Chosen on the live stream, missing from its recording: the remote still finds a row. */
+    @Test
+    fun autoHasTheFocusWhenTheVideoLacksTheChosenQuality() {
+        show(selected = Quality(480, 30f))
+        compose.onNodeWithText("Auto").assertIsFocused()
+    }
+
+    @Test
+    fun autoSaysWhatPlaysNow() {
+        show(selected = null, playing = Quality(720, 60f))
+        compose.onNodeWithText("now 720p60", substring = true, useUnmergedTree = true).assertExists()
     }
 }

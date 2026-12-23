@@ -85,6 +85,7 @@ class VodViewModel @Inject constructor(
     val settingsStore: SettingsStore get() = settings
 
     val qualities: StateFlow<List<Quality>> get() = player.qualities
+    val playingQuality: StateFlow<Quality?> get() = player.playingQuality
     val paused: StateFlow<Boolean> get() = player.paused
     /** The video moves: neither paused nor waiting for data; the bar is a wave only then. */
     val moving: StateFlow<Boolean> get() = player.moving

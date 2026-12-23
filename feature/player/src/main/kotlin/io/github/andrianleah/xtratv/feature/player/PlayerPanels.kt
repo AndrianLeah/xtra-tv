@@ -7,7 +7,6 @@ import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import androidx.annotation.OptIn
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,8 +21,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.twitch.Chapter
@@ -34,7 +31,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.PlaybackSpeeds
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.player.qualityLabels
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -92,22 +89,18 @@ internal fun ChaptersPanel(chapters: List<Chapter>, playing: Chapter?, onPick: (
 }
 
 // The side panels opened from the controls' buttons: quality, stream info, chat position.
-@OptIn(UnstableApi::class)
+/** [playing] is the rendition on screen now, named beside Auto. The focus starts on the [selected] one, or on Auto when the video has not got it. */
 @Composable
-internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, mediaPlayer: Any?, modifier: Modifier, onPick: (Quality?) -> Unit) {
-    val labels = qualityLabels(qualities)
-    val playing = (mediaPlayer as? ExoPlayer)?.videoFormat?.let { format ->
-        qualities.indexOfFirst { it.height == format.height }.takeIf { it >= 0 }?.let { labels[it] }
-    }
+internal fun QualityPanel(qualities: List<Quality>, selected: Quality?, playing: Quality?, modifier: Modifier, onPick: (Quality?) -> Unit) {
     val focus = remember { FocusRequester() }
     SidePanel(stringResource(R.string.player_quality), modifier) {
         QualityRow(
-            stringResource(R.string.player_quality_auto), playing?.let { stringResource(R.string.player_quality_now, it) },
+            stringResource(R.string.player_quality_auto), playing?.let { stringResource(R.string.player_quality_now, qualityLabel(it, qualities)) },
             chosen = selected == null, first = true, last = qualities.isEmpty(),
-            Modifier.then(if (selected == null) Modifier.focusRequester(focus) else Modifier),
+            Modifier.then(if (selected == null || selected !in qualities) Modifier.focusRequester(focus) else Modifier),
         ) { onPick(null) }
         qualities.forEachIndexed { index, quality ->
-            val label = labels[index] + if (index == 0) " · " + stringResource(R.string.player_quality_source) else ""
+            val label = qualityLabel(quality, qualities) + if (index == 0) " · " + stringResource(R.string.player_quality_source) else ""
             val chosen = quality == selected
             QualityRow(label, null, chosen, first = false, last = index == qualities.lastIndex, Modifier.then(if (chosen) Modifier.focusRequester(focus) else Modifier)) { onPick(quality) }
         }

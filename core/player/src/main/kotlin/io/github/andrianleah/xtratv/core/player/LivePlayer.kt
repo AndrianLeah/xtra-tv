@@ -3,6 +3,11 @@ package io.github.andrianleah.xtratv.core.player
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import android.content.Context
 import androidx.media3.common.C
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.DecoderReuseEvaluation
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -26,6 +31,7 @@ import com.github.andreyasadchy.xtra.player.hls.TwitchPlaylistParserFactory
 import com.github.andreyasadchy.xtra.player.hls.VaftLoadErrorHandlingPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -61,6 +67,41 @@ internal fun behindMs(durationMs: Long, positionMs: Long): Long = (durationMs - 
 internal fun jumpsToLiveEdge(liveStream: Boolean, itemLive: Boolean, liveOffsetMs: Long): Boolean =
     liveStream && itemLive && liveOffsetMs > LIVE_EDGE_SLACK_MS
 
+/** What the viewer watches while the splicer publishes from [playerType] (null: nothing it knows at this position). */
+internal fun adStateOf(waiting: Boolean, playerType: String?, height: Int?, frameRate: Float?): AdState = when {
+    waiting -> AdState.Waiting
+    playerType == null || playerType == ControlledVaftPlaylist.PLAYER_TYPES.first() -> AdState.Clean
+    else -> AdState.AlternateSource(playerType, height, frameRate?.takeIf { it > 0f })
+}
+
+/** The rendition [format] is; null for a track without a picture. A playlist that gives no frame rate means 30. */
+@UnstableApi
+internal fun qualityOf(format: Format): Quality? =
+    if (format.height > 0) Quality(format.height, if (format.frameRate > 0f) format.frameRate else 30f) else null
+
+/** The video renditions of [tracks], highest first, each once. */
+@UnstableApi
+internal fun qualitiesOf(tracks: Tracks): List<Quality> = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+    .flatMap { group -> (0 until group.length).mapNotNull { qualityOf(group.getTrackFormat(it)) } }
+    .distinct()
+    .sortedWith(compareByDescending<Quality> { it.height }.thenByDescending { it.frameRate })
+
+/** What the player was last asked to play: it says who handles the ads, where a pause resumes and how far behind live the picture is. */
+private sealed interface Playback {
+    /** Nothing: before the first play, and after a stop. */
+    data object None : Playback
+
+    /** A live stream, its playlists passed through [splicer]. */
+    @UnstableApi
+    class Live(val splicer: ControlledVaftPlaylist, val parserFactory: HlsPlaylistParserFactory, val loadErrorPolicy: LoadErrorHandlingPolicy) : Playback
+
+    /** The recording of a live stream; [pendingBehindMs] is how far back from its end it starts, applied once its first timeline is known, 0 when done. */
+    class Recording(var pendingBehindMs: Long) : Playback
+
+    /** A past broadcast or a clip. */
+    data object OnDemand : Playback
+}
+
 /** One ExoPlayer for the app: live streams with every playlist passed through the ad splicer, past broadcasts and clips as they come. */
 @UnstableApi
 class LivePlayer(
@@ -90,6 +131,9 @@ class LivePlayer(
     private val _qualities = MutableStateFlow<List<Quality>>(emptyList())
     override val qualities: StateFlow<List<Quality>> = _qualities.asStateFlow()
 
+    private val _playingQuality = MutableStateFlow<Quality?>(null)
+    override val playingQuality: StateFlow<Quality?> = _playingQuality.asStateFlow()
+
     private val _paused = MutableStateFlow(false)
     override val paused: StateFlow<Boolean> = _paused.asStateFlow()
 
@@ -103,46 +147,39 @@ class LivePlayer(
     override val ended: Flow<Unit> = _ended
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var splicer: ControlledVaftPlaylist? = null
+    private var playback: Playback = Playback.None
+    private val live get() = playback as? Playback.Live
 
-    /** A live stream's recording is playing ([playRecording]). */
-    private var playingRecording = false
+    /** Reads the splicer's state once a second, only while a live stream plays. */
+    private var sampling: Job? = null
 
-    /** How far back from its end the recording starts, applied once its first timeline is known; 0 when done. */
-    private var pendingBehindMs = 0L
+    /** The viewer's choice (null: Auto): every new splicer is told it, whichever comes first, the choice or the stream. */
+    private var chosen: Quality? = null
 
     /** Read by the splicer on its own threads. */
     @Volatile private var proxiesOn = false
 
-    /** A live stream is playing (not a past broadcast or a clip, even one the player sees as live). */
-    internal var playingLiveStream = false
-        private set
-
-    internal var lastParserFactory: HlsPlaylistParserFactory? = null
-        private set
-    internal var lastLoadErrorPolicy: LoadErrorHandlingPolicy? = null
-        private set
+    internal val splicer: ControlledVaftPlaylist? get() = live?.splicer
+    internal val lastParserFactory: HlsPlaylistParserFactory? get() = live?.parserFactory
+    internal val lastLoadErrorPolicy: LoadErrorHandlingPolicy? get() = live?.loadErrorPolicy
 
     init {
         player.addListener(object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
-                _qualities.value = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
-                    .flatMap { group -> (0 until group.length).map { group.getTrackFormat(it) } }
-                    .filter { it.height > 0 }
-                    .map { Quality(it.height, if (it.frameRate > 0f) it.frameRate else 30f) }
-                    .distinct()
-                    .sortedWith(compareByDescending<Quality> { it.height }.thenByDescending { it.frameRate })
+                _qualities.value = qualitiesOf(tracks)
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-                if (pendingBehindMs > 0 && durationMs() > 0) {
-                    player.seekTo(recordingStartMs(durationMs(), pendingBehindMs))
-                    pendingBehindMs = 0
+                val recording = playback as? Playback.Recording ?: return
+                if (recording.pendingBehindMs > 0 && durationMs() > 0) {
+                    player.seekTo(recordingStartMs(durationMs(), recording.pendingBehindMs))
+                    recording.pendingBehindMs = 0
                 }
             }
 
             override fun onPlaybackStateChanged(state: Int) {
-                if (state == Player.STATE_ENDED) _ended.tryEmit(Unit)
+                // Preparing with nothing to play (a play key after a stop) also counts as an end to the player: not to a screen.
+                if (state == Player.STATE_ENDED && playback != Playback.None) _ended.tryEmit(Unit)
             }
 
             // Moving only while it really plays: buffering, paused or ended, the video stands still.
@@ -156,42 +193,62 @@ class LivePlayer(
 
             // Back from a pause (play/pause key), a live stream resumes at the live edge.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                _paused.value = !playWhenReady
-                if (playWhenReady && jumpsToLiveEdge(playingLiveStream, player.isCurrentMediaItemLive, player.currentLiveOffset)) {
+                _paused.value = !playWhenReady && playback != Playback.None
+                if (playWhenReady && jumpsToLiveEdge(live != null, player.isCurrentMediaItemLive, player.currentLiveOffset)) {
                     player.seekToDefaultPosition()
                 }
             }
         })
-        scope.launch {
+        player.addAnalyticsListener(object : AnalyticsListener {
+            // Auto changes rendition by itself: the splicer keeps a playlist per rendition, and its state is the one's that plays.
+            override fun onDownstreamFormatChanged(eventTime: AnalyticsListener.EventTime, mediaLoadData: MediaLoadData) {
+                mediaLoadData.trackFormat?.takeIf { it.height > 0 }?.let { live?.splicer?.selectFormat(it) }
+            }
+
+            override fun onVideoInputFormatChanged(eventTime: AnalyticsListener.EventTime, format: Format, decoderReuseEvaluation: DecoderReuseEvaluation?) {
+                _playingQuality.value = qualityOf(format)
+            }
+        })
+    }
+
+    /** Everything that plays starts here: what played before is let go, at normal speed, from [startMs] or the source's own start. */
+    private fun start(next: Playback, source: MediaSource, startMs: Long? = null) {
+        reset()
+        playback = next
+        setSpeed(1f)
+        if (startMs == null) player.setMediaSource(source) else player.setMediaSource(source, startMs)
+        player.prepare()
+        player.playWhenReady = true
+    }
+
+    /** What played is over: its splicer goes, and nothing of its state shows on what comes next. */
+    private fun reset() {
+        sampling?.cancel()
+        live?.splicer?.close()
+        playback = Playback.None
+        _adState.value = AdState.Clean
+        _playingQuality.value = null
+    }
+
+    override fun play(channel: String, masterUrl: String) {
+        val network = OkHttpDataSource.Factory(http)
+        val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log, proxyTypes = ::splicerProxyTypes)
+        splicer.setAlternateQualityLimit(chosen?.height, chosen?.frameRate)
+        val live = Playback.Live(splicer, TwitchPlaylistParserFactory(splicer::transform), VaftLoadErrorHandlingPolicy())
+        val source = HlsMediaSource.Factory(network)
+            .setPlaylistParserFactory(live.parserFactory)
+            .setLoadErrorHandlingPolicy(live.loadErrorPolicy)
+            .createMediaSource(hls(masterUrl).build())
+        start(live, source)
+        sampling = scope.launch {
             while (isActive) {
-                _adState.value = sample()
+                _adState.value = sample(splicer)
                 delay(1_000)
             }
         }
     }
 
-    override fun play(channel: String, masterUrl: String) {
-        setSpeed(1f)
-        playingLiveStream = true
-        playingRecording = false
-        pendingBehindMs = 0
-        splicer?.close()
-        _adState.value = AdState.Clean
-        val network = OkHttpDataSource.Factory(http)
-        val splicer = ControlledVaftPlaylist(network, candidates, channel, ConcurrentHashMap(), log, proxyTypes = ::splicerProxyTypes)
-            .also { splicer = it }
-        val parserFactory = TwitchPlaylistParserFactory(splicer::transform).also { lastParserFactory = it }
-        val loadErrorPolicy = VaftLoadErrorHandlingPolicy().also { lastLoadErrorPolicy = it }
-        val source = HlsMediaSource.Factory(network)
-            .setPlaylistParserFactory(parserFactory)
-            .setLoadErrorHandlingPolicy(loadErrorPolicy)
-            .createMediaSource(
-                MediaItem.Builder().setUri(masterUrl).setMimeType(MimeTypes.APPLICATION_M3U8).build(),
-            )
-        player.setMediaSource(source)
-        player.prepare()
-        player.playWhenReady = true
-    }
+    private fun hls(url: String) = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8)
 
     override fun useProxies(on: Boolean) {
         proxiesOn = on
@@ -201,44 +258,24 @@ class LivePlayer(
     internal fun splicerProxyTypes(): List<String> = if (proxiesOn) proxyTypes else emptyList()
 
     override fun playVod(url: String, startMs: Long) {
-        setSpeed(1f)
-        dropSplicer()
-        val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(http))
-            .createMediaSource(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+        val source = HlsMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(hls(url).build())
         // ExoPlayer takes a start of exactly 0 as "the default position": the live edge of a broadcast still being
         // recorded. 1 ms is the start, and is honoured.
-        playingRecording = false
-        pendingBehindMs = 0
-        player.setMediaSource(source, maxOf(startMs, 1))
-        player.prepare()
-        player.playWhenReady = true
+        start(Playback.OnDemand, source, maxOf(startMs, 1))
     }
 
     override fun playRecording(url: String, behindLiveMs: Long) {
-        setSpeed(1f)
-        dropSplicer()
-        playingRecording = true
-        pendingBehindMs = behindLiveMs.coerceAtLeast(0)
-        val item = MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8)
+        val item = hls(url)
             .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(RECORDING_TARGET_OFFSET_MS).build())
             .build()
         // The default position is the live edge, less the target offset; further back once the length is known.
-        player.setMediaSource(HlsMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(item))
-        player.prepare()
-        player.playWhenReady = true
+        start(Playback.Recording(behindLiveMs.coerceAtLeast(0)), HlsMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(item))
     }
 
-    override fun behindLiveMs(): Long = if (playingRecording && durationMs() > 0) behindMs(durationMs(), positionMs()) else 0L
+    override fun behindLiveMs(): Long = if (playback is Playback.Recording && durationMs() > 0) behindMs(durationMs(), positionMs()) else 0L
 
-    override fun playClip(url: String) {
-        setSpeed(1f)
-        dropSplicer()
-        playingRecording = false
-        pendingBehindMs = 0
-        player.setMediaSource(ProgressiveMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(MediaItem.fromUri(url)))
-        player.prepare()
-        player.playWhenReady = true
-    }
+    override fun playClip(url: String) =
+        start(Playback.OnDemand, ProgressiveMediaSource.Factory(OkHttpDataSource.Factory(http)).createMediaSource(MediaItem.fromUri(url)))
 
     override fun positionMs(): Long = player.currentPosition
 
@@ -248,7 +285,6 @@ class LivePlayer(
 
     override fun togglePause() {
         player.playWhenReady = !player.playWhenReady
-        _paused.value = !player.playWhenReady
     }
 
     override fun setSpeed(speed: Float) {
@@ -256,19 +292,20 @@ class LivePlayer(
         _speed.value = speed
     }
 
-    /** Past broadcasts and clips play as they come: the live splicer and its state go. */
-    private fun dropSplicer() {
-        playingLiveStream = false
-        splicer?.close()
-        splicer = null
-        lastParserFactory = null
-        lastLoadErrorPolicy = null
-        _adState.value = AdState.Clean
+    /**
+     * The media session lives as long as the app: with the video still in the player, a play key pressed on a list would
+     * start it again, heard and not seen. So the player is left empty.
+     */
+    override fun stop() {
+        reset()
+        _paused.value = false
+        player.playWhenReady = false
+        player.stop()
+        player.clearMediaItems()
     }
 
-    override fun stop() = player.stop()
-
     override fun selectQuality(quality: Quality?) {
+        chosen = quality
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().apply {
             if (quality == null) {
                 setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).setMinVideoSize(0, 0)
@@ -278,30 +315,21 @@ class LivePlayer(
                 setMaxVideoFrameRate(kotlin.math.ceil(quality.frameRate).toInt())
             }
         }.build()
-        splicer?.setAlternateQualityLimit(quality?.height, quality?.frameRate)
+        live?.splicer?.setAlternateQualityLimit(quality?.height, quality?.frameRate)
     }
 
     fun release() {
         scope.cancel()
         session.release()
-        splicer?.close()
-        splicer = null
+        live?.splicer?.close()
         player.release()
     }
 
-    private fun sample(): AdState {
-        val splicer = splicer ?: return AdState.Clean
-        if (splicer.isWaiting()) return AdState.Waiting
-        val epochUs = programTimeUs() ?: return AdState.Clean
-        val playerType = splicer.playerTypeAt(epochUs) ?: return AdState.Clean
-        return if (playerType == ControlledVaftPlaylist.PLAYER_TYPES.first()) {
-            AdState.Clean
-        } else {
-            val format = splicer.formatAt(epochUs)
-            AdState.AlternateSource(playerType, format?.height, format?.frameRate?.takeIf { it > 0f })
-        }
+    private fun sample(splicer: ControlledVaftPlaylist): AdState {
+        val epochUs = programTimeUs()
+        val format = epochUs?.let(splicer::formatAt)
+        return adStateOf(splicer.isWaiting(), epochUs?.let(splicer::playerTypeAt), format?.height, format?.frameRate)
     }
-
 
     /** Program date-time of the playing position: the published playlist starts at its first segment's time. */
     private fun programTimeUs(): Long? {

@@ -1008,6 +1008,8 @@ class PlayerViewModelTest {
         vm.backToLive()
         runCurrent()
         assertEquals(LivePosition.Live, vm.position.value)
+        // A new playback starts clean; the player's first look at its splicer says that the break goes on.
+        player.adState.value = AdState.Waiting
         advanceTimeBy(2_000); runCurrent()
 
         assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)

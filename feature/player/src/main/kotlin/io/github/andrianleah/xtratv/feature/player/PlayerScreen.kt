@@ -74,6 +74,8 @@ fun PlayerScreen(
     val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
     val claimedPoints by viewModel.claimedPoints.collectAsStateWithLifecycle()
     val moving by viewModel.moving.collectAsStateWithLifecycle()
+    val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val playingQuality by viewModel.playingQuality.collectAsStateWithLifecycle()
     val backToLiveFailed by viewModel.backToLiveFailed.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
@@ -87,7 +89,7 @@ fun PlayerScreen(
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
     // What the chat leaves of the video: the points and the chips keep to it.
     val clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px)
-    val shell = rememberPlayerShell(onLeave)
+    val shell = rememberPlayerShell(onLeave, awake = !ended && !paused)
 
     // Leaving the screen (sleep, Home) stops the stream; coming back reopens it at the live edge.
     // The view model knows it was stopped: the composition may be gone and back (Info → Channel → Back).
@@ -198,14 +200,14 @@ fun PlayerScreen(
             Modifier.align(Alignment.TopEnd).padding(top = if (beside) space.playerTitleTop else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
-            AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
+            if (playing) AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
             AdBreakChip(adSkippedBehindS, Modifier)
             BackToLiveFailedChip(backToLiveFailed && playing, Modifier)
         }
         // At the top left of what the chat leaves of the video: the chat never covers it, nor does it cover the chat.
         PointsClaimed(claimedPoints, Modifier.absoluteOffset(clear.x.px + space.pointsLeft, maxOf(clear.y.px + space.pointsTop, space.pointsLeft)))
         if (state is PlayerState.Playing) when (shell.ui.panel) {
-            Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
+            Panel.Quality -> QualityPanel(qualities, selected, playingQuality, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                 viewModel.selectQuality(it)
                 shell.send(UiEvent.Back)
             }

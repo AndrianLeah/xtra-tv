@@ -25,19 +25,39 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
     override val qualities = MutableStateFlow<List<Quality>>(emptyList())
     override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val mediaPlayer = null
-    override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; calls += "play"; speed.value = 1f }
+    override val playingQuality = MutableStateFlow<Quality?>(null)
+
+    /** As the real player: a new source has no tracks yet, no ad known, and plays at normal speed; [renditions] are the ones it then finds. */
+    private fun starts(call: String) {
+        calls += call
+        speed.value = 1f
+        adState.value = AdState.Clean
+        playingQuality.value = null
+        pause(false)
+        qualities.value = emptyList()
+        qualities.value = renditions
+    }
+
+    var renditions = emptyList<Quality>()
+    override fun play(channel: String, masterUrl: String) { played += channel to masterUrl; starts("play") }
     override fun useProxies(on: Boolean) { calls += "proxies:$on" }
     var stops = 0
-    override fun stop() { stops++; calls += "stop" }
+    /** As the real player: emptied, so nothing of the stream is left to show or to start again. */
+    override fun stop() {
+        stops++
+        starts("stop")
+        qualities.value = emptyList()
+        moving.value = false
+    }
     override fun selectQuality(quality: Quality?) { if (recordsQuality) calls += "quality:$quality" }
     override val paused = MutableStateFlow(false)
     /** Playing unless paused; a test sets it false alone for a video that waits for data. */
     override val moving = MutableStateFlow(true)
     override val speed = MutableStateFlow(1f)
     override fun setSpeed(speed: Float) { this.speed.value = speed }
-    override fun playVod(url: String, startMs: Long) { calls += "vod:$url@$startMs"; position = startMs; speed.value = 1f }
-    override fun playClip(url: String) { calls += "clip:$url"; position = 0; speed.value = 1f }
-    override fun playRecording(url: String, behindLiveMs: Long) { calls += "rec:$url@$behindLiveMs"; speed.value = 1f }
+    override fun playVod(url: String, startMs: Long) { starts("vod:$url@$startMs"); position = startMs }
+    override fun playClip(url: String) { starts("clip:$url"); position = 0 }
+    override fun playRecording(url: String, behindLiveMs: Long) { starts("rec:$url@$behindLiveMs") }
     override fun behindLiveMs() = behind
     override fun positionMs() = position
     override fun durationMs() = duration

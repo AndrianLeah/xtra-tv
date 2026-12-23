@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import io.github.andrianleah.xtratv.core.player.Quality
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -282,5 +283,28 @@ class PlayerControlsTest {
         compose.waitForIdle()
         compose.assertTheBlockIsAboveTheTitle(widestName)
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
+    }
+
+    /** A new source (Back to live, a rewind, a recovery) has no tracks yet, and the choice made before stays: its name shows, and nothing crashes. */
+    @Test
+    fun aChosenQualityKeepsItsNameWhileNoneIsKnown() {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", emptyList(), Quality(720, 60f), Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.onNodeWithText("720p60").assertExists()
+    }
+
+    /** A recording may lack the chosen quality: the button never names another one. */
+    @Test
+    fun aChosenQualityTheStreamLacksKeepsItsName() {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", listOf(Quality(1080, 60f), Quality(480, 30f)), Quality(720, 60f), Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.onNodeWithText("720p60").assertExists()
+        compose.onNodeWithText("1080p60").assertDoesNotExist()
     }
 }

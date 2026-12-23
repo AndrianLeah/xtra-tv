@@ -39,7 +39,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.player.qualityLabels
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
@@ -111,7 +111,7 @@ internal fun Controls(
             barFocus = barFocus, beside = beside, playing = live.playing,
             modifier = Modifier.absoluteOffset(barLeft, if (beside) space.playerBarBeside else space.playerBarOver).size(barRight - barLeft, XtraTheme.size.barHeight),
         )
-        val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
+        val qualityLabel = selected?.let { qualityLabel(it, qualities) } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
         val buttons = listOf(
             GroupButton(DesignR.drawable.ic_chat, chat, chat, Modifier.focusRequester(first)) { onOpen(Panel.Chat) },

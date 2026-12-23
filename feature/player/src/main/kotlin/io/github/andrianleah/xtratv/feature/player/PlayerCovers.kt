@@ -50,6 +50,8 @@ import io.github.andrianleah.xtratv.core.designsystem.ownShape
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import kotlinx.coroutines.delay
 
 // What covers or marks the video: the ad wait, the chips over it, the points, and the end of a stream.
@@ -80,7 +82,7 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
         recent = false
     }
     if (alternate == null || !(controlsVisible || recent)) return
-    val quality = alternate.height?.let { h -> "${h}p" + (alternate.frameRate?.takeIf { it >= 50f }?.let { "%.0f".format(it) } ?: "") }
+    val quality = alternate.height?.let { qualityLabel(Quality(it, alternate.frameRate ?: 30f), emptyList()) }
     OverlayChip(
         if (quality != null) stringResource(R.string.player_ad_free, quality) else stringResource(R.string.player_ad_free_plain),
         modifier,

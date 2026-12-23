@@ -56,15 +56,16 @@ internal class PlayerShell(private val onLeave: () -> Unit) {
     }
 }
 
-/** This screen's [PlayerShell]. While the screen is shown it also keeps the TV on, and the system's Back is [UiEvent.Back]. */
+/** This screen's [PlayerShell]. While [awake] (a video plays or is about to) it also keeps the TV on, and the system's Back is [UiEvent.Back]. */
 @Composable
-internal fun rememberPlayerShell(onLeave: () -> Unit): PlayerShell {
+internal fun rememberPlayerShell(onLeave: () -> Unit, awake: Boolean): PlayerShell {
     val leave by rememberUpdatedState(onLeave)
     val shell = remember { PlayerShell { leave() } }
-    // The TV's screen-off timeout (5 min on the Shield) must not blank a video nobody touches.
+    // The TV's screen-off timeout (5 min on the Shield) must not blank a video nobody touches. A paused picture, an end
+    // screen or a question stands still: there the timeout is what saves an OLED from it.
     val view = LocalView.current
-    DisposableEffect(view) {
-        view.keepScreenOn = true
+    DisposableEffect(view, awake) {
+        view.keepScreenOn = awake
         onDispose { view.keepScreenOn = false }
     }
     BackHandler { shell.send(UiEvent.Back) }
@@ -99,6 +100,8 @@ internal fun PlayerRoot(
             if (!isTickPaused()) shell.send(UiEvent.Tick(PLAYER_TICK_MS))
         }
     }
+    // An end screen or a question takes the place of an open panel: it neither eats the first Back nor shows again on a replay.
+    LaunchedEffect(keysTaken) { if (keysTaken && shell.ui.panel != Panel.None) shell.send(UiEvent.Back) }
     val root = remember { FocusRequester() }
     val answerOr = { event: UiEvent -> if (answer != null) answer() else shell.send(event) }
     // The system's Back, when no node has the focus to see the key first (one that had it went away): it answers too.
@@ -129,13 +132,17 @@ internal fun PlayerRoot(
     LaunchedEffect(shell.ui.controlsVisible, shell.ui.panel, keysTaken) { if (!shell.ui.controlsVisible && !keysTaken) root.requestFocus() }
 }
 
-/** The video: the app's one player in a `PlayerView` without its own controls, filling its box. */
+/**
+ * The video: the app's one player in a `PlayerView` without its own controls, filling its box. The player outlives every
+ * screen, so a view that goes lets go of it, or the player would keep each one, and its activity, for ever.
+ */
 @OptIn(UnstableApi::class)
 @Composable
 internal fun PlayerSurface(player: Player?, modifier: Modifier = Modifier) {
     AndroidView(
         factory = { context -> PlayerView(context).apply { useController = false; this.player = player } },
         modifier = modifier.fillMaxSize(),
+        onRelease = { it.player = null },
     )
 }
 

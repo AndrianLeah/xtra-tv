@@ -126,6 +126,7 @@ class PlayerViewModel @Inject constructor(
     val state: StateFlow<PlayerState> = _state.asStateFlow()
     val adState: StateFlow<AdState> get() = player.adState
     val qualities: StateFlow<List<Quality>> get() = player.qualities
+    val playingQuality: StateFlow<Quality?> get() = player.playingQuality
     val mediaPlayer get() = player.mediaPlayer
 
     private val _selected = MutableStateFlow<Quality?>(null)
@@ -261,6 +262,9 @@ class PlayerViewModel @Inject constructor(
 
     /** The video moves: neither paused (with a media key: a live stream has no button for it) nor waiting for data; the bar is a wave only then. */
     val moving: StateFlow<Boolean> get() = player.moving
+
+    /** Paused with the remote's media key. */
+    val paused: StateFlow<Boolean> get() = player.paused
 
     /** Playing for real: the screen shows this stream, and it [moving] (live or behind on its recording). */
     private fun playing(): Boolean = active && _state.value is PlayerState.Playing && player.moving.value

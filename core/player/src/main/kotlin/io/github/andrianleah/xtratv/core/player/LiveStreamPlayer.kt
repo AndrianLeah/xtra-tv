@@ -11,6 +11,9 @@ interface LiveStreamPlayer {
     /** The video renditions of the current stream, highest first. */
     val qualities: StateFlow<List<Quality>>
 
+    /** The rendition on screen now; null until there is one, and while nothing plays. */
+    val playingQuality: StateFlow<Quality?>
+
     /** The stream ended, or its playlist stopped loading: time to check whether it is still live. */
     val ended: Flow<Unit>
 
@@ -62,6 +65,7 @@ interface LiveStreamPlayer {
     /** Plays at [speed] (pitch stays natural); the next [play], [playVod], [playRecording] or [playClip] goes back to 1. */
     fun setSpeed(speed: Float)
 
+    /** Stops and forgets what played: no key of the remote starts it again. Read [positionMs] before. */
     fun stop()
 
     /** Caps the video at [quality]; null lets the player adapt (Auto). */

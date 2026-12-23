@@ -50,6 +50,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val storyboard by viewModel.storyboard.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
+    val playingQuality by viewModel.playingQuality.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
@@ -61,7 +62,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val playing = state == VodState.Playing
     val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
     val beside = chatShown && playing && chatPosition == ChatPosition.Beside
-    val shell = rememberPlayerShell(onLeave)
+    val shell = rememberPlayerShell(onLeave, awake = state == VodState.Opening || playing && !paused)
     val now = remember { java.time.Instant.now() }
     var target by remember { mutableStateOf<Long?>(null) }
 
@@ -107,7 +108,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
         }
         if (playing) {
             when (shell.ui.panel) {
-                Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
+                Panel.Quality -> QualityPanel(qualities, selected, playingQuality, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                     viewModel.selectQuality(it)
                     shell.send(UiEvent.Back)
                 }

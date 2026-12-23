@@ -31,7 +31,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.player.qualityLabels
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.R
@@ -114,7 +114,7 @@ internal fun VodControls(
         }
         SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
 
-        val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
+        val qualityLabel = selected?.let { qualityLabel(it, qualities) } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
         val buttons = listOfNotNull(
             playPause(paused, onPlayPause),

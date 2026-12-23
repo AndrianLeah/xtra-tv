@@ -1,5 +1,19 @@
 package io.github.andrianleah.xtratv.core.player
 
+import java.util.concurrent.TimeUnit
+import org.robolectric.Shadows.shadowOf
+import org.junit.Assert.assertThrows
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParserFactory
+import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.common.Tracks
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Format
+import android.os.Looper
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import android.net.Uri
 import androidx.media3.common.C
@@ -15,6 +29,7 @@ import com.github.andreyasadchy.xtra.player.hls.VaftLoadErrorHandlingPolicy
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -111,12 +126,12 @@ class LivePlayerTest {
         val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
         try {
             player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
-            assertTrue(player.playingLiveStream)
+            assertNotNull(player.lastParserFactory)
             player.playVod("https://usher.test/vod/1.m3u8", startMs = 0)
-            assertFalse(player.playingLiveStream)
+            assertNull(player.lastParserFactory)
             player.play("lunaplays", "https://usher.test/api/v2/channel/hls/lunaplays.m3u8")
             player.playClip("https://clips.test/a.mp4")
-            assertFalse(player.playingLiveStream)
+            assertNull(player.lastParserFactory)
         } finally {
             player.release()
         }
@@ -233,7 +248,7 @@ class LivePlayerTest {
             player.playRecording("https://usher.test/vod/2958400574.m3u8", behindLiveMs = 0)
 
             assertNull(player.lastParserFactory)
-            assertFalse(player.playingLiveStream)
+            assertNull(player.lastParserFactory)
             val item = player.player.currentMediaItem
             assertEquals("https://usher.test/vod/2958400574.m3u8", item?.localConfiguration?.uri.toString())
             assertEquals(15_000L, item?.liveConfiguration?.targetOffsetMs)
@@ -278,5 +293,119 @@ class LivePlayerTest {
         } finally {
             player.release()
         }
+    }
+
+    private fun withPlayer(test: (LivePlayer) -> Unit) {
+        val player = LivePlayer(ApplicationProvider.getApplicationContext(), OkHttpClient(), CandidateMasterSource { _, _, _ -> null })
+        try {
+            test(player)
+        } finally {
+            player.release()
+        }
+    }
+
+    /** The media session outlives the screens: a play key on a list must find nothing to start, or the old stream is heard and not seen. */
+    @Test
+    fun stopLeavesNothingForThePlayKeyToStart() = withPlayer { player ->
+        val ends = mutableListOf<Unit>()
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        scope.launch { player.ended.collect { ends += it } }
+        for (start in listOf({ player.play("lunaplays", "https://usher.test/luna.m3u8") }, { player.playVod("https://usher.test/vod/1.m3u8", startMs = 0) })) {
+            start()
+            player.stop()
+            assertEquals(0, player.player.mediaItemCount)
+            assertFalse(player.player.playWhenReady)
+            assertFalse("stopped is not paused", player.paused.value)
+            assertNull(player.lastParserFactory)
+
+            player.player.prepare()
+            player.player.play()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(player.player.isPlaying)
+            assertEquals("the end of nothing is no stream's end", emptyList<Unit>(), ends)
+            player.stop()
+        }
+        scope.cancel()
+    }
+
+    /** Whichever comes first, the choice or the stream: the splicer looks for copies of the chosen quality. */
+    @Test
+    fun aQualityChosenBeforeTheStreamReachesItsSplicer() = withPlayer { player ->
+        player.selectQuality(Quality(720, 60f))
+        player.play("lunaplays", "https://usher.test/luna.m3u8")
+        assertEquals(720 to 60f, player.splicerLimit())
+
+        player.play("mia", "https://usher.test/mia.m3u8")
+        assertEquals("the next stream too", 720 to 60f, player.splicerLimit())
+
+        player.selectQuality(null)
+        assertNull(player.splicerLimit())
+    }
+
+    /** The port keeps its limit to itself, and is left as upstream has it. */
+    private fun LivePlayer.splicerLimit(): Any? =
+        ControlledVaftPlaylist::class.java.getDeclaredField("alternateQualityLimit").apply { isAccessible = true }.get(splicer)
+
+    @Test
+    fun adStateFollowsTheSplicer() {
+        val first = ControlledVaftPlaylist.PLAYER_TYPES.first()
+        assertEquals(AdState.Waiting, adStateOf(waiting = true, playerType = "embed", height = 720, frameRate = 60f))
+        assertEquals(AdState.Clean, adStateOf(waiting = false, playerType = null, height = null, frameRate = null))
+        assertEquals(AdState.Clean, adStateOf(waiting = false, playerType = first, height = null, frameRate = null))
+        assertEquals(AdState.AlternateSource("embed", 720, 60f), adStateOf(waiting = false, playerType = "embed", height = 720, frameRate = 60f))
+        assertEquals("a copy without a frame rate", AdState.AlternateSource("embed", 720, null), adStateOf(waiting = false, playerType = "embed", height = 720, frameRate = -1f))
+    }
+
+    private fun video(height: Int, frameRate: Float) = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setHeight(height).setFrameRate(frameRate).build()
+
+    private fun group(vararg formats: Format) = Tracks.Group(TrackGroup(*formats), true, IntArray(formats.size), BooleanArray(formats.size))
+
+    @Test
+    fun theQualitiesAreTheVideoTracksHighestFirst() {
+        val audio = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).build()
+        val tracks = Tracks(listOf(group(video(480, Format.NO_VALUE.toFloat()), video(1080, 60f), video(720, 30f)), group(audio), group(video(720, 60f), video(1080, 60f))))
+        assertEquals(listOf(Quality(1080, 60f), Quality(720, 60f), Quality(720, 30f), Quality(480, 30f)), qualitiesOf(tracks))
+        assertEquals("a new source, before its tracks", emptyList<Quality>(), qualitiesOf(Tracks.EMPTY))
+    }
+
+    private fun master(vararg heights: Int) = heights.joinToString("\n", prefix = "#EXTM3U\n") {
+        "#EXT-X-STREAM-INF:BANDWIDTH=${it * 1_000},RESOLUTION=${it * 16 / 9}x$it,FRAME-RATE=60.000,CODECS=\"avc1.64002A\"\nhttps://edge.test/$it.m3u8"
+    }
+
+    private fun media(title: String) = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:10\n" +
+        "#EXT-X-PROGRAM-DATE-TIME:2026-12-23T12:00:00.000Z\n" + (10..14).joinToString("\n") { "#EXTINF:2.000,$title\n$it.ts" }
+
+    private fun PlaylistReader.media(height: Int, title: String) {
+        factory.createPlaylistParser(master, null).parse(Uri.parse("https://edge.test/$height.m3u8"), this@LivePlayerTest.media(title).byteInputStream())
+    }
+
+    private class PlaylistReader(val factory: HlsPlaylistParserFactory, raw: String) {
+        val master = factory.createPlaylistParser().parse(Uri.parse("https://usher.test/luna.m3u8"), raw.byteInputStream()) as HlsMultivariantPlaylist
+    }
+
+    /** Media3 loads the master's first rendition, then refreshes only the one it plays: the wait of the first is not the picture's. */
+    @Test
+    fun theAdStateIsTheOneOfTheRenditionThatPlays() = withPlayer { player ->
+        player.play("lunaplays", "https://usher.test/luna.m3u8")
+        val reader = PlaylistReader(checkNotNull(player.lastParserFactory), master(1080, 720))
+        assertThrows(ControlledVaftPlaylist.WaitingForVerifiedMediaException::class.java) { reader.media(1080, "Amazon|1") }
+        reader.media(720, "live")
+        shadowOf(Looper.getMainLooper()).idleFor(1_100, TimeUnit.MILLISECONDS)
+        assertEquals(AdState.Waiting, player.adState.value)
+
+        val played = MediaLoadData(C.DATA_TYPE_MEDIA, C.TRACK_TYPE_DEFAULT, reader.master.variants.first { it.format.height == 720 }.format, C.SELECTION_REASON_ADAPTIVE, null, 0, 0)
+        player.player.analyticsCollector.onDownstreamFormatChanged(0, null, played)
+        shadowOf(Looper.getMainLooper()).idleFor(1_100, TimeUnit.MILLISECONDS)
+        assertEquals(AdState.Clean, player.adState.value)
+    }
+
+    @Test
+    fun theQualityOnScreenIsTheRenditionsAndGoesWithTheStream() = withPlayer { player ->
+        player.play("lunaplays", "https://usher.test/luna.m3u8")
+        assertNull(player.playingQuality.value)
+        player.player.analyticsCollector.onVideoInputFormatChanged(video(720, 60f), null)
+        assertEquals(Quality(720, 60f), player.playingQuality.value)
+        player.stop()
+        assertNull(player.playingQuality.value)
     }
 }

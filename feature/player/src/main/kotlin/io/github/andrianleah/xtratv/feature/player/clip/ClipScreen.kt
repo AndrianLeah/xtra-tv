@@ -57,7 +57,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val playing = state == ClipState.Playing
-    val shell = rememberPlayerShell(onLeave)
+    val shell = rememberPlayerShell(onLeave, awake = state == ClipState.Opening || playing && !paused)
     var target by remember { mutableStateOf<Long?>(null) }
 
     LifecycleStartEffect(viewModel) {

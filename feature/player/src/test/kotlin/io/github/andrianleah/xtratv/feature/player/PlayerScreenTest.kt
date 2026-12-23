@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.player
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
@@ -92,6 +93,7 @@ class PlayerScreenTest {
         answers: FakeResolver = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
         follows: FakeFollows = FakeFollows(),
         recordings: FakeRecordings = FakeRecordings(Recording.None),
+        beside: @Composable () -> Unit = {},
     ): MutableState<Boolean> {
         val shown = mutableStateOf(true)
         val viewModel = PlayerViewModel(
@@ -103,6 +105,7 @@ class PlayerScreenTest {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            beside()
             XtraTvTheme {
                 if (shown.value) PlayerScreen(onLeave = { leaves++ }, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel)
             }
@@ -688,5 +691,48 @@ class PlayerScreenTest {
         val follows = FakeFollows()
         show(follows = follows)
         assertEquals(2, follows.asked.count { it == "status luna" })
+    }
+
+    /** Nothing plays on the end screen: no chip speaks of an ad skipped. */
+    @Test
+    fun noAdChipOnceTheStreamHasEnded() {
+        show(answers = FakeResolver(MasterResult.Offline))
+        compose.runOnIdle { player.adState.value = AdState.AlternateSource("embed", 720) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("overlay-chip").assertDoesNotExist()
+    }
+
+    /** The end screen takes the place of an open panel: the first Back leaves. */
+    @Test
+    fun backLeavesTheEndScreenEvenWithAPanelLeftOpen() {
+        show(answers = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8"), MasterResult.Offline))
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Chat").requestFocus()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Position").assertExists()
+        compose.runOnIdle { player.ended.tryEmit(Unit) }
+        compose.waitForIdle()
+        press(Key.Back)
+        assertEquals(1, leaves)
+    }
+
+    /** The TV's screen-off timeout must not blank a video nobody touches; nothing else is kept lit on an OLED. */
+    @Test
+    fun theTvStaysAwakeOnlyForAVideoThatPlays() {
+        lateinit var view: android.view.View
+        show(answers = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8"), MasterResult.Offline)) { view = androidx.compose.ui.platform.LocalView.current }
+        assertTrue("playing", view.keepScreenOn)
+        compose.runOnIdle { player.moving.value = false }
+        compose.waitForIdle()
+        assertTrue("waiting for data", view.keepScreenOn)
+        compose.runOnIdle { player.pause(true) }
+        compose.waitForIdle()
+        assertFalse("paused", view.keepScreenOn)
+        compose.runOnIdle { player.pause(false) }
+        compose.waitForIdle()
+        assertTrue("playing again", view.keepScreenOn)
+        compose.runOnIdle { player.ended.tryEmit(Unit) }
+        compose.waitForIdle()
+        assertFalse("ended", view.keepScreenOn)
     }
 }
