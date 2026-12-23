@@ -1,7 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
-import io.github.andrianleah.xtratv.core.designsystem.countText
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,9 +18,11 @@ import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Mockup "Raid — the countdown in the chat column, Stay here focused": "Raid · 0:42 left" (or "going now"), where the

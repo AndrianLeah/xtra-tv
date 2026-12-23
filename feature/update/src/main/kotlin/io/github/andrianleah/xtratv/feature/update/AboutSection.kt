@@ -1,10 +1,10 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.designsystem.clockFormatter
 import io.github.andrianleah.xtratv.core.designsystem.skeletonFormatter
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.update.CheckStatus

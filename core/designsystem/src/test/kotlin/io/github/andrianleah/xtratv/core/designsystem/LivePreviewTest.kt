@@ -33,7 +33,6 @@ import coil3.intercept.Interceptor
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
-import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -45,6 +44,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
 
 /** A channel's preview has one address for ever, and a new picture behind it every few minutes. */
 @OptIn(DelicateCoilApi::class)

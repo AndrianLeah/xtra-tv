@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.category
 
-import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -33,7 +32,6 @@ import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.PageHeader
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -44,6 +42,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
@@ -68,6 +67,7 @@ import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * [onStream]: a live stream and what is loaded of Live, the list the player's arrows go through. [lastWatched]: as in

@@ -1,19 +1,19 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.accounts.leaveRoom
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** A person's name as shown: their Twitch name, or login until Twitch has said (the person moved over from 0.2). */
 internal fun Person.name(): String = displayName ?: login ?: ""

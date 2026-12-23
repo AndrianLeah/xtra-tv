@@ -11,7 +11,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
@@ -21,6 +20,7 @@ import io.github.andrianleah.xtratv.core.navigation.VodRoute
 import io.github.andrianleah.xtratv.core.navigation.lastWatched
 import io.github.andrianleah.xtratv.core.navigation.open
 import io.github.andrianleah.xtratv.core.navigation.playerRoute
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** Twitch refused the sign-in while [from]'s Following showed: Sign in takes its place, with nothing behind it. */
 internal fun NavController.signInAgain(from: NavBackStackEntry) = open(from, SignInRoute()) { popUpTo<FollowingRoute> { inclusive = true } }

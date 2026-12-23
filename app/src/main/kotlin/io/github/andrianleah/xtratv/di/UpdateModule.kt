@@ -8,9 +8,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.update.ApkDownloader
 import io.github.andrianleah.xtratv.core.update.ApkInstaller
-import io.github.andrianleah.xtratv.core.update.ReleaseDownloader
 import io.github.andrianleah.xtratv.core.update.GitHubReleases
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
+import io.github.andrianleah.xtratv.core.update.ReleaseDownloader
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.UpdateInstaller

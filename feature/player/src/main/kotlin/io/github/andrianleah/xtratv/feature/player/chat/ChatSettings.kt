@@ -1,12 +1,12 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SwitchSetting
 import io.github.andrianleah.xtratv.core.settings.enumChoice
 import io.github.andrianleah.xtratv.feature.player.R
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 enum class ChatPosition { Beside, OverSeeThrough, OverSolid }
 

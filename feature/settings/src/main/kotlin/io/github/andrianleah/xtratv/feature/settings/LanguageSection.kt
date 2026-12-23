@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.settings
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
 import android.content.res.Resources
 import dagger.Module
 import dagger.Provides
@@ -9,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
 import io.github.andrianleah.xtratv.core.settings.LanguageSettings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.deviceLanguage

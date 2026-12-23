@@ -38,7 +38,6 @@ import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
@@ -49,6 +48,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 // What past broadcasts and clips share on screen: the seek row, the channel and video over the video, the Info panel.
 

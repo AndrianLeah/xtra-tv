@@ -1,7 +1,7 @@
 package io.github.andrianleah.xtratv.core.settings
 
-import io.github.andrianleah.xtratv.core.model.enumOrNull
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.enumOrNull
 
 /** The languages chosen once for every list, edited in the lists' panels; empty is all languages. Saved as the names joined by `,`. */
 val StreamLanguagesSetting: SavedText<Set<StreamLanguage>> = SavedText(

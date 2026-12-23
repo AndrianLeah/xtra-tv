@@ -38,7 +38,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -53,6 +52,7 @@ import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.navigation.focusedLogin
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * [onOpen]: a stream and the list it was opened from. [lastWatched]: the stream the player showed last (it may have

@@ -22,9 +22,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,12 +36,12 @@ import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
-import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
-import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
 import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
 import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
 import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER

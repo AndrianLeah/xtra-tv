@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.clip
 
-import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,10 +20,10 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
@@ -45,6 +44,7 @@ import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
 import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
 import io.github.andrianleah.xtratv.feature.player.shared.speedLabel
 import java.time.Instant
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * A clip, full screen (mockups "Clip — playing, controls" and "Clip — ended"): OK or a D-pad key shows the channel,

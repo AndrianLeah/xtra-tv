@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.contentDescription
 import io.github.andrianleah.xtratv.core.designsystem.OverlayChip
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -53,6 +52,7 @@ import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabel
 import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 // What covers or marks the video: the ad wait, the chips over it, the points, and the end of a stream.
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player — skipping an ad"). Never an ad frame. */

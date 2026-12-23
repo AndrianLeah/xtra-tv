@@ -15,9 +15,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import org.junit.Assert.fail
 
 /**
  * No real network. `follow_ok`, `unfollow_ok` and `follows_blank_cursor` are Twitch's real answers (following and

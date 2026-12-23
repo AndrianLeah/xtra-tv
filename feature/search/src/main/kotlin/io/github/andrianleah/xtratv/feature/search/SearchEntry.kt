@@ -9,7 +9,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.CategoryRoute
@@ -20,6 +19,7 @@ import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
 import io.github.andrianleah.xtratv.core.navigation.open
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Search and its Show all page; a channel found opens its page (`feature:channel`), a category its page

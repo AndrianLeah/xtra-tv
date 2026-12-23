@@ -1,8 +1,8 @@
 package io.github.andrianleah.xtratv.feature.settings
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
 import io.github.andrianleah.xtratv.core.settings.LanguageSettings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

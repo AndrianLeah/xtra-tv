@@ -1,8 +1,7 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import dagger.hilt.android.qualifiers.ApplicationContext
-import android.text.format.DateFormat
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -10,6 +9,7 @@ import androidx.navigation.compose.dialog
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope

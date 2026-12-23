@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import io.github.andrianleah.xtratv.core.designsystem.formatPercent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,15 +26,15 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import io.github.andrianleah.xtratv.core.designsystem.DialogCard
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.formatPercent
 import io.github.andrianleah.xtratv.core.update.Release
 import io.github.andrianleah.xtratv.core.update.Version
 import java.util.Locale
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 
 @Composable
 fun UpdateDialog(onClose: () -> Unit, viewModel: UpdateViewModel = hiltViewModel()) {

@@ -10,7 +10,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.Route
@@ -19,6 +18,7 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.open
 import io.github.andrianleah.xtratv.core.navigation.startOver
 import io.github.andrianleah.xtratv.core.settings.ActionScope
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 object SettingsEntry : FeatureEntry {
     override val topNavItem = TopNavItem(SettingsRoute, R.string.settings_title, DesignR.drawable.ic_settings, order = 3)

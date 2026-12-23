@@ -11,8 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,7 +23,6 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
 import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER
 import io.github.andrianleah.xtratv.feature.player.shared.ChaptersPanel
@@ -39,6 +38,7 @@ import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
 import io.github.andrianleah.xtratv.feature.player.shared.VodMessage
 import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
 import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * A past broadcast, its chat replayed beside it by default (the live chat options apply). OK or a D-pad key shows the

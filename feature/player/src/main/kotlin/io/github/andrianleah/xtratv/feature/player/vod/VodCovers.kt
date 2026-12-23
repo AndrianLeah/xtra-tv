@@ -5,8 +5,8 @@ import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.shared.OnDemandEnded
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** Mockup "Past broadcast — ended": back to the channel (focused), or watch it again. */
 @Composable

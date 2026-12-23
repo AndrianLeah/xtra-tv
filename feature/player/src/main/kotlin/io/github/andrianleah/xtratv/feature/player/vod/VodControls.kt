@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
-import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.absoluteOffset
@@ -24,10 +23,10 @@ import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
@@ -45,6 +44,7 @@ import io.github.andrianleah.xtratv.feature.player.shared.SeekRow
 import io.github.andrianleah.xtratv.feature.player.shared.playPause
 import io.github.andrianleah.xtratv.feature.player.shared.speedLabel
 import java.time.Instant
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * "2 days ago · 18K views"; [withKind], "Past broadcast · 2 days ago · 18K views": the Info panel says what the video

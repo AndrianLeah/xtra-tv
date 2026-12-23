@@ -34,7 +34,6 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.accounts.Person
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
@@ -48,7 +47,6 @@ import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
-import io.github.andrianleah.xtratv.core.settings.R as SettingsR
 import io.github.andrianleah.xtratv.core.testing.KeyInput
 import io.github.andrianleah.xtratv.core.testing.press
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +56,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.Locale
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.settings.R as SettingsR
 
 @RunWith(RobolectricTestRunner::class)
 class ShellTest {

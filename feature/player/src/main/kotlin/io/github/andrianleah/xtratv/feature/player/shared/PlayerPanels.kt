@@ -1,9 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player.shared
 
-import androidx.compose.ui.platform.LocalContext
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.core.designsystem.countText
-import io.github.andrianleah.xtratv.core.designsystem.clockFormatter
 import android.text.format.DateFormat
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
@@ -29,6 +26,8 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.clockFormatter
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
@@ -48,6 +47,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.ZoneId
 import java.util.Locale
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
 internal const val CHAT_LAYER = 1f

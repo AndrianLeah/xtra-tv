@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import io.github.andrianleah.xtratv.core.designsystem.countText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,12 +11,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -31,25 +30,26 @@ import io.github.andrianleah.xtratv.core.designsystem.FollowButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
-import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
-import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import io.github.andrianleah.xtratv.feature.player.shared.BesideControls
 import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
 import io.github.andrianleah.xtratv.feature.player.shared.OverInfo
 import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.shared.ScrimUnderTheBar
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** Where the stream info and the buttons go: in the black bars beside the chat, or over the video (mockup "Player · chat over video, solid"). */
 internal enum class ControlsLayout { Beside, OverWithChat, Full }

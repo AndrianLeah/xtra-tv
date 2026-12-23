@@ -10,7 +10,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.CategoryRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
@@ -18,6 +17,7 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.lastWatched
 import io.github.andrianleah.xtratv.core.navigation.open
 import io.github.andrianleah.xtratv.core.navigation.playerRoute
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 object BrowseEntry : FeatureEntry {
     override val topNavItem = TopNavItem(BrowseRoute, R.string.browse_title, DesignR.drawable.ic_browse, order = 1)

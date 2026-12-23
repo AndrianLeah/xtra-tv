@@ -5,8 +5,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import java.time.Instant
 import kotlinx.coroutines.delay
+import java.time.Instant
 
 /** The time now, as it was when first composed and again every second after; convert it for milliseconds (`toEpochMilli()`) or seconds (`epochSecond`). */
 @Composable

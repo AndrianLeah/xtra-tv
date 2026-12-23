@@ -1,8 +1,8 @@
 package io.github.andrianleah.xtratv.language
 
-import io.github.andrianleah.xtratv.core.model.enumOrNull
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import io.github.andrianleah.xtratv.core.model.enumOrNull
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
 import io.github.andrianleah.xtratv.core.settings.LanguageSettings
 import io.github.andrianleah.xtratv.core.settings.SettingsStore

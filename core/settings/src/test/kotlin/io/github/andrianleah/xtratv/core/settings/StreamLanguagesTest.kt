@@ -1,9 +1,9 @@
 package io.github.andrianleah.xtratv.core.settings
 
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
-import org.junit.Assert.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StreamLanguagesTest {

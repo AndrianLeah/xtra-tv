@@ -50,7 +50,6 @@ import io.github.andrianleah.xtratv.core.designsystem.PageHeader
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.RowGroupList
 import io.github.andrianleah.xtratv.core.designsystem.ScheduleRow
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
@@ -85,6 +84,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
 import java.time.ZoneId
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 @Composable
 fun ChannelScreen(
