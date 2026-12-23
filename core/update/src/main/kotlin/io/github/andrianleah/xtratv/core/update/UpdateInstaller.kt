@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -15,7 +16,7 @@ import java.io.File
 sealed interface InstallResult {
     data object Started : InstallResult
     data object NeedsPermission : InstallResult
-    data class Failed(val reason: String) : InstallResult
+    data object Failed : InstallResult
 }
 
 /**
@@ -23,7 +24,7 @@ sealed interface InstallResult {
  * screen, opened by [UpdateInstallReceiver]) and checks that the APK is signed with the same key as the app.
  */
 class UpdateInstaller(private val context: Context) : ApkInstaller {
-    override val outcomes: Flow<Int> get() = UpdateInstallReceiver.outcomes
+    override val outcomes: Flow<InstallOutcome> get() = UpdateInstallReceiver.outcomes
 
     override fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
@@ -55,7 +56,8 @@ class UpdateInstaller(private val context: Context) : ApkInstaller {
             InstallResult.Started
         } catch (e: Exception) {
             if (sessionId >= 0) { val _ = quietly { installer.abandonSession(sessionId) } }
-            InstallResult.Failed(e.message ?: e.javaClass.simpleName)
+            Log.w(UPDATE_LOG, "install not started", e)
+            InstallResult.Failed
         } finally {
             apk.delete()
         }

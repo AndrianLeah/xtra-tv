@@ -38,8 +38,8 @@ class VodCommentsQueriesTest {
         val bot = got[2]
         assertEquals("fossabot", bot.login)
         assertEquals("#1976D2", bot.color)
-        assertEquals("PogChamp" to "305954156", bot.fragments[1])
-        assertEquals(listOf("moderator" to "1", "bot-badge" to "1"), bot.badges)
+        assertEquals(CommentFragment("PogChamp", "305954156"), bot.fragments[1])
+        assertEquals(listOf(BadgeRef("moderator", "1"), BadgeRef("bot-badge", "1")), bot.badges)
     }
 
     private fun page(cursor: String, more: Boolean) = MockResponse().setBody(

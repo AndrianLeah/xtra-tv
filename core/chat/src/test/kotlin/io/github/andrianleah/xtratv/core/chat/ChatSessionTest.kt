@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import io.github.andrianleah.xtratv.core.model.Badge
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,7 +35,7 @@ class ChatSessionTest {
     /** On the test's own thread, in its virtual time. */
     private fun catalog(vararg providers: EmoteProvider) = EmoteCatalog(providers.toSet(), background = EmptyCoroutineContext)
 
-    private fun message(id: String, text: String, badges: List<Pair<String, String>> = emptyList()) =
+    private fun message(id: String, text: String, badges: List<BadgeRef> = emptyList()) =
         ChatEvent.Message(id, "luna", "Luna", "#FF4500", badges, text, emptyList(), false)
 
     @Test
@@ -43,7 +44,7 @@ class ChatSessionTest {
         session.open("luna", "1")
         runCurrent()
 
-        events.send(message("1", "SourPls", badges = listOf("subscriber" to "0")))
+        events.send(message("1", "SourPls", badges = listOf(BadgeRef("subscriber", "0"))))
         advanceTimeBy(151)
 
         val line = session.lines.value.single()
@@ -247,7 +248,7 @@ class ChatSessionTest {
     fun historyGetsTheChannelsEmotesAndBadges() = runTest {
         val gate = CompletableDeferred<Unit>()
         val session = ChatSession(source, catalog(Provider(gate, listOf(sourPls))), badges, backgroundScope, history = {
-            listOf(message("old", "SourPls", badges = listOf("subscriber" to "0")))
+            listOf(message("old", "SourPls", badges = listOf(BadgeRef("subscriber", "0"))))
         })
         session.open("luna", "1")
         runCurrent()

@@ -11,6 +11,7 @@ import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
+import io.github.andrianleah.xtratv.core.twitch.CommentFragment
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
@@ -190,7 +191,7 @@ class VodViewModelTest {
     @Test
     fun theChatReplaysAtThePlayersPosition() = vodTest {
         val player = FakePlayer()
-        val said = VodComment("c1", 5, null, "kairo", "kairo", null, emptyList(), listOf("hi" to null))
+        val said = VodComment("c1", 5, null, "kairo", "kairo", null, emptyList(), listOf(CommentFragment("hi", null)))
         val vm = viewModel(player, found = details.copy(channelId = "52130765"), comments = { _, _ -> VodCommentPage(listOf(said), null) })
         runCurrent()
         assertEquals(emptyList<String>(), vm.chatLines.value.map { it.id })
@@ -527,7 +528,7 @@ class VodViewModelTest {
     @Test
     fun detailsThatFailAreAskedForAgainWhileItPlays() = vodTest {
         var asked = 0
-        val said = VodComment("c1", 0, null, "kairo", "kairo", null, emptyList(), listOf("hi" to null))
+        val said = VodComment("c1", 0, null, "kairo", "kairo", null, emptyList(), listOf(CommentFragment("hi", null)))
         val vm = viewModel(
             FakePlayer(), detailsSource = { if (asked++ == 0) throw java.io.IOException("lost") else details.copy(channelId = "52130765") },
             comments = { _, _ -> VodCommentPage(listOf(said), null) },

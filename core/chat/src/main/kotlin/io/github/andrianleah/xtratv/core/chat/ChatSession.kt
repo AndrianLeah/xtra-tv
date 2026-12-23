@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -61,7 +62,7 @@ class ChatSession(
     val lines: StateFlow<List<ChatLine>> = _lines.asStateFlow()
 
     @Volatile private var emotes = Emotes.None
-    @Volatile private var badgeUrls = emptyMap<String, String>()
+    @Volatile private var badgeUrls = emptyMap<BadgeRef, String>()
     private var job: Job? = null
     private var notices = 0
 
@@ -79,7 +80,7 @@ class ChatSession(
         job = scope.launch {
             val emotesLoaded = launch { emotes = catalog.load(channelId) }
             val badgesLoaded = launch {
-                badgeUrls = quietly { badges.badges(channelLogin).associate { "${it.setId}/${it.version}" to it.imageUrl } }.orEmpty()
+                badgeUrls = quietly { badges.badges(channelLogin).associate { BadgeRef(it.setId, it.version) to it.imageUrl } }.orEmpty()
             }
             // A child of this job: a history that lands after close() or another open() is dropped with it. It waits
             // for the channel's emotes and badges, so its lines look like the live ones.
@@ -203,7 +204,7 @@ class ChatSession(
             id = message.id,
             name = message.displayName,
             nameColor = readableNameColor(message.colorHex, message.login),
-            badges = message.badges.mapNotNull { (set, version) -> badgeUrls["$set/$version"] },
+            badges = message.badges.mapNotNull { badgeUrls[it] },
             parts = buildParts(message, emotes, sources),
             action = message.action,
             notice = null,

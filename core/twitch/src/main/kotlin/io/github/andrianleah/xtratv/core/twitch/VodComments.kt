@@ -4,7 +4,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** A chat message of a past broadcast, [offsetSeconds] into the video; [fragments] are text with an emote id or null. */
+/** A piece of a comment: its [text], and the id of the Twitch emote it is; null when it is only text. */
+data class CommentFragment(val text: String, val emoteId: String?)
+
+/** A chat message of a past broadcast, [offsetSeconds] into the video; the texts of its [fragments], joined, are the message. */
 data class VodComment(
     val id: String,
     val offsetSeconds: Int,
@@ -12,8 +15,8 @@ data class VodComment(
     val login: String,
     val displayName: String,
     val color: String?,
-    val badges: List<Pair<String, String>>,
-    val fragments: List<Pair<String, String?>>,
+    val badges: List<BadgeRef>,
+    val fragments: List<CommentFragment>,
 )
 
 /** Where a page of a past broadcast's chat starts. */
@@ -59,10 +62,12 @@ class VodCommentsQueries(private val gql: GqlClient) : VodCommentsSource {
             login = login,
             displayName = commenter.displayName ?: login,
             color = message?.userColor?.takeIf { it.isNotBlank() },
-            badges = message?.userBadges.orEmpty().filter { !it.setID.isNullOrEmpty() && !it.version.isNullOrEmpty() }.map { it.setID!! to it.version!! },
-            fragments = message?.fragments.orEmpty().map { it.text.orEmpty() to it.emote?.emoteID },
+            badges = message?.userBadges.orEmpty().mapNotNull { it.toRef() },
+            fragments = message?.fragments.orEmpty().map { CommentFragment(it.text.orEmpty(), it.emote?.emoteID) },
         )
     }
+
+    private fun BadgeJson.toRef(): BadgeRef? = if (setID.isNullOrEmpty() || version.isNullOrEmpty()) null else BadgeRef(setID, version)
 
     @Serializable private class CommentsData(val video: VideoJson? = null)
     @Serializable private class VideoJson(val comments: NodeEdgesJson<CommentJson>? = null)
@@ -74,10 +79,10 @@ class VodCommentsQueries(private val gql: GqlClient) : VodCommentsSource {
         val message: Message? = null,
     )
     @Serializable private class Commenter(val login: String? = null, val displayName: String? = null)
-    @Serializable private class Message(val fragments: List<Fragment>? = null, val userBadges: List<BadgeRef>? = null, val userColor: String? = null)
+    @Serializable private class Message(val fragments: List<Fragment>? = null, val userBadges: List<BadgeJson>? = null, val userColor: String? = null)
     @Serializable private class Fragment(val text: String? = null, val emote: EmoteRef? = null)
     @Serializable private class EmoteRef(val emoteID: String? = null)
-    @Serializable private class BadgeRef(val setID: String? = null, val version: String? = null)
+    @Serializable private class BadgeJson(val setID: String? = null, val version: String? = null)
 
     companion object {
         const val COMMENTS_QUERY = "query Comments(\$id: ID!, \$offset: Int, \$after: Cursor) { video(id: \$id) { comments(contentOffsetSeconds: \$offset, after: \$after) { edges { cursor node { " +

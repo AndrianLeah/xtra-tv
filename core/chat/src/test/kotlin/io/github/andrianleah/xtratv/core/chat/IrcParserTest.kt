@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,7 +19,7 @@ class IrcParserTest {
         assertEquals("luna", msg.login)
         assertEquals("Luna", msg.displayName)
         assertEquals("#FF4500", msg.colorHex)
-        assertEquals(listOf("subscriber" to "12", "premium" to "1"), msg.badges)
+        assertEquals(listOf(BadgeRef("subscriber", "12"), BadgeRef("premium", "1")), msg.badges)
         assertEquals("that jump was clean", msg.text)
         assertEquals(false, msg.action)
     }

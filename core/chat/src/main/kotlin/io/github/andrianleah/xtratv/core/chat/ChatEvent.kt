@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
+
 /** A Twitch emote inside a message, by Unicode code point (as Twitch's `emotes` tag counts). */
 data class TwitchEmoteRange(val id: String, val start: Int, val endInclusive: Int)
 
@@ -10,7 +12,7 @@ sealed interface ChatEvent {
         val login: String,
         val displayName: String,
         val colorHex: String?,
-        val badges: List<Pair<String, String>>,
+        val badges: List<BadgeRef>,
         val text: String,
         val twitchEmotes: List<TwitchEmoteRange>,
         val action: Boolean,

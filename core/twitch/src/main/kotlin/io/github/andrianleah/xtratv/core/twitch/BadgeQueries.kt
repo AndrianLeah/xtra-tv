@@ -16,7 +16,7 @@ class BadgeQueries(private val gql: GqlClient) : BadgeSource {
         }.orEmpty()
 
     /** Each set and version once: the last of [badges] wins. */
-    private fun merged(badges: List<BadgeJson>): List<Badge> = badges.mapNotNull { it.toBadge() }.associateBy { it.setId to it.version }.values.toList()
+    private fun merged(badges: List<BadgeJson>): List<Badge> = badges.mapNotNull { it.toBadge() }.associateBy { BadgeRef(it.setId, it.version) }.values.toList()
 
     private fun BadgeJson.toBadge(): Badge? = Badge(setID ?: return null, version ?: return null, imageURL ?: return null, title.orEmpty())
 

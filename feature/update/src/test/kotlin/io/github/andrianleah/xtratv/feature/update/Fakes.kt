@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.feature.update
 import android.content.Intent
 import io.github.andrianleah.xtratv.core.update.ApkInstaller
 import io.github.andrianleah.xtratv.core.update.Download
+import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.Release
 import io.github.andrianleah.xtratv.core.update.ReleaseDownloader
@@ -23,7 +24,7 @@ internal class FakeDownloader(var steps: List<Download> = listOf(Download.Progre
 
 internal class FakeInstaller(var allowed: Boolean = true, var result: InstallResult = InstallResult.Started) : ApkInstaller {
     val installed = mutableListOf<File>()
-    override val outcomes = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    override val outcomes = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 4)
     override fun canInstall() = allowed
     override suspend fun install(apk: File): InstallResult { installed += apk; return result }
     override fun permissionSettings(): Intent? = null

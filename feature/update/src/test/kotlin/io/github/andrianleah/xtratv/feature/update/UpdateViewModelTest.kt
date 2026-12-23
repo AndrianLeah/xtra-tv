@@ -1,7 +1,7 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import android.content.pm.PackageInstaller
 import io.github.andrianleah.xtratv.core.update.Download
+import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
@@ -94,13 +94,26 @@ class UpdateViewModelTest {
         runCurrent()
         vm.update()
         runCurrent()
-        installer.outcomes.tryEmit(PackageInstaller.STATUS_FAILURE_ABORTED)
+        installer.outcomes.tryEmit(InstallOutcome.Cancelled)
         runCurrent()
         assertEquals(UpdateUi.Offer, vm.ui.value)
 
-        installer.result = InstallResult.Failed("conflict")
+        installer.result = InstallResult.Failed
         vm.update()
         runCurrent()
+        assertEquals(UpdateUi.InstallFailed, vm.ui.value)
+    }
+
+    @Test
+    fun anInstallAndroidRefusesFails() = runTest(dispatcher) {
+        val installer = FakeInstaller()
+        val vm = viewModel(installer = installer)
+        vm.update()
+        runCurrent()
+
+        installer.outcomes.tryEmit(InstallOutcome.Failed("status 5, INSTALL_FAILED_UPDATE_INCOMPATIBLE"))
+        runCurrent()
+
         assertEquals(UpdateUi.InstallFailed, vm.ui.value)
     }
 

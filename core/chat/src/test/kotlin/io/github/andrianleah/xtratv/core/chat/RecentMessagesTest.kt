@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
@@ -66,7 +67,7 @@ class RecentMessagesTest {
 
         assertEquals(2, events.size)
         assertEquals(
-            ChatEvent.Message("m1", "luna", "Luna", "#FF4500", listOf("subscriber" to "0"), "hello Kappa", listOf(TwitchEmoteRange("25", 6, 10)), false, 1765900000100),
+            ChatEvent.Message("m1", "luna", "Luna", "#FF4500", listOf(BadgeRef("subscriber", "0")), "hello Kappa", listOf(TwitchEmoteRange("25", 6, 10)), false, 1765900000100),
             events[0],
         )
         assertEquals(ChatEvent.Notice("Leo subscribed at Tier 1.", null, emptyList(), 1765900001100), events[1])

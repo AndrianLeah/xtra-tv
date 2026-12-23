@@ -1,13 +1,13 @@
 package io.github.andrianleah.xtratv.feature.update
 
 import android.content.Intent
-import android.content.pm.PackageInstaller
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.update.ApkInstaller
 import io.github.andrianleah.xtratv.core.update.CheckStatus
 import io.github.andrianleah.xtratv.core.update.Download
+import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.Release
@@ -55,12 +55,12 @@ class UpdateViewModel @Inject constructor(
     init {
         // The system installer's answer: cancelled goes back to the offer, refused says so.
         viewModelScope.launch {
-            installer.outcomes.collect { status ->
+            installer.outcomes.collect { outcome ->
                 if (_ui.value != UpdateUi.Installing) return@collect
-                when (status) {
-                    PackageInstaller.STATUS_SUCCESS -> Unit
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> _ui.value = UpdateUi.Offer
-                    else -> _ui.value = UpdateUi.InstallFailed
+                when (outcome) {
+                    InstallOutcome.Installed -> Unit
+                    InstallOutcome.Cancelled -> _ui.value = UpdateUi.Offer
+                    is InstallOutcome.Failed -> _ui.value = UpdateUi.InstallFailed
                 }
             }
         }
@@ -84,7 +84,7 @@ class UpdateViewModel @Inject constructor(
                         _ui.value = when (installer.install(step.file)) {
                             InstallResult.Started -> UpdateUi.Installing
                             InstallResult.NeedsPermission -> UpdateUi.NeedsPermission
-                            is InstallResult.Failed -> UpdateUi.InstallFailed
+                            InstallResult.Failed -> UpdateUi.InstallFailed
                         }
                     }
                 }
