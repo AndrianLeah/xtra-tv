@@ -24,6 +24,7 @@ fun MasterResult.outcome(): String = when (this) {
 
 private fun kind(failure: Throwable): String? = when (failure) {
     is TwitchHttpException -> "http_${failure.code}"
+    is TwitchGqlException -> "gql"
     is UnknownHostException -> "dns"
     is SocketTimeoutException -> "timeout"
     is ConnectException -> "connect"

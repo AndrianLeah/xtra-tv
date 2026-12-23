@@ -31,8 +31,10 @@ fun interface StoryboardSource {
 
 /** A past broadcast's details (plain query, checked against Twitch on 2026-12-13) and its storyboard index. */
 class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) : VideoDetailsSource, StoryboardSource {
-    override suspend fun video(id: String): VideoDetails? {
-        val v = gqlJson.decodeFromString<VideoResponse>(gql.query(VIDEO_QUERY, buildJsonObject { put("id", id) })).data?.video ?: return null
+    override suspend fun video(id: String): VideoDetails? =
+        gql.query(VIDEO_QUERY, buildJsonObject { put("id", id) }) { data: VideoData -> data.video?.let { details(id, it) } }
+
+    private fun details(id: String, v: VideoJson): VideoDetails? {
         val owner = v.owner ?: return null
         val login = owner.login ?: return null
         return VideoDetails(
@@ -57,7 +59,6 @@ class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) :
         )
     }
 
-    @Serializable private class VideoResponse(val data: VideoData? = null)
     @Serializable private class VideoData(val video: VideoJson? = null)
     @Serializable private class VideoJson(
         val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,

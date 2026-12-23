@@ -17,6 +17,7 @@ class MasterResultTest {
             MasterResult.Ready("https://usher.ttvnw.net/luna.m3u8?token=x") to "ready",
             MasterResult.Offline to "offline",
             MasterResult.Failed(TwitchHttpException(403, secret)) to "http_403",
+            MasterResult.Failed(TwitchGqlException(secret)) to "gql",
             MasterResult.Failed(UnknownHostException(secret)) to "dns",
             MasterResult.Failed(SocketTimeoutException(secret)) to "timeout",
             MasterResult.Failed(ConnectException(secret)) to "connect",

@@ -60,9 +60,8 @@ class ChapterQueriesTest {
         server.enqueue(MockResponse().setBody(fixture("chapters_errors.json")))
         try {
             chapters.chapters("1")
-            fail("expected TwitchHttpException")
-        } catch (e: TwitchHttpException) {
-            assertEquals(200, e.code)
+            fail("expected TwitchGqlException")
+        } catch (e: TwitchGqlException) {
             assertTrue(e.message!!.contains("failed integrity check"))
         }
     }

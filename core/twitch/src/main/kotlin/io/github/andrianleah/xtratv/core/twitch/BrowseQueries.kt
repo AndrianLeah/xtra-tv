@@ -14,8 +14,7 @@ import kotlinx.serialization.json.putJsonArray
 /** Browse: live streams in an order and languages, the most watched categories, both in pages (checked against Twitch on 2026-12-17). */
 class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreamsSource, TopCategoriesSource {
     override suspend fun popularLive(): List<LiveStream> =
-        gqlJson.decodeFromString<PopularResponse>(gql.query(POPULAR_QUERY, buildJsonObject { }))
-            .data?.streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }
+        gql.query(POPULAR_QUERY, buildJsonObject { }) { data: StreamsData -> data.streams?.page(null) { it.toLiveStream() } }.orEmpty().items
 
     override suspend fun liveStreams(order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream> {
         val variables = buildJsonObject {
@@ -23,22 +22,15 @@ class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreams
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        val streams = gqlJson.decodeFromString<PopularResponse>(gql.query(LIVE_QUERY, variables)).data?.streams
-        return Page(streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }, streams?.next(cursor))
+        return gql.query(LIVE_QUERY, variables) { data: StreamsData -> data.streams?.page(cursor) { it.toLiveStream() } }.orEmpty()
     }
 
     override suspend fun topCategories(cursor: String?): Page<Category> {
         val variables = buildJsonObject { cursor?.let { put("cursor", it) } }
-        val games = gqlJson.decodeFromString<TopResponse>(gql.query(TOP_CATEGORIES_QUERY, variables)).data?.games
-        val categories = games?.edges.orEmpty().mapNotNull { edge ->
-            edge.node?.toCategory()
-        }
-        return Page(categories, games?.next(cursor))
+        return gql.query(TOP_CATEGORIES_QUERY, variables) { data: TopData -> data.games?.page(cursor) { it.toCategory() } }.orEmpty()
     }
 
-    @Serializable private class PopularResponse(val data: PopularData? = null)
-    @Serializable private class PopularData(val streams: NodeEdgesJson<StreamNodeJson>? = null)
-    @Serializable private class TopResponse(val data: TopData? = null)
+    @Serializable private class StreamsData(val streams: NodeEdgesJson<StreamNodeJson>? = null)
     @Serializable private class TopData(val games: NodeEdgesJson<GameNodeJson>? = null)
 
     companion object {

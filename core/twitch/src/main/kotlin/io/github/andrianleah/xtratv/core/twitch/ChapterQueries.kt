@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -18,23 +19,22 @@ class ChapterQueries(private val gql: GqlClient) : ChapterSource {
     override suspend fun chapters(videoId: String): List<Chapter> {
         val first = moments(videoId, after = null)
         val pages = mutableListOf(first)
-        var cursor = first.next(null)
+        var cursor = first.next
         while (cursor != null && pages.size < MAX_PAGES) {
             val asked = cursor
             // A page that fails leaves the chapters before it.
             val page = quietly { moments(videoId, asked) } ?: break
             pages += page
-            cursor = page.next(asked)
+            cursor = page.next
         }
-        return pages.flatMap { it.edges }.mapNotNull { it.node?.toChapter() }
+        return pages.flatMap { it.items }
     }
 
-    private suspend fun moments(videoId: String, after: String?): Moments {
-        val text = gql.query(
-            MOMENTS_QUERY, buildJsonObject { put("id", videoId); put("first", 25); put("after", after) }, withAuth = false, operationName = "VideoMoments",
-        )
-        return gqlJson.decodeFromString<MomentsResponse>(text).data?.video?.moments
-            ?: throw TwitchHttpException(200, "no chapters in the answer: $text")
+    private suspend fun moments(videoId: String, after: String?): Page<Chapter> {
+        val variables = buildJsonObject { put("id", videoId); put("first", 25); put("after", after) }
+        return gql.query(MOMENTS_QUERY, variables, withAuth = false, operationName = "VideoMoments") { data: MomentsData ->
+            data.video?.moments?.page(after) { it.toChapter() }
+        } ?: throw TwitchGqlException("no chapters in the answer")
     }
 
     private fun Moment.toChapter(): Chapter? {
@@ -45,11 +45,8 @@ class ChapterQueries(private val gql: GqlClient) : ChapterSource {
         return Chapter(name, start, duration, game?.boxArtURL)
     }
 
-    @Serializable private class MomentsResponse(val data: MomentsData? = null)
     @Serializable private class MomentsData(val video: MomentsVideo? = null)
-    @Serializable private class MomentsVideo(val moments: Moments? = null)
-    @Serializable private class Moments(override val edges: List<MomentEdge> = emptyList(), override val pageInfo: PageInfoJson? = null) : EdgePage
-    @Serializable private class MomentEdge(val node: Moment? = null, override val cursor: String? = null) : CursorEdge
+    @Serializable private class MomentsVideo(val moments: NodeEdgesJson<Moment>? = null)
     @Serializable private class Moment(
         val description: String? = null, val durationMilliseconds: Long? = null, val positionMilliseconds: Long? = null,
         val details: MomentDetails? = null,

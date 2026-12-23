@@ -46,6 +46,6 @@ class PredictionQueriesTest {
     fun anAnswerWithoutTheChannelIsAFailure() = runTest {
         server.enqueue(MockResponse().setBody("""{"data":{"community":null}}"""))
         val failure = runCatching { predictions.current("strogo") }.exceptionOrNull()
-        assertTrue("$failure", failure is TwitchHttpException)
+        assertTrue("$failure", failure is TwitchGqlException)
     }
 }

@@ -4,7 +4,6 @@ import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import java.time.Instant
 
 /** Where a past broadcast was left as Twitch keeps it, and when Twitch was told (ms since the epoch; 0 when it gave no time). */
@@ -25,9 +24,8 @@ interface ViewingHistorySource {
  */
 class ViewingHistoryQueries(private val gql: GqlClient) : ViewingHistorySource {
     override suspend fun position(videoId: String): TwitchPosition? {
-        val text = gql.query(HISTORY_QUERY, buildJsonObject { put("id", videoId) }, operationName = "VideoViewingHistory")
-        val video = gqlJson.decodeFromString<HistoryResponse>(text).data?.video
-            ?: throw TwitchHttpException(200, "no video in the answer: $text")
+        val video = gql.query(HISTORY_QUERY, buildJsonObject { put("id", videoId) }, operationName = "VideoViewingHistory") { data: HistoryData -> data.video }
+            ?: throw TwitchGqlException("no video in the answer")
         val history = video.self?.viewingHistory ?: return null
         val seconds = history.position?.takeIf { it >= 0 } ?: return null
         val updatedAt = history.updatedAt?.let { quietly { Instant.parse(it).toEpochMilli() } } ?: 0L
@@ -35,19 +33,15 @@ class ViewingHistoryQueries(private val gql: GqlClient) : ViewingHistorySource {
     }
 
     override suspend fun save(userId: String, videoId: String, seconds: Int): Boolean {
-        val variables = buildJsonObject {
-            putJsonObject("input") {
-                put("userID", userId)
-                put("position", seconds)
-                put("videoID", videoId)
-                put("videoType", "VOD")
-            }
+        val input = buildJsonObject {
+            put("userID", userId)
+            put("position", seconds)
+            put("videoID", videoId)
+            put("videoType", "VOD")
         }
-        val answer = gqlJson.decodeFromString<MutationResponse>(gql.query(SAVE_MUTATION, variables, operationName = "updateUserViewedVideo"))
-        return answer.errors.isNullOrEmpty() && answer.result("updateUserViewedVideo") != null
+        return gql.mutation("updateUserViewedVideo", SAVE_MUTATION, input, "updateUserViewedVideo") != null
     }
 
-    @Serializable private class HistoryResponse(val data: HistoryData? = null)
     @Serializable private class HistoryData(val video: HistoryVideo? = null)
     @Serializable private class HistoryVideo(val self: HistorySelf? = null)
     @Serializable private class HistorySelf(val viewingHistory: History? = null)

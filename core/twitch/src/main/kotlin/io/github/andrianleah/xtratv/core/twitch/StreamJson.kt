@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Video
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -90,7 +91,13 @@ internal interface EdgePage {
 internal class NodeEdgesJson<T>(
     override val edges: List<NodeEdgeJson<T>> = emptyList(),
     override val pageInfo: PageInfoJson? = null,
-) : EdgePage
+) : EdgePage {
+    /** The items [item] makes of this page's nodes (null drops one) and the cursor after it, asked with [asked]. */
+    fun <R> page(asked: String?, item: (T) -> R?): Page<R> = Page(edges.mapNotNull { edge -> edge.node?.let(item) }, next(asked))
+}
+
+/** The page; an empty one, the last, when there is no list at all. */
+internal fun <T> Page<T>?.orEmpty(): Page<T> = this ?: Page(emptyList(), null)
 
 @Serializable
 internal class NodeEdgeJson<T>(val node: T? = null, override val cursor: String? = null) : CursorEdge

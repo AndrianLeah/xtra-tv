@@ -67,6 +67,6 @@ class VodCommentsQueriesTest {
     fun anAnswerWithoutCommentsThrows() = runTest {
         server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service timeout"}],"data":{"video":null}}"""))
         val answer = runCatching { comments.comments("1", CommentsFrom.Offset(60)) }
-        assertTrue("$answer", answer.exceptionOrNull() is TwitchHttpException)
+        assertTrue("$answer", answer.exceptionOrNull() is TwitchGqlException)
     }
 }

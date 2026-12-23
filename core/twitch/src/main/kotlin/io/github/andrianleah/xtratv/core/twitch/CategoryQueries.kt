@@ -14,7 +14,6 @@ import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -26,10 +25,12 @@ import kotlinx.serialization.json.putJsonArray
  * [followStatus], [follow] and [unfollow] carry the category's name and the game's id (see [CategoryFollowSource]).
  */
 class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFollowSource, FollowedCategoriesSource {
-    override suspend fun info(name: String): CategoryInfo? {
-        val game = gqlJson.decodeFromString<InfoResponse>(gql.query(INFO_QUERY, buildJsonObject { put("name", name) })).data?.game ?: return null
-        val gameName = game.name ?: return null
-        return CategoryInfo(gameName, game.displayName ?: gameName, game.boxArtURL, game.viewersCount ?: 0, game.broadcastersCount)
+    override suspend fun info(name: String): CategoryInfo? =
+        gql.query(INFO_QUERY, buildJsonObject { put("name", name) }) { data: GameData<InfoGame> -> data.game?.toInfo() }
+
+    private fun InfoGame.toInfo(): CategoryInfo? {
+        val gameName = name ?: return null
+        return CategoryInfo(gameName, displayName ?: gameName, boxArtURL, viewersCount ?: 0, broadcastersCount)
     }
 
     override suspend fun streams(name: String, order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream> {
@@ -39,8 +40,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        val streams = gqlJson.decodeFromString<StreamsResponse>(gql.query(STREAMS_QUERY, variables)).data?.game?.streams
-        return Page(streams?.edges.orEmpty().mapNotNull { it.node?.toLiveStream() }, streams?.next(cursor))
+        return gql.query(STREAMS_QUERY, variables) { data: GameData<StreamsGame> -> data.game?.streams?.page(cursor) { it.toLiveStream() } }.orEmpty()
     }
 
     override suspend fun videos(
@@ -53,9 +53,7 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.videoCode) } }
             cursor?.let { put("cursor", it) }
         }
-        val videos = gqlJson.decodeFromString<VideosResponse>(gql.query(VIDEOS_QUERY, variables)).data?.game?.videos
-        val items = videos?.edges.orEmpty().mapNotNull { it.node?.toOwnedVideo() }
-        return Page(items, videos?.next(cursor))
+        return gql.query(VIDEOS_QUERY, variables) { data: GameData<VideosGame> -> data.game?.videos?.page(cursor) { it.toOwnedVideo() } }.orEmpty()
     }
 
     override suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?): Page<Clip> {
@@ -65,68 +63,49 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
             if (languages.isNotEmpty()) putJsonArray("languages") { languages.forEach { add(it.name) } }
             cursor?.let { put("cursor", it) }
         }
-        val clips = gqlJson.decodeFromString<ClipsResponse>(gql.query(CLIPS_QUERY, variables)).data?.game?.clips
-        val items = clips?.edges.orEmpty().mapNotNull { it.node?.toBroadcastClip() }
-        return Page(items, clips?.next(cursor))
+        return gql.query(CLIPS_QUERY, variables) { data: GameData<ClipsGame> -> data.game?.clips?.page(cursor) { it.toBroadcastClip() } }.orEmpty()
     }
 
     /** [login] is the category's name. Null when nobody is signed in or no category has that name. */
-    override suspend fun followStatus(login: String): FollowStatus? {
-        val data = gqlJson.decodeFromString<StatusResponse>(gql.query(FOLLOW_QUERY, buildJsonObject { put("name", login) })).data
-        if (data?.currentUser?.id == null) return null
-        val game = data.game ?: return null
-        val id = game.id ?: return null
-        return FollowStatus(channelId = id, own = false, followed = game.self?.follow != null)
-    }
+    override suspend fun followStatus(login: String): FollowStatus? =
+        gql.query(FOLLOW_QUERY, buildJsonObject { put("name", login) }) { data: StatusData ->
+            val id = data.game?.id
+            if (data.currentUser?.id == null || id == null) null else FollowStatus(channelId = id, own = false, followed = data.game.self?.follow != null)
+        }
 
     /** [channelId] is the game's id. */
     override suspend fun follow(channelId: String): Boolean {
-        val answer = gql.mutate("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject { put("gameID", channelId) })
+        val result = gql.persistedMutation("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject { put("gameID", channelId) }, "followGame")
         // Done only when Twitch answers with the follow it made.
-        val self = ((answer.result("followGame") as? JsonObject)?.get("game") as? JsonObject)?.get("self") as? JsonObject
-        return answer.errors.isNullOrEmpty() && self?.present("follow") == true
+        return result.obj("game").obj("self")?.present("follow") == true
     }
 
     /** [channelId] is the game's id. */
     override suspend fun unfollow(channelId: String): Boolean {
-        val answer = gql.mutate("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject { put("gameID", channelId) })
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
-        return answer.errors.isNullOrEmpty() && answer.result("unfollowGame") != null
+        return gql.persistedMutation("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject { put("gameID", channelId) }, "unfollowGame") != null
     }
 
-    override suspend fun followedCategories(): List<Category> {
-        val text = gql.query(FOLLOWED_QUERY, buildJsonObject { })
-        val games = gqlJson.decodeFromString<FollowedResponse>(text).data?.currentUser?.followedGames
-            ?: throw TwitchHttpException(200, "no followed categories in the answer: $text")
-        return games.nodes.orEmpty().mapNotNull { it?.toCategory() }.sortedByDescending { it.viewers }
-    }
+    override suspend fun followedCategories(): List<Category> =
+        gql.query(FOLLOWED_QUERY, buildJsonObject { }) { data: FollowedData ->
+            data.currentUser?.followedGames?.let { games -> games.nodes.orEmpty().mapNotNull { it?.toCategory() }.sortedByDescending { it.viewers } }
+        } ?: throw TwitchGqlException("no followed categories in the answer")
 
-    @Serializable private class InfoResponse(val data: InfoData? = null)
-    @Serializable private class InfoData(val game: InfoGame? = null)
+    @Serializable private class GameData<T>(val game: T? = null)
     @Serializable private class InfoGame(
         val name: String? = null, val displayName: String? = null, val boxArtURL: String? = null,
         val viewersCount: Int? = null, val broadcastersCount: Int? = null,
     )
 
-    @Serializable private class StreamsResponse(val data: StreamsData? = null)
-    @Serializable private class StreamsData(val game: StreamsGame? = null)
     @Serializable private class StreamsGame(val streams: NodeEdgesJson<StreamNodeJson>? = null)
-
-    @Serializable private class VideosResponse(val data: VideosData? = null)
-    @Serializable private class VideosData(val game: VideosGame? = null)
     @Serializable private class VideosGame(val videos: NodeEdgesJson<VideoNodeJson>? = null)
-
-    @Serializable private class ClipsResponse(val data: ClipsData? = null)
-    @Serializable private class ClipsData(val game: ClipsGame? = null)
     @Serializable private class ClipsGame(val clips: NodeEdgesJson<ClipNodeJson>? = null)
 
-    @Serializable private class StatusResponse(val data: StatusData? = null)
     @Serializable private class StatusData(val currentUser: IdJson? = null, val game: StatusGame? = null)
     @Serializable private class IdJson(val id: String? = null)
     @Serializable private class StatusGame(val id: String? = null, val self: GameSelf? = null)
     @Serializable private class GameSelf(val follow: JsonElement? = null)
 
-    @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: FollowedUser? = null)
     @Serializable private class FollowedUser(val followedGames: FollowedGames? = null)
     @Serializable private class FollowedGames(val nodes: List<GameNodeJson?>? = null)

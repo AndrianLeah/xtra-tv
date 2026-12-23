@@ -2,7 +2,10 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -13,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 internal fun fixture(name: String): String =
     requireNotNull(object {}.javaClass.getResource("/gql/$name")) { "missing fixture $name" }.readText()
@@ -254,6 +258,44 @@ class GqlClientTest {
         gql.playbackToken("lunaplays", "popout", withAuth = false, deviceId = "f".repeat(32))
 
         assertEquals("f".repeat(32), server.takeRequest().getHeader("X-Device-Id"))
+    }
+
+    /** Twitch can send errors beside what was asked for: the answer is good, and nothing of it is lost. */
+    @Test
+    fun errorsBesideWhatWasAskedAreLetGo() = runTest {
+        val error = """{"errors":[{"message":"service timeout","path":["user","stream","game"]}],"""
+        server.enqueue(MockResponse().setBody(error + fixture("stream_info.json").trimStart().removePrefix("{")))
+
+        assertEquals("strogo", gql.streamInfo("strogo")?.login)
+    }
+
+    @Test
+    fun anAnswerWithoutDataIsAFailure() = runTest {
+        server.enqueue(MockResponse().setBody("""{"data":null}"""))
+
+        val answer = runCatching { gql.streamInfo("strogo") }
+
+        assertTrue("$answer", answer.exceptionOrNull() is TwitchGqlException)
+    }
+
+    /** The caller is the screen's thread: an answer can be a hundred channels, or a minute of a busy chat. */
+    @Test
+    fun theAnswerIsDecodedInTheBackground() = runTest {
+        var dispatched = 0
+        val counting = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatched++
+                block.run()
+            }
+        }
+        val client = GqlClient(OkHttpClient(), tokens, deviceId = "d".repeat(32), endpoint = server.url("/gql"), background = counting)
+        server.enqueue(ok("stream_info.json"))
+        server.enqueue(ok("follow_ok.json"))
+
+        client.streamInfo("strogo")
+        assertEquals(1, dispatched)
+        client.persistedMutation("FollowUser", "hash", buildJsonObject { }, "followUser")
+        assertEquals(2, dispatched)
     }
 
     @Test

@@ -19,8 +19,10 @@ fun interface ClipPlaybackSource {
  * details from the same query (checked against Twitch on 2026-12-13).
  */
 class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
-    override suspend fun clip(slug: String): ClipPlayback? {
-        val clip = gqlJson.decodeFromString<ClipResponse>(gql.query(CLIP_QUERY, buildJsonObject { put("slug", slug) })).data?.clip ?: return null
+    override suspend fun clip(slug: String): ClipPlayback? =
+        gql.query(CLIP_QUERY, buildJsonObject { put("slug", slug) }) { data: ClipData -> data.clip?.let { playback(slug, it) } }
+
+    private fun playback(slug: String, clip: ClipJson): ClipPlayback? {
         val best = clip.videoQualities.orEmpty().filter { it.sourceURL != null }.maxByOrNull { it.quality?.toIntOrNull() ?: 0 } ?: return null
         val token = clip.playbackAccessToken ?: return null
         val url = best.sourceURL!!.toHttpUrl().newBuilder()
@@ -41,7 +43,6 @@ class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
         )
     }
 
-    @Serializable private class ClipResponse(val data: ClipData? = null)
     @Serializable private class ClipData(val clip: ClipJson? = null)
     @Serializable private class ClipJson(
         val slug: String? = null,

@@ -202,9 +202,8 @@ class FollowQueriesTest {
         answer("follows_signed_out.json")
         try {
             follows.followedChannels()
-            fail("expected TwitchHttpException")
-        } catch (e: TwitchHttpException) {
-            assertEquals(200, e.code)
+            fail("expected TwitchGqlException")
+        } catch (_: TwitchGqlException) {
         }
     }
 
@@ -214,9 +213,8 @@ class FollowQueriesTest {
         answer("follow_videos_errors.json")
         try {
             follows.latestVideos(listOf("36029255"), perChannel = 5)
-            fail("expected TwitchHttpException")
-        } catch (e: TwitchHttpException) {
-            assertEquals(200, e.code)
+            fail("expected TwitchGqlException")
+        } catch (_: TwitchGqlException) {
         }
     }
 

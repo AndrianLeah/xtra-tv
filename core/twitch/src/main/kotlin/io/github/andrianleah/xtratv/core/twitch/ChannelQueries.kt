@@ -17,16 +17,17 @@ import kotlinx.serialization.json.putJsonArray
 
 /** A channel's page, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
 class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
-    override suspend fun channel(login: String): ChannelPage? {
-        val user = gqlJson.decodeFromString<UserResponse<ChannelUser>>(gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) })).data?.user
-            ?: return null
-        val userLogin = user.login ?: return null
-        val caster = CasterJson(user.id, user.login, user.displayName, user.profileImageURL, user.primaryColorHex)
+    override suspend fun channel(login: String): ChannelPage? =
+        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }) { data: UserData<ChannelUser> -> data.user?.toPage() }
+
+    private fun ChannelUser.toPage(): ChannelPage? {
+        val userLogin = login ?: return null
+        val caster = CasterJson(id, login, displayName, profileImageURL, primaryColorHex)
         return ChannelPage(
-            id = user.id.orEmpty(), login = userLogin, displayName = user.displayName ?: userLogin, avatarUrl = user.profileImageURL,
-            colorHex = user.primaryColorHex?.takeIf { it.isNotBlank() }, followers = user.followers?.totalCount ?: 0,
-            description = user.description?.takeIf { it.isNotBlank() }, live = user.stream?.toLiveStream(caster),
-            lastLiveAt = user.lastBroadcast?.startedAt,
+            id = id.orEmpty(), login = userLogin, displayName = displayName ?: userLogin, avatarUrl = profileImageURL,
+            colorHex = primaryColorHex?.takeIf { it.isNotBlank() }, followers = followers?.totalCount ?: 0,
+            description = description?.takeIf { it.isNotBlank() }, live = stream?.toLiveStream(caster),
+            lastLiveAt = lastBroadcast?.startedAt,
         )
     }
 
@@ -37,40 +38,39 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
             put("sort", order.twitch)
             cursor?.let { put("cursor", it) }
         }
-        val user = gqlJson.decodeFromString<UserResponse<VideosUser>>(gql.query(VIDEOS_QUERY, variables)).data?.user
-            ?: return Page(emptyList(), null)
-        val channelLogin = user.login ?: login
-        val videos = user.videos?.edges.orEmpty().mapNotNull { it.node?.toVideo(channelLogin, user.displayName ?: channelLogin) }
-        return Page(videos, user.videos?.next(cursor))
+        return gql.query(VIDEOS_QUERY, variables) { data: UserData<VideosUser> ->
+            val channelLogin = data.user?.login ?: login
+            data.user?.videos?.page(cursor) { it.toVideo(channelLogin, data.user.displayName ?: channelLogin) }
+        }.orEmpty()
     }
 
     override suspend fun clips(login: String, period: ClipPeriod, cursor: String?): Page<Clip> {
         val variables = buildJsonObject { put("login", login); put("period", period.twitch); cursor?.let { put("cursor", it) } }
-        val user = gqlJson.decodeFromString<UserResponse<ClipsUser>>(gql.query(CLIPS_QUERY, variables)).data?.user
-            ?: return Page(emptyList(), null)
-        val channelLogin = user.login ?: login
-        val clips = user.clips?.edges.orEmpty().mapNotNull { it.node?.toClip(channelLogin, user.displayName ?: channelLogin) }
-        return Page(clips, user.clips?.next(cursor))
+        return gql.query(CLIPS_QUERY, variables) { data: UserData<ClipsUser> ->
+            val channelLogin = data.user?.login ?: login
+            data.user?.clips?.page(cursor) { it.toClip(channelLogin, data.user.displayName ?: channelLogin) }
+        }.orEmpty()
     }
 
-    override suspend fun schedule(login: String): List<ScheduleSegment> {
-        val response = gqlJson.decodeFromString<ScheduleResponse>(gql.query(SCHEDULE_QUERY, buildJsonObject { put("login", login) }))
-        return response.data?.user?.channel?.schedule?.segmentList?.edges.orEmpty().mapNotNull { edge ->
-            val n = edge.node ?: return@mapNotNull null
-            val id = n.id ?: return@mapNotNull null
-            val start = n.startAt.toInstantOrNull() ?: return@mapNotNull null
-            val category = n.categories.orEmpty().firstOrNull()
-            ScheduleSegment(id, n.title.orEmpty(), start, n.endAt.toInstantOrNull(), n.isCancelled ?: false, category?.displayName, category?.boxArtURL)
-        }
+    override suspend fun schedule(login: String): List<ScheduleSegment> =
+        gql.query(SCHEDULE_QUERY, buildJsonObject { put("login", login) }) { data: UserData<ScheduleUser> ->
+            data.user?.channel?.schedule?.segmentList?.edges?.mapNotNull { it.node?.toSegment() }
+        }.orEmpty()
+
+    private fun SegmentJson.toSegment(): ScheduleSegment? {
+        val segmentId = id ?: return null
+        val start = startAt.toInstantOrNull() ?: return null
+        val category = categories.orEmpty().firstOrNull()
+        return ScheduleSegment(
+            segmentId, title.orEmpty(), start, endAt.toInstantOrNull(), isCancelled ?: false, category?.displayName, category?.boxArtURL,
+        )
     }
 
     override suspend fun recording(login: String): String? {
-        val user = gqlJson.decodeFromString<UserResponse<RecordingUser>>(gql.query(RECORDING_QUERY, buildJsonObject { put("login", login) })).data?.user
-        val newest = user?.videos?.edges?.firstOrNull()?.node ?: return null
-        return newest.id?.takeIf { newest.status == "RECORDING" }
+        val archives = gql.query(RECORDING_QUERY, buildJsonObject { put("login", login) }) { data: UserData<RecordingUser> -> data.user?.videos?.edges }
+        return archives?.firstOrNull()?.node?.takeIf { it.status == "RECORDING" }?.id
     }
 
-    @Serializable private class UserResponse<T>(val data: UserData<T>? = null)
     @Serializable private class UserData<T>(val user: T? = null)
     @Serializable private class ChannelUser(
         val id: String? = null, val login: String? = null, val displayName: String? = null, val description: String? = null,
@@ -81,8 +81,6 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     @Serializable private class Followers(val totalCount: Int? = null)
     @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoNodeJson>? = null)
     @Serializable private class ClipsUser(val login: String? = null, val displayName: String? = null, val clips: NodeEdgesJson<ClipNodeJson>? = null)
-    @Serializable private class ScheduleResponse(val data: ScheduleData? = null)
-    @Serializable private class ScheduleData(val user: ScheduleUser? = null)
     @Serializable private class ScheduleUser(val channel: ScheduleChannel? = null)
     @Serializable private class ScheduleChannel(val schedule: ScheduleJson? = null)
     @Serializable private class ScheduleJson(val segmentList: SegmentList? = null)

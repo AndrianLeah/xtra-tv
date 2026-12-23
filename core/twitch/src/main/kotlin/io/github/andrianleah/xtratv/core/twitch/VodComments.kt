@@ -43,30 +43,27 @@ class VodCommentsQueries(private val gql: GqlClient) : VodCommentsSource {
                 is CommentsFrom.Cursor -> put("after", from.value)
             }
         }
-        val text = gql.query(COMMENTS_QUERY, variables)
-        val page = gqlJson.decodeFromString<CommentsResponse>(text).data?.video?.comments
-            ?: throw TwitchHttpException(200, "no comments in the answer: $text")
-        return VodCommentPage(mapped(page), page.next((from as? CommentsFrom.Cursor)?.value)?.let(CommentsFrom::Cursor))
+        val page = gql.query(COMMENTS_QUERY, variables) { data: CommentsData ->
+            data.video?.comments?.page((from as? CommentsFrom.Cursor)?.value) { it.toComment() }
+        } ?: throw TwitchGqlException("no comments in the answer")
+        return VodCommentPage(page.items, page.next?.let(CommentsFrom::Cursor))
     }
 
-    private fun mapped(page: NodeEdgesJson<CommentJson>): List<VodComment> =
-        page.edges.mapNotNull { edge ->
-            val node = edge.node ?: return@mapNotNull null
-            val id = node.id ?: return@mapNotNull null
-            val login = node.commenter?.login ?: return@mapNotNull null
-            VodComment(
-                id = id,
-                offsetSeconds = node.contentOffsetSeconds ?: 0,
-                createdAt = node.createdAt,
-                login = login,
-                displayName = node.commenter.displayName ?: login,
-                color = node.message?.userColor?.takeIf { it.isNotBlank() },
-                badges = node.message?.userBadges.orEmpty().filter { !it.setID.isNullOrEmpty() && !it.version.isNullOrEmpty() }.map { it.setID!! to it.version!! },
-                fragments = node.message?.fragments.orEmpty().map { it.text.orEmpty() to it.emote?.emoteID },
-            )
-        }
+    private fun CommentJson.toComment(): VodComment? {
+        val commentId = id ?: return null
+        val login = commenter?.login ?: return null
+        return VodComment(
+            id = commentId,
+            offsetSeconds = contentOffsetSeconds ?: 0,
+            createdAt = createdAt,
+            login = login,
+            displayName = commenter.displayName ?: login,
+            color = message?.userColor?.takeIf { it.isNotBlank() },
+            badges = message?.userBadges.orEmpty().filter { !it.setID.isNullOrEmpty() && !it.version.isNullOrEmpty() }.map { it.setID!! to it.version!! },
+            fragments = message?.fragments.orEmpty().map { it.text.orEmpty() to it.emote?.emoteID },
+        )
+    }
 
-    @Serializable private class CommentsResponse(val data: CommentsData? = null)
     @Serializable private class CommentsData(val video: VideoJson? = null)
     @Serializable private class VideoJson(val comments: NodeEdgesJson<CommentJson>? = null)
     @Serializable private class CommentJson(

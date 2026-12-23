@@ -230,9 +230,8 @@ class CategoryQueriesTest {
         answer("follows_signed_out.json")
         try {
             categories.followedCategories()
-            fail("expected TwitchHttpException")
-        } catch (e: TwitchHttpException) {
-            assertEquals(200, e.code)
+            fail("expected TwitchGqlException")
+        } catch (_: TwitchGqlException) {
         }
     }
 }
