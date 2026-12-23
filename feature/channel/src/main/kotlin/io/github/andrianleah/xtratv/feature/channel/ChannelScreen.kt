@@ -315,17 +315,21 @@ private fun Header(page: ChannelPage, now: Instant, buttons: @Composable () -> U
             Avatar(page.displayName, page.avatarUrl, size = XtraTheme.size.pictureXLarge, brand = brandColor(page.colorHex), modifier = modifier, key = page.login)
         },
         lines = {
-            Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
-                Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The badge is whole first, then the name has what is left, and the details what the name leaves.
+            Row(horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        page.displayName, Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (page.live != null) LiveBadge()
+                }
                 page.live?.let { live ->
-                    Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
-                        LiveBadge()
-                        val viewers = countText(DesignR.plurals.designsystem_viewers, live.viewers)
-                        Text(
-                            live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: viewers,
-                            style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    val viewers = countText(DesignR.plurals.designsystem_viewers, live.viewers)
+                    Text(
+                        live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: viewers, Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             val followers = countText(R.plurals.channel_followers, page.followers)

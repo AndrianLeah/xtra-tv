@@ -2,6 +2,9 @@ package io.github.andrianleah.xtratv.feature.channel
 
 import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assert
@@ -26,6 +29,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -102,6 +106,30 @@ class ChannelScreenTest {
         val details = compose.onNodeWithText("Just Chatting · ", substring = true).getUnclippedBoundsInRoot()
         val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
         assertTrue("details end at ${details.right}, the button starts at ${button.left}", details.right < button.left)
+    }
+
+    /** The badge keeps its whole text beside a long name and both buttons: the name is the one cut short. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun aLongNameLeavesTheBadgeWhole() {
+        var name by mutableStateOf("Luna")
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    val state = ChannelState("luna", HeaderState.Ready(page(stream).copy(displayName = name)), videos = Paged.Empty)
+                    ChannelContent(state, null, {}, {}, {}, {}, {}, {}, follow = FollowState.Shown("1", followed = true))
+                }
+            }
+        }
+        val whole = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
+
+        name = "Warframe International"
+
+        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
+        assertEquals("as wide as beside a short name", whole.width.value, badge.width.value, 0.5f)
+        assertTrue("the badge ends at ${badge.right}, the button starts at ${button.left}", badge.right < button.left)
     }
 
     /** The description (third line under the name) shows whole, above the tabs, when the text is taller (a CJK name, a larger text size). */
