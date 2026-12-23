@@ -57,6 +57,12 @@ class NodeMappingTest {
     }
 
     @Test
+    fun aBlankColourIsNone() {
+        assertNull(gqlJson.decodeFromString<CasterJson>("""{"login":"l","primaryColorHex":""}""").colorHex)
+        assertEquals("9146FF", gqlJson.decodeFromString<CasterJson>("""{"login":"l","primaryColorHex":"9146FF"}""").colorHex)
+    }
+
+    @Test
     fun aGameWithoutANameIsDroppedAndTheDisplayNameDefaultsToIt() {
         assertNull(game("""{"displayName":"D"}""").toCategory())
         val c = game("""{"name":"n"}""").toCategory()!!

@@ -13,7 +13,6 @@ class StreamSource(
     private val http: OkHttpClient,
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
-    private val newDeviceId: () -> String = { (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("") },
     /** The codecs this TV plays (`av1,h265,h264`, …): usher offers 1440p and 4K only in HEVC or AV1. */
     private val codecs: String = "h264",
 ) : MasterResolver {

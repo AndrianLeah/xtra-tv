@@ -10,8 +10,6 @@ import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.network.appHttpClient
-import io.github.andrianleah.xtratv.core.player.deviceDecoders
-import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
@@ -63,6 +61,7 @@ import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodSource
+import io.github.andrianleah.xtratv.core.twitch.newDeviceId
 import io.github.andrianleah.xtratv.core.watch.PredictionSource
 import io.github.andrianleah.xtratv.core.watch.TwitchPredictions
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +70,6 @@ import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
 import java.time.Clock
 import javax.inject.Singleton
-import kotlin.random.Random
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -98,7 +96,7 @@ object TwitchModule {
     fun gql(@ApplicationContext context: Context, http: OkHttpClient, tokens: TokenProvider): GqlClient {
         val prefs = context.getSharedPreferences(PrefsPersonTokens.TV_PREFS, Context.MODE_PRIVATE)
         val deviceId = prefs.getString(DEVICE_ID, null)
-            ?: (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("").also { prefs.edit { putString(DEVICE_ID, it) } }
+            ?: newDeviceId().also { prefs.edit { putString(DEVICE_ID, it) } }
         return GqlClient(http, tokens, deviceId)
     }
 
@@ -128,7 +126,7 @@ object TwitchModule {
     @Provides fun clips(q: ChannelQueries): ClipsSource = q
     @Provides fun schedule(q: ChannelQueries): ScheduleSource = q
     @Provides @Singleton
-    fun vodSource(gql: GqlClient, http: OkHttpClient): VodSource = VodSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
+    fun vodSource(gql: GqlClient, http: OkHttpClient, @PlayableCodecs codecs: String): VodSource = VodSource(gql, http, codecs)
     @Provides fun vodResolver(source: VodSource): VodResolver = source
     @Provides fun recordingSource(q: ChannelQueries): RecordingSource = q
     @Provides fun recordingLookup(source: RecordingSource, vods: VodResolver): RecordingLookup = RecordingFinder(source, vods)
@@ -144,7 +142,7 @@ object TwitchModule {
     @Provides fun storyboards(q: VideoQueries): StoryboardSource = q
 
     @Provides @Singleton
-    fun streamSource(gql: GqlClient, http: OkHttpClient): StreamSource = StreamSource(gql, http, codecs = supportedCodecs(deviceDecoders()))
+    fun streamSource(gql: GqlClient, http: OkHttpClient, @PlayableCodecs codecs: String): StreamSource = StreamSource(gql, http, codecs = codecs)
 
     @Provides fun masterResolver(source: StreamSource): MasterResolver = source
 }

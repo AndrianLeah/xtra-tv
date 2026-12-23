@@ -41,7 +41,7 @@ class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) :
             video = Video(v.id ?: id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, null, login, owner.displayName ?: login),
             channelId = owner.id.orEmpty(),
             avatarUrl = owner.profileImageURL,
-            colorHex = owner.primaryColorHex?.takeIf { it.isNotBlank() },
+            colorHex = owner.colorHex,
             seekPreviewsUrl = v.seekPreviewsURL?.takeIf { it.isNotBlank() },
         )
     }
@@ -62,11 +62,7 @@ class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) :
     @Serializable private class VideoData(val video: VideoJson? = null)
     @Serializable private class VideoJson(
         val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,
-        val viewCount: Int? = null, val seekPreviewsURL: String? = null, val owner: Owner? = null,
-    )
-    @Serializable private class Owner(
-        val id: String? = null, val login: String? = null, val displayName: String? = null,
-        val profileImageURL: String? = null, val primaryColorHex: String? = null,
+        val viewCount: Int? = null, val seekPreviewsURL: String? = null, val owner: CasterJson? = null,
     )
     @Serializable private class BoardJson(
         val count: Int = 0, val width: Int = 0, val height: Int = 0, val rows: Int = 0, val cols: Int = 0,

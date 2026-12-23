@@ -18,15 +18,14 @@ import kotlinx.serialization.json.putJsonArray
 /** A channel's page, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
 class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
     override suspend fun channel(login: String): ChannelPage? =
-        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }) { data: UserData<ChannelUser> -> data.user?.toPage() }
+        gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }) { data: UserData<CasterJson> -> data.user?.toPage() }
 
-    private fun ChannelUser.toPage(): ChannelPage? {
+    private fun CasterJson.toPage(): ChannelPage? {
         val userLogin = login ?: return null
-        val caster = CasterJson(id, login, displayName, profileImageURL, primaryColorHex)
         return ChannelPage(
             id = id.orEmpty(), login = userLogin, displayName = displayName ?: userLogin, avatarUrl = profileImageURL,
-            colorHex = primaryColorHex?.takeIf { it.isNotBlank() }, followers = followers?.totalCount ?: 0,
-            description = description?.takeIf { it.isNotBlank() }, live = stream?.toLiveStream(caster),
+            colorHex = colorHex, followers = followers?.totalCount ?: 0,
+            description = description?.takeIf { it.isNotBlank() }, live = toLiveStream(),
             lastLiveAt = lastBroadcast?.startedAt,
         )
     }
@@ -72,13 +71,6 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     }
 
     @Serializable private class UserData<T>(val user: T? = null)
-    @Serializable private class ChannelUser(
-        val id: String? = null, val login: String? = null, val displayName: String? = null, val description: String? = null,
-        val profileImageURL: String? = null, val primaryColorHex: String? = null, val followers: Followers? = null, val stream: StreamNodeJson? = null,
-        val lastBroadcast: LastBroadcastJson? = null,
-    )
-    @Serializable private class LastBroadcastJson(val startedAt: String? = null)
-    @Serializable private class Followers(val totalCount: Int? = null)
     @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoNodeJson>? = null)
     @Serializable private class ClipsUser(val login: String? = null, val displayName: String? = null, val clips: NodeEdgesJson<ClipNodeJson>? = null)
     @Serializable private class ScheduleUser(val channel: ScheduleChannel? = null)

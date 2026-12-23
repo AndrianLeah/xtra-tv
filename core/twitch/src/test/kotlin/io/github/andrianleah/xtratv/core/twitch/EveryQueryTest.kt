@@ -13,8 +13,11 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
+import java.util.concurrent.TimeUnit
 
 /** What holds for every query the app asks Twitch, each asked here once: a new one goes in [queries]. */
 class EveryQueryTest {
@@ -87,5 +90,37 @@ class EveryQueryTest {
             val taken = queries().mapValues { (_, ask) -> runCatching { ask() } }.filterValues { it.exceptionOrNull() !is TwitchGqlException }
             assertEquals("$answer read as an answer", emptyMap<String, Any?>(), taken)
         }
+    }
+
+    /** Twitch answers "service error" to a query without a name sent with an account's token. */
+    @Test
+    fun everyQueryHasAName() {
+        // Popular live streams are asked without one until they come from Browse's own list.
+        val unnamed = written().filter { NAMED.matchAt(it, 0) == null }.filterNot { it.startsWith("query { streams(first: 30)") }
+
+        assertEquals(emptyList<String>(), unnamed)
+    }
+
+    /** A query [queries] leaves out would have nothing here checked. */
+    @Test
+    fun everyQueryWrittenIsAskedHere() = runTest {
+        alwaysAnswer("service_error.json")
+        queries().values.forEach { ask -> val _ = runCatching { ask() } }
+
+        val asked = generateSequence { server.takeRequest(0, TimeUnit.SECONDS) }.mapNotNull { SENT.find(it.body.readUtf8())?.groupValues?.get(1) }.toSet()
+
+        val names = written().filter { it.startsWith("query") }.mapNotNull { NAMED.matchAt(it, 0)?.groupValues?.get(1) }
+        assertEquals(emptyList<String>(), names - asked)
+    }
+
+    /** Every query and mutation in this module's code, by its text. */
+    private fun written(): List<String> = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+        .flatMap { file -> WRITTEN.findAll(file.readText()).map { it.groupValues[1] } }.toList()
+        .also { assertTrue("no query found in the code", it.isNotEmpty()) }
+
+    private companion object {
+        val WRITTEN = Regex("""= "((?:query|mutation)\b[^"]*)""")
+        val NAMED = Regex("""(?:query|mutation) (\w+)""")
+        val SENT = Regex(""""query":"query (\w+)""")
     }
 }

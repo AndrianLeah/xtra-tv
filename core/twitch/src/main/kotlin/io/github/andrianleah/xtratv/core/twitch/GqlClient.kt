@@ -208,7 +208,7 @@ class GqlClient(
             "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
-        const val IDENTITY_QUERY = "query { currentUser { id login displayName profileImageURL(width: 150) } }"
+        const val IDENTITY_QUERY = "query Identity { currentUser { id login displayName profileImageURL(width: 150) } }"
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"
         private val JSON = "application/json".toMediaType()

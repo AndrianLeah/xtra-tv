@@ -22,14 +22,23 @@ import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import io.github.andrianleah.xtratv.core.twitch.outcome
 import io.github.andrianleah.xtratv.people.PersonData
 import okhttp3.OkHttpClient
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The codecs this TV plays, as usher takes them (`supportedCodecs`). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PlayableCodecs
 
 @Module
 @InstallIn(SingletonComponent::class)
 object PlayerModule {
+    @Provides @Singleton @PlayableCodecs
+    fun playableCodecs(): String = supportedCodecs(deviceDecoders())
+
     /** The playlist proxies, asked for the same codecs as Twitch (`StreamSource`). */
     @Provides @Singleton
-    fun proxies(): PlaylistProxies = PlaylistProxies(codecs = supportedCodecs(deviceDecoders()))
+    fun proxies(@PlayableCodecs codecs: String): PlaylistProxies = PlaylistProxies(codecs = codecs)
 
     /**
      * Ad-free copies, requested anonymously as the splicer's per-playback device id (thiscallnet's rule). A proxy is

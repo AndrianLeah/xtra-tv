@@ -39,7 +39,7 @@ class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
                 channelLogin = login, channelName = caster?.displayName ?: login,
             ),
             avatarUrl = caster?.profileImageURL,
-            colorHex = caster?.primaryColorHex?.takeIf { it.isNotBlank() },
+            colorHex = caster?.colorHex,
         )
     }
 
@@ -50,15 +50,10 @@ class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
         val durationSeconds: Int? = null,
         val viewCount: Int? = null,
         val createdAt: String? = null,
-        val curator: Curator? = null,
-        val broadcaster: Caster? = null,
+        val curator: PersonJson? = null,
+        val broadcaster: CasterJson? = null,
         val videoQualities: List<Quality>? = null,
         val playbackAccessToken: Token? = null,
-    )
-    @Serializable private class Curator(val displayName: String? = null)
-    @Serializable private class Caster(
-        val id: String? = null, val login: String? = null, val displayName: String? = null,
-        val profileImageURL: String? = null, val primaryColorHex: String? = null,
     )
     @Serializable private class Quality(val quality: String? = null, val frameRate: Double? = null, val sourceURL: String? = null)
     @Serializable private class Token(val signature: String, val value: String)

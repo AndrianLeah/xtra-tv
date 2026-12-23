@@ -47,7 +47,7 @@ class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSourc
     private fun SearchFor.channelPage(): Page<ChannelResult>? = channels?.page { user ->
         user.login?.let { login ->
             ChannelResult(
-                login, user.displayName ?: login, user.profileImageURL, user.primaryColorHex?.takeIf { it.isNotBlank() },
+                login, user.displayName ?: login, user.profileImageURL, user.colorHex,
                 user.stream?.viewersCount, user.stream?.game?.displayName,
             )
         }
@@ -59,19 +59,13 @@ class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSourc
 
     @Serializable private class SearchData(val searchFor: SearchFor? = null)
     @Serializable private class SearchFor(
-        val channels: Group<SearchUser>? = null, val games: Group<GameNodeJson>? = null, val videos: Group<VideoNodeJson>? = null,
+        val channels: Group<CasterJson>? = null, val games: Group<GameNodeJson>? = null, val videos: Group<VideoNodeJson>? = null,
     )
     @Serializable private class Group<T>(val cursor: String? = null, val edges: List<Item<T>> = emptyList()) {
         /** The items [item] makes of this group's (null drops one), and its own cursor for the next page; blank or missing is the end. */
         fun <R> page(item: (T) -> R?): Page<R> = Page(edges.mapNotNull { edge -> edge.item?.let(item) }, cursor?.takeIf { it.isNotBlank() })
     }
     @Serializable private class Item<T>(val item: T? = null)
-    @Serializable private class SearchUser(
-        val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null,
-        val primaryColorHex: String? = null, val stream: SearchStream? = null,
-    )
-    @Serializable private class SearchStream(val viewersCount: Int? = null, val game: SearchStreamGame? = null)
-    @Serializable private class SearchStreamGame(val displayName: String? = null)
 
     internal companion object {
         const val CHANNEL_FIELDS = "... on User { login displayName profileImageURL(width: 150) primaryColorHex " +

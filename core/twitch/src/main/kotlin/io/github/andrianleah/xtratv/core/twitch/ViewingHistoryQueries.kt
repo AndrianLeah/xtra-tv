@@ -1,10 +1,9 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.time.Instant
 
 /** Where a past broadcast was left as Twitch keeps it, and when Twitch was told (ms since the epoch; 0 when it gave no time). */
 data class TwitchPosition(val ms: Long, val updatedAtMs: Long)
@@ -28,7 +27,7 @@ class ViewingHistoryQueries(private val gql: GqlClient) : ViewingHistorySource {
             ?: throw TwitchGqlException("no video in the answer")
         val history = video.self?.viewingHistory ?: return null
         val seconds = history.position?.takeIf { it >= 0 } ?: return null
-        val updatedAt = history.updatedAt?.let { quietly { Instant.parse(it).toEpochMilli() } } ?: 0L
+        val updatedAt = history.updatedAt.toInstantOrNull()?.toEpochMilli() ?: 0L
         return TwitchPosition(seconds * 1_000L, updatedAt)
     }
 

@@ -57,7 +57,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
         val login = node.login ?: return null
         return FollowedChannel(
             id = id, login = login, displayName = node.displayName ?: login, avatarUrl = node.profileImageURL,
-            colorHex = node.primaryColorHex?.takeIf { it.isNotBlank() }, followedAt = followedAt,
+            colorHex = node.colorHex, followedAt = followedAt,
             lastLiveAt = node.lastBroadcast?.startedAt, viewers = node.stream?.viewersCount,
         )
     }
@@ -89,14 +89,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
         override val edges: List<FollowEdge> = emptyList(), override val pageInfo: PageInfoJson? = null,
     ) : EdgePage
     @Serializable private class FollowEdge(
-        override val cursor: String? = null, val followedAt: String? = null, val node: FollowNode? = null,
+        override val cursor: String? = null, val followedAt: String? = null, val node: CasterJson? = null,
     ) : CursorEdge
-    @Serializable private class FollowNode(
-        val id: String? = null, val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null,
-        val primaryColorHex: String? = null, val lastBroadcast: LastBroadcast? = null, val stream: ViewersJson? = null,
-    )
-    @Serializable private class LastBroadcast(val startedAt: String? = null)
-    @Serializable private class ViewersJson(val viewersCount: Int? = null)
 
     @Serializable private class VideosData(val users: List<VideosUser?>? = null)
     @Serializable private class VideosUser(val login: String? = null, val displayName: String? = null, val videos: NodeEdgesJson<VideoNodeJson>? = null)

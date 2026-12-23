@@ -25,15 +25,28 @@ internal class StreamNodeJson(
 @Serializable
 internal class GameNameJson(val id: String? = null, val displayName: String? = null)
 
+/** A channel as every query returns it, with what each asks of it. */
 @Serializable
 internal class CasterJson(
     val id: String? = null,
     val login: String? = null,
     val displayName: String? = null,
     val profileImageURL: String? = null,
-    val primaryColorHex: String? = null,
+    private val primaryColorHex: String? = null,
     val stream: StreamNodeJson? = null,
-)
+    val lastBroadcast: LastBroadcastJson? = null,
+    val description: String? = null,
+    val followers: FollowersJson? = null,
+) {
+    /** The channel's own colour; null when it has chosen none. */
+    val colorHex: String? get() = primaryColorHex?.takeIf { it.isNotBlank() }
+}
+
+@Serializable
+internal class LastBroadcastJson(val startedAt: String? = null)
+
+@Serializable
+internal class FollowersJson(val totalCount: Int? = null)
 
 /** A video as every list of videos returns it; [owner] is asked for by the lists that do not know the channel. */
 @Serializable
@@ -122,7 +135,7 @@ internal fun StreamNodeJson.toLiveStream(caster: CasterJson? = broadcaster): Liv
         userId = who.id.orEmpty(), login = login, displayName = who.displayName ?: login,
         avatarUrl = who.profileImageURL, title = title.orEmpty(), category = game?.displayName,
         viewers = viewersCount ?: 0, startedAt = createdAt, previewUrl = previewImageURL,
-        colorHex = who.primaryColorHex?.takeIf { it.isNotBlank() },
+        colorHex = who.colorHex,
         streamId = id, categoryId = game?.id,
     )
 }

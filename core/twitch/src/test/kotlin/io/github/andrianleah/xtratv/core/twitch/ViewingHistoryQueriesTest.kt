@@ -54,6 +54,14 @@ class ViewingHistoryQueriesTest {
         assertNull(history.position("1000000001"))
     }
 
+    /** The place is known even when its time cannot be read. */
+    @Test
+    fun aTimeThatIsNoTimeIsNone() = runTest {
+        server.enqueue(MockResponse().setBody("""{"data":{"video":{"self":{"viewingHistory":{"position":600,"updatedAt":"yesterday"}}}}}"""))
+
+        assertEquals(TwitchPosition(600_000, 0), history.position("1000000001"))
+    }
+
     @Test
     fun savesInSeconds() = runTest {
         server.enqueue(MockResponse().setBody(fixture("viewed_video_saved.json")))
