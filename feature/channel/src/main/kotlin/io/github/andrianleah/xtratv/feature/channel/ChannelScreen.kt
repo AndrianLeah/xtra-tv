@@ -382,9 +382,9 @@ private fun HeaderButtons(
         }
         if (follow is FollowState.Shown) {
             // Keyed by the channel: another channel's state never plays the press burst.
-            key(follow.channelId) {
+            key(follow.id) {
                 FollowButton(
-                    followed = follow.followed, working = follow.working, failed = follow.failed,
+                    followed = follow.followed, phase = follow.phase,
                     onClick = { onFollowPress(follow) },
                     modifier = Modifier.focusRequester(followFocus),
                 )

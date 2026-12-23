@@ -123,8 +123,8 @@ internal fun Controls(
         val heart: @Composable () -> Unit = {
             if (follow is FollowState.Shown) {
                 // Keyed by the channel: another channel's state never plays the press burst.
-                key(follow.channelId) {
-                    FollowButton(follow.followed, follow.working, follow.failed, onFollow, Modifier.focusRequester(heartFocus), size = FollowButtonSize.Icon)
+                key(follow.id) {
+                    FollowButton(follow.followed, follow.phase, onFollow, Modifier.focusRequester(heartFocus), size = FollowButtonSize.Icon)
                 }
             }
         }

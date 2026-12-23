@@ -63,13 +63,13 @@ class ChannelViewModelTest {
     /** Twitch's follow answers: [status], after [failures] questions that fail; and what was asked, in order. */
     private class Follows(var status: FollowStatus? = FollowStatus("1", own = false, followed = false), var failures: Int = 0) : FollowSource {
         val asked = mutableListOf<String>()
-        override suspend fun followStatus(login: String): FollowStatus? {
-            asked += "status $login"
+        override suspend fun followStatus(name: String): FollowStatus? {
+            asked += "status $name"
             if (failures > 0) throw IOException("offline").also { failures-- }
             return status
         }
-        override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
-        override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
+        override suspend fun follow(id: String): Boolean { asked += "follow $id"; return true }
+        override suspend fun unfollow(id: String): Boolean { asked += "unfollow $id"; return true }
     }
 
     private fun viewModel(

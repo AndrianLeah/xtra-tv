@@ -83,10 +83,7 @@ interface CategorySource {
     suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?): Page<Clip>
 }
 
-/**
- * Following a category, through [FollowSource]'s functions: `login` carries the category's name (for `followStatus`) and
- * `channelId` the game's id (for `follow` and `unfollow`; it is also `FollowStatus.channelId`). `FollowStatus.own` is always false.
- */
+/** Following a category: the name is the category's own, the id its game's; nobody's own, ever. */
 interface CategoryFollowSource : FollowSource
 
 /** The categories the signed-in person follows, most watched first. */
@@ -139,16 +136,19 @@ fun interface RecordingSource {
     suspend fun recording(login: String): String?
 }
 
-/** Following a channel: whether the signed-in person does, and doing or undoing it. */
+/**
+ * Following a channel, or a category ([CategoryFollowSource]): whether the signed-in person does, asked by its name (a
+ * channel's is its login), and doing or undoing it, by the id of the answer.
+ */
 interface FollowSource {
-    /** Null when nobody is signed in or no channel has that [login]. */
-    suspend fun followStatus(login: String): FollowStatus?
+    /** Null when nobody is signed in or nothing has that [name]. */
+    suspend fun followStatus(name: String): FollowStatus?
 
     /** True when Twitch accepted it. */
-    suspend fun follow(channelId: String): Boolean
+    suspend fun follow(id: String): Boolean
 
     /** True when Twitch accepted it. */
-    suspend fun unfollow(channelId: String): Boolean
+    suspend fun unfollow(id: String): Boolean
 }
 
 /** Every channel the signed-in person follows (all pages, in Twitch's order). */

@@ -33,6 +33,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.FollowPhase
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
@@ -348,7 +349,7 @@ class ChannelScreenTest {
     fun aFailedFollowRetriesOnPress() {
         var retried = 0
         var asked = 0
-        showFollow(FollowState.Shown("1", followed = true, failed = true), onFollow = { asked++ }, onUnfollow = { asked++ }, onRetryFollow = { retried++ })
+        showFollow(FollowState.Shown("1", followed = true, phase = FollowPhase.Failed), onFollow = { asked++ }, onUnfollow = { asked++ }, onRetryFollow = { retried++ })
         compose.waitForIdle()
         compose.onNodeWithText("Try again").performClick()
         compose.waitForIdle()
@@ -369,7 +370,7 @@ class ChannelScreenTest {
     /** While Twitch answers a press, another opens nothing and calls nothing: a quick double press on Follow never asks to unfollow. */
     @Test
     fun aPressWhileWorkingDoesNothing() {
-        val follow = androidx.compose.runtime.mutableStateOf(FollowState.Shown("1", followed = true, working = true))
+        val follow = androidx.compose.runtime.mutableStateOf(FollowState.Shown("1", followed = true, phase = FollowPhase.Working))
         var calls = 0
         compose.setContent {
             TvMode {
@@ -387,7 +388,7 @@ class ChannelScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
 
-        compose.runOnIdle { follow.value = FollowState.Shown("1", followed = false, working = true) }
+        compose.runOnIdle { follow.value = FollowState.Shown("1", followed = false, phase = FollowPhase.Working) }
         compose.onNodeWithText("Follow").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
@@ -404,7 +405,7 @@ class ChannelScreenTest {
                     ChannelContent(
                         ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End)), null,
                         onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
-                        follow = follow.value, onUnfollow = { follow.value = FollowState.Shown("1", followed = false, working = true) },
+                        follow = follow.value, onUnfollow = { follow.value = FollowState.Shown("1", followed = false, phase = FollowPhase.Working) },
                     )
                 }
             }
@@ -749,9 +750,9 @@ class ChannelScreenTest {
     fun theScreenStartRefreshesFollow() {
         val asked = mutableListOf<String>()
         val follows = object : FollowSource {
-            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("1", own = false, followed = false) }
-            override suspend fun follow(channelId: String) = true
-            override suspend fun unfollow(channelId: String) = true
+            override suspend fun followStatus(name: String): FollowStatus? { asked += "status $name"; return FollowStatus("1", own = false, followed = false) }
+            override suspend fun follow(id: String) = true
+            override suspend fun unfollow(id: String) = true
         }
         val viewModel = ChannelViewModel(
             ChannelSource { page(null) }, VideosSource { _, _, _, _ -> Page(listOf(video("1")), null) }, ClipsSource { _, _, _ -> Page(emptyList(), null) },

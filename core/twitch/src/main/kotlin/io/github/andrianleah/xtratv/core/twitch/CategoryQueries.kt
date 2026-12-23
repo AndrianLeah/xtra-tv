@@ -66,24 +66,22 @@ class CategoryQueries(private val gql: GqlClient) : CategorySource, CategoryFoll
         return gql.query(CLIPS_QUERY, variables) { data: GameData<ClipsGame> -> data.game?.clips?.page(cursor) { it.toBroadcastClip() } }.orEmpty()
     }
 
-    /** [login] is the category's name. Null when nobody is signed in or no category has that name. */
-    override suspend fun followStatus(login: String): FollowStatus? =
-        gql.query(FOLLOW_QUERY, buildJsonObject { put("name", login) }) { data: StatusData ->
+    /** Null when nobody is signed in or no category has that name. */
+    override suspend fun followStatus(name: String): FollowStatus? =
+        gql.query(FOLLOW_QUERY, buildJsonObject { put("name", name) }) { data: StatusData ->
             val id = data.game?.id
-            if (data.currentUser?.id == null || id == null) null else FollowStatus(channelId = id, own = false, followed = data.game.self?.follow != null)
+            if (data.currentUser?.id == null || id == null) null else FollowStatus(id = id, own = false, followed = data.game.self?.follow != null)
         }
 
-    /** [channelId] is the game's id. */
-    override suspend fun follow(channelId: String): Boolean {
-        val result = gql.persistedMutation("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject { put("gameID", channelId) }, "followGame")
+    override suspend fun follow(id: String): Boolean {
+        val result = gql.persistedMutation("FollowGameButton_FollowGame", FOLLOW_HASH, buildJsonObject { put("gameID", id) }, "followGame")
         // Done only when Twitch answers with the follow it made.
         return result.obj("game").obj("self")?.present("follow") == true
     }
 
-    /** [channelId] is the game's id. */
-    override suspend fun unfollow(channelId: String): Boolean {
+    override suspend fun unfollow(id: String): Boolean {
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
-        return gql.persistedMutation("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject { put("gameID", channelId) }, "unfollowGame") != null
+        return gql.persistedMutation("FollowGameButton_UnfollowGame", UNFOLLOW_HASH, buildJsonObject { put("gameID", id) }, "unfollowGame") != null
     }
 
     override suspend fun followedCategories(): List<Category> =

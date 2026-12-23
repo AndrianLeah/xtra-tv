@@ -508,9 +508,9 @@ class CategoryScreenTest {
     fun theScreenStartRefreshesFollow() {
         val asked = mutableListOf<String>()
         val follows = object : CategoryFollowSource {
-            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("game-1", own = false, followed = false) }
-            override suspend fun follow(channelId: String) = true
-            override suspend fun unfollow(channelId: String) = true
+            override suspend fun followStatus(name: String): FollowStatus? { asked += "status $name"; return FollowStatus("game-1", own = false, followed = false) }
+            override suspend fun follow(id: String) = true
+            override suspend fun unfollow(id: String) = true
         }
         val categories = object : CategorySource {
             override suspend fun info(name: String): CategoryInfo? = null

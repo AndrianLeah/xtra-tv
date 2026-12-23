@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.toSize
+import io.github.andrianleah.xtratv.core.model.FollowPhase
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
@@ -57,9 +58,9 @@ enum class FollowButtonSize { Icon, Large }
 /**
  * Follow's own button (mockups "Follow, state by state" and "Pressing the heart"). Not [followed], an empty heart on a
  * button's grey, the light pill with focus; [followed], a full heart on Follow's own red, never the accent, with a ring
- * when focused, and the Icon one turns from a circle into a cookie. [working] dims it while Twitch answers, but never a
+ * when focused, and the Icon one turns from a circle into a cookie. [FollowPhase.Working] dims it while Twitch answers, but never a
  * burst: after a follow only once the burst has settled; it still takes the focus and the presses, which the state
- * ignores. [failed] offers to try again, in the grey. A follow from a press ([followed] and [working] at once) bursts
+ * ignores. [FollowPhase.Failed] offers to try again, in the grey. A follow from a press ([followed] and working at once) bursts
  * in full red: the round one becomes a burst on its way to the cookie, the heart pops and six little hearts fly out of
  * it, behind the round one and in front of the pill. Followed without working (Twitch's answer changed, from another
  * screen) only turns into the cookie. An unfollow turns back into the circle, and nothing moves when the button first
@@ -68,17 +69,17 @@ enum class FollowButtonSize { Icon, Large }
 @Composable
 fun FollowButton(
     followed: Boolean,
-    working: Boolean,
-    failed: Boolean,
+    phase: FollowPhase,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: FollowButtonSize = FollowButtonSize.Large,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val failed = phase == FollowPhase.Failed
     val lit = followed && !failed
-    val motion = rememberFollowMotion(followed, working, failed)
-    val dimmed = working && !motion.bursting
+    val motion = rememberFollowMotion(followed, phase)
+    val dimmed = phase == FollowPhase.Working && !motion.bursting
     val dim by animateFloatAsState(if (dimmed) XtraTheme.opacity.working else 1f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "working")
     val place = remember { HeartPlace() }
     val little = painterResource(R.drawable.ic_following)
@@ -209,17 +210,18 @@ private class FollowMotion(lit: Boolean) {
 }
 
 /**
- * What the button showed last: a press is a follow that it showed not followed, still [working] (a press shows followed
+ * What the button showed last: a press is a follow that it showed not followed, still working (a press shows followed
  * and working at once). Followed without working is Twitch's answer changing, from another screen: no press.
  */
 private class Shown(var followed: Boolean)
 
 @Composable
-private fun rememberFollowMotion(followed: Boolean, working: Boolean, failed: Boolean): FollowMotion {
+private fun rememberFollowMotion(followed: Boolean, phase: FollowPhase): FollowMotion {
+    val failed = phase == FollowPhase.Failed
     val lit = followed && !failed
     val motion = remember { FollowMotion(lit) }
     val shown = remember { Shown(followed) }
-    val press = lit && working && !shown.followed
+    val press = lit && phase == FollowPhase.Working && !shown.followed
     SideEffect { shown.followed = followed }
     val springs = MaterialTheme.motionScheme
     val scope = rememberCoroutineScope()

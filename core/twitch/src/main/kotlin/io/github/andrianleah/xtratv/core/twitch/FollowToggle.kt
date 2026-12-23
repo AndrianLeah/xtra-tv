@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.FollowPhase
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -14,12 +15,8 @@ import kotlinx.coroutines.launch
 sealed interface FollowState {
     data object Hidden : FollowState
 
-    data class Shown(
-        val channelId: String,
-        val followed: Boolean,
-        val working: Boolean = false,
-        val failed: Boolean = false,
-    ) : FollowState
+    /** [id]: the channel's, or the category's. */
+    data class Shown(val id: String, val followed: Boolean, val phase: FollowPhase = FollowPhase.Settled) : FollowState
 }
 
 /** What a press on the follow button does, on a channel page and in the player. */
@@ -29,11 +26,10 @@ enum class FollowPress { Follow, Ask, Retry, Ignore }
  * Ignored while Twitch answers (a quick second press never asks to unfollow); a failed one retries without asking; a
  * followed one asks before it unfollows; else it follows.
  */
-fun FollowState.Shown.pressed(): FollowPress = when {
-    working -> FollowPress.Ignore
-    failed -> FollowPress.Retry
-    followed -> FollowPress.Ask
-    else -> FollowPress.Follow
+fun FollowState.Shown.pressed(): FollowPress = when (phase) {
+    FollowPhase.Working -> FollowPress.Ignore
+    FollowPhase.Failed -> FollowPress.Retry
+    FollowPhase.Settled -> if (followed) FollowPress.Ask else FollowPress.Follow
 }
 
 /**
@@ -68,16 +64,16 @@ class FollowToggle(
     val state: StateFlow<FollowState> = mutable.asStateFlow()
     private var job: Job? = null
 
-    fun load(login: String) {
-        asked = login
+    fun load(name: String) {
+        asked = name
         job?.cancel()
         mutable.value = FollowState.Hidden
         job = scope.launch {
-            val status = status(login)
+            val status = status(name)
             mutable.value = if (status == null || status.own) {
                 FollowState.Hidden
             } else {
-                FollowState.Shown(status.channelId, status.followed)
+                FollowState.Shown(status.id, status.followed)
             }
         }
     }
@@ -88,23 +84,23 @@ class FollowToggle(
      * or the person's own channel, keeps what shows. Nothing while Twitch is already asked or answers a press, or while a
      * failure shows.
      */
-    fun refresh(login: String) {
-        asked = login
+    fun refresh(name: String) {
+        asked = name
         val now = mutable.value
-        if (job?.isActive == true || now is FollowState.Shown && (now.working || now.failed)) return
+        if (job?.isActive == true || now is FollowState.Shown && now.phase != FollowPhase.Settled) return
         job = scope.launch {
-            val status = status(login)
+            val status = status(name)
             if (status == null || status.own) return@launch
             mutable.value = when (val shown = mutable.value) {
                 is FollowState.Shown -> shown.copy(followed = status.followed)
-                FollowState.Hidden -> FollowState.Shown(status.channelId, status.followed)
+                FollowState.Hidden -> FollowState.Shown(status.id, status.followed)
             }
         }
     }
 
-    /** What Twitch says of [login], or null when it does not answer. */
-    private suspend fun status(login: String): FollowStatus? = try {
-        source.followStatus(login)
+    /** What Twitch says of [name], or null when it does not answer. */
+    private suspend fun status(name: String): FollowStatus? = try {
+        source.followStatus(name)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -118,20 +114,20 @@ class FollowToggle(
     /** Repeats what failed, without asking again. */
     fun retry() {
         val shown = mutable.value as? FollowState.Shown ?: return
-        if (shown.failed) change(to = !shown.followed)
+        if (shown.phase == FollowPhase.Failed) change(to = !shown.followed)
     }
 
     private fun change(to: Boolean) {
         val shown = mutable.value as? FollowState.Shown ?: return
-        if (shown.working || shown.followed == to) return
+        if (shown.phase == FollowPhase.Working || shown.followed == to) return
         job?.cancel()
-        mutable.value = shown.copy(followed = to, working = true, failed = false)
+        mutable.value = shown.copy(followed = to, phase = FollowPhase.Working)
         val unfollowing = if (to) null else asked?.let { pending?.start(it) }
         // The request runs in the application's scope: the screen going (Back at once after the heart) does not cancel it,
         // and an unfollow stays pending until Twitch has answered, not until the failure has been shown; a follow only tells its end.
         val request = requests.async {
             try {
-                if (to) source.follow(shown.channelId) else source.unfollow(shown.channelId)
+                if (to) source.follow(shown.id) else source.unfollow(shown.id)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -142,11 +138,11 @@ class FollowToggle(
         unfollowing?.let { request.invokeOnCompletion { _ -> it.finish() } }
         job = scope.launch {
             if (request.await()) {
-                mutable.value = shown.copy(followed = to)
+                mutable.value = shown.copy(followed = to, phase = FollowPhase.Settled)
             } else {
-                mutable.value = shown.copy(followed = !to, failed = true)
+                mutable.value = shown.copy(followed = !to, phase = FollowPhase.Failed)
                 delay(failedForMs)
-                mutable.value = shown.copy(followed = !to)
+                mutable.value = shown.copy(followed = !to, phase = FollowPhase.Settled)
             }
         }
     }

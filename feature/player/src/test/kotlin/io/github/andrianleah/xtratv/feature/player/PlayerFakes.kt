@@ -108,9 +108,9 @@ internal class FakeFollows(
     private val answer: suspend () -> Boolean = { true },
 ) : FollowSource {
     val asked = mutableListOf<String>()
-    override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return status }
-    override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return answer() }
-    override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return answer() }
+    override suspend fun followStatus(name: String): FollowStatus? { asked += "status $name"; return status }
+    override suspend fun follow(id: String): Boolean { asked += "follow $id"; return answer() }
+    override suspend fun unfollow(id: String): Boolean { asked += "unfollow $id"; return answer() }
 }
 
 /** Twitch's viewing history: [position] for any video (a throw when [fails]), and the saves it took, in order. */

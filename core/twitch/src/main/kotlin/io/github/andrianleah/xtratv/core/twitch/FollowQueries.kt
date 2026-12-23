@@ -17,24 +17,24 @@ import kotlinx.serialization.json.putJsonArray
  * those live now and their latest videos. Every query is a named operation: Twitch answers "service error" to an anonymous one.
  */
 class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedLiveSource, FollowedChannelsSource, FollowedVideosSource {
-    override suspend fun followStatus(login: String): FollowStatus? =
-        gql.query(STATUS_QUERY, buildJsonObject { put("login", login) }) { data: StatusData ->
+    override suspend fun followStatus(name: String): FollowStatus? =
+        gql.query(STATUS_QUERY, buildJsonObject { put("login", name) }) { data: StatusData ->
             val me = data.currentUser?.id
             val channel = data.user?.id
-            if (me == null || channel == null) null else FollowStatus(channelId = channel, own = me == channel, followed = data.user.self?.follower != null)
+            if (me == null || channel == null) null else FollowStatus(id = channel, own = me == channel, followed = data.user.self?.follower != null)
         }
 
-    override suspend fun follow(channelId: String): Boolean {
+    override suspend fun follow(id: String): Boolean {
         val input = buildJsonObject {
-            put("targetID", channelId)
+            put("targetID", id)
             put("disableNotifications", false)
         }
         // Done only when Twitch answers with the follow it made.
         return gql.persistedMutation("FollowButton_FollowUser", FOLLOW_HASH, input, "followUser")?.let { it.present("follow") && !it.present("error") } == true
     }
 
-    override suspend fun unfollow(channelId: String): Boolean {
-        val result = gql.persistedMutation("FollowButton_UnfollowUser", UNFOLLOW_HASH, buildJsonObject { put("targetID", channelId) }, "unfollowUser")
+    override suspend fun unfollow(id: String): Boolean {
+        val result = gql.persistedMutation("FollowButton_UnfollowUser", UNFOLLOW_HASH, buildJsonObject { put("targetID", id) }, "unfollowUser")
         // Twitch's answer has no `error` here: done when it answers with the mutation at all.
         return result?.present("error") == false
     }

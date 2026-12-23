@@ -307,8 +307,8 @@ private fun Header(name: String, info: CategoryInfo?, follow: FollowState, follo
         },
         actions = {
             if (follow is FollowState.Shown) {
-                key(follow.channelId) {
-                    FollowButton(followed = follow.followed, working = follow.working, failed = follow.failed, onClick = { onFollowPress(follow) }, modifier = followModifier)
+                key(follow.id) {
+                    FollowButton(followed = follow.followed, phase = follow.phase, onClick = { onFollowPress(follow) }, modifier = followModifier)
                 }
             }
         },

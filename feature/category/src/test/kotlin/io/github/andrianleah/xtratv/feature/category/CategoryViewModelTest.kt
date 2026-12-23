@@ -99,9 +99,9 @@ class CategoryViewModelTest {
     /** Following the category: [status] null when nobody is signed in. A fake: nothing here ever reaches Twitch. */
     private class FakeFollows(var status: FollowStatus? = FollowStatus("game-1", own = false, followed = false)) : CategoryFollowSource {
         val asked = mutableListOf<String>()
-        override suspend fun followStatus(login: String): FollowStatus? = status.also { asked += "status $login" }
-        override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
-        override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
+        override suspend fun followStatus(name: String): FollowStatus? = status.also { asked += "status $name" }
+        override suspend fun follow(id: String): Boolean { asked += "follow $id"; return true }
+        override suspend fun unfollow(id: String): Boolean { asked += "unfollow $id"; return true }
     }
 
     /** Where each video was left, in ms; [saved] can change while the page is away. */
