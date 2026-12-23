@@ -150,6 +150,21 @@ class CardGridTest {
         compose.onNodeWithTag("outside").assertIsFocused()
     }
 
+    /** Following's Videos asked again while one of them has the focus: it stays in sight, wherever the new list puts it. */
+    @Test
+    fun aReloadKeepsTheFocusedCardInSight() {
+        val many = (0 until 40).map { "v$it" }
+        var cards by mutableStateOf(many)
+        compose.setContent {
+            TvMode { XtraTvTheme { CardGrid(cards, key = { it }, focusKey = "v30", takeFocus = true, top = 120.px, resetKey = Unit) { video, modifier -> Card(video, modifier) } } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("v30").assertIsFocused()
+
+        compose.runOnIdle { cards = listOf("v30") + (many - "v30") }
+        compose.assertFocusedAndWhole("v30")
+    }
+
     /** Before the first page: two rows of card placeholders where the cards go, from [top], that never take the focus. */
     @Test
     fun skeletonStandsWhereTheCardsGo() {

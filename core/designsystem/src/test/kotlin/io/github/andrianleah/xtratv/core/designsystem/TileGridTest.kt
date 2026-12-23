@@ -170,6 +170,26 @@ class TileGridTest {
         compose.onNodeWithTag("c0").assertIsDisplayed().assertIsNotFocused()
     }
 
+    /** The new order brings its list with it: the grid shows its first tile all the same, not the one with the focus. */
+    @Test
+    fun aNewResetKeyWithItsListShowsTheFirstTile() {
+        var shown by mutableStateOf("last live" to many)
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    TileGrid(shown.second, key = { it }, focusKey = "c30", takeFocus = true, top = 0.px, resetKey = shown.first) { channel, modifier -> Tile(channel, modifier) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("c30").assertIsFocused()
+
+        compose.runOnIdle { shown = "name" to listOf("c39") + (many - "c39") }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("c39").assertIsDisplayed().assertIsNotFocused()
+    }
+
     /** A list that comes while the focus is outside the grid shows from its first tile, and the focus stays outside. */
     @Test
     fun aReloadWithNothingFocusedShowsTheFirstTile() {

@@ -22,17 +22,20 @@ import io.github.andrianleah.xtratv.core.model.More
  * [columns] columns:
  * - to [focusKey]'s card (else the first) when the grid appears with [takeFocus], and again each time [takeFocus] turns
  *   true (a tab pressed again); never while it is false (a panel is open over the grid and keeps the focus); a later list
- *   moves it only when the focused card leaves the list (see the last point);
- * - [onMore] when a card of the last row takes the focus while [more] is [More.Idle], and again when [more] turns Idle with
- *   a card of the last row still focused (a next page made only of cards already there);
+ *   moves it only when the focused card leaves the list (see below);
+ * - [onMore] when a card of the last row takes the focus while [more] is [More.Idle], when [more] turns Idle with a card of
+ *   the last row still focused (a next page made only of cards already there), and when a later list puts the focused card
+ *   in its last row;
  * - Try again ([moreRow]) gives the focus back to the card it was reached from, as the placeholders take the button away;
  * - when the card with the focus leaves [items] (a category unfollowed on its page, a list that shrinks), the focus goes to
  *   the card now in its place, or to the last card when the list got shorter than that; an empty list leaves it to the
  *   screen's message;
+ * - when a later list leaves the focused card out of sight, the grid scrolls to it: by itself the grid follows the first
+ *   card it showed, wherever that one went. A list that only got longer (a next page) moves nothing;
  * - with a [resetKey] (Following's tabs, whose lists reload under them): a new [resetKey] (an order), or a later list that
  *   comes while no card has the focus, shows the grid from its first card, which it would otherwise keep where the old
  *   first card went; the focus never moves for it, and a card that leaves hands the focus on as above. Without one, a later
- *   list leaves the grid where it is.
+ *   list that comes while no card has the focus leaves the grid where it is.
  * Put [GridFocus.state] on the grid and [GridFocus.card] on each card.
  */
 @Composable
@@ -69,7 +72,7 @@ internal fun <T> rememberGridFocus(
         withFrameNanos { }
         requester.requestFocus()
     }
-    LaunchedEffect(more) { if (more == More.Idle && focus.focused in lastRow) onMore() }
+    LaunchedEffect(more, lastRow) { if (more == More.Idle && focus.focused in lastRow) onMore() }
     LaunchedEffect(keys) {
         if (left < 0 || keys.isEmpty()) return@LaunchedEffect
         val index = left.coerceAtMost(keys.lastIndex)
@@ -85,11 +88,19 @@ internal fun <T> rememberGridFocus(
     LaunchedEffect(items, resetKey) {
         val reordered = resetKey != before.resetKey
         val reloaded = items != before.items
+        val longer = keys.take(before.items.size) == before.items.map(key)
         before.items = items
         before.resetKey = resetKey
         // A card that left hands the focus on in its place (above): the grid follows the focus there, not to the top.
-        if (resetKey == null || (reloaded && left >= 0)) return@LaunchedEffect
-        if (reordered || (reloaded && focus.focused == null)) grid.scrollToItem(0)
+        if (reloaded && left >= 0) return@LaunchedEffect
+        if (resetKey != null && (reordered || (reloaded && focus.focused == null))) {
+            grid.scrollToItem(0)
+        } else if (!longer) {
+            withFrameNanos { }
+            // The cards come first in the grid: a card's place in the list is its place there.
+            val index = keys.indexOf(focus.focused)
+            if (index >= 0 && !grid.showsWhole(index)) grid.scrollToItem(index)
+        }
     }
     return focus
 }
@@ -141,5 +152,10 @@ internal class GridFocus(val state: LazyGridState, private val requester: FocusR
     }
 }
 
+/** Whether the item at [index] is on screen from top to bottom; one kept only for its focus, scrolled away, is not. */
+private fun LazyGridState.showsWhole(index: Int): Boolean = with(layoutInfo) {
+    visibleItemsInfo.any { it.index == index && it.offset.y >= viewportStartOffset && it.offset.y + it.size.height <= viewportEndOffset }
+}
+
 /** The list and the reset key the grid showed last, to tell what changed from the first time. */
-private class ShownList(var items: List<*>, var resetKey: Any?)
+private class ShownList<T>(var items: List<T>, var resetKey: Any?)
