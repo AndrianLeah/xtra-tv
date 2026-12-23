@@ -69,6 +69,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import java.time.Clock
 import javax.inject.Singleton
 import kotlin.random.Random
 
@@ -79,6 +80,9 @@ object TwitchModule {
 
     @Provides @Singleton
     fun http(): OkHttpClient = appHttpClient()
+
+    /** The wall clock: how old what is on screen is. */
+    @Provides fun clock(): Clock = Clock.systemUTC()
 
     /** Whoever is watching now (Plan 8: one sign-in per person, `PeopleModule`). */
     @Provides fun signedIn(store: CurrentTokens): SignedIn = store

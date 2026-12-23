@@ -7,27 +7,35 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
-import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.SearchAllRoute
-import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.SearchGroupSource
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** What Show all shows: its [group], and that group's list in pages; the other two stay [Paged.Loading], never asked. */
-data class SearchAllState(
-    val group: SearchGroup,
-    val channels: Paged<ChannelResult> = Paged.Loading,
-    val categories: Paged<Category> = Paged.Loading,
-    val videos: Paged<Video> = Paged.Loading,
-)
+/** What Show all shows: one [group]'s list, in pages. */
+sealed interface SearchAllState {
+    val group: SearchGroup
+
+    data class Channels(val list: Paged<ChannelResult> = Paged.Loading) : SearchAllState {
+        override val group get() = SearchGroup.Channels
+    }
+
+    data class Categories(val list: Paged<Category> = Paged.Loading) : SearchAllState {
+        override val group get() = SearchGroup.Categories
+    }
+
+    data class Videos(val list: Paged<Video> = Paged.Loading) : SearchAllState {
+        override val group get() = SearchGroup.Videos
+    }
+}
 
 /**
  * Search's Show all (`SearchAllRoute`'s `query` and `group`): the group alone, from its first page, in Twitch's order,
@@ -42,45 +50,38 @@ class SearchAllViewModel @Inject constructor(private val saved: SavedStateHandle
     val query: String = route.query
 
     /** The route carries the group's name: a route never carries an enum. */
-    private val group = SearchGroup.valueOf(route.group)
-
-    private val _state = MutableStateFlow(SearchAllState(group))
-    val state: StateFlow<SearchAllState> = _state.asStateFlow()
-
-    private val pager: Pager<*> = when (group) {
-        SearchGroup.Channels -> pager({ it.login }, { source.channels(query, it) }) { shown, channels -> shown.copy(channels = channels) }
-        SearchGroup.Categories -> pager({ it.name }, { source.categories(query, it) }) { shown, categories -> shown.copy(categories = categories) }
-        SearchGroup.Videos -> pager({ it.id }, { source.videos(query, it) }) { shown, videos -> shown.copy(videos = videos) }
+    private val list: GroupList<*> = when (SearchGroup.valueOf(route.group)) {
+        SearchGroup.Channels -> GroupList(Pager(viewModelScope, { it.login }) { source.channels(query, it) }, SearchAllState::Channels)
+        SearchGroup.Categories -> GroupList(Pager(viewModelScope, { it.name }) { source.categories(query, it) }, SearchAllState::Categories)
+        SearchGroup.Videos -> GroupList(Pager(viewModelScope, { it.id }) { source.videos(query, it) }, SearchAllState::Videos)
     }
+    val state: StateFlow<SearchAllState> = list.state(viewModelScope)
 
     /** The grid's key of the item opened last (`channel-<login>`, a category's name, `video-<id>`), so the focus goes back to it. */
     val lastOpened: String? get() = saved[LAST_OPENED]
 
     init {
-        pager.load()
+        list.pager.load()
     }
 
     /** The next page, when a card of the grid's last row has the focus. */
-    fun more() = pager.more()
+    fun more() = list.pager.more()
 
-    /** Try again under the grid, after its next page failed: that page is asked again. */
-    fun retryMore() = pager.retry()
-
-    /** The page's own Try again, after the first page failed: it is asked again. */
-    fun retry() = pager.retry()
+    /** Try again, in the page's place or under the grid: the page that failed, the first or a next one, is asked again. */
+    fun retry() = list.pager.retry()
 
     /** [key] as [lastOpened] says it. */
     fun opened(key: String) {
         saved[LAST_OPENED] = key
     }
 
-    /** A pager for the group's items, told apart by [key], whose state [show] puts in the page's. */
-    private fun <T> pager(key: (T) -> String, fetch: suspend (cursor: String?) -> Page<T>, show: (SearchAllState, Paged<T>) -> SearchAllState): Pager<T> =
-        Pager(viewModelScope, key, fetch).also { pager ->
-            viewModelScope.launch { pager.state.collect { paged -> _state.update { show(it, paged) } } }
-        }
-
     private companion object {
         const val LAST_OPENED = "last_opened"
     }
+}
+
+/** A group's [pager], and what its list is on the page ([show]). */
+private class GroupList<T>(val pager: Pager<T>, private val show: (Paged<T>) -> SearchAllState) {
+    fun state(scope: CoroutineScope): StateFlow<SearchAllState> =
+        pager.state.map(show).stateIn(scope, SharingStarted.Eagerly, show(pager.state.value))
 }

@@ -1,24 +1,24 @@
 package io.github.andrianleah.xtratv.feature.category
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,27 +27,27 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
-import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.FollowStatus
-import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +60,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -505,7 +506,7 @@ class CategoryScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Clock.systemUTC(),
         )
         compose.setContent { TvMode { XtraTvTheme { CategoryScreen(onStream = { _, _ -> }, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
         compose.waitForIdle()

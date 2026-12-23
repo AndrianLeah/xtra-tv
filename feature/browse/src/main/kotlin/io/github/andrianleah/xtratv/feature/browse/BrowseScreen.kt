@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.browse
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -49,9 +50,10 @@ fun BrowseScreen(
     viewModel: BrowseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Each time Browse shows, Followed asks again, quietly: back from a category's page, one unfollowed there is gone.
+    // Each time Browse shows, Followed asks again, quietly (back from a category's page, one unfollowed there is gone), and so
+    // do live streams a few minutes old.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshFollowed()
+        viewModel.start()
         onPauseOrDispose { }
     }
     BrowseContent(
@@ -101,13 +103,10 @@ internal fun BrowseContent(
                     Text(stringResource(R.string.browse_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(space.titleTabs))
                     TabsWithPill(
-                        labels = listOfNotNull(
-                            stringResource(R.string.browse_live),
-                            stringResource(R.string.browse_categories),
-                            state.followed?.let { stringResource(R.string.browse_followed) },
-                        ),
-                        selected = tab.ordinal,
-                        onSelect = { index -> choices.startOver { onTab(BrowseTab.entries[index]) } },
+                        tabs = if (state.followed == null) BrowseTab.entries - BrowseTab.Followed else BrowseTab.entries,
+                        label = { stringResource(it.label) },
+                        selected = tab,
+                        onSelect = { choices.startOver { onTab(it) } },
                         pill = if (tab == BrowseTab.Live) choiceText(stringResource(state.order.label), languages = state.languages) else null,
                         onPill = choices::openPanel,
                         pillFocus = choices.pillFocus,
@@ -169,6 +168,14 @@ internal fun BrowseContent(
         }
     }
 }
+
+@get:StringRes
+private val BrowseTab.label: Int
+    get() = when (this) {
+        BrowseTab.Live -> R.string.browse_live
+        BrowseTab.Categories -> R.string.browse_categories
+        BrowseTab.Followed -> R.string.browse_followed
+    }
 
 /** A tab's list: [loading]'s placeholders while it loads, then its items and what follows them, or a message. */
 @Composable

@@ -302,10 +302,10 @@ class SearchScreenTest {
     /** More items than places: the row keeps its last place for Show all (the rule, then the page). */
     @Test
     fun aFullRowKeepsAPlaceForShowAll() {
-        assertEquals((0..5).toList() to true, shown((0..9).toList(), places = 7, more = false))
-        assertEquals((0..6).toList() to false, shown((0..6).toList(), places = 7, more = false))
-        assertEquals((0..2).toList() to true, shown((0..3).toList(), places = 4, more = true))
-        assertEquals((0..1).toList() to true, shown((0..1).toList(), places = 4, more = true))
+        assertEquals(ShownItems((0..5).toList(), showAll = true), shown((0..9).toList(), places = 7, more = false))
+        assertEquals(ShownItems((0..6).toList(), showAll = false), shown((0..6).toList(), places = 7, more = false))
+        assertEquals(ShownItems((0..2).toList(), showAll = true), shown((0..3).toList(), places = 4, more = true))
+        assertEquals(ShownItems((0..1).toList(), showAll = true), shown((0..1).toList(), places = 4, more = true))
         show(found(channels = 10))
         (0..5).forEach { compose.onNodeWithTag("channel-c$it").assertExists() }
         compose.onNodeWithTag("channel-c6").assertDoesNotExist()

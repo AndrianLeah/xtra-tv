@@ -15,6 +15,7 @@ import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 
 enum class BrowseTab { Live, Categories, Followed }
@@ -51,7 +53,7 @@ data class BrowseState(
 
 /**
  * The live streams load as soon as the order and the languages remembered are known, and again each time either changes
- * (the languages are every list's, a category's too); the categories load once; Followed loads when someone is signed in,
+ * (the languages are every list's, a category's too) and when Browse shows again and they are old; the categories load once; Followed loads when someone is signed in,
  * and again, quietly, each time Browse shows ([refreshFollowed]) and each time an unfollow ends ([PendingFollows]), a category
  * being unfollowed left out meanwhile. Switching tabs asks nothing.
  */
@@ -64,12 +66,13 @@ class BrowseViewModel @Inject constructor(
     private val account: SignedIn,
     private val saved: SavedStateHandle,
     private val pending: PendingFollows,
+    clock: Clock,
 ) : ViewModel() {
     private val _state = MutableStateFlow(firstState())
     val state: StateFlow<BrowseState> = _state.asStateFlow()
 
     /** Asks in the order and languages shown: a new choice starts the list over before its next page is asked. */
-    private val livePager = Pager<LiveStream>(viewModelScope, { it.login }) { cursor ->
+    private val livePager = Pager<LiveStream>(viewModelScope, { it.login }, clock::millis) { cursor ->
         val shown = _state.value
         live.liveStreams(shown.order, shown.languages, cursor)
     }
@@ -125,6 +128,12 @@ class BrowseViewModel @Inject constructor(
             BrowseTab.Categories -> categoriesPager.retry()
             BrowseTab.Followed -> if (_state.value.followed == Paged.Unreachable) loadFollowed(quiet = false)
         }
+    }
+
+    /** Browse shows (again): Followed is asked again, and the live streams once they are old, both quietly. */
+    fun start() {
+        refreshFollowed()
+        livePager.refresh(LIVE_LIST_AGE_MS)
     }
 
     /**

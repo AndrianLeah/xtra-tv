@@ -23,11 +23,13 @@ import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
+import io.github.andrianleah.xtratv.core.twitch.LoadOnShow
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,7 +67,8 @@ private data class Choices(val videoType: VideoType, val videoOrder: VideoOrder,
 
 /**
  * The page loads at once, its videos as soon as the choices remembered are known; clips and the schedule load the first
- * time their tab opens. Each list loads again when its choices change.
+ * time their tab opens. Each list loads again when its choices change ([LoadOnShow]). The header is asked again, quietly,
+ * each time the page shows ([refreshHeader]).
  */
 @HiltViewModel
 class ChannelViewModel @Inject constructor(
@@ -82,11 +85,7 @@ class ChannelViewModel @Inject constructor(
     private val login: String = checkNotNull(saved["login"])
     private val _state = MutableStateFlow(ChannelState(login, tab = saved.enumOrNull<ChannelTab>(TAB) ?: ChannelTab.Videos))
     val state: StateFlow<ChannelState> = _state.asStateFlow()
-    private var clipsShown = false
-    private var scheduleShown = false
-
-    /** The choices the lists were last asked in; null until the settings are known. */
-    private var asked: Choices? = null
+    private var headerJob: Job? = null
     private val watchedShares = WatchedShares(viewModelScope, positions)
     private val toggle = FollowToggle(follows, viewModelScope, requests)
 
@@ -99,6 +98,12 @@ class ChannelViewModel @Inject constructor(
 
     /** The schedule is one page, keyed by the segment's id: a segment Twitch repeats shows once, as it came first. */
     private val schedulePager = Pager<ScheduleSegment>(viewModelScope, { it.id }) { Page(schedules.schedule(login), next = null) }
+
+    private val videosList = LoadOnShow<Pair<VideoType, VideoOrder>>(videosPager)
+    private val clipsList = LoadOnShow<ClipPeriod>(clipsPager)
+
+    /** The schedule is asked in no choice. */
+    private val scheduleList = LoadOnShow<Unit>(schedulePager).apply { ask(Unit) }
 
     /** Follow, beside Watch live: hidden until Twitch says whether this person follows the channel. */
     val follow: StateFlow<FollowState> = toggle.state
@@ -125,9 +130,10 @@ class ChannelViewModel @Inject constructor(
                 ::Choices,
             ).distinctUntilChanged().collect(::chosen)
         }
-        loadHeader()
+        loadHeader(quiet = false)
         toggle.load(login)
-        showing(_state.value.tab)
+        videosList.show() // the first tab's list loads with the page, whichever tab was left open
+        list(_state.value.tab).show()
     }
 
     fun follow() = toggle.follow()
@@ -142,16 +148,7 @@ class ChannelViewModel @Inject constructor(
     fun select(tab: ChannelTab) {
         saved[TAB] = tab.name
         _state.update { it.copy(tab = tab) }
-        showing(tab)
-    }
-
-    /** A tab's list is asked for when it first shows; the videos follow their choices. */
-    private fun showing(tab: ChannelTab) {
-        when (tab) {
-            ChannelTab.Videos -> Unit
-            ChannelTab.Clips -> showClips()
-            ChannelTab.Schedule -> showSchedule()
-        }
+        list(tab).show()
     }
 
     /** Remember the choices for the person watching, for every channel; the lists follow the settings. */
@@ -168,22 +165,14 @@ class ChannelViewModel @Inject constructor(
     }
 
     /** The shown tab's next page, when a card of its last row has the focus; the schedule is one page, so it has none. */
-    fun more() = when (_state.value.tab) {
-        ChannelTab.Videos -> videosPager.more()
-        ChannelTab.Clips -> clipsPager.more()
-        ChannelTab.Schedule -> schedulePager.more()
-    }
+    fun more() = pager(_state.value.tab).more()
 
     /** Try again under a list that failed to load its next page: only that list asks again. */
-    fun retryMore() = when (_state.value.tab) {
-        ChannelTab.Videos -> videosPager.retry()
-        ChannelTab.Clips -> clipsPager.retry()
-        ChannelTab.Schedule -> schedulePager.retry()
-    }
+    fun retryMore() = pager(_state.value.tab).retry()
 
     fun retry() {
         val now = _state.value
-        if (now.header == HeaderState.Unreachable) loadHeader()
+        if (now.header == HeaderState.Unreachable) loadHeader(quiet = false)
         if (now.videos == Paged.Unreachable) videosPager.retry()
         if (now.clips == Paged.Unreachable) clipsPager.retry()
         if (now.schedule == Paged.Unreachable) schedulePager.retry()
@@ -200,41 +189,43 @@ class ChannelViewModel @Inject constructor(
         watchedShares.refreshAgain()
     }
 
-    private fun loadHeader() {
-        _state.update { it.copy(header = HeaderState.Loading) }
-        viewModelScope.launch {
+    /** Back on the page: the stream may have ended or started meanwhile. What shows stays until the answer, and when there is none. */
+    fun refreshHeader() {
+        if (headerJob?.isActive != true) loadHeader(quiet = true)
+    }
+
+    /** [quiet]: only a page takes the place of what shows, never a wait or a failure. */
+    private fun loadHeader(quiet: Boolean) {
+        if (!quiet) _state.update { it.copy(header = HeaderState.Loading) }
+        headerJob = viewModelScope.launch {
             val header = try {
                 channels.channel(login)?.let { HeaderState.Ready(it) } ?: HeaderState.Unknown
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 HeaderState.Unreachable
             }
-            _state.update { it.copy(header = header) }
+            if (!quiet || header is HeaderState.Ready) _state.update { it.copy(header = header) }
         }
     }
 
-    /** Shows [now] and asks again each list whose choices changed; clips only once their tab has shown. */
+    /** Shows [now], then asks each list again whose choices changed. */
     private fun chosen(now: Choices) {
-        val before = asked
-        asked = now
         _state.update { it.copy(videoType = now.videoType, videoOrder = now.videoOrder, period = now.period) }
-        if (before == null || before.videoType != now.videoType || before.videoOrder != now.videoOrder) videosPager.load()
-        if (clipsShown && (before == null || before.period != now.period)) clipsPager.load()
+        videosList.ask(now.videoType to now.videoOrder)
+        clipsList.ask(now.period)
     }
 
-    /** The first time Clips shows, they load: at once if the choices are known, else as soon as they are. */
-    private fun showClips() {
-        if (clipsShown) return
-        clipsShown = true
-        if (asked != null) clipsPager.load()
+    private fun list(tab: ChannelTab): LoadOnShow<*> = when (tab) {
+        ChannelTab.Videos -> videosList
+        ChannelTab.Clips -> clipsList
+        ChannelTab.Schedule -> scheduleList
     }
 
-    /** The first time Schedule shows, the channel's next streams load; they are one list, with no next page. */
-    private fun showSchedule() {
-        if (scheduleShown) return
-        scheduleShown = true
-        schedulePager.load()
+    private fun pager(tab: ChannelTab): Pager<*> = when (tab) {
+        ChannelTab.Videos -> videosPager
+        ChannelTab.Clips -> clipsPager
+        ChannelTab.Schedule -> schedulePager
     }
 
     private companion object {

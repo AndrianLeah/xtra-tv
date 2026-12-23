@@ -43,10 +43,10 @@ class TabsWithPillTest {
     @get:Rule val compose = createComposeRule()
     private val pillFocus = FocusRequester()
     private val selectedFocus = FocusRequester()
-    private var picked: Int? = null
+    private var picked: String? = null
 
     /** The tabs over a row of [CARDS] cards, [CARD] wide; the pill opens a panel whose Back gives the focus back to the pill. */
-    private fun show(pill: String?, selected: Int = 0) {
+    private fun show(pill: String?, selected: String = "Live", tabs: List<String> = listOf("Live", "Videos", "Channels")) {
         compose.setContent {
             val inputMode = LocalInputModeManager.current
             SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
@@ -54,7 +54,7 @@ class TabsWithPillTest {
                 var open by remember { mutableStateOf(false) }
                 Box(Modifier.fillMaxSize()) {
                     Column {
-                        TabsWithPill(listOf("Live", "Videos", "Channels"), selected, { picked = it }, pill, onPill = { open = true }, pillFocus, selectedFocus)
+                        TabsWithPill(tabs, { it }, selected, { picked = it }, pill, onPill = { open = true }, pillFocus, selectedFocus)
                         Row { repeat(CARDS) { Box(Modifier.size(CARD.px).testTag("card-$it").focusable()) } }
                     }
                     if (open) {
@@ -85,7 +85,7 @@ class TabsWithPillTest {
     /** Up from the list lands on the tab in use, not on whichever is nearest, even from under the pill. */
     @Test
     fun upFromBelowLandsOnTheSelectedTab() {
-        show(pill = "Most viewers", selected = 0)
+        show(pill = "Most viewers")
         val pill = compose.onNodeWithTag("choice-pill").getUnclippedBoundsInRoot()
         val under = (0 until CARDS).first { index ->
             val card = compose.onNodeWithTag("card-$index").getUnclippedBoundsInRoot()
@@ -104,7 +104,7 @@ class TabsWithPillTest {
     /** Right from the last tab reaches the pill, which opens its panel; closed, the panel gives the focus back to the pill. */
     @Test
     fun thePillTakesFocusBack() {
-        show(pill = "Last live", selected = 2)
+        show(pill = "Last live", selected = "Channels")
         compose.onNodeWithTag("choice-pill").assertTextEquals("Last live")
         compose.onNodeWithTag("card-0").requestFocus()
         press(Key.DirectionUp)
@@ -125,6 +125,20 @@ class TabsWithPillTest {
         compose.onNodeWithTag("choice-Name").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals("the tabs were not picked", null, picked)
+    }
+
+    /** Without the tab in the middle, the ones after it are still themselves: the one in use has the focus from below, and OK picks the one it says. */
+    @Test
+    fun aHiddenTabInTheMiddleKeepsTheOthers() {
+        show(pill = null, selected = "Channels", tabs = listOf("Live", "Channels"))
+        compose.onNodeWithTag("card-0").requestFocus()
+        press(Key.DirectionUp)
+        compose.onNodeWithTag("tab-1").assertTextEquals("Channels").assertIsFocused()
+        press(Key.DirectionCenter)
+        assertEquals("Channels", picked)
+        press(Key.DirectionLeft)
+        press(Key.DirectionCenter)
+        assertEquals("Live", picked)
     }
 
     /** The list under the tabs starts where the pill ends (it is taller than the tabs, centred on them), plus `grid-top`. */

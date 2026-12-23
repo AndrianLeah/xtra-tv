@@ -54,7 +54,6 @@ fun SearchAllScreen(
         onCategory = { viewModel.opened(it.name); onCategory(it) },
         onVideo = { viewModel.opened(videoKey(it.id)); onVideo(it) },
         onMore = viewModel::more,
-        onRetryMore = viewModel::retryMore,
         onRetry = viewModel::retry,
     )
 }
@@ -64,7 +63,7 @@ fun SearchAllScreen(
  * top bar; the group's name for the title with “[query]” beside it; then the group's grid, `grid-top` under content-top,
  * as Search's rows show it: channel tiles seven a row, box art, video cards with the channel's name. [lastOpened] is the
  * grid's key of the item to focus (`channel-<login>`, a category's name, `video-<id>`). [onMore] asks for the next page,
- * [onRetryMore] again for one that failed, [onRetry] for a first page that failed.
+ * [onRetry] again for one that failed, the first or a next one.
  */
 @Composable
 internal fun SearchAllContent(
@@ -75,7 +74,6 @@ internal fun SearchAllContent(
     onCategory: (Category) -> Unit,
     onVideo: (Video) -> Unit,
     onMore: () -> Unit,
-    onRetryMore: () -> Unit,
     onRetry: () -> Unit,
 ) {
     val space = XtraTheme.space
@@ -84,24 +82,24 @@ internal fun SearchAllContent(
         navigation = {},
     ) {
         val top = space.gridTop
-        when (state.group) {
-            SearchGroup.Channels -> GroupGrid(state.channels, query, onRetry, loading = { TileGridSkeleton(top) }) { channels, more ->
+        when (state) {
+            is SearchAllState.Channels -> GroupGrid(state.list, query, onRetry, loading = { TileGridSkeleton(top) }) { channels, more ->
                 TileGrid(
                     channels, key = { channelKey(it.login) }, focusKey = lastOpened, takeFocus = true, top = top,
-                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_channels), onRetryMore = onRetryMore,
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_channels), onRetryMore = onRetry,
                 ) { channel, modifier -> FoundChannel(channel, { onChannel(channel.login) }, modifier) }
             }
-            SearchGroup.Categories -> GroupGrid(state.categories, query, onRetry, loading = { CategoryGridSkeleton(top) }) { categories, more ->
+            is SearchAllState.Categories -> GroupGrid(state.list, query, onRetry, loading = { CategoryGridSkeleton(top) }) { categories, more ->
                 CategoryGrid(
                     categories, lastOpened, onCategory, top = top,
-                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_categories), onRetryMore = onRetryMore,
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_categories), onRetryMore = onRetry,
                 )
             }
-            SearchGroup.Videos -> GroupGrid(state.videos, query, onRetry, loading = { CardGridSkeleton(top) }) { videos, more ->
+            is SearchAllState.Videos -> GroupGrid(state.list, query, onRetry, loading = { CardGridSkeleton(top) }) { videos, more ->
                 val now = remember { Instant.now() }
                 CardGrid(
                     videos, key = { videoKey(it.id) }, focusKey = lastOpened, takeFocus = true, top = top,
-                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_videos), onRetryMore = onRetryMore,
+                    more = more, onMore = onMore, moreFailed = stringResource(R.string.search_more_failed_videos), onRetryMore = onRetry,
                 ) { video, modifier -> FoundVideo(video, now, { onVideo(video) }, modifier) }
             }
         }

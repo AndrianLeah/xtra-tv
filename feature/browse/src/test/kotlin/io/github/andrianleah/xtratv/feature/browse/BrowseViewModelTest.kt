@@ -12,6 +12,7 @@ import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
+import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
@@ -34,6 +35,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BrowseViewModelTest {
@@ -63,7 +68,16 @@ class BrowseViewModelTest {
         account: SignedIn = Account(),
         saved: SavedStateHandle = SavedStateHandle(),
         pending: PendingFollows = PendingFollows(),
-    ) = BrowseViewModel(live, top, followed, settings, account, saved, pending)
+        clock: Clock = Clock.systemUTC(),
+    ) = BrowseViewModel(live, top, followed, settings, account, saved, pending, clock)
+
+    /** The wall clock, moved by hand. */
+    private class HandClock(var ms: Long = 0) : Clock() {
+        override fun millis() = ms
+        override fun instant(): Instant = Instant.ofEpochMilli(ms)
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId): Clock = this
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -363,5 +377,30 @@ class BrowseViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(Paged.Empty, vm.state.value.followed)
+    }
+
+    /** Back in Browse after a stream: live streams a few minutes old are asked again, quietly; younger ones are not, nor on the first start. */
+    @Test
+    fun anOldLiveListIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val clock = HandClock()
+        var now = "a"
+        val live = FakeLive { Page(listOf(stream(now)), null) }
+        val vm = viewModel(live, clock = clock)
+        vm.start()
+        runCurrent()
+        assertEquals(1, live.asked.size)
+
+        now = "b"
+        clock.ms = LIVE_LIST_AGE_MS
+        vm.start()
+        runCurrent()
+        assertEquals(1, live.asked.size)
+
+        clock.ms = LIVE_LIST_AGE_MS + 1
+        vm.start()
+        assertEquals("what shows stays until the answer", Paged.Ready(listOf(stream("a")), More.End), vm.state.value.live)
+        runCurrent()
+        assertEquals(2, live.asked.size)
+        assertEquals(Paged.Ready(listOf(stream("b")), More.End), vm.state.value.live)
     }
 }

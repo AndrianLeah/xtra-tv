@@ -82,6 +82,14 @@ class SearchAllViewModelTest {
     private fun viewModel(source: SearchGroupSource, group: SearchGroup = SearchGroup.Channels, handle: SavedStateHandle = saved(SearchAllRoute("minecraft", group.name))) =
         SearchAllViewModel(handle, source)
 
+    /** The list shown, whichever group's it is. */
+    private val SearchAllViewModel.list: Paged<*>
+        get() = when (val shown = state.value) {
+            is SearchAllState.Channels -> shown.list
+            is SearchAllState.Categories -> shown.list
+            is SearchAllState.Videos -> shown.list
+        }
+
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
@@ -94,23 +102,23 @@ class SearchAllViewModelTest {
             videos = { Page(listOf(video("v1")), null) },
         )
         val channels = viewModel(source, SearchGroup.Channels)
-        assertEquals(SearchAllState(SearchGroup.Channels), channels.state.value)
+        assertEquals(SearchAllState.Channels(), channels.state.value)
         assertEquals("minecraft", channels.query)
         runCurrent()
         assertEquals(listOf("channels minecraft null"), source.asked)
-        assertEquals(SearchAllState(SearchGroup.Channels, channels = Paged.Ready(listOf(channel("mara", viewers = 120)), More.End)), channels.state.value)
+        assertEquals(SearchAllState.Channels(Paged.Ready(listOf(channel("mara", viewers = 120)), More.End)), channels.state.value)
 
         source.asked.clear()
         val categories = viewModel(source, SearchGroup.Categories)
         runCurrent()
         assertEquals(listOf("categories minecraft null"), source.asked)
-        assertEquals(SearchAllState(SearchGroup.Categories, categories = Paged.Ready(listOf(category("Minecraft")), More.End)), categories.state.value)
+        assertEquals(SearchAllState.Categories(Paged.Ready(listOf(category("Minecraft")), More.End)), categories.state.value)
 
         source.asked.clear()
         val videos = viewModel(source, SearchGroup.Videos)
         runCurrent()
         assertEquals(listOf("videos minecraft null"), source.asked)
-        assertEquals(SearchAllState(SearchGroup.Videos, videos = Paged.Ready(listOf(video("v1")), More.End)), videos.state.value)
+        assertEquals(SearchAllState.Videos(Paged.Ready(listOf(video("v1")), More.End)), videos.state.value)
     }
 
     /** Each next page is asked from the cursor the group gave last; a blank one is the end. */
@@ -127,16 +135,16 @@ class SearchAllViewModelTest {
         )
         val vm = viewModel(source)
         runCurrent()
-        assertEquals(Paged.Ready(listOf(channel("a"), channel("b")), More.Idle), vm.state.value.channels)
+        assertEquals(Paged.Ready(listOf(channel("a"), channel("b")), More.Idle), vm.list)
 
         vm.more()
         runCurrent()
-        assertEquals(Paged.Ready(listOf(channel("a"), channel("b"), channel("c")), More.Idle), vm.state.value.channels)
+        assertEquals(Paged.Ready(listOf(channel("a"), channel("b"), channel("c")), More.Idle), vm.list)
 
         vm.more()
         runCurrent()
         assertEquals(listOf("channels minecraft null", "channels minecraft MTA=", "channels minecraft NDA="), source.asked)
-        assertEquals(Paged.Ready(listOf("a", "b", "c", "d").map { channel(it) }, More.End), vm.state.value.channels)
+        assertEquals(Paged.Ready(listOf("a", "b", "c", "d").map { channel(it) }, More.End), vm.list)
 
         vm.more()
         runCurrent()
@@ -160,16 +168,16 @@ class SearchAllViewModelTest {
         videos.more()
         runCurrent()
 
-        assertEquals(Paged.Ready(listOf(channel("a"), channel("b"), channel("c")), More.End), channels.state.value.channels)
-        assertEquals(Paged.Ready(listOf(category("Chess"), category("Go")), More.End), categories.state.value.categories)
-        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.End), videos.state.value.videos)
+        assertEquals(Paged.Ready(listOf(channel("a"), channel("b"), channel("c")), More.End), channels.list)
+        assertEquals(Paged.Ready(listOf(category("Chess"), category("Go")), More.End), categories.list)
+        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.End), videos.list)
     }
 
     @Test
     fun anEmptyGroupSaysSo() = runTest(dispatcher) {
         val vm = viewModel(FakeGroups(), SearchGroup.Categories)
         runCurrent()
-        assertEquals(SearchAllState(SearchGroup.Categories, categories = Paged.Empty), vm.state.value)
+        assertEquals(SearchAllState.Categories(Paged.Empty), vm.state.value)
     }
 
     /** The first page failed: the page's Try again asks for it again; a next page that failed asks again from its cursor. */
@@ -189,22 +197,22 @@ class SearchAllViewModelTest {
         )
         val vm = viewModel(source, SearchGroup.Videos)
         runCurrent()
-        assertEquals(Paged.Unreachable, vm.state.value.videos)
+        assertEquals(Paged.Unreachable, vm.list)
 
         reachable = true
         vm.retry()
         runCurrent()
-        assertEquals(Paged.Ready(listOf(video("1")), More.Idle), vm.state.value.videos)
+        assertEquals(Paged.Ready(listOf(video("1")), More.Idle), vm.list)
 
         vm.more()
         runCurrent()
-        assertEquals(Paged.Ready(listOf(video("1")), More.Failed), vm.state.value.videos)
+        assertEquals(Paged.Ready(listOf(video("1")), More.Failed), vm.list)
 
         nextFails = false
-        vm.retryMore()
+        vm.retry()
         runCurrent()
         assertEquals(listOf("videos minecraft null", "videos minecraft null", "videos minecraft MTA=", "videos minecraft MTA="), source.asked)
-        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.End), vm.state.value.videos)
+        assertEquals(Paged.Ready(listOf(video("1"), video("2")), More.End), vm.list)
     }
 
     /** What was opened is kept with the page, so Back lands on it even after the app was put away. */

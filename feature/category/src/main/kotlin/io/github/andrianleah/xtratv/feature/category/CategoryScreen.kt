@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.category
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +33,7 @@ import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.PageHeader
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -66,7 +68,6 @@ import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * [onStream]: a live stream and what is loaded of Live, the list the player's arrows go through. [lastWatched]: as in
@@ -158,9 +159,10 @@ internal fun CategoryContent(
             navigation = {},
         ) {
             TabsWithPill(
-                labels = listOf(stringResource(R.string.category_live), stringResource(R.string.category_videos), stringResource(R.string.category_clips)),
-                selected = state.tab.ordinal,
-                onSelect = { index -> choices.startOver { onTab(CategoryTab.entries[index]) } },
+                tabs = CategoryTab.entries,
+                label = { stringResource(it.label) },
+                selected = state.tab,
+                onSelect = { choices.startOver { onTab(it) } },
                 pill = pillText(state),
                 onPill = choices::openPanel,
                 pillFocus = choices.pillFocus,
@@ -313,6 +315,14 @@ private fun Header(name: String, info: CategoryInfo?, follow: FollowState, follo
         },
     )
 }
+
+@get:StringRes
+private val CategoryTab.label: Int
+    get() = when (this) {
+        CategoryTab.Live -> R.string.category_live
+        CategoryTab.Videos -> R.string.category_videos
+        CategoryTab.Clips -> R.string.category_clips
+    }
 
 /** What the pill beside the tabs says: the tab's choices, then the languages. */
 @Composable

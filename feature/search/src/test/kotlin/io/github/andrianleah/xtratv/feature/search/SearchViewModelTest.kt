@@ -138,4 +138,17 @@ class SearchViewModelTest {
         runCurrent()
         assertEquals(SearchState.Results(results("min"), "min"), back.state.value)
     }
+
+    /** The results stay: the same words with a space after them are the same search. */
+    @Test
+    fun aSpaceAfterTheWordAsksNothing() = runTest(dispatcher) {
+        val asked = mutableListOf<String>()
+        val vm = SearchViewModel(SearchSource { asked += it; delay(100); results(it) }, MemorySettingsStore(), saved)
+        vm.query("luna"); advanceTimeBy(1_000)
+        assertEquals(SearchState.Results(results("luna"), "luna"), vm.state.value)
+
+        vm.query("luna "); advanceTimeBy(450)
+        assertEquals(SearchState.Results(results("luna"), "luna"), vm.state.value)
+        assertEquals(listOf("luna"), asked)
+    }
 }

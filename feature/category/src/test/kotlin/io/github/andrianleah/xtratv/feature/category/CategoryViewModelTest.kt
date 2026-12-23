@@ -8,6 +8,7 @@ import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
@@ -18,29 +19,33 @@ import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
-import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CompletableDeferred
-import org.junit.Assert.assertTrue
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoryViewModelTest {
@@ -110,7 +115,16 @@ class CategoryViewModelTest {
         follows: CategoryFollowSource = FakeFollows(),
         settings: SettingsStore = MemorySettingsStore(),
         positions: ResumePositions = Positions(),
-    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher))
+        clock: Clock = Clock.systemUTC(),
+    ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher), clock)
+
+    /** The wall clock, moved by hand. */
+    private class HandClock(var ms: Long = 0) : Clock() {
+        override fun millis() = ms
+        override fun instant(): Instant = Instant.ofEpochMilli(ms)
+        override fun getZone(): ZoneId = ZoneOffset.UTC
+        override fun withZone(zone: ZoneId): Clock = this
+    }
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -232,7 +246,7 @@ class CategoryViewModelTest {
     fun aSavedTabLoadsItsList() = runTest(dispatcher) {
         val categories = FakeCategories()
         val vm = CategoryViewModel(
-            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(), PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher),
+            SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess", "tab" to "Videos")), categories, FakeFollows(), MemorySettingsStore(), Positions(), PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher), Clock.systemUTC(),
         )
         runCurrent()
         assertEquals(CategoryTab.Videos, vm.state.value.tab)
@@ -485,5 +499,27 @@ class CategoryViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(0.5f, vm.state.value.watched["1"]!!, 0.001f)
+    }
+
+    /** Back on the page after a stream: Live a few minutes old is asked again, quietly, in the same choices. */
+    @Test
+    fun anOldLiveListIsAskedAgainOnStart() = runTest(dispatcher) {
+        val clock = HandClock()
+        var now = "a"
+        val categories = FakeCategories(live = { Page(listOf(stream(now)), null) })
+        val vm = viewModel(categories, clock = clock)
+        vm.start()
+        runCurrent()
+        now = "b"
+        clock.ms = LIVE_LIST_AGE_MS
+        vm.start()
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(stream("a")), More.End), vm.state.value.live)
+
+        clock.ms = LIVE_LIST_AGE_MS + 1
+        vm.start()
+        runCurrent()
+        assertEquals(listOf("live MostViewers [] null", "live MostViewers [] null"), categories.asked.filter { it.startsWith("live") })
+        assertEquals(Paged.Ready(listOf(stream("b")), More.End), vm.state.value.live)
     }
 }

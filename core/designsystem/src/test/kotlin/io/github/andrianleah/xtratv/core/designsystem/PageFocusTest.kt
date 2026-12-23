@@ -61,7 +61,7 @@ class PageFocusTest {
                 choices = rememberChoicesFocus()
                 Box(Modifier.fillMaxSize()) {
                     Column {
-                        TabsWithPill(listOf("Live", "Videos"), 0, {}, "Most viewers", choices::openPanel, choices.pillFocus, choices.selectedTab)
+                        TabsWithPill(listOf("Live", "Videos"), { it }, "Live", {}, "Most viewers", choices::openPanel, choices.pillFocus, choices.selectedTab)
                         key(shown) {
                             FocusedMessage(
                                 "Can't reach Twitch", R.drawable.ic_info, XtraTheme.space.stateTabs,

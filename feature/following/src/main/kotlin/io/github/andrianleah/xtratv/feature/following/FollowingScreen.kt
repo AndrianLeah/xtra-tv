@@ -2,6 +2,7 @@
 
 package io.github.andrianleah.xtratv.feature.following
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -49,7 +51,6 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * [onOpen]: a stream and the list it was opened from. [lastWatched]: the stream the player showed last (it may have
@@ -133,9 +134,10 @@ internal fun FollowingContent(
                     }
                     Spacer(Modifier.height(space.titleTabs))
                     TabsWithPill(
-                        labels = listOf(stringResource(R.string.following_tab_live), stringResource(R.string.following_tab_videos), stringResource(R.string.following_tab_channels)),
-                        selected = tabs.tab.ordinal,
-                        onSelect = { onTab(FollowingTab.entries[it]) },
+                        tabs = FollowingTab.entries,
+                        label = { stringResource(it.label) },
+                        selected = tabs.tab,
+                        onSelect = onTab,
                         // The Order pill on Channels only, and not when nobody is followed (mockup "Following — follows nobody"),
                         // but it stays while its panel is open: the focus goes back to it.
                         pill = if (tabs.tab == FollowingTab.Channels && (tabs.channels != TabState.Empty || choices.choosing)) stringResource(tabs.order.label) else null,
@@ -244,3 +246,11 @@ private fun PopularInstead(popular: List<LiveStream>, lastOpened: String?, onOpe
         Box(Modifier.weight(1f)) { StreamGrid(popular, lastOpened, top = space.stateActions, onOpen = onOpen) }
     }
 }
+
+@get:StringRes
+private val FollowingTab.label: Int
+    get() = when (this) {
+        FollowingTab.Live -> R.string.following_tab_live
+        FollowingTab.Videos -> R.string.following_tab_videos
+        FollowingTab.Channels -> R.string.following_tab_channels
+    }

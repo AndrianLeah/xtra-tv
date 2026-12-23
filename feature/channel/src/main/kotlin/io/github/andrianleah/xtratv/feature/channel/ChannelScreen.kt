@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.channel
 
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,17 +14,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -40,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.CardGrid
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
+import io.github.andrianleah.xtratv.core.designsystem.ChoicesFocus
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.FollowButton
 import io.github.andrianleah.xtratv.core.designsystem.LiveBadge
@@ -47,6 +50,7 @@ import io.github.andrianleah.xtratv.core.designsystem.PageHeader
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.RowGroupList
 import io.github.andrianleah.xtratv.core.designsystem.ScheduleRow
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
@@ -81,7 +85,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
 import java.time.ZoneId
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import java.util.Locale
 
 @Composable
 fun ChannelScreen(
@@ -92,7 +96,9 @@ fun ChannelScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val follow by viewModel.follow.collectAsStateWithLifecycle()
+    // Each time the page shows again: the stream may have ended, the videos were watched further, the follow changed.
     LifecycleStartEffect(viewModel) {
+        viewModel.refreshHeader()
         viewModel.refreshWatched()
         viewModel.refreshFollow()
         onStopOrDispose { }
@@ -145,7 +151,25 @@ internal fun ChannelContent(
         HeaderState.Loading -> Bare { StreamGridSkeleton(top = listTopUnderTabs()) }
         HeaderState.Unknown -> Bare { FocusedMessage(stringResource(R.string.channel_unknown, state.login), DesignR.drawable.ic_search, top = space.stateTop) }
         HeaderState.Unreachable -> Bare { Unreachable(onRetry, space.stateTop) }
-        is HeaderState.Ready -> Page(header.page, state, lastOpened, onTab, onVideoType, onVideoOrder, onPeriod, onWatchLive, onVideo, onClip, onRetry, follow, onFollow, onUnfollow, onRetryFollow, onMore, onRetryMore)
+        is HeaderState.Ready -> Page(
+            page = header.page,
+            state = state,
+            lastOpened = lastOpened,
+            onTab = onTab,
+            onVideoType = onVideoType,
+            onVideoOrder = onVideoOrder,
+            onPeriod = onPeriod,
+            onWatchLive = onWatchLive,
+            onVideo = onVideo,
+            onClip = onClip,
+            onRetry = onRetry,
+            follow = follow,
+            onFollow = onFollow,
+            onUnfollow = onUnfollow,
+            onRetryFollow = onRetryFollow,
+            onMore = onMore,
+            onRetryMore = onRetryMore,
+        )
     }
 }
 
@@ -175,11 +199,12 @@ private fun Page(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
-    val watchFocus = remember { FocusRequester() }
     val space = XtraTheme.space
     // The list takes the focus at once on an offline channel or back from a video; a live channel starts on Watch live.
     // Not saved with the page: back from a video, the page is composed again and [lastOpened] decides.
     val choices = rememberChoicesFocus(listTakesFocus = page.live == null || lastOpened != null, key = lastOpened)
+    val watchFocus = remember { FocusRequester() }
+    // Asked here, before the list composes, so that a list that failed gives the focus to its Try again after it.
     LaunchedEffect(Unit) { if (!choices.listTakesFocus) watchFocus.requestFocus() }
     val question = rememberFollowQuestion()
     // Try again, as Browse's and a category's, starts the list over: its first item takes the focus once it shows.
@@ -189,73 +214,27 @@ private fun Page(
 
     Box(Modifier.fillMaxSize()) {
         ScreenScaffold(
-            // The header is the page's title: the picture, then the name with what is live, the followers and the description.
             title = {
-                val colors = MaterialTheme.colorScheme
-                PageHeader(
-                    picture = { modifier ->
-                        Avatar(page.displayName, page.avatarUrl, size = XtraTheme.size.pictureXLarge, brand = brandColor(page.colorHex), modifier = modifier, key = state.login)
-                    },
-                    lines = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
-                            Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            page.live?.let { live ->
-                                Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
-                                    LiveBadge()
-                                    val viewers = formatViewers(live.viewers, locale)
-                                    Text(
-                                        live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
-                                        style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                        val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
-                        val lastLive = if (page.live == null) page.lastLiveAt?.let { ageText(it, now) } else null
-                        Text(
-                            if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
-                            style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,
-                        )
-                        page.description?.let {
-                            Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    },
-                    actions = {
-                        Row(
-                            Modifier
-                                .focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Up && gridHasFocus) choices.pillFocus.requestFocus() } }
-                                // Down is one row: the selected tab, never the card nearest below the buttons (they sit at the right, over the last column).
-                                .onPreviewKeyEvent {
-                                    val down = it.key == Key.DirectionDown
-                                    if (down && it.type == KeyEventType.KeyDown) choices.selectedTab.requestFocus()
-                                    down
-                                }
-                                .focusGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(space.pills),
-                        ) {
-                            if (page.live != null) {
-                                PillButton(stringResource(R.string.channel_watch_live), onWatchLive, Modifier.focusRequester(watchFocus), size = PillButtonSize.Large, icon = DesignR.drawable.ic_play)
-                            }
-                            if (follow is FollowState.Shown) {
-                                // Keyed by the channel: another channel's state never plays the press burst.
-                                key(follow.channelId) {
-                                    FollowButton(
-                                        followed = follow.followed, working = follow.working, failed = follow.failed,
-                                        onClick = { follow.press(onFollow, onAsk = { question.asking = true }, onRetry = onRetryFollow) },
-                                        modifier = Modifier.focusRequester(question.followFocus),
-                                    )
-                                }
-                            }
-                        }
-                    },
-                )
+                Header(page, now, locale) {
+                    HeaderButtons(
+                        live = page.live != null,
+                        follow = follow,
+                        choices = choices,
+                        watchFocus = watchFocus,
+                        followFocus = question.followFocus,
+                        fromTheGrid = { gridHasFocus },
+                        onWatchLive = onWatchLive,
+                        onFollowPress = { shown -> shown.press(onFollow, onAsk = { question.asking = true }, onRetry = onRetryFollow) },
+                    )
+                }
             },
             navigation = {},
         ) {
             TabsWithPill(
-                labels = listOf(stringResource(R.string.channel_videos), stringResource(R.string.channel_clips), stringResource(R.string.channel_schedule)),
-                selected = state.tab.ordinal,
-                onSelect = { index -> choices.startOver { onTab(ChannelTab.entries[index]) } },
+                tabs = ChannelTab.entries,
+                label = { stringResource(it.label) },
+                selected = state.tab,
+                onSelect = { choices.startOver { onTab(it) } },
                 pill = when (state.tab) {
                     ChannelTab.Videos -> choiceText(stringResource(state.videoType.label), stringResource(state.videoOrder.label), languages = emptySet())
                     ChannelTab.Clips -> choiceText(stringResource(state.period.label), languages = emptySet())
@@ -271,7 +250,7 @@ private fun Page(
             val noVideos = stringResource(if (state.videoType == VideoType.Archive) R.string.channel_no_videos else R.string.channel_no_videos_of_kind)
             Box(if (state.tab == ChannelTab.Schedule) Modifier.fillMaxSize() else Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }) {
                 when (state.tab) {
-                    ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", choices.listTakesFocus, choices.selectedTab, retry) { videos, more ->
+                    ChannelTab.Videos -> TabList(state.videos, DesignR.drawable.ic_video, noVideos, "", choices, retry) { videos, more ->
                         CardGrid(videos, key = { videoKey(it.id) }, focusKey = lastOpened?.let(::videoKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                             more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_videos), onRetryMore = onRetryMore,
                         ) { video, modifier ->
@@ -286,7 +265,7 @@ private fun Page(
                             )
                         }
                     }
-                    ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", choices.listTakesFocus, choices.selectedTab, retry) { clips, more ->
+                    ChannelTab.Clips -> TabList(state.clips, DesignR.drawable.ic_clip, stringResource(R.string.channel_no_clips), "", choices, retry) { clips, more ->
                         CardGrid(clips, key = { clipKey(it.slug) }, focusKey = lastOpened?.let(::clipKey), takeFocus = choices.listTakesFocus, top = listTopUnderTabs(),
                             more = more, onMore = onMore, moreFailed = stringResource(R.string.channel_more_failed_clips), onRetryMore = onRetryMore,
                         ) { clip, modifier ->
@@ -305,36 +284,136 @@ private fun Page(
                     ChannelTab.Schedule -> TabList(
                         state.schedule, DesignR.drawable.ic_video,
                         stringResource(R.string.channel_schedule_none, page.displayName), stringResource(R.string.channel_schedule_none_body),
-                        choices.listTakesFocus, choices.selectedTab, retry,
+                        choices, retry,
                         // One short question, and no cards to stand for while it is asked: nothing shows until Twitch answers.
                         loading = {},
                     ) { segments, _ -> ScheduleList(segments, page.colorHex, choices.listTakesFocus, onWatchLive.takeIf { page.live != null }) }
                 }
             }
-            if (question.asking && follow is FollowState.Shown) {
-                UnfollowDialog(page.displayName, onConfirm = { question.asking = false; onUnfollow() }, onCancel = { question.asking = false })
+        }
+        if (choices.choosing) Panel(state, onVideoType, onVideoOrder, onPeriod, choices::closePanel, Modifier.align(Alignment.TopEnd))
+        // Over the whole page, the header too, as the mockup draws it.
+        if (question.asking && follow is FollowState.Shown) {
+            UnfollowDialog(page.displayName, onConfirm = { question.asking = false; onUnfollow() }, onCancel = { question.asking = false })
+        }
+    }
+}
+
+@get:StringRes
+private val ChannelTab.label: Int
+    get() = when (this) {
+        ChannelTab.Videos -> R.string.channel_videos
+        ChannelTab.Clips -> R.string.channel_clips
+        ChannelTab.Schedule -> R.string.channel_schedule
+    }
+
+/** The page's title: the picture, then the name with what is live, the followers ([now] dates the last stream) and the description, and the [buttons]. */
+@Composable
+private fun Header(page: ChannelPage, now: Instant, locale: Locale, buttons: @Composable () -> Unit) {
+    val space = XtraTheme.space
+    val colors = MaterialTheme.colorScheme
+    PageHeader(
+        picture = { modifier ->
+            Avatar(page.displayName, page.avatarUrl, size = XtraTheme.size.pictureXLarge, brand = brandColor(page.colorHex), modifier = modifier, key = page.login)
+        },
+        lines = {
+            Row(horizontalArrangement = Arrangement.spacedBy(space.titleBadge), verticalAlignment = Alignment.CenterVertically) {
+                Text(page.displayName, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                page.live?.let { live ->
+                    Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(space.iconLabel), verticalAlignment = Alignment.CenterVertically) {
+                        LiveBadge()
+                        val viewers = formatViewers(live.viewers, locale)
+                        Text(
+                            live.category?.let { stringResource(R.string.channel_live_details, it, viewers) } ?: stringResource(R.string.channel_viewers, viewers),
+                            style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            val followers = stringResource(R.string.channel_followers, formatViewers(page.followers, locale))
+            val lastLive = if (page.live == null) page.lastLiveAt?.let { ageText(it, now) } else null
+            Text(
+                if (lastLive != null) stringResource(R.string.channel_last_live, followers, lastLive) else followers,
+                style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta,
+            )
+            page.description?.let {
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        },
+        actions = { buttons() },
+    )
+}
+
+/**
+ * Watch live, while the channel is [live], and Follow, once Twitch says whether this person follows it. When the stream
+ * ends under Watch live's focus, the selected tab takes it ([choices]). [fromTheGrid]: whether the focus comes from a grid below, whose way up is the pill.
+ */
+@Composable
+private fun HeaderButtons(
+    live: Boolean,
+    follow: FollowState,
+    choices: ChoicesFocus,
+    watchFocus: FocusRequester,
+    followFocus: FocusRequester,
+    fromTheGrid: () -> Boolean,
+    onWatchLive: () -> Unit,
+    onFollowPress: (FollowState.Shown) -> Unit,
+) {
+    var watchHasFocus by remember { mutableStateOf(false) }
+    // Read as the stream's end is composed, when the button is still there: once it goes, so does its focus.
+    val ended = remember(live) { !live && Snapshot.withoutReadObservation { watchHasFocus } }
+    LaunchedEffect(ended) { if (ended) choices.selectedTab.requestFocus() }
+    Row(
+        Modifier
+            .focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Up && fromTheGrid()) choices.pillFocus.requestFocus() } }
+            // Down is one row: the selected tab, never the card nearest below the buttons (they sit at the right, over the last column).
+            .onPreviewKeyEvent {
+                val down = it.key == Key.DirectionDown
+                if (down && it.type == KeyEventType.KeyDown) choices.selectedTab.requestFocus()
+                down
+            }
+            .focusGroup(),
+        horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.pills),
+    ) {
+        if (live) {
+            PillButton(
+                stringResource(R.string.channel_watch_live), onWatchLive,
+                Modifier.focusRequester(watchFocus).onFocusChanged { watchHasFocus = it.isFocused },
+                size = PillButtonSize.Large, icon = DesignR.drawable.ic_play,
+            )
+        }
+        if (follow is FollowState.Shown) {
+            // Keyed by the channel: another channel's state never plays the press burst.
+            key(follow.channelId) {
+                FollowButton(
+                    followed = follow.followed, working = follow.working, failed = follow.failed,
+                    onClick = { onFollowPress(follow) },
+                    modifier = Modifier.focusRequester(followFocus),
+                )
             }
         }
-        if (choices.choosing) {
-            val panel = Modifier.align(Alignment.TopEnd)
-            when (state.tab) {
-                ChannelTab.Videos -> ChoicePanel(
-                    stringResource(R.string.channel_videos),
-                    listOf(
-                        videoTypeChoiceGroup(state.videoType, onVideoType),
-                        videoOrderChoiceGroup(state.videoOrder, onVideoOrder),
-                    ),
-                    choices::closePanel, panel,
-                )
-                ChannelTab.Clips -> ChoicePanel(
-                    stringResource(R.string.channel_clips),
-                    listOf(clipPeriodChoiceGroup(state.period, onPeriod)),
-                    choices::closePanel, panel,
-                )
-                // Schedule has no pill, so no panel.
-                ChannelTab.Schedule -> Unit
-            }
-        }
+    }
+}
+
+/** The pill's panel: the choices of the tab shown. */
+@Composable
+private fun Panel(
+    state: ChannelState,
+    onVideoType: (VideoType) -> Unit,
+    onVideoOrder: (VideoOrder) -> Unit,
+    onPeriod: (ClipPeriod) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    when (state.tab) {
+        ChannelTab.Videos -> ChoicePanel(
+            stringResource(R.string.channel_videos),
+            listOf(videoTypeChoiceGroup(state.videoType, onVideoType), videoOrderChoiceGroup(state.videoOrder, onVideoOrder)),
+            onClose, modifier,
+        )
+        ChannelTab.Clips -> ChoicePanel(stringResource(R.string.channel_clips), listOf(clipPeriodChoiceGroup(state.period, onPeriod)), onClose, modifier)
+        // Schedule has no pill, so no panel.
+        ChannelTab.Schedule -> Unit
     }
 }
 
@@ -345,8 +424,7 @@ private fun <T> TabList(
     emptyIcon: Int,
     emptyTitle: String,
     emptyBody: String,
-    takeFocus: Boolean,
-    tabsFocus: FocusRequester,
+    choices: ChoicesFocus,
     onRetry: () -> Unit,
     loading: @Composable () -> Unit = { StreamGridSkeleton(top = listTopUnderTabs()) },
     ready: @Composable (List<T>, More) -> Unit,
@@ -355,8 +433,9 @@ private fun <T> TabList(
         state,
         loading = loading,
         // Nothing to focus below: focus stays on the tabs, so Right still reaches the other one. Frozen at first show, as the focus is taken once.
-        empty = { FocusedMessage(emptyTitle, emptyIcon, XtraTheme.space.stateList, emptyBody, takeFocus = remember { takeFocus }, fallbackFocus = tabsFocus) },
-        unreachable = { Unreachable(onRetry, XtraTheme.space.stateList) },
+        empty = { FocusedMessage(emptyTitle, emptyIcon, XtraTheme.space.stateList, emptyBody, takeFocus = remember { choices.listTakesFocus }, fallbackFocus = choices.selectedTab) },
+        // Try again has the focus, even on a live channel, but never takes it from the panel over it; frozen too, so closing the panel leaves it on the pill.
+        unreachable = { Unreachable(onRetry, XtraTheme.space.stateList, takeFocus = remember { !choices.choosing }) },
         ready = ready,
     )
 }
@@ -393,9 +472,9 @@ private fun ScheduleList(segments: List<ScheduleSegment>, colorHex: String?, tak
 }
 
 @Composable
-private fun Unreachable(onRetry: () -> Unit, top: Dp) {
+private fun Unreachable(onRetry: () -> Unit, top: Dp, takeFocus: Boolean = true) {
     FocusedMessage(
         title = stringResource(R.string.channel_unreachable_title), icon = DesignR.drawable.ic_info, top = top,
-        body = stringResource(R.string.channel_unreachable_body), action = stringResource(R.string.channel_retry), onAction = onRetry,
+        body = stringResource(R.string.channel_unreachable_body), action = stringResource(R.string.channel_retry), onAction = onRetry, takeFocus = takeFocus,
     )
 }

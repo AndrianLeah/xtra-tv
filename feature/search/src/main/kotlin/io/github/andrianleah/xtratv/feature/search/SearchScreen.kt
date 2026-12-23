@@ -113,15 +113,18 @@ private const val ChannelPlaces = 7
 private const val CategoryPlaces = 8
 private const val VideoPlaces = 4
 
+/** What a group's row shows: its [items], and Show all after them if [showAll]. */
+internal data class ShownItems<T>(val items: List<T>, val showAll: Boolean)
+
 /**
- * The items a group's row shows and whether Show all follows them. A group with more items than [places], or that
+ * What the row of a group of [items] shows. A group with more items than [places], or that
  * continues ([more]: Twitch gave it a next page), shows its first `places − 1` and Show all last; otherwise all its
  * items. An empty group shows nothing, not even Show all.
  */
-internal fun <T> shown(items: List<T>, places: Int, more: Boolean): Pair<List<T>, Boolean> = when {
-    items.isEmpty() -> items to false
-    more || items.size > places -> items.take(places - 1) to true
-    else -> items to false
+internal fun <T> shown(items: List<T>, places: Int, more: Boolean): ShownItems<T> = when {
+    items.isEmpty() -> ShownItems(items, showAll = false)
+    more || items.size > places -> ShownItems(items.take(places - 1), showAll = true)
+    else -> ShownItems(items, showAll = false)
 }
 
 /** What the results show: each group's row, the first result (where Down from the field goes) and every key that can take the focus. */
@@ -130,17 +133,17 @@ private class ResultRows(results: SearchResults) {
     val categories = shown(results.categories, CategoryPlaces, SearchGroup.Categories in results.more)
     val videos = shown(results.videos, VideoPlaces, SearchGroup.Videos in results.more)
 
-    val first: String? = channels.first.firstOrNull()?.let { channelKey(it.login) }
-        ?: categories.first.firstOrNull()?.let { categoryKey(it.name) }
-        ?: videos.first.firstOrNull()?.let { videoKey(it.id) }
+    val first: String? = channels.items.firstOrNull()?.let { channelKey(it.login) }
+        ?: categories.items.firstOrNull()?.let { categoryKey(it.name) }
+        ?: videos.items.firstOrNull()?.let { videoKey(it.id) }
 
     val keys: Set<String> = buildSet {
-        channels.first.mapTo(this) { channelKey(it.login) }
-        categories.first.mapTo(this) { categoryKey(it.name) }
-        videos.first.mapTo(this) { videoKey(it.id) }
-        if (channels.second) add(allKey(SearchGroup.Channels))
-        if (categories.second) add(allKey(SearchGroup.Categories))
-        if (videos.second) add(allKey(SearchGroup.Videos))
+        channels.items.mapTo(this) { channelKey(it.login) }
+        categories.items.mapTo(this) { categoryKey(it.name) }
+        videos.items.mapTo(this) { videoKey(it.id) }
+        if (channels.showAll) add(allKey(SearchGroup.Channels))
+        if (categories.showAll) add(allKey(SearchGroup.Categories))
+        if (videos.showAll) add(allKey(SearchGroup.Videos))
     }
 }
 

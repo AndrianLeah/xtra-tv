@@ -36,7 +36,7 @@ sealed interface SearchState {
 
 /**
  * Searches 400 ms after typing stops, or at once for [searchNow] (the keyboard's search key); a newer query cancels the one
- * still loading, so only the latest shows. [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
+ * still loading, so only the latest shows; a space before or after the words is no newer query. [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
  * The text is in [saved] too: Android may close the app behind a video, and then the search is asked again as it was.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -57,7 +57,7 @@ class SearchViewModel @Inject constructor(
 
     val state: StateFlow<SearchState> = queries
         .debounce { if (it.now) 0L else 400L }
-        .distinctUntilChangedBy { it.text to it.attempt }
+        .distinctUntilChangedBy { it.text.trim() to it.attempt }
         .transformLatest { asked ->
             val query = asked.text.trim()
             if (query.isEmpty()) return@transformLatest emit(SearchState.Idle)
