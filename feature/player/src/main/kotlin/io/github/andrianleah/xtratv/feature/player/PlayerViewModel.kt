@@ -112,11 +112,11 @@ class PlayerViewModel @Inject constructor(
     /** Back on the stream: the follow may have changed on the channel's page meanwhile, so Twitch is asked again. */
     fun refreshFollow() = toggle.refresh(login)
 
-    /** The list this stream was opened from, as it was then; null from a channel page. */
-    private val zapList: ZapList? = ZapList.decode(saved["zap"])
+    /** Where the arrows and the raids lead, from the list this stream was opened from. */
+    private val zapping = Zapping(ZapList.decode(saved["zap"]))
 
     /** The streams before and after this one in that list: what the arrows lead to. */
-    val neighbours: Pair<ZapEntry?, ZapEntry?> = zapList?.previous() to zapList?.next()
+    val neighbours: Pair<ZapEntry?, ZapEntry?> = zapping.neighbours
 
     private val _autoZap = Channel<PlayerRoute>(Channel.BUFFERED)
 
@@ -190,61 +190,28 @@ class PlayerViewModel @Inject constructor(
     /** The channel's raid card; null when none is shown. */
     val raid: StateFlow<RaidState?> = watch.flatMapLatest { it?.raid ?: flowOf(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _raided = MutableStateFlow<ZapEntry?>(null)
+    private val raids = Raids { watch.value }
 
-    /**
-     * The raid stayed away from, first on the end screen; null otherwise. Kept here: the session stops when the stream
-     * ends, the end screen comes after. Forgotten when a broadcast plays again.
-     */
-    val raided: StateFlow<ZapEntry?> = _raided.asStateFlow()
+    /** The raid stayed away from, first on the end screen; null otherwise. Forgotten when a broadcast plays again. */
+    val raided: StateFlow<ZapEntry?> get() = raids.raided
 
     /** Stay here: the raid shown is not followed, and goes first on this stream's end screen unless it is cancelled. */
-    fun stayHere() {
-        val session = watch.value ?: return
-        session.stayHere()
-        session.stayed.value?.let { _raided.value = it.entry() }
-    }
+    fun stayHere() = raids.stayHere()
 
     /** The end screen's pick: the raided channel, as a raid that leaves opens it; null without one, or while leaving. */
     fun openRaided(): PlayerRoute? {
         if (!active) return null
-        val target = _raided.value ?: return null
+        val target = raided.value ?: return null
         stop()
-        return raidRoute(target.login)
+        return zapping.raid(target.login)
     }
 
     /** A raid that leaves: this screen stops, as for an arrow, and the raided channel opens. */
     private fun followRaid(raid: Raid) {
         if (!active) return
         stop()
-        _autoZap.trySend(raidRoute(raid.targetLogin))
+        _autoZap.trySend(zapping.raid(raid.targetLogin))
     }
-
-    /**
-     * The stream ended, read from its session before it stops: under a card going now the raid is followed at once, under
-     * one still counting it goes first on the end screen; with no card, the raid stayed away from does, unless it was
-     * cancelled since. Without a session (offline on opening again) the end screen stays as it was.
-     */
-    private fun endedDuringRaid() {
-        val session = watch.value ?: return
-        val card = session.raid.value
-        when {
-            card == null -> _raided.value = session.stayed.value?.entry()
-            card.going -> followRaid(card.raid)
-            else -> _raided.value = card.raid.entry()
-        }
-    }
-
-    /**
-     * As an arrow opens a neighbour: a raided channel that is in the list becomes its current, so the arrows lead on from
-     * it; one that is not leaves the list unchanged, its arrows leading where they did from the first stream.
-     */
-    private fun raidRoute(login: String): PlayerRoute {
-        val list = zapList?.let { list -> if (list.entries.any { it.login == login }) list.movedTo(login) else list }
-        return PlayerRoute(login, zap = list?.encode())
-    }
-
-    private fun Raid.entry() = ZapEntry(targetLogin, targetName, targetPicture, targetCategory, targetViewers)
 
     init {
         viewModelScope.launch { emoteSources.collect { chat.setEmoteSources(it) } }
@@ -266,7 +233,7 @@ class PlayerViewModel @Inject constructor(
         // Ended or failed: nothing plays, so nothing is reported. Ended under a raid card: the raid first, while the session knows it.
         viewModelScope.launch {
             state.collect {
-                if (it is PlayerState.Offline) endedDuringRaid()
+                if (it is PlayerState.Offline) raids.streamEnded()?.let(::followRaid)
                 if (it is PlayerState.Offline || it is PlayerState.Failed) {
                     details?.cancel()
                     stopWatching()
@@ -322,8 +289,7 @@ class PlayerViewModel @Inject constructor(
             }
             play(url)
             _state.value = PlayerState.Playing(null)
-            // A broadcast plays: the last one's raid is over.
-            _raided.value = null
+            raids.forget()
             // Watched from here on: if it ends, it says so, and never moves on by itself.
             saved[ARRIVED_FROM] = null
             timeline.started()
@@ -375,10 +341,9 @@ class PlayerViewModel @Inject constructor(
      */
     fun zap(direction: ZapDirection): PlayerRoute? {
         if (!active) return null
-        val list = zapList ?: return null
-        val neighbour = list.neighbour(direction) ?: return null
+        val route = zapping.arrow(direction) ?: return null
         stop()
-        return PlayerRoute(neighbour.login, zap = list.movedTo(neighbour.login).encode(), arrivedFrom = direction.name)
+        return route
     }
 
     /** The screen is back (from Home, sleep, or another screen): reopens the stream if [stop] ran since the last [open]. */
@@ -389,8 +354,7 @@ class PlayerViewModel @Inject constructor(
     fun stop() {
         if (!active) return
         active = false
-        // Leaving while it plays: the raid stayed away from is the session's to say, and one called off since is forgotten.
-        watch.value?.let { _raided.value = it.stayed.value?.entry() }
+        raids.leaving()
         stopWatching()
         starting?.cancel()
         details?.cancel()
