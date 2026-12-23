@@ -7,8 +7,8 @@ GitHub release; Xtra TV finds it on its next start (or Settings → About → Ch
 
 1. `main` is green on CI. CI builds the minified release but does not run it.
 2. Start that build on a device: what R8 breaks at run time shows only there. With the release key (below) and the
-   new version, it installs over the app already there: `.\gradlew :app:assembleRelease -Pxtratv.version=0.2.0`, then
-   `adb install -r app/build/outputs/apk/release/app-release.apk`.
+   new version, it installs over the app already there: `.\gradlew :app:assembleRelease "-Pxtratv.version=0.2.0"` (without the
+   quotes PowerShell splits it at the dot), then `adb install -r app/build/outputs/apk/release/app-release.apk`.
 3. Write the notes as short lines starting with `- ` (the update dialog shows up to six), for example in `notes.txt`:
 
    ```

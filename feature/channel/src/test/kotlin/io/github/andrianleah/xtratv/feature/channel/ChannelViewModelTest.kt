@@ -448,7 +448,7 @@ class ChannelViewModelTest {
         assertEquals(0.5f, vm.state.value.watched["10"]!!, 0.001f)
     }
 
-    /** Android closed the app behind a clip: the page comes back on Clips, with its list. */
+    /** Android made the activity again behind a clip: the page comes back on Clips, with its list. */
     @Test
     fun aSavedTabLoadsItsList() = runTest(dispatcher) {
         val saved = SavedStateHandle(mapOf("login" to "luna"))

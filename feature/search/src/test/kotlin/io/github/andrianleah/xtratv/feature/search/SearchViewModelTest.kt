@@ -124,7 +124,7 @@ class SearchViewModelTest {
         assertEquals(emptyList<String>(), vm.recent.value)
     }
 
-    /** Android closed the app behind a video: the text came back without its results, and the page stayed empty. */
+    /** Android made the activity again behind a video: the text is back, and so are its results. */
     @Test
     fun aSavedTextIsSearchedAgain() = runTest(dispatcher) {
         SearchViewModel(SearchSource { results(it) }, MemorySettingsStore(), saved).query("min")

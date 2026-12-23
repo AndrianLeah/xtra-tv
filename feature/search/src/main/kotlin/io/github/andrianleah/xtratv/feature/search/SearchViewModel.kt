@@ -37,7 +37,8 @@ sealed interface SearchState {
 /**
  * Searches 400 ms after typing stops, or at once for [searchNow] (the keyboard's search key); a newer query cancels the one
  * still loading, so only the latest shows; a space before or after the words is no newer query. [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
- * The text is in [saved] too: Android may close the app behind a video, and then the search is asked again as it was.
+ * The text is in [saved] too: Android may drop the activity behind a video and make it again, and then the search is asked
+ * again as it was. In a new process the app starts anew, and so does the search.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
