@@ -3,8 +3,10 @@
     <string name="category_live">Ao vivo</string>
     <string name="category_videos">Vídeos</string>
     <string name="category_clips">Clipes</string>
-    <string name="category_viewers_channels">%1$s espectadores · %2$s canais ao vivo</string>
-    <string name="category_viewers">%1$s espectadores</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">%1$s canal ao vivo</item>
+        <item quantity="other">%1$s canais ao vivo</item>
+    </plurals>
     <string name="category_none_title">Ninguém está ao vivo em %1$s agora</string>
     <string name="category_none_in_languages">Ninguém transmite %1$s em %2$s no momento</string>
     <string name="category_none_in_languages_body">Alguém pode estar ao vivo em outro idioma.</string>
@@ -13,7 +15,6 @@
     <string name="category_no_clips">Nenhum clipe neste período</string>
     <string name="category_no_clips_in">Nenhum clipe em %1$s neste período</string>
     <string name="category_unfollow_body">Ela sai das suas categorias seguidas em Explorar.</string>
-    <string name="category_card_meta">%1$s · %2$s visualizações</string>
     <string name="category_more_failed_live">Não foi possível carregar mais canais</string>
     <string name="category_more_failed_videos">Não foi possível carregar mais vídeos</string>
     <string name="category_more_failed_clips">Não foi possível carregar mais clipes</string>

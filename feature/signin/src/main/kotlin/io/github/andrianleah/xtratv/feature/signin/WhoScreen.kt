@@ -35,10 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.accounts.leaveRoom
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.tileGlow
 import io.github.andrianleah.xtratv.core.designsystem.shapesOf
+import io.github.andrianleah.xtratv.core.designsystem.tileGlow
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 
 /** "Who's watching?": at the start (where the start rule may go straight on), or from the top bar's picture. */
@@ -57,7 +58,7 @@ fun WhoScreen(onEnter: () -> Unit, onSignIn: (SignInRoute) -> Unit, viewModel: W
     WhoContent(
         people,
         focusId = remember { viewModel.focusId },
-        canAdd = people.size < io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE,
+        canAdd = people.leaveRoom(),
         onChoose = { id ->
             when (val chosen = viewModel.choose(id)) {
                 WhoNext.Enter -> onEnter()

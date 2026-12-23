@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.accounts
 
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import kotlinx.serialization.Serializable
 
 /**
@@ -17,6 +18,9 @@ data class Person(
     val needsSignIn: Boolean = false,
 )
 
+/** This person with the name and picture Twitch gives them now. */
+fun Person.identified(who: TwitchIdentity): Person = copy(twitchId = who.id, login = who.login, displayName = who.displayName, pictureUrl = who.pictureUrl)
+
 /** Who opens the app when it starts: ask, or always one person (Settings → Account → At start). Per TV. */
 sealed interface AtStart {
     data object Ask : AtStart
@@ -25,3 +29,6 @@ sealed interface AtStart {
 
 /** A household: at most this many people on one TV, so "Who's watching?" stays on one row. */
 const val MAX_PEOPLE = 5
+
+/** Whether the TV has room for one more than these. */
+fun List<Person>.leaveRoom(): Boolean = size < MAX_PEOPLE

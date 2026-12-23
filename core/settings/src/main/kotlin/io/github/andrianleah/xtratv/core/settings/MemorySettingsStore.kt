@@ -11,10 +11,10 @@ class MemorySettingsStore : SettingsStore {
     private val values = MutableStateFlow<Map<String, Any?>>(emptyMap())
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T> flow(setting: Setting<T>): Flow<T> =
+    override fun <T> flow(setting: StoredValue<T>): Flow<T> =
         values.map { if (setting.key in it) it[setting.key] as T else setting.default }.distinctUntilChanged()
 
-    override suspend fun <T> set(setting: Setting<T>, value: T) {
+    override suspend fun <T> set(setting: StoredValue<T>, value: T) {
         values.update { it + (setting.key to value) }
     }
 }

@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="designsystem_live">LIVE</string>
-    <string name="designsystem_viewers">%1$s Zuschauer</string>
+    <plurals name="designsystem_viewers">
+        <item quantity="one">%1$s Zuschauer</item>
+        <item quantity="other">%1$s Zuschauer</item>
+    </plurals>
+    <plurals name="designsystem_views">
+        <item quantity="one">%1$s Aufruf</item>
+        <item quantity="other">%1$s Aufrufe</item>
+    </plurals>
     <plurals name="designsystem_minutes_ago">
         <item quantity="one">vor %1$d Minute</item>
         <item quantity="other">vor %1$d Minuten</item>

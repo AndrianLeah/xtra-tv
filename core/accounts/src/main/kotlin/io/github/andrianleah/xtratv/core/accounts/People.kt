@@ -1,6 +1,8 @@
 package io.github.andrianleah.xtratv.core.accounts
 
 import android.content.SharedPreferences
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,9 @@ interface People {
      * and place in the list. Returns what was stored; null when the TV already holds [MAX_PEOPLE] others.
      */
     fun upsert(person: Person): Person?
+
+    /** Who [id] is on Twitch now; everything else about them stays, and someone taken off the TV does not come back. */
+    fun identify(id: String, identity: TwitchIdentity)
 
     /** [id] is now watching, and is the last who watched. */
     fun select(id: String)
@@ -47,11 +52,14 @@ class PrefsPeople(private val prefs: SharedPreferences, private val deleteData: 
     override fun upsert(person: Person): Person? {
         val people = _all.value
         val at = people.indexOfFirst { it.id == person.id || (person.twitchId != null && it.twitchId == person.twitchId) }
-        if (at < 0 && people.size >= MAX_PEOPLE) return null
+        if (at < 0 && !people.leaveRoom()) return null
         val stored = if (at >= 0) person.copy(id = people[at].id) else person
         save(if (at >= 0) people.toMutableList().also { it[at] = stored } else people + stored)
         return stored
     }
+
+    @Synchronized
+    override fun identify(id: String, identity: TwitchIdentity) = change(id) { it.identified(identity) }
 
     @Synchronized
     override fun select(id: String) {
@@ -77,13 +85,17 @@ class PrefsPeople(private val prefs: SharedPreferences, private val deleteData: 
 
     @Synchronized
     override fun setNeedsSignIn(id: String, needs: Boolean) {
-        save(_all.value.map { if (it.id == id) it.copy(needsSignIn = needs) else it })
+        change(id) { it.copy(needsSignIn = needs) }
     }
 
     @Synchronized
     override fun setAtStart(choice: AtStart) {
         prefs.edit().putString(AT_START, (choice as? AtStart.OpenAs)?.personId ?: "").apply()
         _atStart.value = choice
+    }
+
+    private fun change(id: String, to: (Person) -> Person) {
+        if (_all.value.any { it.id == id }) save(_all.value.map { if (it.id == id) to(it) else it })
     }
 
     private fun save(people: List<Person>) {
@@ -94,7 +106,7 @@ class PrefsPeople(private val prefs: SharedPreferences, private val deleteData: 
     }
 
     private fun readPeople(): List<Person> =
-        prefs.getString(PEOPLE, null)?.let { runCatching { json.decodeFromString<List<Person>>(it) }.getOrNull() }.orEmpty()
+        prefs.getString(PEOPLE, null)?.let { quietly { json.decodeFromString<List<Person>>(it) } }.orEmpty()
 
     private companion object {
         const val PEOPLE = "people"

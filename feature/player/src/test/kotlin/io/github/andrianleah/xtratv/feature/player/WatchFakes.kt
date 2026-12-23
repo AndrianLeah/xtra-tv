@@ -2,30 +2,34 @@ package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
-import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.HermesEvents
 import io.github.andrianleah.xtratv.core.watch.HermesTopic
 import io.github.andrianleah.xtratv.core.watch.MinuteReporter
 import io.github.andrianleah.xtratv.core.watch.MinuteWatched
+import io.github.andrianleah.xtratv.core.watch.Prediction
+import io.github.andrianleah.xtratv.core.watch.PredictionSource
 import io.github.andrianleah.xtratv.core.watch.WatchClock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertTrue
+import java.io.IOException
 
 internal val signedInPerson = Person("p1", twitchId = "7", login = "me", displayName = "Me", pictureUrl = null)
 
@@ -36,6 +40,7 @@ internal class WatchPeople(person: Person?) : People {
     override val atStart = MutableStateFlow<AtStart>(AtStart.Ask)
     override val lastWatched: String? = null
     override fun upsert(person: Person): Person? = person
+    override fun identify(id: String, identity: TwitchIdentity) = Unit
     override fun select(id: String) = Unit
     override fun remove(id: String) = Unit
     override fun setNeedsSignIn(id: String, needs: Boolean) = Unit
@@ -44,7 +49,7 @@ internal class WatchPeople(person: Person?) : People {
 
 internal class WatchTokens(private val token: String? = "tok") : TokenProvider {
     override suspend fun current(): AuthToken? = token?.let { AuthToken(it, "r", Long.MAX_VALUE) }
-    override suspend fun refreshed(): AuthToken? = current()
+    override suspend fun refreshed(refused: AuthToken): AuthToken? = current()
 }
 
 /** Hermes as the session sees it: what it asked for, and events the test sends. */
@@ -77,15 +82,23 @@ internal class FakePoints(var available: String? = null, var answer: Int? = 50) 
     val claims = mutableListOf<Pair<String, String>>()
     var asked = 0
     override suspend fun availableClaim(login: String): String? = available.also { asked++ }
-    override suspend fun claim(channelId: String, claimId: String): Int? = answer.also {
+    /** While it is up, Twitch is slow to answer a claim. */
+    var slow: CompletableDeferred<Unit>? = null
+    override suspend fun claim(channelId: String, claimId: String): Int? {
         claims += channelId to claimId
+        slow?.await()
         if (claimId == available) available = null
+        return answer
     }
 }
 
-internal class FakePredictions(var json: String? = null) : PredictionSource {
+internal class FakePredictions(var running: Prediction? = null, var fails: Boolean = false) : PredictionSource {
     var asked = 0
-    override suspend fun current(login: String): String? = json.also { asked++ }
+    override suspend fun current(login: String): Prediction? {
+        asked++
+        if (fails) throw IOException("down")
+        return running
+    }
 }
 
 internal val watchedStream = LiveStream("42", "luna", "Luna", null, "title", "Chess", 10, null, null, streamId = "s1", categoryId = "743")

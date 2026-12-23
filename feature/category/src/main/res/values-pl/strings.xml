@@ -3,8 +3,12 @@
     <string name="category_live">Na żywo</string>
     <string name="category_videos">Filmy</string>
     <string name="category_clips">Klipy</string>
-    <string name="category_viewers_channels">Widzowie: %1$s · Kanały na żywo: %2$s</string>
-    <string name="category_viewers">Widzowie: %1$s</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">Kanały na żywo: %1$s</item>
+        <item quantity="few">Kanały na żywo: %1$s</item>
+        <item quantity="many">Kanały na żywo: %1$s</item>
+        <item quantity="other">Kanały na żywo: %1$s</item>
+    </plurals>
     <string name="category_none_title">Nikt teraz nie nadaje w kategorii %1$s</string>
     <string name="category_none_in_languages">Nikt nie nadaje teraz w kategorii %1$s (%2$s)</string>
     <string name="category_none_in_languages_body">Ktoś może nadawać na żywo w innym języku.</string>
@@ -13,7 +17,6 @@
     <string name="category_no_clips">Brak klipów z tego okresu</string>
     <string name="category_no_clips_in">Brak klipów z tego okresu (%1$s)</string>
     <string name="category_unfollow_body">Kategoria zniknie z obserwowanych w sekcji Przeglądaj.</string>
-    <string name="category_card_meta">%1$s · Wyświetlenia: %2$s</string>
     <string name="category_more_failed_live">Nie udało się wczytać kolejnych kanałów</string>
     <string name="category_more_failed_videos">Nie udało się wczytać kolejnych filmów</string>
     <string name="category_more_failed_clips">Nie udało się wczytać kolejnych klipów</string>

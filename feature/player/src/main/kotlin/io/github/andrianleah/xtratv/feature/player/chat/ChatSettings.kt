@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SwitchSetting
@@ -77,6 +78,9 @@ object ChatSettings {
     val bttv = SwitchSetting("chat.bttv", R.string.chat_bttv, true)
     val sevenTv = SwitchSetting("chat.7tv", R.string.chat_7tv, true)
     val ffz = SwitchSetting("chat.ffz", R.string.chat_ffz, true)
+
+    /** Each third-party emote service's switch, in the order of their rows. */
+    val emoteServices: Map<EmoteSource, SwitchSetting> = mapOf(EmoteSource.Bttv to bttv, EmoteSource.SevenTv to sevenTv, EmoteSource.Ffz to ffz)
     val notices = SwitchSetting("chat.notices", R.string.chat_notices, true)
     val deleted = enumChoice("chat.deleted", R.string.chat_deleted, DeletedMessages.Hide) {
         when (it) { DeletedMessages.Hide -> R.string.chat_deleted_hide; DeletedMessages.Show -> R.string.chat_deleted_show }
@@ -96,7 +100,6 @@ object ChatSettings {
             SettingItem.Switch(badges), SettingItem.Choice(nameColours), SettingItem.Switch(notices), SettingItem.Choice(deleted), SettingItem.Switch(bots),
             SettingItem.Heading(R.string.chat_group_emotes),
             SettingItem.Switch(emotes), SettingItem.Switch(animatedEmotes), SettingItem.Choice(emoteSize),
-            SettingItem.Switch(bttv), SettingItem.Switch(sevenTv), SettingItem.Switch(ffz),
-        ),
+        ) + emoteServices.values.map(SettingItem::Switch),
     )
 }

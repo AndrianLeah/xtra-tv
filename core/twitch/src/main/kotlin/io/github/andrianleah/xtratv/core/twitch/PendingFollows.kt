@@ -4,10 +4,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import javax.inject.Qualifier
 
 /**
  * The unfollows Twitch has not answered yet, by name, for a list that loads meanwhile (Browse's Followed, when Back races
- * the unfollow on a category's page): it may still carry what the unfollow removes. One for the app; a screen starts an
+ * the unfollow on a category's page; Following, after a channel's): it may still carry what the unfollow removes. The app
+ * has two, one for the categories, by name, and one for the channels, by login ([ChannelFollows]); a screen starts an
  * unfollow with [start], and calls [Pending.finish] when Twitch has answered or the request is dropped. A follow is not
  * kept (a list may only miss it), but its end is told with [followEnded], so the list asks again.
  */
@@ -42,3 +44,8 @@ class PendingFollows {
         }
     }
 }
+
+/** The channels' [PendingFollows], by login; without it, the categories'. */
+@Qualifier
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ChannelFollows

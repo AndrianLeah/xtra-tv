@@ -19,13 +19,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 
 /**
  * Mockup "Channel — live"'s tabs, a connected group (Browse, channel pages): `tab` high, the [selected] one light and round,
@@ -54,15 +56,16 @@ private fun TabChip(label: String, selected: Boolean, first: Boolean, last: Bool
     val focused by interaction.collectIsFocusedAsState()
     val round by animateFloatAsState(if (selected) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
     val colors = MaterialTheme.colorScheme
-    val density = LocalDensity.current
-    // The group's inner corners are md.sys.shape.corner.medium, in the px groupShape is given in (two to a dp).
-    val inside = with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
-    val shape = groupShape(first, last, outside = XtraTheme.size.tab.value, round, inside)
+    val shape = groupShape(first, last, outside = XtraTheme.size.tab.value, round, groupInside())
     Box(
         modifier
             .height(XtraTheme.size.tab)
             .background(if (selected) colors.inverseSurface else colors.secondaryContainer, shape)
             .then(if (focused) Modifier.border(XtraTheme.size.focusRing, if (selected) colors.inversePrimary else colors.onSurface, shape) else Modifier)
+            .semantics {
+                this.selected = selected
+                role = Role.Tab
+            }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = XtraTheme.space.tabX),
         contentAlignment = Alignment.Center,

@@ -11,7 +11,6 @@
     <string name="chapter_from">a partir de %1$s · %2$s</string>
     <string name="chapter_hours">%1$d h %2$02d min</string>
     <string name="chapter_minutes">%d min</string>
-    <string name="player_viewers">%1$s espectadores</string>
     <string name="player_live_for">Ao vivo há %1$s, desde %2$s</string>
     <string name="player_skipping_title">Pulando um anúncio</string>
     <string name="player_skipping_body">Procurando uma cópia da transmissão sem anúncios. Costuma levar alguns segundos.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s está offline</string>
     <string name="player_offline_body">A transmissão terminou.</string>
     <string name="player_failed_title">Não foi possível abrir esta transmissão</string>
-    <string name="player_failed_body">Verifique a conexão de rede da TV e tente de novo em Seguindo.</string>
+    <string name="player_failed_body">Verifique a conexão de rede da TV.</string>
     <string name="zap_previous">Transmissão anterior: %1$s</string>
     <string name="zap_next">Próxima transmissão: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Canal</string>
     <string name="vod_badge">TRANSMISSÃO ANTERIOR</string>
     <string name="vod_past_broadcast">Transmissão anterior</string>
-    <string name="vod_views">%1$s visualizações</string>
     <string name="vod_resume_title">Continuar de %1$s?</string>
     <string name="vod_resume">Continuar</string>
     <string name="vod_start_over">Começar do início</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">Esta transmissão é só para inscritos</string>
     <string name="vod_subs_body">Inscreva-se em %1$s na Twitch para assistir.</string>
     <string name="vod_failed_title">Não foi possível reproduzir esta transmissão</string>
-    <string name="vod_failed_body">Verifique a conexão de rede da TV.</string>
     <string name="vod_back">Voltar</string>
     <string name="player_play">Reproduzir</string>
     <string name="player_pause">Pausar</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">Não foi possível reproduzir este clipe</string>
     <string name="live_back_to_live">Voltar ao vivo</string>
     <string name="live_back_to_live_failed">Não foi possível voltar ao vivo agora</string>
-    <string name="live_mark">AO VIVO</string>
     <string name="live_ad_break_skipped">Anúncios pulados · %1$d s de atraso</string>
     <string name="points_claimed">+%1$d pontos do canal</string>
     <string name="poll">Enquete</string>
@@ -111,6 +107,7 @@
     <string name="prediction_winner">Vencedor</string>
     <plurals name="prediction_points">
         <item quantity="one">%1$s ponto</item>
+        <item quantity="many">%1$s de pontos</item>
         <item quantity="other">%1$s pontos</item>
     </plurals>
     <plurals name="prediction_people">

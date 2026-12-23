@@ -22,6 +22,9 @@ class AgeTest {
     @Test
     fun durationsShowHoursOnlyWhenThereAreSome() {
         assertEquals("4:12:08", formatDuration(4 * 3_600 + 12 * 60 + 8L))
+        assertEquals("29:41", formatDuration(1_781))
         assertEquals("0:30", formatDuration(30))
+        assertEquals("0:05", formatDuration(5))
+        assertEquals("0:00", formatDuration(-95))
     }
 }

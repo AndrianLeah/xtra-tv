@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_followers">Подписчиков: %1$s</string>
+    <plurals name="channel_followers">
+        <item quantity="one">Подписчиков: %1$s</item>
+        <item quantity="few">Подписчиков: %1$s</item>
+        <item quantity="many">Подписчиков: %1$s</item>
+        <item quantity="other">Подписчиков: %1$s</item>
+    </plurals>
     <string name="channel_last_live">%1$s · последний эфир %2$s</string>
-    <string name="channel_live_details">%1$s · зрителей: %2$s</string>
-    <string name="channel_viewers">Зрителей: %1$s</string>
     <string name="channel_watch_live">Смотреть эфир</string>
     <string name="channel_videos">Видео</string>
     <string name="channel_clips">Клипы</string>
-    <string name="channel_views">Просмотров: %1$s</string>
-    <string name="channel_clipped_by">Автор клипа: %1$s · просмотров: %2$s</string>
+    <string name="channel_clipped_by">Автор клипа: %1$s · %2$s</string>
     <string name="channel_no_videos">Прошлых трансляций пока нет</string>
     <string name="channel_no_videos_of_kind">Видео такого типа пока нет</string>
     <string name="channel_no_clips">За этот период клипов нет</string>

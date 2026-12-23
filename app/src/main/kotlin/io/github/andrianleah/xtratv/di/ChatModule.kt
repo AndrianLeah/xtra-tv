@@ -14,14 +14,15 @@ import io.github.andrianleah.xtratv.core.chat.EmoteProvider
 import io.github.andrianleah.xtratv.core.chat.FfzProvider
 import io.github.andrianleah.xtratv.core.chat.RecentMessages
 import io.github.andrianleah.xtratv.core.chat.SevenTvProvider
+import io.github.andrianleah.xtratv.core.twitch.BadgeQueries
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
 /**
- * Chat: the anonymous IRC connection, the last messages from recent-messages, and the emote services. A new emote
- * service is one more `@IntoSet` here.
+ * Chat: the anonymous IRC connection, the last messages from recent-messages, and the emote services. A new one is one
+ * more `@IntoSet` here, and the rest `EmoteProvider` says.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -46,5 +47,5 @@ object ChatModule {
     fun catalog(providers: Set<@JvmSuppressWildcards EmoteProvider>): EmoteCatalog = EmoteCatalog(providers)
 
     @Provides
-    fun badges(gql: GqlClient): BadgeSource = gql
+    fun badges(gql: GqlClient): BadgeSource = BadgeQueries(gql)
 }

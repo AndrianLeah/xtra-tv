@@ -1,23 +1,26 @@
 package io.github.andrianleah.xtratv.feature.browse
 
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
+import io.github.andrianleah.xtratv.core.testing.HandClock
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
+import io.github.andrianleah.xtratv.core.testing.category
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
-import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
-import io.github.andrianleah.xtratv.core.model.Paged
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -26,27 +29,19 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import java.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BrowseViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
-    private fun category(name: String, viewers: Int = 1_000) = Category(name, name, null, viewers)
 
-    private class FakeTokens(var signedIn: Boolean = true) : TokenStore {
-        override suspend fun current(): AuthToken? = null
-        override suspend fun refreshed(): AuthToken? = null
-        override suspend fun save(token: AuthToken) = Unit
-        override suspend fun clear() = Unit
+    private class Account(var signedIn: Boolean = true) : SignedIn {
         override fun signedIn() = signedIn
     }
 
@@ -65,13 +60,13 @@ class BrowseViewModelTest {
         top: TopCategoriesSource = TopCategoriesSource { Page(listOf(category("Chess")), null) },
         followed: FollowedCategoriesSource = FollowedCategoriesSource { emptyList() },
         settings: SettingsStore = MemorySettingsStore(),
-        tokens: TokenStore = FakeTokens(),
+        account: SignedIn = Account(),
         saved: SavedStateHandle = SavedStateHandle(),
         pending: PendingFollows = PendingFollows(),
-    ) = BrowseViewModel(live, top, followed, settings, tokens, saved, pending)
+        clock: Clock = Clock.systemUTC(),
+    ) = BrowseViewModel(live, top, followed, settings, account, saved, pending, clock)
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     /** The order and the languages chosen last time are the first request's: nothing is asked before they are known. */
     @Test
@@ -198,7 +193,7 @@ class BrowseViewModelTest {
         var asked = 0
         val source = FollowedCategoriesSource { asked++; listOf(category("Chess")) }
 
-        val signedOut = viewModel(followed = source, tokens = FakeTokens(signedIn = false), saved = SavedStateHandle(mapOf("tab" to "Followed")))
+        val signedOut = viewModel(followed = source, account = Account(signedIn = false), saved = SavedStateHandle(mapOf("tab" to "Followed")))
         runCurrent()
         signedOut.refreshFollowed()
         signedOut.select(BrowseTab.Followed)
@@ -368,5 +363,30 @@ class BrowseViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(Paged.Empty, vm.state.value.followed)
+    }
+
+    /** Back in Browse after a stream: live streams a few minutes old are asked again, quietly; younger ones are not, nor on the first start. */
+    @Test
+    fun anOldLiveListIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val clock = HandClock()
+        var now = "a"
+        val live = FakeLive { Page(listOf(stream(now)), null) }
+        val vm = viewModel(live, clock = clock)
+        vm.start()
+        runCurrent()
+        assertEquals(1, live.asked.size)
+
+        now = "b"
+        clock.ms = LIVE_LIST_AGE_MS
+        vm.start()
+        runCurrent()
+        assertEquals(1, live.asked.size)
+
+        clock.ms = LIVE_LIST_AGE_MS + 1
+        vm.start()
+        assertEquals("what shows stays until the answer", Paged.Ready(listOf(stream("a")), More.End), vm.state.value.live)
+        runCurrent()
+        assertEquals(2, live.asked.size)
+        assertEquals(Paged.Ready(listOf(stream("b")), More.End), vm.state.value.live)
     }
 }

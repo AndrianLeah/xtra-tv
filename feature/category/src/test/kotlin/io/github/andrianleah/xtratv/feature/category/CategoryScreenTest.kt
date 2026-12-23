@@ -1,53 +1,53 @@
 package io.github.andrianleah.xtratv.feature.category
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
-import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.FollowStatus
-import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,17 +58,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Clock
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class CategoryScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val chess = CategoryInfo("Chess", "Chess", null, 18_100, 1_200)
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", null, 10, null, null)
     private fun video(id: String) = Video(id, "Blitz $id", 3_600, null, 9_100, null, "rookplays", "rookplays")
     private fun clip(slug: String) = Clip(slug, "Mate in one", 28, 41_000, "kairo_tv", null, null, "rookplays", "rookplays")
     private fun live(vararg logins: String, more: More = More.End) = Paged.Ready(logins.map(::stream), more)
@@ -114,11 +112,6 @@ class CategoryScreenTest {
 
     private fun show(state: CategoryState, follow: FollowState = FollowState.Hidden): MutableState<CategoryState> =
         mutableStateOf(state).also { show(it, mutableStateOf(follow)) }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
 
     private fun hasTextMatching(pattern: Regex) =
         SemanticsMatcher("text matches $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { pattern.matches(it.text) } }
@@ -237,14 +230,14 @@ class CategoryScreenTest {
         compose.onNodeWithText("Type").assertIsDisplayed()
         compose.onNodeWithText("Order").assertIsDisplayed()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("choice-video-order-MostViewed").performClick()
         compose.waitForIdle()
         assertEquals(listOf("type Highlight", "video order MostViewed"), calls)
 
         // Back closes it, onto the pill.
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -265,8 +258,8 @@ class CategoryScreenTest {
         compose.onNodeWithTag("choice-lang-all").assertIsNotSelected()
         compose.onNodeWithText("Period").assertIsDisplayed()
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
     }
 
@@ -279,7 +272,7 @@ class CategoryScreenTest {
         compose.onNodeWithTag("choice-pill").assertTextEquals("Most viewers · Italiano")
         compose.onNodeWithText("All languages").assertIsFocused()
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(languages = setOf(StreamLanguage.IT, StreamLanguage.DE)) }
@@ -304,13 +297,13 @@ class CategoryScreenTest {
         compose.onNodeWithText("Unfollow Chess?").assertIsDisplayed()
         compose.onNodeWithText("It leaves your followed categories in Browse.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
 
         compose.onNodeWithText("Unfollow Chess?").assertDoesNotExist()
         compose.onNodeWithText("Following").assertIsFocused()
         assertEquals(emptyList<String>(), calls)
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow").performClick()
         compose.waitForIdle()
         assertEquals(listOf("unfollow"), calls)
@@ -335,7 +328,7 @@ class CategoryScreenTest {
         var opened: Pair<String, List<String>>? = null
         show(mutableStateOf(CategoryState(info = chess, live = live("a", "b", "c", more = More.Idle))), onStream = { stream, list -> opened = stream.login to list.map { it.login } })
         compose.onNodeWithTag("card-a").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("a" to listOf("a", "b", "c"), opened)
     }
 
@@ -346,6 +339,23 @@ class CategoryScreenTest {
         compose.onNodeWithTag("card-c").assertIsFocused()
     }
 
+    /** Opened "b", then a raid led to a channel the list does not have: Back focuses "b", not the first card. */
+    @Test
+    fun aRaidedChannelOutsideTheListGivesTheFocusToTheOneOpened() {
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    CategoryContent(
+                        "Chess", CategoryState(info = chess, live = live("a", "b", "c")), lastOpened = "b", onTab = {}, onStream = { _, _ -> },
+                        onVideo = {}, onClip = {}, onRetry = {}, lastWatched = "raided",
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-b").assertIsFocused()
+    }
+
     /** A clip opens its channel's clip; its card says whose it is and how often it was watched. */
     @Test
     fun aClipOpensItsChannelsClip() {
@@ -353,7 +363,7 @@ class CategoryScreenTest {
         show(mutableStateOf(CategoryState(CategoryTab.Clips, chess, clips = Paged.Ready(listOf(clip("mate-1")), More.End))), onClip = { opened = it })
         compose.onNodeWithText("rookplays · 41K views").assertIsDisplayed()
         compose.onNodeWithTag("clip-mate-1").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("mate-1", opened?.slug)
         assertEquals("rookplays", opened?.channelLogin)
     }
@@ -363,7 +373,7 @@ class CategoryScreenTest {
         show(CategoryState(CategoryTab.Videos, chess, videos = Paged.Ready(listOf(video("1")), More.End)))
         compose.onNodeWithText("rookplays · 9.1K views").assertIsDisplayed()
         compose.onNodeWithTag("video-1").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("video 1"), calls)
     }
 
@@ -372,9 +382,9 @@ class CategoryScreenTest {
     fun aNextPageThatFailedSaysWhichAndOffersTryAgain() {
         val state = show(CategoryState(info = chess, live = live("a", "b", more = More.Failed)))
         compose.onNodeWithTag("more-failed").assertTextEquals("Couldn’t load more channels")
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("more-retry").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("retry"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Videos, videos = Paged.Ready(listOf(video("1")), More.Failed)) }
@@ -412,14 +422,14 @@ class CategoryScreenTest {
         val state = show(CategoryState(CategoryTab.Videos, chess, videos = Paged.Empty, languages = setOf(StreamLanguage.IT)))
         compose.onNodeWithText("No videos in Italiano yet").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Clips, clips = Paged.Empty) }
         compose.waitForIdle()
         compose.onNodeWithText("No clips in Italiano in this period").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null", "language null"), calls)
 
         // Nothing in any language: no button.
@@ -490,9 +500,9 @@ class CategoryScreenTest {
     fun theScreenStartRefreshesFollow() {
         val asked = mutableListOf<String>()
         val follows = object : CategoryFollowSource {
-            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("game-1", own = false, followed = false) }
-            override suspend fun follow(channelId: String) = true
-            override suspend fun unfollow(channelId: String) = true
+            override suspend fun followStatus(name: String): FollowStatus? { asked += "status $name"; return FollowStatus("game-1", own = false, followed = false) }
+            override suspend fun follow(id: String) = true
+            override suspend fun unfollow(id: String) = true
         }
         val categories = object : CategorySource {
             override suspend fun info(name: String): CategoryInfo? = null
@@ -505,7 +515,7 @@ class CategoryScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), Clock.systemUTC(),
         )
         compose.setContent { TvMode { XtraTvTheme { CategoryScreen(onStream = { _, _ -> }, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
         compose.waitForIdle()

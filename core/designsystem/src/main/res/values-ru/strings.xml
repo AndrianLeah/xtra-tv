@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="designsystem_live">В ЭФИРЕ</string>
-    <string name="designsystem_viewers">Зрителей: %1$s</string>
+    <plurals name="designsystem_viewers">
+        <item quantity="one">Зрителей: %1$s</item>
+        <item quantity="few">Зрителей: %1$s</item>
+        <item quantity="many">Зрителей: %1$s</item>
+        <item quantity="other">Зрителей: %1$s</item>
+    </plurals>
+    <plurals name="designsystem_views">
+        <item quantity="one">Просмотров: %1$s</item>
+        <item quantity="few">Просмотров: %1$s</item>
+        <item quantity="many">Просмотров: %1$s</item>
+        <item quantity="other">Просмотров: %1$s</item>
+    </plurals>
     <plurals name="designsystem_minutes_ago">
         <item quantity="one">%1$d минуту назад</item>
         <item quantity="few">%1$d минуты назад</item>

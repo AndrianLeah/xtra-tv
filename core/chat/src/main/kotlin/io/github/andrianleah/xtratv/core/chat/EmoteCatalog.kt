@@ -1,10 +1,13 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.CoroutineContext
 
 /**
  * Third-party emotes for one channel. Each name keeps every service's emote in priority order, so switching a
@@ -23,12 +26,26 @@ class Emotes(val channel: Map<String, List<Emote>>, val global: Map<String, List
     }
 }
 
-/** Loads every provider in parallel; one that fails or times out (5 s) is skipped, never the others. */
-class EmoteCatalog(private val providers: Set<EmoteProvider>) {
-    suspend fun load(channelId: String): Emotes = coroutineScope {
+/**
+ * Loads every provider in parallel, its global and its channel emotes too; one that fails or takes over [limitMs] is
+ * skipped, never the others: the chat's history waits for the emotes. Thousands of emotes are decoded and sorted by name
+ * in [background], as the caller is the screen's thread; the global ones are the same for every channel, so they are kept for
+ * [GLOBAL_KEPT_MS] ([elapsedMs]: time passing).
+ */
+class EmoteCatalog(
+    private val providers: Set<EmoteProvider>,
+    private val limitMs: Long = 5_000,
+    private val background: CoroutineContext = Dispatchers.Default,
+    private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000 },
+) {
+    private class Kept(val emotes: List<Emote>, val atMs: Long)
+
+    private val globals = ConcurrentHashMap<EmoteSource, Kept>()
+
+    suspend fun load(channelId: String): Emotes = withContext(background) {
         val loaded = providers.sortedBy { it.priority }.map { provider ->
-            async { safe { provider.global() } to safe { provider.channel(channelId) } }
-        }.awaitAll()
+            async { safe { global(provider) } } to async { safe { provider.channel(channelId) } }
+        }.map { (global, channel) -> global.await() to channel.await() }
         val channel = LinkedHashMap<String, MutableList<Emote>>()
         val global = LinkedHashMap<String, MutableList<Emote>>()
         // Sorted by priority: each name lists its emotes from the first provider to the last.
@@ -39,11 +56,21 @@ class EmoteCatalog(private val providers: Set<EmoteProvider>) {
         Emotes(channel, global)
     }
 
+    /** A failure is not kept: the next channel asks again. */
+    private suspend fun global(provider: EmoteProvider): List<Emote> {
+        globals[provider.source]?.takeIf { elapsedMs() - it.atMs < GLOBAL_KEPT_MS }?.let { return it.emotes }
+        return provider.global().also { globals[provider.source] = Kept(it, elapsedMs()) }
+    }
+
     private suspend fun safe(block: suspend () -> List<Emote>): List<Emote> = try {
-        withTimeout(5_000) { block() }
+        withTimeout(limitMs) { block() }
     } catch (e: CancellationException) {
-        if (e is kotlinx.coroutines.TimeoutCancellationException) emptyList() else throw e
+        if (e is TimeoutCancellationException) emptyList() else throw e
     } catch (e: Exception) {
         emptyList()
+    }
+
+    private companion object {
+        const val GLOBAL_KEPT_MS = 2 * 3_600_000L
     }
 }

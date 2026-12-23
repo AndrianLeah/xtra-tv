@@ -8,10 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PeopleTest {
     private val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("people_test", Context.MODE_PRIVATE)
     private val deleted = mutableListOf<String>()
@@ -93,5 +91,11 @@ class PeopleTest {
         }
 
         assertTrue(people().all.value.single().needsSignIn)
+    }
+
+    @Test
+    fun aTvHasRoomForFive() {
+        assertEquals(true, (1 until MAX_PEOPLE).map { person("$it") }.leaveRoom())
+        assertEquals(false, (1..MAX_PEOPLE).map { person("$it") }.leaveRoom())
     }
 }

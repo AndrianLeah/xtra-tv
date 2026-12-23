@@ -10,11 +10,9 @@ import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentHashMap
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class ControlledVaftPlaylistTest {
     private val primaryUri = Uri.parse("https://primary.test/chunked/index.m3u8")
     private val network = FakeNetwork()
@@ -716,9 +714,6 @@ class ControlledVaftPlaylistTest {
         awaitPublication(clean) { it.segments.last().url == "https://primary.test/chunked/s25.ts" }
         awaitLog(clean) { probeFailed(loggedBefore, "frontpage") }
         network.delays.remove("front.m3u8")
-        Thread.sleep(100) // the cancelled probe's last steps
-
-        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_forgotten" })
         // The third break asks it first.
         clockOffsetMs += 61_000
         network.playlists["replacement.m3u8"] = media(22..29, ads = (26..29).toSet())
@@ -727,5 +722,21 @@ class ControlledVaftPlaylistTest {
         awaitPublication(media(22..29, ads = (26..29).toSet())) { it.segments.last().url == "https://cand.test/frontpage/s29.ts" }
         val third = waitOf("frontpage", from = opened)
         assertTrue("third break: $third ms; ${asks()}", third != null && third < 450)
+        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_forgotten" })
+    }
+
+    /** A break in mid-stream with an ad in every source: the window stops growing until something clean comes. */
+    @Test
+    fun aBreakWithNoCleanCopyStallsUntilTheStreamIsBack() {
+        network.playlists["replacement.m3u8"] = media(10..18, ads = (15..18).toSet())
+        publish(media(10..14))
+        assertEquals(false, splicer.isStalled())
+
+        publish(media(10..16, ads = setOf(15, 16)))
+        assertTrue("two new segments, both ads", splicer.isStalled())
+        assertEquals("not the wait of a stream that never started", false, splicer.isWaiting())
+
+        publish(media(12..18, ads = setOf(15, 16)))
+        assertEquals("the stream is back", false, splicer.isStalled())
     }
 }

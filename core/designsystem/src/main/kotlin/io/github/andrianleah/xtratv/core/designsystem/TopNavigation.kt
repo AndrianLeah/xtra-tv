@@ -1,40 +1,46 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
-import coil3.compose.AsyncImage
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
-import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import coil3.compose.AsyncImage
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
+import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 
 /**
  * The top navigation pill (mockup component "Toolbar"): icons only, except the focused item, which turns light
@@ -74,7 +80,7 @@ fun TopNavigation(
  * shell has items.
  */
 @Composable
-fun TopNavigationBar(route: Any) {
+fun TopNavigationBar(route: Route) {
     val topNav = LocalTopNav.current
     if (topNav.items.isNotEmpty()) {
         TopNavigation(topNav.items, route, { topNav.navigate(it.route) }, person = topNav.person, onPerson = topNav.onPerson)
@@ -92,6 +98,10 @@ private fun TopNavButton(item: TopNavItem, selected: Boolean, modifier: Modifier
         modifier
             .height(size.navItem)
             .background(if (focused) colors.inverseSurface else Color.Transparent, CircleShape)
+            .semantics {
+                this.selected = selected
+                role = Role.Tab
+            }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             // The icon sits in the middle of a square item, and keeps its place when the label comes.
             .padding(start = (size.navItem - size.iconMedium) / 2, end = if (focused) XtraTheme.space.buttonCompact else (size.navItem - size.iconMedium) / 2),
@@ -104,7 +114,8 @@ private fun TopNavButton(item: TopNavItem, selected: Boolean, modifier: Modifier
             else -> XtraTheme.colors.onSurfaceMeta
         }
         Icon(painterResource(item.icon), contentDescription = label, tint = tint, modifier = Modifier.size(size.iconMedium))
-        if (focused) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
+        // Read once: the icon already has this name.
+        if (focused) Text(label, Modifier.semantics { hideFromAccessibility() }, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
     }
 }
 

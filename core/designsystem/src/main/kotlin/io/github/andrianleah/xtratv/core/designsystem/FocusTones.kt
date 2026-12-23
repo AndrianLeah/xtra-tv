@@ -42,9 +42,6 @@ val AccentTones: FocusTones = focusTones(XtraTheme.palette.primaryKey)
 /** Material's tertiary: for a moment that stands out, as points earned. */
 val HighlightTones: FocusTones = focusTones(XtraTheme.palette.tertiaryKey)
 
-/** [share] of the accent over a card, for a row or a bar behind text. */
-fun accentOver(share: Float): Color = mix(MixBase, XtraTheme.palette.primaryKey, share)
-
 /** Channel by channel in sRGB, as the mockups mix (Compose's `lerp` works in Oklab and gives other tones). */
 private fun mix(from: Color, to: Color, fraction: Float) = Color(
     red = from.red + (to.red - from.red) * fraction,

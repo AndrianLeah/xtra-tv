@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +48,7 @@ fun ChannelTile(
 fun ChannelTileShowAll(label: String, group: String, key: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     ChannelTileFrame(label, group, live = false, colorHex = null, onClick, modifier) { tones, shaped, focused ->
         Box(
-            Modifier.size(XtraTheme.size.pictureLarge).clip(ownShape(key, shaped))
+            Modifier.size(XtraTheme.size.pictureLarge).clipToShape(shapeIndex(key), shaped)
                 .background(if (focused) tones.shape else MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
@@ -62,11 +61,11 @@ fun ChannelTileShowAll(label: String, group: String, key: String, onClick: () ->
 @Composable
 private fun ChannelTileFrame(
     name: String, status: String, live: Boolean, colorHex: String?, onClick: () -> Unit, modifier: Modifier,
-    picture: @Composable (tones: FocusTones, shaped: Float, focused: Boolean) -> Unit,
+    picture: @Composable (tones: FocusTones, shaped: () -> Float, focused: Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shaped by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
+    val shaped = animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
     val tones = remember(colorHex) { XtraTheme.focus(brandColor(colorHex)) }
     val space = XtraTheme.space
     Column(
@@ -77,7 +76,7 @@ private fun ChannelTileFrame(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(space.resultGap),
     ) {
-        picture(tones, shaped, focused)
+        picture(tones, { shaped.value }, focused)
         Text(
             name, style = MaterialTheme.typography.labelMedium, color = if (focused) tones.text else MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,

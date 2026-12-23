@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_followers">팔로워 %1$s명</string>
+    <plurals name="channel_followers">
+        <item quantity="other">팔로워 %1$s명</item>
+    </plurals>
     <string name="channel_last_live">%1$s · 마지막 방송 %2$s</string>
-    <string name="channel_live_details">%1$s · 시청자 %2$s명</string>
-    <string name="channel_viewers">시청자 %1$s명</string>
     <string name="channel_watch_live">생방송 보기</string>
     <string name="channel_videos">동영상</string>
     <string name="channel_clips">클립</string>
-    <string name="channel_views">조회수 %1$s회</string>
-    <string name="channel_clipped_by">클립 제작 %1$s · 조회수 %2$s회</string>
+    <string name="channel_clipped_by">클립 제작 %1$s · %2$s</string>
     <string name="channel_no_videos">아직 지난 방송이 없습니다</string>
     <string name="channel_no_videos_of_kind">아직 이 종류의 동영상이 없습니다</string>
     <string name="channel_no_clips">이 기간에는 클립이 없습니다</string>

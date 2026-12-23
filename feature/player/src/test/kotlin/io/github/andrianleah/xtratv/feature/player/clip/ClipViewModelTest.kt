@@ -2,19 +2,16 @@ package io.github.andrianleah.xtratv.feature.player.clip
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -26,8 +23,7 @@ class ClipViewModelTest {
     private fun viewModel(player: FakePlayer, clips: ClipPlaybackSource = ClipPlaybackSource { playback }) =
         ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), clips, player)
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     @Test
     fun playsTheSignedUrl() = runTest(dispatcher) {
@@ -60,6 +56,7 @@ class ClipViewModelTest {
         assertEquals(listOf("clip:$url"), player.calls)
     }
 
+    /** The end screen leaves nothing in the player for the remote's play key to start behind it, heard and not seen. */
     @Test
     fun endedOffersReplay() = runTest(dispatcher) {
         val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
@@ -69,11 +66,29 @@ class ClipViewModelTest {
         player.ended.tryEmit(Unit)
         runCurrent()
         assertEquals(ClipState.Ended, vm.state.value)
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
 
         vm.replay()
         runCurrent()
-        assertEquals(listOf("clip:$url", "clip:$url"), player.calls)
+        assertEquals(listOf("clip:$url", "stop", "clip:$url"), player.calls)
         assertEquals(ClipState.Playing, vm.state.value)
+    }
+
+    /** The same when playback fails mid-clip; Try again looks the clip up and plays it. */
+    @Test
+    fun aClipThatFailsLeavesThePlayerEmpty() = runTest(dispatcher) {
+        val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
+        val vm = viewModel(player)
+        runCurrent()
+        player.position = 5_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(ClipState.Failed, vm.state.value)
+        assertEquals(listOf("clip:$url", "stop"), player.calls)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(listOf("clip:$url", "stop", "clip:$url"), player.calls)
     }
 
     /** A lookup that failed is made again by Try again, and the clip plays once Twitch answers. */
@@ -125,5 +140,27 @@ class ClipViewModelTest {
         vm.stop()
 
         assertEquals(listOf("clip:$url", "stop"), player.calls)
+    }
+
+    /** Ended, the TV asleep, back: the end screen waits as it was left, and Replay looks the clip up again. */
+    @Test
+    fun backAfterTheEndShowsTheEndScreen() = runTest(dispatcher) {
+        var asked = 0
+        val player = FakePlayer(recordsQuality = false).apply { duration = 30_000 }
+        val vm = viewModel(player, clips = { asked++; playback })
+        runCurrent()
+        player.position = 30_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(ClipState.Ended, vm.state.value)
+        assertEquals("at the end, and as its screen went", listOf("clip:$url", "stop", "stop"), player.calls)
+
+        vm.replay()
+        runCurrent()
+        assertEquals(ClipState.Playing, vm.state.value)
+        assertEquals("its address has expired", 2, asked)
     }
 }

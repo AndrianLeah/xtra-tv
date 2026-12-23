@@ -1,41 +1,37 @@
 package io.github.andrianleah.xtratv.feature.player.clip
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.SemanticsMatcher
-import io.github.andrianleah.xtratv.core.designsystem.Waving
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ClipScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -69,8 +65,7 @@ class ClipScreenTest {
         )
         val vm = ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), ClipPlaybackSource { clips(playback) }, player)
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { ClipScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
         }
         compose.waitForIdle()
@@ -86,21 +81,16 @@ class ClipScreenTest {
         compose.onNodeWithText("Try again").assertIsFocused()
         assertEquals(0, player.clips.size)
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, player.clips.size)
         compose.onNodeWithText("Try again").assertDoesNotExist()
         assertEquals(0, leaves)
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     @Test
     fun backLeavesTheClip() {
         show()
-        press(Key.Back)
+        compose.press(Key.Back)
         assertEquals(1, leaves)
     }
 
@@ -108,14 +98,14 @@ class ClipScreenTest {
     fun okOnHiddenControlsShowsThem() {
         show()
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
     @Test
     fun dpadOnHiddenControlsShowsThem() {
         show()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -123,9 +113,9 @@ class ClipScreenTest {
     @Test
     fun aKeyWhileTheControlsShowKeepsThemUp() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertExists()
@@ -135,14 +125,14 @@ class ClipScreenTest {
     @Test
     fun theControlsHideOnTheirOwn() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertExists()
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -150,7 +140,7 @@ class ClipScreenTest {
     @Test
     fun theControlsStayWhilePaused() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
@@ -167,7 +157,7 @@ class ClipScreenTest {
     @Test
     fun theControlsStayWhileSeeking() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
@@ -185,13 +175,13 @@ class ClipScreenTest {
     fun theTimeFollowsTheClipWhileTheControlsShow() {
         val player = show()
         player.position = 12_000
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("0:12").assertExists()
         player.position = 13_000
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
         compose.onNodeWithText("0:13").assertExists()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("0:23").assertExists()
     }
 
@@ -206,21 +196,21 @@ class ClipScreenTest {
         player.ended.tryEmit(Unit)
         compose.waitForIdle()
         compose.onNodeWithText("Replay").assertIsFocused()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("Back").assertIsFocused()
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithText("Replay").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(2, player.clips.size)
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
     @Test
     fun speedButtonOpensThePanelAndPicksASpeed() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Speed").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("1.5×").performClick()
@@ -233,7 +223,7 @@ class ClipScreenTest {
     @Test
     fun theClipHasSpeedButNoChapters() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Speed").assertExists()
         compose.onNodeWithContentDescription("Info").assertExists()
         compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
@@ -243,7 +233,7 @@ class ClipScreenTest {
     @Test
     fun theBarIsStraightWhileTheVideoWaits() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertTrue("playing: a wave", barWaves())
         compose.runOnIdle { player.moving.value = false }
         compose.waitForIdle()
@@ -257,7 +247,7 @@ class ClipScreenTest {
     @Test
     fun pauseIsTheSizeOfTheOtherButtons() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         val pause = compose.onNodeWithContentDescription("Pause").getUnclippedBoundsInRoot()
         val speed = compose.onNodeWithContentDescription("Speed").getUnclippedBoundsInRoot()
         assertEquals((speed.bottom.value - speed.top.value), (pause.bottom.value - pause.top.value), 0.01f)

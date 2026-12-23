@@ -11,79 +11,61 @@ import kotlinx.serialization.json.put
 
 /** Search: the first 10 of channels, categories and videos, and each group continued 30 at a time (checked against Twitch on 2026-12-17). */
 class SearchQueries(private val gql: GqlClient) : SearchSource, SearchGroupSource {
-    override suspend fun search(query: String): SearchResults {
-        val text = gql.query(SEARCH_QUERY, buildJsonObject { put("q", query) }, withAuth = false)
-        val found = gqlJson.decodeFromString<SearchResponse>(text).data?.searchFor
+    override suspend fun search(query: String): SearchResults =
+        gql.query(SEARCH_QUERY, buildJsonObject { put("q", query) }, withAuth = false, sure = { !it.isEmpty }) { data: SearchData -> data.searchFor?.toResults() }
+            ?: SearchResults(emptyList(), emptyList())
+
+    private fun SearchFor.toResults(): SearchResults {
+        val channels = channelPage().orEmpty()
+        val categories = categoryPage().orEmpty()
+        val videos = videoPage().orEmpty()
         val more = SearchGroup.entries.filterTo(linkedSetOf()) { group ->
             when (group) {
-                SearchGroup.Channels -> found?.channels?.cursor
-                SearchGroup.Categories -> found?.games?.cursor
-                SearchGroup.Videos -> found?.videos?.cursor
-            }.isNullOrBlank().not()
+                SearchGroup.Channels -> channels
+                SearchGroup.Categories -> categories
+                SearchGroup.Videos -> videos
+            }.next != null
         }
-        return SearchResults(
-            channels = channelsOf(found?.channels),
-            categories = categoriesOf(found?.games),
-            videos = videosOf(found?.videos),
-            more = more,
-        )
+        return SearchResults(channels.items, categories.items, videos.items, more)
     }
 
-    override suspend fun channels(query: String, cursor: String?): Page<ChannelResult> {
-        val found = group(query, SearchGroup.Channels, cursor)?.channels
-        return Page(channelsOf(found), found?.next())
-    }
+    override suspend fun channels(query: String, cursor: String?): Page<ChannelResult> = group(query, SearchGroup.Channels, cursor) { it.channelPage() }
 
-    override suspend fun categories(query: String, cursor: String?): Page<Category> {
-        val found = group(query, SearchGroup.Categories, cursor)?.games
-        return Page(categoriesOf(found), found?.next())
-    }
+    override suspend fun categories(query: String, cursor: String?): Page<Category> = group(query, SearchGroup.Categories, cursor) { it.categoryPage() }
 
-    override suspend fun videos(query: String, cursor: String?): Page<Video> {
-        val found = group(query, SearchGroup.Videos, cursor)?.videos
-        return Page(videosOf(found), found?.next())
-    }
+    override suspend fun videos(query: String, cursor: String?): Page<Video> = group(query, SearchGroup.Videos, cursor) { it.videoPage() }
 
-    private suspend fun group(query: String, group: SearchGroup, cursor: String?): SearchFor? {
+    private suspend fun <T> group(query: String, group: SearchGroup, cursor: String?, page: (SearchFor) -> Page<T>?): Page<T> {
         val variables = buildJsonObject {
             put("q", query)
             put("index", group.twitch)
             cursor?.let { put("cursor", it) }
         }
-        return gqlJson.decodeFromString<SearchResponse>(gql.query(SEARCH_GROUP_QUERY, variables, withAuth = false)).data?.searchFor
+        return gql.page(SEARCH_GROUP_QUERY, variables, withAuth = false) { data: SearchData -> data.searchFor?.let(page) }
     }
 
-    private fun channelsOf(group: Group<SearchUser>?): List<ChannelResult> = group?.edges.orEmpty().mapNotNull { edge ->
-        val user = edge.item ?: return@mapNotNull null
-        val login = user.login ?: return@mapNotNull null
-        ChannelResult(
-            login, user.displayName ?: login, user.profileImageURL, user.primaryColorHex?.takeIf { it.isNotBlank() },
-            user.stream?.viewersCount, user.stream?.game?.displayName,
-        )
+    private fun SearchFor.channelPage(): Page<ChannelResult>? = channels?.page { user ->
+        user.login?.let { login ->
+            ChannelResult(
+                login, user.displayName ?: login, user.profileImageURL, user.colorHex,
+                user.stream?.viewersCount, user.stream?.game?.displayName,
+            )
+        }
     }
 
-    private fun categoriesOf(group: Group<GameNodeJson>?): List<Category> = group?.edges.orEmpty().mapNotNull { edge ->
-        edge.item?.toCategory()
-    }
+    private fun SearchFor.categoryPage(): Page<Category>? = games?.page { it.toCategory() }
 
-    private fun videosOf(group: Group<VideoNodeJson>?): List<Video> = group?.edges.orEmpty().mapNotNull { it.item?.toOwnedVideo() }
+    private fun SearchFor.videoPage(): Page<Video>? = videos?.page { it.toOwnedVideo() }
 
-    @Serializable private class SearchResponse(val data: SearchData? = null)
     @Serializable private class SearchData(val searchFor: SearchFor? = null)
     @Serializable private class SearchFor(
-        val channels: Group<SearchUser>? = null, val games: Group<GameNodeJson>? = null, val videos: Group<VideoNodeJson>? = null,
+        val channels: Group<CasterJson>? = null, val games: Group<GameNodeJson>? = null, val videos: Group<VideoNodeJson>? = null,
     )
     @Serializable private class Group<T>(val cursor: String? = null, val edges: List<Item<T>> = emptyList()) {
-        /** The group's own cursor for the next page; blank or missing is the end. */
-        fun next(): String? = cursor?.takeIf { it.isNotBlank() }
+        /** The items [item] makes of this group's (null drops one), and its own cursor for the next page; blank or missing is the end. */
+        fun <R> page(item: (T) -> R?): Page<R> = Page(edges.mapNotNull { edge -> edge.item?.let(item) }, cursor?.takeIf { it.isNotBlank() })
     }
     @Serializable private class Item<T>(val item: T? = null)
-    @Serializable private class SearchUser(
-        val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null,
-        val primaryColorHex: String? = null, val stream: SearchStream? = null,
-    )
-    @Serializable private class SearchStream(val viewersCount: Int? = null, val game: SearchStreamGame? = null)
-    @Serializable private class SearchStreamGame(val displayName: String? = null)
 
     internal companion object {
         const val CHANNEL_FIELDS = "... on User { login displayName profileImageURL(width: 150) primaryColorHex " +

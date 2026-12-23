@@ -7,15 +7,12 @@ import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PeopleAdderTest {
     private val people = PrefsPeople(ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("p", Context.MODE_PRIVATE)) {}
     private val tokens = MemoryPersonTokens()
@@ -29,7 +26,7 @@ class PeopleAdderTest {
     fun addingSavesTheTokenAndSelects() = runTest {
         val added = adder { andrian }.add(token)
 
-        assertEquals(Person("n1", "123", "andrian", "Andrian", "https://pic"), added)
+        assertEquals(AddResult.Added(Person("n1", "123", "andrian", "Andrian", "https://pic")), added)
         assertEquals(token, tokens.of("n1").token)
         assertEquals("n1", people.current.value?.id)
     }
@@ -41,7 +38,7 @@ class PeopleAdderTest {
 
         val added = adder { andrian }.add(token)
 
-        assertEquals("a", added?.id)
+        assertEquals(AddResult.Added(people.all.value.single()), added)
         assertEquals(listOf(Person("a", "123", "andrian", "Andrian", "https://pic", needsSignIn = false)), people.all.value)
         assertEquals(token, tokens.of("a").token)
         assertEquals("a", people.current.value?.id)
@@ -49,8 +46,8 @@ class PeopleAdderTest {
 
     @Test
     fun anUnreadableAccountSavesNothing() = runTest {
-        assertNull(adder { null }.add(token))
-        assertNull(adder { throw IOException("offline") }.add(token))
+        assertEquals(AddResult.Refused, adder { null }.add(token))
+        assertEquals(AddResult.Unreachable, adder { throw IOException("offline") }.add(token))
 
         assertEquals(emptyList<Person>(), people.all.value)
         assertEquals(emptyMap<String, MemoryTokens>(), tokens.stores)
@@ -61,7 +58,7 @@ class PeopleAdderTest {
         (1..MAX_PEOPLE).forEach { people.upsert(Person("p$it", "$it", "p$it", "P$it", null)) }
         people.select("p1")
 
-        assertNull(adder { andrian }.add(token))
+        assertEquals(AddResult.Full, adder { andrian }.add(token))
 
         assertEquals(MAX_PEOPLE, people.all.value.size)
         assertEquals(emptyMap<String, MemoryTokens>(), tokens.stores)

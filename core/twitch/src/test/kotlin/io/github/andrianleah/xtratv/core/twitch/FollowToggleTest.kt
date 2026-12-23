@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.FollowPhase
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -18,11 +19,11 @@ class FollowToggleTest {
         var statuses = 0
         var follows = mutableListOf<CompletableDeferred<Boolean>>()
         var unfollows = mutableListOf<CompletableDeferred<Boolean>>()
-        override suspend fun followStatus(login: String): FollowStatus? { statuses++; return status.await() }
+        override suspend fun followStatus(name: String): FollowStatus? { statuses++; return status.await() }
         var answered = 0
-        override suspend fun follow(channelId: String): Boolean =
+        override suspend fun follow(id: String): Boolean =
             CompletableDeferred<Boolean>().also { follows += it }.await().also { answered++ }
-        override suspend fun unfollow(channelId: String): Boolean =
+        override suspend fun unfollow(id: String): Boolean =
             CompletableDeferred<Boolean>().also { unfollows += it }.await().also { answered++ }
     }
 
@@ -30,8 +31,7 @@ class FollowToggleTest {
     private val source = FakeSource()
     private val toggle = FollowToggle(source, scope, scope)
 
-    private fun shown(followed: Boolean, working: Boolean = false, failed: Boolean = false) =
-        FollowState.Shown("1", followed, working, failed)
+    private fun shown(followed: Boolean, phase: FollowPhase = FollowPhase.Settled) = FollowState.Shown("1", followed, phase)
 
     private fun loaded(followed: Boolean) {
         toggle.load("login")
@@ -78,7 +78,7 @@ class FollowToggleTest {
     fun followShowsFollowedAtOnce() {
         loaded(followed = false)
         toggle.follow()
-        assertEquals(shown(followed = true, working = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Working), toggle.state.value)
     }
 
     @Test
@@ -98,7 +98,7 @@ class FollowToggleTest {
         scope.runCurrent()
         source.follows.single().complete(false)
         scope.runCurrent()
-        assertEquals(shown(followed = false, failed = true), toggle.state.value)
+        assertEquals(shown(followed = false, phase = FollowPhase.Failed), toggle.state.value)
         scope.advanceTimeBy(5_000)
         scope.runCurrent()
         assertEquals(shown(followed = false), toggle.state.value)
@@ -111,7 +111,7 @@ class FollowToggleTest {
         scope.runCurrent()
         source.follows.single().completeExceptionally(IOException("down"))
         scope.runCurrent()
-        assertEquals(shown(followed = false, failed = true), toggle.state.value)
+        assertEquals(shown(followed = false, phase = FollowPhase.Failed), toggle.state.value)
     }
 
     @Test
@@ -123,7 +123,7 @@ class FollowToggleTest {
         scope.runCurrent()
         assertEquals(1, source.follows.size)
         assertEquals(0, source.unfollows.size)
-        assertEquals(shown(followed = true, working = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Working), toggle.state.value)
     }
 
     @Test
@@ -133,20 +133,56 @@ class FollowToggleTest {
         scope.runCurrent()
         source.unfollows.single().complete(false)
         scope.runCurrent()
-        assertEquals(shown(followed = true, failed = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Failed), toggle.state.value)
         toggle.retry()
         scope.runCurrent()
-        assertEquals(shown(followed = false, working = true), toggle.state.value)
+        assertEquals(shown(followed = false, phase = FollowPhase.Working), toggle.state.value)
         assertEquals(2, source.unfollows.size)
+    }
+
+    /** Try again that works is over: the button says what Twitch has, no longer Try again, and a refresh is asked again. */
+    @Test
+    fun aRetryThatWorksSettles() {
+        loaded(followed = false)
+        toggle.follow()
+        scope.runCurrent()
+        source.follows.single().complete(false)
+        scope.runCurrent()
+        toggle.retry()
+        scope.runCurrent()
+        source.follows.last().complete(true)
+        scope.runCurrent()
+        assertEquals(shown(followed = true), toggle.state.value)
+        toggle.refresh("login")
+        scope.runCurrent()
+        assertEquals(2, source.statuses)
+    }
+
+    /** Refused twice: Try again shows for its time again, then goes. */
+    @Test
+    fun aRetryThatFailsGoesBackToo() {
+        loaded(followed = false)
+        toggle.follow()
+        scope.runCurrent()
+        source.follows.single().complete(false)
+        scope.runCurrent()
+        toggle.retry()
+        scope.runCurrent()
+        source.follows.last().complete(false)
+        scope.runCurrent()
+        assertEquals(shown(followed = false, phase = FollowPhase.Failed), toggle.state.value)
+        scope.advanceTimeBy(5_000)
+        scope.runCurrent()
+        assertEquals(shown(followed = false), toggle.state.value)
     }
 
     /** Ignored while Twitch answers, so a quick second press never asks to unfollow; else retry, ask, or follow. */
     @Test
     fun whatAPressDoes() {
-        assertEquals(FollowPress.Ignore, shown(followed = true, working = true).pressed())
-        assertEquals(FollowPress.Ignore, shown(followed = false, working = true).pressed())
-        assertEquals(FollowPress.Retry, shown(followed = true, failed = true).pressed())
-        assertEquals(FollowPress.Retry, shown(followed = false, failed = true).pressed())
+        assertEquals(FollowPress.Ignore, shown(followed = true, phase = FollowPhase.Working).pressed())
+        assertEquals(FollowPress.Ignore, shown(followed = false, phase = FollowPhase.Working).pressed())
+        assertEquals(FollowPress.Retry, shown(followed = true, phase = FollowPhase.Failed).pressed())
+        assertEquals(FollowPress.Retry, shown(followed = false, phase = FollowPhase.Failed).pressed())
         assertEquals(FollowPress.Ask, shown(followed = true).pressed())
         assertEquals(FollowPress.Follow, shown(followed = false).pressed())
     }
@@ -159,8 +195,8 @@ class FollowToggleTest {
         }
         assertEquals(listOf("follow"), called(shown(followed = false)))
         assertEquals(listOf("ask"), called(shown(followed = true)))
-        assertEquals(listOf("retry"), called(shown(followed = true, failed = true)))
-        assertEquals(emptyList<String>(), called(shown(followed = true, working = true)))
+        assertEquals(listOf("retry"), called(shown(followed = true, phase = FollowPhase.Failed)))
+        assertEquals(emptyList<String>(), called(shown(followed = true, phase = FollowPhase.Working)))
     }
 
     /** The next status question waits for an answer of its own. */
@@ -228,14 +264,14 @@ class FollowToggleTest {
         toggle.refresh("login")
         scope.runCurrent()
         assertEquals(1, source.statuses)
-        assertEquals(shown(followed = true, working = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Working), toggle.state.value)
 
         source.follows.single().complete(false)
         scope.runCurrent()
         toggle.refresh("login")
         scope.runCurrent()
         assertEquals(1, source.statuses)
-        assertEquals(shown(followed = false, failed = true), toggle.state.value)
+        assertEquals(shown(followed = false, phase = FollowPhase.Failed), toggle.state.value)
     }
 
     /** A press while Twitch is asked again wins: the answer that comes after it changes nothing. */
@@ -248,7 +284,7 @@ class FollowToggleTest {
         toggle.follow()
         source.status.complete(FollowStatus("1", own = false, followed = false))
         scope.runCurrent()
-        assertEquals(shown(followed = true, working = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Working), toggle.state.value)
     }
 
     @Test
@@ -263,7 +299,7 @@ class FollowToggleTest {
         scope.runCurrent()
         scope.advanceTimeBy(10_000)
         scope.runCurrent()
-        assertEquals(shown(followed = true, working = true), toggle.state.value)
+        assertEquals(shown(followed = true, phase = FollowPhase.Working), toggle.state.value)
     }
 
     /** The unfollow is told to [PendingFollows] by the name asked, until Twitch answers, and never for a follow. */
@@ -348,7 +384,7 @@ class FollowToggleTest {
 
         source.unfollows.single().complete(false)
         scope.runCurrent()
-        assertEquals(FollowState.Shown("1", followed = true, failed = true), withPending.state.value)
+        assertEquals(FollowState.Shown("1", followed = true, phase = FollowPhase.Failed), withPending.state.value)
         assertEquals(emptySet<String>(), pending.names())
         assertEquals(1, pending.settled.value)
     }

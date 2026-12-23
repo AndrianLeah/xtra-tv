@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
 import io.github.andrianleah.xtratv.core.settings.LanguageSettings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.deviceLanguage
@@ -21,6 +22,8 @@ fun languageSection(device: () -> Locale) = SettingsSection(
     title = SettingsR.string.language_title,
     icon = DesignR.drawable.ic_language,
     order = 20,
+    colour = 0,
+    shape = SectionShape.Sunny,
     items = listOf(SettingItem.Options(LanguageSettings.language) { if (it == AppLanguage.Device) deviceLanguage(device()).label else null }),
 )
 

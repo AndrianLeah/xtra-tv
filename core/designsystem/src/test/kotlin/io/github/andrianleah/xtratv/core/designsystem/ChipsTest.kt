@@ -13,11 +13,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The chips as the design file draws them: the LIVE badge 38 high, the overlay chip 20 / 12 in, the preview chip 12 / 4 in. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChipsTest {
     @get:Rule val compose = createComposeRule()
 

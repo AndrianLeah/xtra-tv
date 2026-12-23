@@ -3,8 +3,10 @@
     <string name="category_live">Live</string>
     <string name="category_videos">Videos</string>
     <string name="category_clips">Clips</string>
-    <string name="category_viewers_channels">%1$s Zuschauer · %2$s Kanäle live</string>
-    <string name="category_viewers">%1$s Zuschauer</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">%1$s Kanal live</item>
+        <item quantity="other">%1$s Kanäle live</item>
+    </plurals>
     <string name="category_none_title">In %1$s ist gerade niemand live</string>
     <string name="category_none_in_languages">Gerade streamt niemand %1$s in %2$s</string>
     <string name="category_none_in_languages_body">Vielleicht ist jemand in einer anderen Sprache live.</string>
@@ -13,7 +15,6 @@
     <string name="category_no_clips">Keine Clips in diesem Zeitraum</string>
     <string name="category_no_clips_in">Keine Clips in %1$s in diesem Zeitraum</string>
     <string name="category_unfollow_body">Sie verschwindet aus deinen gefolgten Kategorien in „Entdecken“.</string>
-    <string name="category_card_meta">%1$s · %2$s Aufrufe</string>
     <string name="category_more_failed_live">Weitere Kanäle konnten nicht geladen werden</string>
     <string name="category_more_failed_videos">Weitere Videos konnten nicht geladen werden</string>
     <string name="category_more_failed_clips">Weitere Clips konnten nicht geladen werden</string>

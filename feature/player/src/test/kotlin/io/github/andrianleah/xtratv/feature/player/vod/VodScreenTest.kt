@@ -1,61 +1,59 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.designsystem.Waving
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
+import io.github.andrianleah.xtratv.core.twitch.VodCommentPage
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.SemanticsMatcher
-import io.github.andrianleah.xtratv.core.designsystem.Waving
-import org.junit.Rule
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.noEmotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class VodScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -77,11 +75,10 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { VodScreen(onLeave = {}, onChannel = {}, viewModel = vm) }
         }
         compose.waitForIdle()
@@ -113,11 +110,10 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, store, VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, store, VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { VodScreen(onLeave = { leaves++ }, onChannel = {}, viewModel = vm) }
         }
         compose.waitForIdle()
@@ -133,21 +129,16 @@ class VodScreenTest {
         compose.onNodeWithText("Try again").assertIsFocused()
         assertEquals(0, player.vods.size)
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, player.vods.size)
         compose.onNodeWithText("Try again").assertDoesNotExist()
         assertEquals(0, leaves)
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     @Test
     fun backLeavesThePastBroadcast() {
         show()
-        press(Key.Back)
+        compose.press(Key.Back)
         assertEquals(1, leaves)
     }
 
@@ -155,14 +146,14 @@ class VodScreenTest {
     fun okOnHiddenControlsShowsThem() {
         show()
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
     @Test
     fun dpadOnHiddenControlsShowsThem() {
         show()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -170,9 +161,9 @@ class VodScreenTest {
     @Test
     fun aKeyWhileTheControlsShowKeepsThemUp() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertExists()
@@ -182,14 +173,14 @@ class VodScreenTest {
     @Test
     fun theControlsHideOnTheirOwn() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertExists()
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -197,7 +188,7 @@ class VodScreenTest {
     @Test
     fun theControlsStayWhilePaused() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         player.pause(true)
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
@@ -214,7 +205,7 @@ class VodScreenTest {
     @Test
     fun theControlsStayWhileSeeking() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onRoot().performKeyInput { keyDown(Key.DirectionRight) }
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(6_000)
@@ -232,7 +223,7 @@ class VodScreenTest {
     fun theTimeFollowsTheVideoWhileTheControlsShow() {
         val player = show()
         player.position = 754_000
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("12:34").assertExists()
         player.position = 755_000
         compose.mainClock.advanceTimeBy(500)
@@ -251,12 +242,12 @@ class VodScreenTest {
         player.ended.tryEmit(Unit)
         compose.waitForIdle()
         compose.onNodeWithText("Back to Luna").assertIsFocused()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("Watch again").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(2, player.vods.size)
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -265,14 +256,14 @@ class VodScreenTest {
     fun keysGoToTheResumePrompt() {
         val player = show(saved = 600_000)
         compose.onNodeWithText("Resume").assertIsFocused()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("Start over").assertIsFocused()
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithText("Resume").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(600_000, player.position)
         compose.onNodeWithContentDescription("Pause").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Pause").assertExists()
     }
 
@@ -291,7 +282,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val shown = mutableStateOf(true)
         compose.setContent {
@@ -310,7 +301,7 @@ class VodScreenTest {
     @Test
     fun speedButtonOpensThePanelAndPicksASpeed() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Speed").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("1.5×").performClick()
@@ -329,7 +320,7 @@ class VodScreenTest {
     @Test
     fun noChaptersNoButton() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chapters").assertDoesNotExist()
         compose.onNodeWithContentDescription("Info").assertExists()
     }
@@ -339,7 +330,7 @@ class VodScreenTest {
     fun chaptersButtonOpensThePanelOnThePlayingOne() {
         val player = show(FakePlayer().apply { duration = 15_128_000 }, chapters = chapters)
         player.position = 8_000_000
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chapters").assertTextEquals("Chapters")
         compose.onNodeWithContentDescription("Chapters").performClick()
         compose.waitForIdle()
@@ -352,7 +343,7 @@ class VodScreenTest {
     @Test
     fun pickingAChapterSeeksToItsStartAndCloses() {
         val player = show(FakePlayer().apply { duration = 15_128_000 }, chapters = chapters)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chapters").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Art").performClick()
@@ -365,7 +356,7 @@ class VodScreenTest {
     @Test
     fun theInfoPanelSaysPastBroadcast() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Info").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Past broadcast · 18K views").assertExists()
@@ -375,7 +366,7 @@ class VodScreenTest {
     @Test
     fun theBarIsStraightWhileTheVideoWaits() {
         val player = show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertTrue("playing: a wave", barWaves())
         compose.runOnIdle { player.moving.value = false }
         compose.waitForIdle()
@@ -388,7 +379,7 @@ class VodScreenTest {
     fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {
         val store = MemorySettingsStore()
         show(store = store)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         for (width in ChatWidth.entries) {
             runBlocking { store.set(ChatSettings.width, width) }
             compose.waitForIdle()

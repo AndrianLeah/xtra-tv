@@ -2,10 +2,10 @@ package io.github.andrianleah.xtratv.people
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import io.github.andrianleah.xtratv.auth.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.accounts.PrefsPeople
+import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,12 +16,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 
 /** Upgrading from 0.2.x: today's sign-in, settings and resume points become the first person's. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class LegacyMoveTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val legacy = context.getSharedPreferences("xtratv_auth", Context.MODE_PRIVATE)
@@ -90,7 +88,7 @@ class LegacyMoveTest {
 
         move()
 
-        val tokens = CurrentTokens(people, PrefsPersonTokens(context, { error("no network") }) { people })
+        val tokens = CurrentTokens(people, PrefsPersonTokens(context, { error("no network") }, { error("no network") }, this) { people })
         assertEquals(AuthToken("old-access", "old-refresh", far), tokens.current())
     }
 }

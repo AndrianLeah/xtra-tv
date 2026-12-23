@@ -1,27 +1,36 @@
 package io.github.andrianleah.xtratv.feature.following
 
-import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.player.shares
+import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.Collator
@@ -33,19 +42,11 @@ sealed interface FollowingState {
     data class Live(val streams: List<LiveStream>) : FollowingState
     /** [popular]: who is watched most right now, to watch instead; empty when Twitch did not say. */
     data class NobodyLive(val popular: List<LiveStream>) : FollowingState
-    data class Unreachable(val retryInSec: Int) : FollowingState
+    data object Unreachable : FollowingState
     data object SignedOut : FollowingState
 }
 
 enum class FollowingTab { Live, Videos, Channels }
-
-/** A list of the Videos or the Channels tab. */
-sealed interface TabState<out T> {
-    data object Loading : TabState<Nothing>
-    data class Ready<T>(val items: List<T>) : TabState<T>
-    data object Empty : TabState<Nothing>
-    data class Unreachable(val retryInSec: Int) : TabState<Nothing>
-}
 
 /**
  * The tab shown and the lists of the Videos and Channels tabs ([channels] in [order]); the Live tab is [FollowingState].
@@ -53,8 +54,8 @@ sealed interface TabState<out T> {
  */
 data class FollowingTabs(
     val tab: FollowingTab = FollowingTab.Live,
-    val channels: TabState<FollowedChannel> = TabState.Loading,
-    val videos: TabState<Video> = TabState.Loading,
+    val channels: Paged<FollowedChannel> = Paged.Loading,
+    val videos: Paged<Video> = Paged.Loading,
     val order: FollowedOrder = FollowedOrder.LastLive,
     val colors: Map<String, String?> = emptyMap(),
     val watched: Map<String, Float> = emptyMap(),
@@ -63,26 +64,47 @@ data class FollowingTabs(
 @HiltViewModel
 class FollowingViewModel @Inject constructor(
     private val source: FollowedLiveSource,
-    private val popularLive: PopularLiveSource,
+    private val liveStreams: LiveStreamsSource,
     private val followedChannels: FollowedChannelsSource,
     private val followedVideos: FollowedVideosSource,
-    private val positions: ResumePositions,
+    positions: ResumePositions,
     private val settings: SettingsStore,
-    private val tokens: TokenStore,
+    private val account: SignedIn,
     private val saved: SavedStateHandle,
+    @ChannelFollows private val pending: PendingFollows,
 ) : ViewModel() {
-    private val _state = MutableStateFlow<FollowingState>(FollowingState.Loading)
-    val state: StateFlow<FollowingState> = _state.asStateFlow()
-    private var job: Job? = null
+    /** Who is watched most right now, as Twitch last said; asked with each answer that nobody followed is live. */
+    private val popular = MutableStateFlow<List<LiveStream>>(emptyList())
+
+    /** Twitch refused the sign-in: no list is asked for any more. */
+    private val signedOut = MutableStateFlow(false)
+
+    private val live = RefreshingList(viewModelScope, REFRESH_MS) { followedLive() }
+    private val channels = RefreshingList(viewModelScope) { everyFollow() }
+    private val videos = RefreshingList(viewModelScope) { latestVideos() }
+    private val watchedShares = WatchedShares(viewModelScope, positions)
+
+    val state: StateFlow<FollowingState> = combine(live.state, popular, signedOut) { live, popular, signedOut ->
+        if (signedOut) {
+            FollowingState.SignedOut
+        } else {
+            when (live) {
+                Paged.Loading -> FollowingState.Loading
+                is Paged.Ready -> FollowingState.Live(live.items)
+                Paged.Empty -> FollowingState.NobodyLive(popular)
+                Paged.Unreachable -> FollowingState.Unreachable
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, FollowingState.Loading)
 
     private val _tabs = MutableStateFlow(FollowingTabs(tab = saved.enumOrNull<FollowingTab>(TAB) ?: FollowingTab.Live))
     val tabs: StateFlow<FollowingTabs> = _tabs.asStateFlow()
 
-    /** Loads the selected tab's list, and tries again while Twitch cannot be reached. */
-    private var tabJob: Job? = null
+    /** Every follow, as read since the page was last shown; null until then. Videos goes by it instead of reading them again. */
+    private var follows: List<FollowedChannel>? = null
 
-    /** The last answer of Twitch on who is popular, shown again when a refresh fails; asked at each refresh of the live list while nobody is live. */
-    private var popular: List<LiveStream> = emptyList()
+    /** Whether the page is on screen: hidden, it asks for nothing. */
+    private var showing = false
 
     /** The channel opened last, so focus goes back to its card when the stream is closed. */
     val lastOpened: String? get() = saved[LAST_OPENED]
@@ -94,35 +116,42 @@ class FollowingViewModel @Inject constructor(
     val lastVideo: String? get() = saved[LAST_VIDEO]
 
     init {
+        viewModelScope.launch { channels.state.collect { list -> _tabs.update { it.copy(channels = list.inOrder(it.order)) } } }
+        viewModelScope.launch {
+            videos.state.collect { list ->
+                // The bars of new videos are asked for first, so a card's first frame has its bar.
+                val watched = watchedShares.show(list, WatchedShares.LIST_WAIT_MS)
+                _tabs.update { it.copy(videos = list, colors = it.channels.colors(), watched = watched) }
+            }
+        }
+        viewModelScope.launch { watchedShares.shares.collect { shares -> _tabs.update { it.copy(watched = shares) } } }
         viewModelScope.launch {
             settings.flow(FollowedOrderSetting).collect { order -> _tabs.update { it.copy(order = order, channels = it.channels.inOrder(order)) } }
         }
+        // A follow or an unfollow ended (Back may have raced it): what Twitch answered before it landed may be out of date.
+        viewModelScope.launch { pending.settled.drop(1).collect { if (showing) retry() } }
         start()
     }
 
     /**
-     * Loads now, then every minute (every 10 seconds while Twitch is unreachable). The screen stops it when hidden. The
-     * Videos or Channels tab, when selected, loads again too, quietly: its list stays until the answer replaces it.
+     * Loads now: Live, then again every minute, and the Videos or the Channels tab when selected; every 10 seconds while
+     * Twitch is unreachable. What shows stays until an answer replaces it, but for the videos' bars, which show at once
+     * where each was left. The screen stops it when hidden.
      */
     fun start() {
-        if (tabJob?.isActive != true) loadTab(quiet = true)
-        if (job?.isActive == true) return
-        job = viewModelScope.launch {
-            while (true) {
-                val next = load()
-                _state.value = next
-                if (next == FollowingState.SignedOut) return@launch
-                delay(if (next is FollowingState.Unreachable) next.retryInSec * 1_000L else REFRESH_MS)
-            }
-        }
+        showing = true
+        signedOut.value = false
+        live.start()
+        tabList()?.start()
+        watchedShares.refreshAgain()
     }
 
     fun stop() {
-        job?.cancel()
-        job = null
-        popular = emptyList()
-        tabJob?.cancel()
-        tabJob = null
+        showing = false
+        live.stop()
+        channels.stop()
+        videos.stop()
+        follows = null
     }
 
     fun retry() {
@@ -134,19 +163,13 @@ class FollowingViewModel @Inject constructor(
         saved[LAST_OPENED] = login
     }
 
-    /** Shows [tab]; its list loads the first time, or again after it failed. */
+    /** Shows [tab] and loads its list, quietly when it shows one already. */
     fun select(tab: FollowingTab) {
         if (tab == _tabs.value.tab) return
         saved[TAB] = tab.name
+        tabList()?.stop()
         _tabs.update { it.copy(tab = tab) }
-        tabJob?.cancel()
-        tabJob = null
-        val shown = when (tab) {
-            FollowingTab.Live -> return
-            FollowingTab.Videos -> _tabs.value.videos
-            FollowingTab.Channels -> _tabs.value.channels
-        }
-        if (shown == TabState.Loading || shown is TabState.Unreachable) loadTab(quiet = false)
+        tabList()?.start(startOver = true)
     }
 
     /** Remembers [order] for the person watching; the list follows the setting. */
@@ -156,8 +179,10 @@ class FollowingViewModel @Inject constructor(
 
     /** "Try again" on a tab that could not reach Twitch: now, not at the next retry. */
     fun retryTab() {
-        tabJob?.cancel()
-        loadTab(quiet = true)
+        tabList()?.run {
+            stop()
+            start()
+        }
     }
 
     fun openedChannel(login: String) {
@@ -168,93 +193,61 @@ class FollowingViewModel @Inject constructor(
         saved[LAST_VIDEO] = id
     }
 
-    /** Loads the selected tab's list ([quiet]: the one shown stays meanwhile), every 10 seconds while it fails. */
-    private fun loadTab(quiet: Boolean) {
-        val tab = _tabs.value.tab
-        if (tab == FollowingTab.Live) return
-        tabJob = viewModelScope.launch {
-            if (!quiet) _tabs.update { if (tab == FollowingTab.Videos) it.copy(videos = TabState.Loading) else it.copy(channels = TabState.Loading) }
-            while (true) {
-                val failed = if (tab == FollowingTab.Videos) loadVideos(reuseChannels = !quiet) else loadChannels()
-                if (!failed) break
-                delay(RETRY_SEC * 1_000L)
-            }
-        }
+    /** The selected tab's list; null on Live, which goes on under the other two (the title counts who is live). */
+    private fun tabList(): RefreshingList<*>? = when (_tabs.value.tab) {
+        FollowingTab.Live -> null
+        FollowingTab.Videos -> videos
+        FollowingTab.Channels -> channels
     }
 
-    /** Loads the Channels tab's list; true when Twitch could not be reached. */
-    private suspend fun loadChannels(): Boolean {
-        val next = channels()
-        _tabs.update { it.copy(channels = next.inOrder(it.order)) }
-        return next is TabState.Unreachable
-    }
-
-    /**
-     * Loads the Videos tab: the latest videos of the channels most recently live. The channels come first, when they are
-     * not loaded yet or [reuseChannels] is false (they are then the Channels tab's too); true when Twitch could not be reached.
-     */
-    private suspend fun loadVideos(reuseChannels: Boolean): Boolean {
-        val known = _tabs.value.channels
-        if (!(reuseChannels && (known is TabState.Ready || known == TabState.Empty)) && loadChannels()) {
-            _tabs.update { it.copy(videos = TabState.Unreachable(RETRY_SEC)) }
-            return true
-        }
-        val followed = (_tabs.value.channels as? TabState.Ready)?.items.orEmpty()
-        val ids = recentlyLive(followed)
-        if (ids.isEmpty()) {
-            _tabs.update { it.copy(videos = TabState.Empty) }
-            return false
-        }
-        val videos = try {
-            followedVideos.latestVideos(ids, VIDEOS_PER_CHANNEL)
+    private suspend fun followedLive(): List<LiveStream> {
+        val streams = try {
+            source.followedLive().stillFollowed { it.login }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _tabs.update { it.copy(videos = TabState.Unreachable(RETRY_SEC)) }
-            return true
+            currentCoroutineContext().ensureActive() // a blocking call that was cancelled may still fail late
+            // A refused refresh empties the token store; Twitch then answers without a user, whatever the code.
+            if (!account.signedIn()) {
+                signedOut.value = true
+                stop()
+            }
+            throw e
         }
-        val shares = positions.shares(videos)
-        _tabs.update {
-            it.copy(
-                videos = if (videos.isEmpty()) TabState.Empty else TabState.Ready(videos),
-                colors = followed.associate { channel -> channel.login to channel.colorHex },
-                watched = shares,
-            )
-        }
-        return false
+        // Before the answer shows, so that nobody live comes with who to watch instead; a failure keeps the last ones.
+        if (streams.isEmpty()) popular.value = quietly { liveStreams.liveStreams(StreamOrder.MostViewers, emptySet(), cursor = null).items } ?: popular.value
+        return streams
     }
 
-    private suspend fun channels(): TabState<FollowedChannel> = try {
-        followedChannels.followedChannels().let { if (it.isEmpty()) TabState.Empty else TabState.Ready(it) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        TabState.Unreachable(RETRY_SEC)
+    private suspend fun everyFollow(): List<FollowedChannel> {
+        val every = followedChannels.followedChannels().stillFollowed { it.login }
+        currentCoroutineContext().ensureActive()
+        follows = every
+        return every
+    }
+
+    /** The latest videos of the channels most recently live. The follows come first, when they are not read yet: the Channels tab shows them too. */
+    private suspend fun latestVideos(): List<Video> {
+        val ids = recentlyLive(follows ?: channels.refresh())
+        val latest = if (ids.isEmpty()) emptyList() else followedVideos.latestVideos(ids, VIDEOS_PER_CHANNEL)
+        // The same videos again do not count as a new list, but where the last one was left may have been saved meanwhile.
+        watchedShares.refreshAgain()
+        return latest
+    }
+
+    /** Without the channels being unfollowed, by [login]: they are not followed any more, whatever Twitch said before the unfollow landed. */
+    private fun <T> List<T>.stillFollowed(login: (T) -> String): List<T> {
+        val unfollowing = pending.names()
+        return filterNot { login(it) in unfollowing }
     }
 
     /** The list in [order]; names compare in the app's language, ignoring case and accents. */
-    private fun TabState<FollowedChannel>.inOrder(order: FollowedOrder): TabState<FollowedChannel> =
-        if (this is TabState.Ready) TabState.Ready(items.ordered(order, Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY })) else this
+    private fun Paged<FollowedChannel>.inOrder(order: FollowedOrder): Paged<FollowedChannel> =
+        if (this is Paged.Ready) copy(items = items.ordered(order, Collator.getInstance(Locale.getDefault()).apply { strength = Collator.PRIMARY })) else this
 
-    private suspend fun load(): FollowingState = try {
-        source.followedLive().let { if (it.isEmpty()) FollowingState.NobodyLive(popular()) else FollowingState.Live(it) }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        // A refused refresh empties the token store; Twitch then answers without a user, whatever the code.
-        if (!tokens.signedIn()) FollowingState.SignedOut else FollowingState.Unreachable(RETRY_SEC)
-    }
-
-    private suspend fun popular(): List<LiveStream> {
-        popular = try {
-            popularLive.popularLive()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            popular
-        }
-        return popular
-    }
+    /** Each channel's colour, by login. */
+    private fun Paged<FollowedChannel>.colors(): Map<String, String?> =
+        (this as? Paged.Ready)?.items.orEmpty().associate { it.login to it.colorHex }
 
     private companion object {
         const val LAST_OPENED = "last_opened"
@@ -263,6 +256,5 @@ class FollowingViewModel @Inject constructor(
         const val TAB = "tab"
         const val VIDEOS_PER_CHANNEL = 5
         const val REFRESH_MS = 60_000L
-        const val RETRY_SEC = 10
     }
 }

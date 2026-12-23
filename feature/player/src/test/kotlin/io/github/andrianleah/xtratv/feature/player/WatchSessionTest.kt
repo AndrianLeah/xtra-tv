@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.HermesTopic
 import io.github.andrianleah.xtratv.core.watch.Poll
@@ -10,6 +11,7 @@ import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.WatchClock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -30,8 +32,8 @@ class WatchSessionTest {
     private var playing = true
     private var clockSetForward = 0L
 
-    private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok") = WatchSession(
-        watchedStream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
+    private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok", stream: LiveStream = watchedStream) = WatchSession(
+        stream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
         WatchClock(nextOffset = { 10 }), playing = { playing }, scope = backgroundScope,
         now = { testScheduler.currentTime + clockSetForward }, elapsed = { testScheduler.currentTime },
     )
@@ -174,7 +176,7 @@ class WatchSessionTest {
 
     @Test
     fun theRunningPredictionIsAskedForOnOpen() = runTest {
-        predictions.json = """{"id":"e7","title":"Win?","status":"ACTIVE","createdAt":"2026-12-14T18:00:00Z","predictionWindowSeconds":120,"outcomes":[]}"""
+        predictions.running = prediction(null).copy(id = "e7")
         session().apply { start(chatShown = false) }
         runCurrent()
         assertEquals("not asked with the chat hidden", 0, predictions.asked)
@@ -275,5 +277,78 @@ class WatchSessionTest {
         session.stayHere()
         assertNull(session.raid.value)
         assertEquals("r1", session.stayed.value?.id)
+    }
+
+    /** Twitch gives a stream that has just started no broadcast id yet: the minutes begin when it is known. */
+    @Test
+    fun aBroadcastKnownLaterStartsTheMinutes() = runTest {
+        val session = session(stream = watchedStream.copy(streamId = null)).apply { start(chatShown = false) }
+        advanceTimeBy(60_000)
+        assertTrue(reporter.minutes.isEmpty())
+        session.broadcastRestarted("s1")
+        advanceTimeBy(10_001)
+        assertEquals(listOf("s1"), reporter.minutes.map { it.broadcastId })
+    }
+
+    /** Hermes says when a poll ends; down at that moment, it never does. */
+    @Test
+    fun aPollWhoseEndWasMissedGoes() = runTest {
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        val ends = testScheduler.currentTime + 60_000
+        hermes.events.tryEmit(HermesEvent.PollUpdate(poll("42").copy(endsAtMs = ends)))
+        advanceTimeBy(60_000)
+        assertEquals("the end, a moment late, would still come", "p1", session.poll.value?.id)
+        advanceTimeBy(30_001)
+        assertNull(session.poll.value)
+    }
+
+    @Test
+    fun aPredictionThatEndedDuringAReconnectGoes() = runTest {
+        predictions.running = prediction(null)
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        assertEquals("e1", session.prediction.value?.id)
+
+        predictions.fails = true
+        hermes.events.tryEmit(HermesEvent.Reconnected)
+        runCurrent()
+        assertEquals("a failure says nothing about it", "e1", session.prediction.value?.id)
+
+        predictions.fails = false
+        predictions.running = null
+        hermes.events.tryEmit(HermesEvent.Reconnected)
+        runCurrent()
+        assertNull(session.prediction.value)
+    }
+
+    /** Decided: Twitch no longer lists it, and its result stays its ten seconds. */
+    @Test
+    fun aDecidedPredictionStaysThroughAReconnect() = runTest {
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.PredictionUpdate(prediction("42", PredictionStatus.Resolved)))
+        hermes.events.tryEmit(HermesEvent.Reconnected)
+        runCurrent()
+        assertEquals("e1", session.prediction.value?.id)
+        advanceTimeBy(10_001)
+        assertNull(session.prediction.value)
+    }
+
+    /** The chat hidden while Twitch answers a claim: the topics change, the claim goes on. */
+    @Test
+    fun aClaimOutlivesAChangeOfTheChat() = runTest {
+        val answer = CompletableDeferred<Unit>()
+        points.slow = answer
+        val session = session().apply { start(chatShown = true) }
+        runCurrent()
+        hermes.events.tryEmit(HermesEvent.ClaimAvailable("c1", "42", "7"))
+        runCurrent()
+        session.chatShown(false)
+        runCurrent()
+        answer.complete(Unit)
+        runCurrent()
+        assertEquals(50, session.claimed.value)
+        assertEquals(listOf("42" to "c1"), points.claims)
     }
 }

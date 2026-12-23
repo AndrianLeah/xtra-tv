@@ -2,8 +2,7 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.model.Video
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -32,24 +31,24 @@ fun interface StoryboardSource {
 
 /** A past broadcast's details (plain query, checked against Twitch on 2026-12-13) and its storyboard index. */
 class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) : VideoDetailsSource, StoryboardSource {
-    override suspend fun video(id: String): VideoDetails? {
-        val v = gqlJson.decodeFromString<VideoResponse>(gql.query(VIDEO_QUERY, buildJsonObject { put("id", id) })).data?.video ?: return null
+    override suspend fun video(id: String): VideoDetails? =
+        gql.query(VIDEO_QUERY, buildJsonObject { put("id", id) }) { data: VideoData -> data.video?.let { details(id, it) } }
+
+    private fun details(id: String, v: VideoJson): VideoDetails? {
         val owner = v.owner ?: return null
         val login = owner.login ?: return null
         return VideoDetails(
             video = Video(v.id ?: id, v.title.orEmpty(), v.lengthSeconds ?: 0, v.createdAt, v.viewCount ?: 0, null, login, owner.displayName ?: login),
             channelId = owner.id.orEmpty(),
             avatarUrl = owner.profileImageURL,
-            colorHex = owner.primaryColorHex?.takeIf { it.isNotBlank() },
+            colorHex = owner.colorHex,
             seekPreviewsUrl = v.seekPreviewsURL?.takeIf { it.isNotBlank() },
         )
     }
 
     /** The sharpest sheets ("high": 220×124 frames, 5×10 a sheet); each image is named relative to the index. */
     override suspend fun storyboard(url: String): Storyboard? {
-        val text = withContext(Dispatchers.IO) {
-            http.newCall(Request.Builder().url(url).get().build()).execute().use { if (it.isSuccessful) it.body.string() else null }
-        } ?: return null
+        val text = http.fetch(Request.Builder().url(url).build()).takeIf { it.ok }?.text ?: return null
         val boards = gqlJson.decodeFromString<List<BoardJson>>(text).filter { it.images.isNotEmpty() && it.cols > 0 && it.rows > 0 }
         val best = boards.maxByOrNull { it.width } ?: return null
         val base = url.toHttpUrl()
@@ -60,15 +59,10 @@ class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) :
         )
     }
 
-    @Serializable private class VideoResponse(val data: VideoData? = null)
     @Serializable private class VideoData(val video: VideoJson? = null)
     @Serializable private class VideoJson(
         val id: String? = null, val title: String? = null, val lengthSeconds: Int? = null, val createdAt: String? = null,
-        val viewCount: Int? = null, val seekPreviewsURL: String? = null, val owner: Owner? = null,
-    )
-    @Serializable private class Owner(
-        val id: String? = null, val login: String? = null, val displayName: String? = null,
-        val profileImageURL: String? = null, val primaryColorHex: String? = null,
+        val viewCount: Int? = null, val seekPreviewsURL: String? = null, val owner: CasterJson? = null,
     )
     @Serializable private class BoardJson(
         val count: Int = 0, val width: Int = 0, val height: Int = 0, val rows: Int = 0, val cols: Int = 0,

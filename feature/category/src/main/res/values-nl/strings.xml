@@ -3,8 +3,10 @@
     <string name="category_live">Live</string>
     <string name="category_videos">Video’s</string>
     <string name="category_clips">Clips</string>
-    <string name="category_viewers_channels">%1$s kijkers · %2$s kanalen live</string>
-    <string name="category_viewers">%1$s kijkers</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">%1$s kanaal live</item>
+        <item quantity="other">%1$s kanalen live</item>
+    </plurals>
     <string name="category_none_title">Er is nu niemand live in %1$s</string>
     <string name="category_none_in_languages">Er streamt nu niemand %1$s in %2$s</string>
     <string name="category_none_in_languages_body">Misschien is iemand live in een andere taal.</string>
@@ -13,7 +15,6 @@
     <string name="category_no_clips">Geen clips in deze periode</string>
     <string name="category_no_clips_in">Geen clips in %1$s in deze periode</string>
     <string name="category_unfollow_body">De categorie verdwijnt uit je gevolgde categorieën in Bladeren.</string>
-    <string name="category_card_meta">%1$s · %2$s weergaven</string>
     <string name="category_more_failed_live">Kon geen kanalen meer laden</string>
     <string name="category_more_failed_videos">Kon geen video’s meer laden</string>
     <string name="category_more_failed_clips">Kon geen clips meer laden</string>

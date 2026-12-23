@@ -1,28 +1,28 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,7 +34,6 @@ import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Texts as wide as on a TV; otherwise every letter is a pixel.
 class PlayerControlsTest {
     @get:Rule val compose = createComposeRule()
@@ -124,8 +123,7 @@ class PlayerControlsTest {
     }
 
     private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside, stream: LiveStream = watchedStream, chatWidth: Int = 480) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme {
             Controls(stream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = chatWidth, onOpen = {}, follow = follow)
         }
@@ -282,5 +280,28 @@ class PlayerControlsTest {
         compose.waitForIdle()
         compose.assertTheBlockIsAboveTheTitle(widestName)
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
+    }
+
+    /** A new source (Back to live, a rewind, a recovery) has no tracks yet, and the choice made before stays: its name shows, and nothing crashes. */
+    @Test
+    fun aChosenQualityKeepsItsNameWhileNoneIsKnown() {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", emptyList(), Quality(720, 60f), Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.onNodeWithText("720p60").assertExists()
+    }
+
+    /** A recording may lack the chosen quality: the button never names another one. */
+    @Test
+    fun aChosenQualityTheStreamLacksKeepsItsName() {
+        compose.setContent {
+            XtraTvTheme {
+                Controls(watchedStream, "luna", listOf(Quality(1080, 60f), Quality(480, 30f)), Quality(720, 60f), Panel.None, ControlsLayout.Beside, ChatSide.Right, chatWidth = 480, onOpen = {})
+            }
+        }
+        compose.onNodeWithText("720p60").assertExists()
+        compose.onNodeWithText("1080p60").assertDoesNotExist()
     }
 }

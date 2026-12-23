@@ -12,12 +12,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class AppLocaleTest {
     private val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("language", Context.MODE_PRIVATE)
     private val german = Locale.forLanguageTag("de-AT")

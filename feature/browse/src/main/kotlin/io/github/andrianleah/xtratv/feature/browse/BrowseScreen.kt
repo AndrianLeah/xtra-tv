@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.browse
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
+import io.github.andrianleah.xtratv.core.designsystem.CategoryGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
@@ -37,6 +39,7 @@ import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
+import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
@@ -48,14 +51,16 @@ fun BrowseScreen(
     viewModel: BrowseViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Each time Browse shows, Followed asks again, quietly: back from a category's page, one unfollowed there is gone.
+    // Each time Browse shows, Followed asks again, quietly (back from a category's page, one unfollowed there is gone), and so
+    // do live streams a few minutes old.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshFollowed()
+        viewModel.start()
         onPauseOrDispose { }
     }
     BrowseContent(
         state = state,
-        lastStream = lastWatched ?: viewModel.lastStream,
+        lastStream = viewModel.lastStream,
+        lastWatched = lastWatched,
         lastCategory = viewModel.lastCategory,
         onTab = viewModel::select,
         onStream = { stream, list -> viewModel.openedStream(stream.login); onStream(stream, list) },
@@ -87,6 +92,7 @@ internal fun BrowseContent(
     onLanguage: (StreamLanguage?) -> Unit = {},
     onMoreLive: () -> Unit = {},
     onMoreCategories: () -> Unit = {},
+    lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
     // A Followed tab saved while someone was signed in shows Live once nobody is.
@@ -100,13 +106,10 @@ internal fun BrowseContent(
                     Text(stringResource(R.string.browse_title), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(space.titleTabs))
                     TabsWithPill(
-                        labels = listOfNotNull(
-                            stringResource(R.string.browse_live),
-                            stringResource(R.string.browse_categories),
-                            state.followed?.let { stringResource(R.string.browse_followed) },
-                        ),
-                        selected = tab.ordinal,
-                        onSelect = { index -> choices.startOver { onTab(BrowseTab.entries[index]) } },
+                        tabs = if (state.followed == null) BrowseTab.entries - BrowseTab.Followed else BrowseTab.entries,
+                        label = { stringResource(it.label) },
+                        selected = tab,
+                        onSelect = { choices.startOver { onTab(it) } },
                         pill = if (tab == BrowseTab.Live) choiceText(stringResource(state.order.label), languages = state.languages) else null,
                         onPill = choices::openPanel,
                         pillFocus = choices.pillFocus,
@@ -120,6 +123,7 @@ internal fun BrowseContent(
             when (tab) {
                 BrowseTab.Live -> TabContent(
                     state.live, choices.listTakesFocus, retry,
+                    loading = { StreamGridSkeleton(top = space.gridTabs) },
                     empty = {
                         if (state.languages.isEmpty()) {
                             Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus)
@@ -133,13 +137,14 @@ internal fun BrowseContent(
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastStream, top = space.gridTabs, takeFocus = choices.listTakesFocus,
+                        streams, focusedLogin(streams, lastWatched, lastStream), top = space.gridTabs, takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMoreLive, moreFailed = stringResource(R.string.browse_more_failed_live), onRetryMore = onRetry,
                         onOpen = { onStream(it, streams) },
                     )
                 }
                 BrowseTab.Categories -> TabContent(
                     state.categories, choices.listTakesFocus, retry,
+                    loading = { CategoryGridSkeleton(top = space.gridTabs) },
                     empty = { Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus) },
                 ) { categories, more ->
                     CategoryGrid(
@@ -149,6 +154,7 @@ internal fun BrowseContent(
                 }
                 BrowseTab.Followed -> TabContent(
                     state.followed ?: Paged.Loading, choices.listTakesFocus, retry,
+                    loading = { CategoryGridSkeleton(top = space.gridTabs) },
                     empty = {
                         Message(
                             stringResource(R.string.browse_followed_none_title), DesignR.drawable.ic_browse, choices.listTakesFocus,
@@ -166,18 +172,27 @@ internal fun BrowseContent(
     }
 }
 
-/** A tab's list: placeholders while it loads, then its items and what follows them, or a message. */
+@get:StringRes
+private val BrowseTab.label: Int
+    get() = when (this) {
+        BrowseTab.Live -> R.string.browse_live
+        BrowseTab.Categories -> R.string.browse_categories
+        BrowseTab.Followed -> R.string.browse_followed
+    }
+
+/** A tab's list: [loading]'s placeholders while it loads, then its items and what follows them, or a message. */
 @Composable
 private fun <T> TabContent(
     state: Paged<T>,
     takeFocus: Boolean,
     onRetry: () -> Unit,
+    loading: @Composable () -> Unit,
     empty: @Composable () -> Unit,
     ready: @Composable (List<T>, More) -> Unit,
 ) {
     PagedContent(
         state,
-        loading = { StreamGridSkeleton(top = XtraTheme.space.gridTabs) },
+        loading = loading,
         empty = empty,
         unreachable = {
             Message(

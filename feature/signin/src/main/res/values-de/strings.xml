@@ -14,6 +14,10 @@
     <string name="signin_failed">Code konnte nicht abgerufen werden</string>
     <string name="signin_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="signin_retry">Erneut versuchen</string>
+    <string name="signin_refused">Twitch hat die Anmeldung nicht bestätigt</string>
+    <string name="signin_refused_body">Hol dir einen neuen Code und versuche es erneut.</string>
+    <string name="signin_full">Kein Platz für eine weitere Person</string>
+    <string name="signin_full_body">Auf diesem Fernseher sind schon %1$d Personen. Entferne eine und versuche es erneut.</string>
     <string name="account_title">Konto</string>
     <string name="account_signed_in_as">Angemeldet als</string>
     <string name="account_sign_out">Abmelden</string>

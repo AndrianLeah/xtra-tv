@@ -1,43 +1,45 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
+import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
-import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.text.TextLayoutResult
-import io.github.andrianleah.xtratv.core.designsystem.pxSp
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.chat.ChatEvent
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.Emote
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.chat.FfzEffects
-import io.github.andrianleah.xtratv.core.chat.NoticeKind
 import io.github.andrianleah.xtratv.core.chat.Part
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.designsystem.pxSp
 import org.junit.After
-import org.junit.Before
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
-import java.time.Instant
-import java.util.TimeZone
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import java.time.Instant
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChatPanelTest {
     @get:Rule val compose = createComposeRule()
 
@@ -72,7 +74,7 @@ class ChatPanelTest {
 
     @Test
     fun noticesAndBotsCanBeHidden() {
-        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null))
+        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice("sabbia gifted 5 subs", null))
         val lines = listOf(notice, message("b", "!commands", login = "nightbot"), message("u", "hi there"))
         compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle(notices = false, bots = false)) } }
         compose.onNodeWithText("sabbia gifted 5 subs").assertDoesNotExist()
@@ -85,7 +87,7 @@ class ChatPanelTest {
         val sourPls = Emote("SourPls", "https://cdn.test/SourPls", true, false, EmoteSource.Bttv)
         val lines = listOf(
             ChatLine("1", "Luna", 0xFFFF4500, emptyList(), listOf(Part.Text("hello "), Part.EmoteImage(sourPls, emptyList())), false, null),
-            ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null)),
+            ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice("sabbia gifted 5 subs", null)),
         )
         compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
 
@@ -112,7 +114,7 @@ class ChatPanelTest {
     @Test
     fun noticeShowsTheEmotesInItsText() {
         val dink = Emote("dinkFR", "https://cdn.test/dinkFR", false, false, EmoteSource.SevenTv)
-        val notice = ChatEvent.Notice(NoticeKind.Announcement, "", "check it out dinkFR")
+        val notice = ChatEvent.Notice("", "check it out dinkFR")
         val lines = listOf(ChatLine("n", "", 0, emptyList(), listOf(Part.Text("check it out "), Part.EmoteImage(dink, emptyList())), false, notice))
         compose.setContent { XtraTvTheme { ChatPanel(lines, ChatStyle()) } }
 
@@ -238,7 +240,7 @@ class ChatPanelTest {
     /** A notice keeps its rounded container `chatX` in from each side of the column. */
     @Test
     fun noticesKeepTheirInset() {
-        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice(NoticeKind.Gift, "sabbia gifted 5 subs", null))
+        val notice = ChatLine("n", "", 0, emptyList(), emptyList(), false, ChatEvent.Notice("sabbia gifted 5 subs", null))
         compose.setContent { XtraTvTheme { ChatPanel(listOf(notice), ChatStyle(alternateRows = true)) } }
         compose.waitForIdle()
         val column = bounds("chat-lines")
@@ -309,4 +311,18 @@ class ChatPanelTest {
         compose.onNodeWithContentDescription("ffzX").assertDoesNotExist()
         compose.onNodeWithText("hello", substring = true).assertExists()
     }
+
+    /** The same address drawn still and moving: one answering for the other would stop a new line's emote, or move an old one's. */
+    @Test
+    fun aStillEmoteHasItsOwnPlaceInTheCache() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val moving = Emote("Dance", "https://cdn.test/dance", animated = true, zeroWidth = false, source = EmoteSource.Bttv)
+        assertNotEquals(emoteRequest(context, moving, animate = true).memoryCacheKeyExtras, emoteRequest(context, moving, animate = false).memoryCacheKeyExtras)
+        val still = moving.copy(animated = false)
+        assertEquals("one picture for both", emoteRequest(context, still, animate = true).memoryCacheKeyExtras, emoteRequest(context, still, animate = false).memoryCacheKeyExtras)
+    }
+
+    @Composable
+    private fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp? = null) =
+        ChatPanel({ lines }, style, modifier, taken)
 }

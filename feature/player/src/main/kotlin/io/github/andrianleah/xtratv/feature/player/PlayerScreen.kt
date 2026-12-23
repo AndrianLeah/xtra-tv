@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,30 +22,39 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
-import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
-import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
 import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
+import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
-import androidx.compose.runtime.mutableLongStateOf
-import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.ChatOptionsPanel
+import io.github.andrianleah.xtratv.feature.player.shared.InfoPanel
+import io.github.andrianleah.xtratv.feature.player.shared.Opening
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerRoot
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerSurface
+import io.github.andrianleah.xtratv.feature.player.shared.QualityPanel
+import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
 
 /**
  * Full-size video (Plan 2 has no chat column: mockup "Player · chat over video, solid" without its chat). OK or a
@@ -65,8 +71,7 @@ fun PlayerScreen(
     val ad by viewModel.adState.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
-    val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
-    val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
+    val chatLines = viewModel.chatLines.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val livePosition by viewModel.position.collectAsStateWithLifecycle()
@@ -74,6 +79,8 @@ fun PlayerScreen(
     val adSkippedBehindS by viewModel.adSkippedBehindS.collectAsStateWithLifecycle()
     val claimedPoints by viewModel.claimedPoints.collectAsStateWithLifecycle()
     val moving by viewModel.moving.collectAsStateWithLifecycle()
+    val paused by viewModel.paused.collectAsStateWithLifecycle()
+    val playingQuality by viewModel.playingQuality.collectAsStateWithLifecycle()
     val backToLiveFailed by viewModel.backToLiveFailed.collectAsStateWithLifecycle()
     val poll by viewModel.poll.collectAsStateWithLifecycle()
     val prediction by viewModel.prediction.collectAsStateWithLifecycle()
@@ -83,8 +90,8 @@ fun PlayerScreen(
     val playing = state is PlayerState.Playing
     // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
-    val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
-    val beside = chatShown && playing && chatPosition == ChatPosition.Beside
+    val frame = videoFrame(chatStyle.position, chatShown && playing, chatStyle.side, chatStyle.width)
+    val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
     // What the chat leaves of the video: the points and the chips keep to it.
     val clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px)
     val shell = rememberPlayerShell(onLeave)
@@ -99,19 +106,8 @@ fun PlayerScreen(
     }
     LaunchedEffect(viewModel) { viewModel.autoZap.collect { onZap(it) } }
 
-    // The live bar follows the video only while the controls show, as on past broadcasts; it also reads how far behind
-    // live the video is, so it keeps its own poll instead of PlaybackTime.
-    var behindMs by remember { mutableLongStateOf(0L) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(playing, shell.ui.controlsVisible, livePosition) {
-        while (playing && shell.ui.controlsVisible) {
-            behindMs = viewModel.behindMs()
-            positionMs = viewModel.positionMs()
-            durationMs = viewModel.durationMs()
-            delay(PLAYER_TICK_MS)
-        }
-    }
+    // The live bar follows the video only while the controls show, as on past broadcasts.
+    val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs, viewModel::behindMs, source = livePosition)
 
     val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
 
@@ -127,7 +123,7 @@ fun PlayerScreen(
     // controls stay here.
     val raidCard = raid.takeIf { playing }
     PlayerRoot(
-        shell, keysTaken = ended, tickPaused = { false },
+        shell, awake = !ended && !paused, keysTaken = ended, tickPaused = { false },
         modifier = Modifier.onFocusChanged { noControlFocused = it.isFocused || !it.hasFocus },
         answer = if (raidCard != null && !covered && shell.ui.panel == Panel.None) viewModel::stayHere else null,
     ) {
@@ -142,7 +138,7 @@ fun PlayerScreen(
         val withChat = chatShown && playing
         val density = LocalDensity.current
         var cardsHeight by remember { mutableStateOf<Dp?>(null) }
-        if (withChat) ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
+        if (withChat) ChatPanel({ chatLines.value }, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
         LiveCards(
             raidCard, poll.takeIf { withChat }, prediction.takeIf { withChat }, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible,
             stayFocus = stay, onStay = viewModel::stayHere, onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
@@ -155,42 +151,45 @@ fun PlayerScreen(
                 column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2)
             },
         )
+        // The cover first: the controls, raised to its layer while it shows, and the panels are drawn over it.
+        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (shell.ui.controlsVisible) {
-                Controls(
-                    current.info, viewModel.login, qualities, selected, shell.ui.panel,
-                    layout = if (beside) ControlsLayout.Beside else if (chatShown) ControlsLayout.OverWithChat else ControlsLayout.Full,
-                    chatSide = chatStyle.side,
-                    chatWidth = chatStyle.width.px,
-                    onOpen = { shell.send(UiEvent.Open(it)) },
-                    live = LiveBarState(
-                        position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
-                        canRewind = canRewind, playing = moving,
-                        onRewind = { viewModel.rewind(it) },
-                        onSeek = { to ->
-                            val delta = to - positionMs
-                            if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
-                            positionMs = to
+                Box(Modifier.fillMaxSize().zIndex(if (covered) COVER_LAYER else 0f).testTag("controls-layer")) {
+                    Controls(
+                        current.info, viewModel.login, qualities, selected, shell.ui.panel,
+                        layout = if (beside) ControlsLayout.Beside else if (chatShown) ControlsLayout.OverWithChat else ControlsLayout.Full,
+                        chatSide = chatStyle.side,
+                        chatWidth = chatStyle.width.px,
+                        onOpen = { shell.send(UiEvent.Open(it)) },
+                        live = LiveBarState(
+                            position = livePosition, time = time,
+                            canRewind = canRewind, playing = moving,
+                            onRewind = { viewModel.rewind(it) },
+                            onSeek = { to ->
+                                val delta = to - time.positionMs
+                                if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
+                                time.positionMs = to
+                            },
+                            onBackToLive = { viewModel.backToLive() },
+                        ),
+                        zap = zap,
+                        first = pill,
+                        follow = follow,
+                        onFollow = {
+                            (follow as? FollowState.Shown)?.press(viewModel::follow, onAsk = { shell.send(UiEvent.Open(Panel.Unfollow)) }, onRetry = viewModel::retryFollow)
                         },
-                        onBackToLive = { viewModel.backToLive() },
-                    ),
-                    zap = zap,
-                    first = pill,
-                    follow = follow,
-                    onFollow = {
-                        (follow as? FollowState.Shown)?.press(viewModel::follow, onAsk = { shell.send(UiEvent.Open(Panel.Unfollow)) }, onRetry = viewModel::retryFollow)
-                    },
-                )
+                    )
+                }
             }
             is PlayerState.Offline -> Ended(
                 stringResource(R.string.player_offline_title, current.login),
                 stringResource(if (zap.previous != null || zap.next != null) R.string.player_offline_next else R.string.player_offline_body), onLeave, zap, login = current.login,
                 raided = raided, onRaided = { viewModel.openRaided()?.let(onZap) },
             )
-            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
+            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap, onRetry = viewModel::retry)
         }
-        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chips sit at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
         val chatOnTheRight = clear.chatOnTheRight
@@ -198,14 +197,14 @@ fun PlayerScreen(
             Modifier.align(Alignment.TopEnd).padding(top = if (beside) space.playerTitleTop else space.playerBadgeTop, end = chatOnTheRight.px + if (beside) space.playerMargin else space.page),
             horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(space.overlayChipY),
         ) {
-            AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
+            if (playing) AdFreeChip(ad, shell.ui.controlsVisible, Modifier)
             AdBreakChip(adSkippedBehindS, Modifier)
             BackToLiveFailedChip(backToLiveFailed && playing, Modifier)
         }
         // At the top left of what the chat leaves of the video: the chat never covers it, nor does it cover the chat.
         PointsClaimed(claimedPoints, Modifier.absoluteOffset(clear.x.px + space.pointsLeft, maxOf(clear.y.px + space.pointsTop, space.pointsLeft)))
         if (state is PlayerState.Playing) when (shell.ui.panel) {
-            Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
+            Panel.Quality -> QualityPanel(qualities, selected, playingQuality, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                 viewModel.selectQuality(it)
                 shell.send(UiEvent.Back)
             }
@@ -232,13 +231,5 @@ fun PlayerScreen(
     // it starts after it and Stay here keeps the focus.
     LaunchedEffect(raidCard?.raid?.id, shell.ui.panel, covered) {
         if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible && !covered) stay.requestFocus()
-    }
-}
-
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun Opening() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(XtraTheme.size.loadingSmall))
     }
 }

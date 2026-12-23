@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,15 +26,15 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import io.github.andrianleah.xtratv.core.designsystem.DialogCard
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.formatPercent
 import io.github.andrianleah.xtratv.core.update.Release
 import io.github.andrianleah.xtratv.core.update.Version
 import java.util.Locale
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 
 @Composable
 fun UpdateDialog(onClose: () -> Unit, viewModel: UpdateViewModel = hiltViewModel()) {
@@ -107,7 +108,7 @@ internal fun UpdateDialogContent(
                         Progress(ui.bytes, ui.total, moving = true, Modifier.focusRequester(first).focusable())
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Note(stringResource(R.string.update_downloading, megabytes(ui.bytes, locale), megabytes(ui.total, locale)), XtraTheme.colors.onSurfaceMeta)
-                            Text(percent(ui.bytes, ui.total), style = XtraTheme.type.numeral, color = colors.onSurface)
+                            Text(percent(ui.bytes, ui.total, locale), style = XtraTheme.type.numeral, color = colors.onSurface)
                         }
                     }
                     is UpdateUi.DownloadFailed -> {
@@ -125,14 +126,14 @@ internal fun UpdateDialogContent(
         actions = if (ui == UpdateUi.Installing) null else {
             {
             when (ui) {
-                is UpdateUi.Offer -> Buttons(stringResource(R.string.update_update) to onUpdate, stringResource(R.string.update_later) to onLater, first)
+                UpdateUi.Offer -> Buttons(stringResource(R.string.update_update) to onUpdate, stringResource(R.string.update_later) to onLater, first)
                 is UpdateUi.Downloading -> PillButton(stringResource(DesignR.string.designsystem_cancel), onLater)
                 is UpdateUi.DownloadFailed -> Buttons(stringResource(R.string.update_retry) to onRetry, stringResource(R.string.update_later) to onLater, first)
                 UpdateUi.NeedsPermission -> Buttons(
                     stringResource(R.string.update_open_settings).takeIf { canOpenSettings }?.let { it to onOpenSettings },
                     stringResource(R.string.update_later) to onLater, first,
                 )
-                UpdateUi.Installing -> Unit
+                UpdateUi.Installing, UpdateUi.NoRelease -> Unit
                 UpdateUi.InstallFailed -> Buttons(stringResource(R.string.update_retry) to onRetry, stringResource(R.string.update_later) to onLater, first)
             }
             }
@@ -168,7 +169,8 @@ private fun Progress(bytes: Long, total: Long, moving: Boolean, modifier: Modifi
 
 private fun fraction(bytes: Long, total: Long): Float = if (total > 0) (bytes.toFloat() / total).coerceIn(0f, 1f) else 0f
 
-private fun percent(bytes: Long, total: Long): String = "${(fraction(bytes, total) * 100).toInt()}%"
+/** Cut, not rounded: a download says 100 only when it is all there. */
+private fun percent(bytes: Long, total: Long, locale: Locale): String = formatPercent((fraction(bytes, total) * 100).toInt(), locale)
 
 /** The focused button first; [primary] may be missing (no settings screen to open), then the other takes focus. */
 @Composable

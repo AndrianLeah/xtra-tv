@@ -3,8 +3,12 @@
     <string name="category_live">Наживо</string>
     <string name="category_videos">Відео</string>
     <string name="category_clips">Кліпи</string>
-    <string name="category_viewers_channels">Глядачів: %1$s · Каналів в ефірі: %2$s</string>
-    <string name="category_viewers">Глядачів: %1$s</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">Каналів в ефірі: %1$s</item>
+        <item quantity="few">Каналів в ефірі: %1$s</item>
+        <item quantity="many">Каналів в ефірі: %1$s</item>
+        <item quantity="other">Каналів в ефірі: %1$s</item>
+    </plurals>
     <string name="category_none_title">Зараз у категорії %1$s ніхто не в ефірі</string>
     <string name="category_none_in_languages">Зараз у категорії %1$s ніхто не в ефірі (%2$s)</string>
     <string name="category_none_in_languages_body">Можливо, хтось в ефірі іншою мовою.</string>
@@ -13,7 +17,6 @@
     <string name="category_no_clips">За цей період кліпів немає</string>
     <string name="category_no_clips_in">За цей період кліпів немає (%1$s)</string>
     <string name="category_unfollow_body">Категорія зникне з відстежуваних у розділі «Огляд».</string>
-    <string name="category_card_meta">%1$s · Переглядів: %2$s</string>
     <string name="category_more_failed_live">Не вдалося завантажити ще канали</string>
     <string name="category_more_failed_videos">Не вдалося завантажити ще відео</string>
     <string name="category_more_failed_clips">Не вдалося завантажити ще кліпи</string>

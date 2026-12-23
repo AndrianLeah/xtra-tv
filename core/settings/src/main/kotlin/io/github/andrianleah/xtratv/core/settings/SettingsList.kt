@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import io.github.andrianleah.xtratv.core.designsystem.FocusAfter
 import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.RowGroup
 import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
@@ -52,7 +53,7 @@ fun SettingsList(
                 is SettingItem.Switch -> item { SwitchRow(item.setting, store, compact, ends, focus) }
                 is SettingItem.Choice -> item {
                     @Suppress("UNCHECKED_CAST")
-                    ChoiceRow(item.setting as ChoiceSetting<Any?>, store, compact, ends, focus)
+                    ChoiceRow(item.setting as ChoiceSetting<Any>, store, compact, ends, focus)
                 }
                 is SettingItem.Options<*> -> {
                     @Suppress("UNCHECKED_CAST")
@@ -71,43 +72,55 @@ private data class Ends(val first: Boolean, val last: Boolean)
 @Composable
 private fun Modifier.inGroup(ends: Ends): Modifier = if (ends.first) this else padding(top = XtraTheme.space.group)
 
-@Composable
-private fun SwitchRow(setting: SwitchSetting, store: SettingsStore, compact: Boolean, ends: Ends, modifier: Modifier) {
-    val on by store.flow(setting).collectAsState(setting.default)
-    val scope = rememberCoroutineScope()
-    val state = stringResource(if (on) R.string.settings_on else R.string.settings_off)
-    GroupRow(
-        stringResource(setting.title), onClick = { scope.launch { store.set(setting, !on) } },
-        modifier.inGroup(ends).testTag("setting-${setting.key}").semantics { stateDescription = state },
-        trailing = RowTrailing.Switch(on), panel = compact, first = ends.first, last = ends.last,
-    )
+/** A setting's value as its row shows it, and what changes it. */
+private class Ahead<T : Any>(private val read: () -> T?, val put: (T) -> Unit) {
+    /** Null until the store has answered; then it may be ahead of the store while saves are still running. */
+    val shown: T? get() = read()
 }
 
 /**
- * A press moves on from the value the row shows, which may be ahead of the store while saves are still running:
- * pressed five times fast, it lands where five presses should, and the last value is saved.
+ * [setting]'s value for a row. A press moves on from the value shown, not from the saved one: pressed five times fast,
+ * it lands where five presses should, and the last value is saved. Nothing shows before the saved value is read, so a
+ * row never starts at the default and moves to it.
  */
 @Composable
-private fun <T> ChoiceRow(setting: ChoiceSetting<T>, store: SettingsStore, compact: Boolean, ends: Ends, modifier: Modifier) {
-    val stored by store.flow(setting).collectAsState(setting.default)
+private fun <T : Any> rememberAhead(setting: Setting<T>, store: SettingsStore): Ahead<T> {
+    val stored by remember(setting, store) { store.flow(setting) }.collectAsState(null)
     var pending by remember { mutableIntStateOf(0) }
-    var ahead by remember { mutableStateOf(setting.default) }
-    val shown = if (pending > 0) ahead else stored
+    var ahead by remember { mutableStateOf<T?>(null) }
     val scope = rememberCoroutineScope()
-    ValueRow(
-        stringResource(setting.title), stringResource(setting.label(shown)), compact, ends, modifier.testTag("setting-${setting.key}"),
-        onClick = {
-            val next = setting.next(shown)
-            ahead = next
-            pending++
-            scope.launch {
-                try {
-                    store.set(setting, next)
-                } finally {
-                    pending--
-                }
+    return Ahead({ if (pending > 0) ahead else stored }) { value ->
+        ahead = value
+        pending++
+        scope.launch {
+            try {
+                store.set(setting, value)
+            } finally {
+                pending--
             }
-        },
+        }
+    }
+}
+
+@Composable
+private fun SwitchRow(setting: SwitchSetting, store: SettingsStore, compact: Boolean, ends: Ends, modifier: Modifier) {
+    val value = rememberAhead(setting, store)
+    val on = value.shown
+    val state = on?.let { stringResource(if (it) R.string.settings_on else R.string.settings_off) }
+    GroupRow(
+        stringResource(setting.title), onClick = { value.shown?.let { value.put(!it) } },
+        modifier.inGroup(ends).testTag("setting-${setting.key}").semantics { if (state != null) stateDescription = state },
+        trailing = if (on == null) RowTrailing.None else RowTrailing.Switch(on), panel = compact, first = ends.first, last = ends.last,
+    )
+}
+
+/** A press moves on to the next value. */
+@Composable
+private fun <T : Any> ChoiceRow(setting: ChoiceSetting<T>, store: SettingsStore, compact: Boolean, ends: Ends, modifier: Modifier) {
+    val value = rememberAhead(setting, store)
+    ValueRow(
+        stringResource(setting.title), value.shown?.let { stringResource(setting.label(it)) }, compact, ends, modifier.testTag("setting-${setting.key}"),
+        onClick = { value.shown?.let { value.put(setting.next(it)) } },
     )
 }
 
@@ -115,7 +128,7 @@ private fun <T> ChoiceRow(setting: ChoiceSetting<T>, store: SettingsStore, compa
 private fun <T> LazyListScope.options(item: SettingItem.Options<T>, store: SettingsStore, compact: Boolean, ends: Ends, first: Modifier) {
     val setting = item.setting
     itemsIndexed(setting.options) { index, option ->
-        val stored by store.flow(setting).collectAsState(setting.default)
+        val stored by remember(store) { store.flow(setting) }.collectAsState(null)
         val scope = rememberCoroutineScope()
         val chosen = stored == option
         val place = Ends(ends.first && index == 0, ends.last && index == setting.options.lastIndex)
@@ -136,7 +149,25 @@ private fun ActionRow(item: SettingItem.Action, index: Int, actions: ActionScope
     val scope = rememberCoroutineScope()
     // A hidden row keeps its index and its slot for Ends, so a hideable action must not be the first or last of its group.
     if (!shown) return
-    ValueRow(stringResource(item.title), detail, compact, ends, modifier.testTag("action-$index"), onClick = { scope.launch { item.run(actions) } })
+    val row = remember { FocusRequester() }
+    var asking by remember { mutableStateOf(false) }
+    val asksFromHere = remember(actions) {
+        object : ActionScope by actions {
+            override suspend fun confirm(title: String, message: String, action: String): Boolean {
+                asking = true
+                return try {
+                    actions.confirm(title, message, action)
+                } finally {
+                    asking = false
+                }
+            }
+        }
+    }
+    FocusAfter(asking, row)
+    ValueRow(
+        stringResource(item.title), detail, compact, ends, modifier.focusRequester(row).testTag("action-$index"),
+        onClick = { scope.launch { item.run(asksFromHere) } },
+    )
 }
 
 /** A row with a value and the chevron after it; in the player's panel the value goes under the title, with no chevron. */

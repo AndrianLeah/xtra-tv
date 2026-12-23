@@ -5,40 +5,39 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.first
-import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.More
-import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.time.Instant
@@ -61,13 +60,13 @@ class ChannelViewModelTest {
     /** Twitch's follow answers: [status], after [failures] questions that fail; and what was asked, in order. */
     private class Follows(var status: FollowStatus? = FollowStatus("1", own = false, followed = false), var failures: Int = 0) : FollowSource {
         val asked = mutableListOf<String>()
-        override suspend fun followStatus(login: String): FollowStatus? {
-            asked += "status $login"
+        override suspend fun followStatus(name: String): FollowStatus? {
+            asked += "status $name"
             if (failures > 0) throw IOException("offline").also { failures-- }
             return status
         }
-        override suspend fun follow(channelId: String): Boolean { asked += "follow $channelId"; return true }
-        override suspend fun unfollow(channelId: String): Boolean { asked += "unfollow $channelId"; return true }
+        override suspend fun follow(id: String): Boolean { asked += "follow $id"; return true }
+        override suspend fun unfollow(id: String): Boolean { asked += "unfollow $id"; return true }
     }
 
     private fun viewModel(
@@ -78,10 +77,10 @@ class ChannelViewModelTest {
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
         settings: SettingsStore = MemorySettingsStore(),
-    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + dispatcher))
+        saved: SavedStateHandle = SavedStateHandle(mapOf("login" to "luna")),
+    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, saved, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher))
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     @Test
     fun clipsLoadOnFirstVisitAndFollowThePeriod() = runTest(dispatcher) {
@@ -447,5 +446,56 @@ class ChannelViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(0.5f, vm.state.value.watched["10"]!!, 0.001f)
+    }
+
+    /** Android made the activity again behind a clip: the page comes back on Clips, with its list. */
+    @Test
+    fun aSavedTabLoadsItsList() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("login" to "luna"))
+        viewModel(saved = saved).select(ChannelTab.Clips)
+
+        val back = viewModel(saved = saved)
+        assertEquals(ChannelTab.Clips, back.state.value.tab)
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(clip), More.End), back.state.value.clips)
+    }
+
+    /** The stream may have ended while the page was behind the player: the header is asked again, and what shows stays until the answer. */
+    @Test
+    fun theHeaderIsAskedAgainOnReturn() = runTest(dispatcher) {
+        val live = page.copy(live = LiveStream("1", "luna", "Luna", null, "title", "Stardew Valley", 4_200, null, null))
+        val answers = ArrayDeque(listOf(CompletableDeferred(live), CompletableDeferred<ChannelPage>()))
+        val second = answers.last()
+        var asked = 0
+        val vm = viewModel(channel = ChannelSource { asked++; answers.removeFirst().await() })
+        vm.refreshHeader() // the page's first start, while its first question is on its way
+        runCurrent()
+        assertEquals(1, asked)
+        assertEquals(HeaderState.Ready(live), vm.state.value.header)
+
+        vm.refreshHeader()
+        runCurrent()
+        assertEquals(2, asked)
+        assertEquals(HeaderState.Ready(live), vm.state.value.header)
+        second.complete(page)
+        runCurrent()
+        assertEquals(HeaderState.Ready(page), vm.state.value.header)
+    }
+
+    @Test
+    fun aFailedHeaderRefreshKeepsThePage() = runTest(dispatcher) {
+        var answer: () -> ChannelPage? = { page }
+        val vm = viewModel(channel = ChannelSource { answer() })
+        runCurrent()
+
+        answer = { throw IOException("offline") }
+        vm.refreshHeader()
+        runCurrent()
+        assertEquals(HeaderState.Ready(page), vm.state.value.header)
+
+        answer = { null }
+        vm.refreshHeader()
+        runCurrent()
+        assertEquals(HeaderState.Ready(page), vm.state.value.header)
     }
 }

@@ -1,7 +1,5 @@
 package io.github.andrianleah.xtratv.di
 
-import io.github.andrianleah.xtratv.people.PersonData
-import io.github.andrianleah.xtratv.core.player.CurrentResumePositions
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
@@ -12,6 +10,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.andrianleah.xtratv.core.player.CurrentResumePositions
 import io.github.andrianleah.xtratv.core.player.LivePlayer
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.ResumePositions
@@ -20,15 +19,26 @@ import io.github.andrianleah.xtratv.core.player.supportedCodecs
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.PlaylistProxies
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
+import io.github.andrianleah.xtratv.core.twitch.outcome
+import io.github.andrianleah.xtratv.people.PersonData
 import okhttp3.OkHttpClient
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The codecs this TV plays, as usher takes them (`supportedCodecs`). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class PlayableCodecs
 
 @Module
 @InstallIn(SingletonComponent::class)
 object PlayerModule {
+    @Provides @Singleton @PlayableCodecs
+    fun playableCodecs(): String = supportedCodecs(deviceDecoders())
+
     /** The playlist proxies, asked for the same codecs as Twitch (`StreamSource`). */
     @Provides @Singleton
-    fun proxies(): PlaylistProxies = PlaylistProxies(codecs = supportedCodecs(deviceDecoders()))
+    fun proxies(@PlayableCodecs codecs: String): PlaylistProxies = PlaylistProxies(codecs = codecs)
 
     /**
      * Ad-free copies, requested anonymously as the splicer's per-playback device id (thiscallnet's rule). A proxy is
@@ -40,7 +50,7 @@ object PlayerModule {
         when (val result = streams.resolveAnonymously(channel, type, deviceId)) {
             is MasterResult.Ready -> result.url
             else -> null.also {
-                AdLog.Logcat.event("candidate_master_failed", mapOf("channel" to channel, "playerType" to type, "result" to result))
+                AdLog.Logcat.event("candidate_master_failed", mapOf("channel" to channel, "playerType" to type, "result" to result.outcome()))
             }
         }
     }

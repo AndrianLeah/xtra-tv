@@ -1,7 +1,10 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import io.github.andrianleah.xtratv.core.designsystem.clockFormatter
+import io.github.andrianleah.xtratv.core.designsystem.skeletonFormatter
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.update.CheckStatus
@@ -12,19 +15,34 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.util.Locale
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Settings → About (mockup "Settings — About"): the version, a check for updates now (which opens the update dialog
  * when it finds one), the automatic check, the licence and the credits.
  */
-fun aboutSection(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, zone: ZoneId = ZoneId.systemDefault()): SettingsSection {
-    val time = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
-    fun status(status: CheckStatus): String? = when (status) {
+fun aboutSection(
+    strings: AppStrings,
+    checker: UpdateChecker,
+    installed: InstalledVersion,
+    use24Hour: () -> Boolean,
+    now: () -> Instant = Instant::now,
+    zone: ZoneId = ZoneId.systemDefault(),
+): SettingsSection {
+    fun upToDate(at: Instant, locale: Locale): String {
+        val checked = at.atZone(zone)
+        val time = clockFormatter(locale, use24Hour()).format(checked)
+        return if (checked.toLocalDate() == now().atZone(zone).toLocalDate()) {
+            strings.get(R.string.about_up_to_date, time)
+        } else {
+            strings.get(R.string.about_up_to_date_on, skeletonFormatter(locale, "dMMM").format(checked), time)
+        }
+    }
+    fun status(status: CheckStatus, locale: Locale): String? = when (status) {
         CheckStatus.NotChecked -> null
         CheckStatus.Checking -> strings.get(R.string.about_checking)
-        is CheckStatus.UpToDate -> strings.get(R.string.about_up_to_date, time.format(Instant.ofEpochMilli(status.at)))
+        is CheckStatus.UpToDate -> upToDate(Instant.ofEpochMilli(status.at), locale)
         is CheckStatus.Available -> strings.get(R.string.about_available, status.release.version.toString())
         is CheckStatus.Failed -> strings.get(R.string.about_failed)
     }
@@ -33,9 +51,11 @@ fun aboutSection(strings: AppStrings, checker: UpdateChecker, installed: Install
         title = R.string.about_title,
         icon = DesignR.drawable.ic_info,
         order = 90,
+        colour = 3,
+        shape = SectionShape.Cookie9,
         items = listOf(
             SettingItem.Action(R.string.about_version, detail = flowOf(installed.get().toString())) { },
-            SettingItem.Action(R.string.about_check_now, detail = combine(checker.status, strings.locale) { status, _ -> status(status) }) {
+            SettingItem.Action(R.string.about_check_now, detail = combine(checker.status, strings.locale) { status, locale -> status(status, locale) }) {
                 // Asked for here, a newer release is offered even after "Later".
                 if (checker.check() is CheckStatus.Available) navigate(UpdateRoute, clearBackStack = false)
             },

@@ -9,7 +9,9 @@ import org.junit.Test
 class CurrentResumePositionsTest {
     private class Memory : ResumePositions {
         val saved = mutableMapOf<String, Long>()
+        var lists = 0
         override suspend fun get(videoId: String) = saved[videoId]
+        override suspend fun all(videoIds: Collection<String>): Map<String, Long> { lists++; return saved.filterKeys { it in videoIds } }
         override suspend fun set(videoId: String, ms: Long, durationMs: Long) { saved[videoId] = ms }
         override suspend fun entry(videoId: String) = saved[videoId]?.let { SavedPosition(it, savedAtMs = 1_000) }
     }
@@ -48,5 +50,17 @@ class CurrentResumePositionsTest {
         positions.set("v1", 120_000, 3_600_000)
 
         assertNull(positions.get("v1"))
+    }
+
+    /** The current person's own answer for a whole list (the default would ask for each video). */
+    @Test
+    fun aListIsAskedForAtOnce() = runTest {
+        val a = Memory()
+        val positions = CurrentResumePositions(MutableStateFlow(a))
+        positions.set("v1", 120_000, 3_600_000)
+
+        assertEquals(mapOf("v1" to 120_000L), positions.all(listOf("v1", "v2")))
+        assertEquals(1, a.lists)
+        assertEquals(emptyMap<String, Long>(), CurrentResumePositions(MutableStateFlow(null)).all(listOf("v1")))
     }
 }

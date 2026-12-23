@@ -4,17 +4,22 @@ import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@OptIn(ExperimentalCoroutinesApi::class)
 class UpdateInstallerTest {
     private val context: Application = ApplicationProvider.getApplicationContext()
     private fun apk() = context.cacheDir.resolve("xtra-tv-0.4.0.apk").apply { writeBytes(ByteArray(4_096) { 1 }) }
@@ -39,6 +44,26 @@ class UpdateInstallerTest {
         assertEquals(context.packageName, sessions.single().appPackageName)
         assertFalse("the APK is deleted once copied into the session", file.exists())
     }
+
+    /** Why an install failed is for the log: the dialog only says that it did. */
+    @Test
+    fun theEndOfAnInstallIsPublishedAndAFailureLogged() = runTest(UnconfinedTestDispatcher()) {
+        val ends = mutableListOf<InstallOutcome>()
+        backgroundScope.launch { UpdateInstaller(context).outcomes.toList(ends) }
+
+        end(PackageInstaller.STATUS_SUCCESS)
+        end(PackageInstaller.STATUS_FAILURE_ABORTED)
+        end(PackageInstaller.STATUS_FAILURE_CONFLICT, "INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+
+        val reason = "status 5, INSTALL_FAILED_UPDATE_INCOMPATIBLE"
+        assertEquals(listOf(InstallOutcome.Installed, InstallOutcome.Cancelled, InstallOutcome.Failed(reason)), ends)
+        assertEquals(listOf("install failed: $reason"), ShadowLog.getLogsForTag("XtraTvUpdate").map { it.msg })
+    }
+
+    private fun end(status: Int, message: String? = null) = UpdateInstallReceiver().onReceive(
+        context,
+        Intent(UpdateInstallReceiver.ACTION).putExtra(PackageInstaller.EXTRA_STATUS, status).putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, message),
+    )
 
     /** The system asks the user: its confirmation screen is the "system installer" of the spec. */
     @Test

@@ -11,7 +11,6 @@
     <string name="chapter_from">%1$s부터 · %2$s</string>
     <string name="chapter_hours">%1$d시간 %2$02d분</string>
     <string name="chapter_minutes">%d분</string>
-    <string name="player_viewers">시청자 %1$s명</string>
     <string name="player_live_for">방송 시간 %1$s, 시작 %2$s</string>
     <string name="player_skipping_title">광고를 건너뛰는 중</string>
     <string name="player_skipping_body">광고 없는 방송을 찾고 있습니다. 보통 몇 초 정도 걸립니다.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s 님은 오프라인입니다</string>
     <string name="player_offline_body">방송이 종료되었습니다.</string>
     <string name="player_failed_title">이 방송을 열 수 없습니다</string>
-    <string name="player_failed_body">TV의 네트워크 연결을 확인한 다음 팔로잉에서 다시 시도하세요.</string>
+    <string name="player_failed_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="zap_previous">이전 방송: %1$s</string>
     <string name="zap_next">다음 방송: %1$s</string>
     <string name="player_chat">채팅</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">채널</string>
     <string name="vod_badge">지난 방송</string>
     <string name="vod_past_broadcast">지난 방송</string>
-    <string name="vod_views">조회수 %1$s회</string>
     <string name="vod_resume_title">%1$s부터 이어서 볼까요?</string>
     <string name="vod_resume">이어서 보기</string>
     <string name="vod_start_over">처음부터</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">구독자 전용 방송입니다</string>
     <string name="vod_subs_body">보려면 Twitch에서 %1$s 채널을 구독하세요.</string>
     <string name="vod_failed_title">이 방송을 재생할 수 없습니다</string>
-    <string name="vod_failed_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="vod_back">뒤로</string>
     <string name="player_play">재생</string>
     <string name="player_pause">일시정지</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">이 클립을 재생할 수 없습니다</string>
     <string name="live_back_to_live">생방송으로 돌아가기</string>
     <string name="live_back_to_live_failed">지금은 생방송으로 돌아갈 수 없습니다</string>
-    <string name="live_mark">생방송</string>
     <string name="live_ad_break_skipped">광고 건너뜀 · %1$d초 지연</string>
     <string name="points_claimed">채널 포인트 +%1$d</string>
     <string name="poll">투표</string>

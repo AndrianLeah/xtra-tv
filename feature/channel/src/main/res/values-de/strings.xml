@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_followers">%1$s Follower</string>
+    <plurals name="channel_followers">
+        <item quantity="one">%1$s Follower</item>
+        <item quantity="other">%1$s Follower</item>
+    </plurals>
     <string name="channel_last_live">%1$s · zuletzt live %2$s</string>
-    <string name="channel_live_details">%1$s · %2$s Zuschauer</string>
-    <string name="channel_viewers">%1$s Zuschauer</string>
     <string name="channel_watch_live">Live ansehen</string>
     <string name="channel_videos">Videos</string>
     <string name="channel_clips">Clips</string>
-    <string name="channel_views">%1$s Aufrufe</string>
-    <string name="channel_clipped_by">Clip von %1$s · %2$s Aufrufe</string>
+    <string name="channel_clipped_by">Clip von %1$s · %2$s</string>
     <string name="channel_no_videos">Noch keine vergangenen Streams</string>
     <string name="channel_no_videos_of_kind">Noch keine Videos dieser Art</string>
     <string name="channel_no_clips">Keine Clips in diesem Zeitraum</string>

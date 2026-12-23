@@ -8,3 +8,8 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
 }
+
+// The tests of build-logic, an included build, run with `test` only when the root asks for them.
+tasks.register("test") {
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
+}

@@ -27,6 +27,8 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.vod.VodControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -34,7 +36,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
@@ -44,7 +45,6 @@ import java.util.Locale
  * game name). One composition, whose language and controls change in turn.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlayerOverlapTest {
     @get:Rule val compose = createComposeRule()
@@ -81,7 +81,7 @@ class PlayerOverlapTest {
                 VodControls(
                     details = details, login = "lunaplays", beside = beside,
                     clear = clearOfChat(beside, chatShown = true, ChatSide.Right, ChatWidth.Wide.px),
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
                     panel = Panel.None, onOpen = {}, moving = true, hasChapters = true,
                 )
@@ -94,7 +94,7 @@ class PlayerOverlapTest {
                 }
                 val width = if (case == Case.LiveBesideNormal) ChatWidth.Normal else ChatWidth.Wide
                 val live = if (case == Case.LiveBehindBesideWide) {
-                    LiveBarState(LivePosition.Behind(BehindReason.Rewind), behindMs = 3_930_000, positionMs = 7_270_000, durationMs = 11_200_000, canRewind = true)
+                    LiveBarState(LivePosition.Behind(BehindReason.Rewind), time = PlaybackTime(7_270_000, 11_200_000, 3_930_000), canRewind = true)
                 } else {
                     LiveBarState(canRewind = true)
                 }

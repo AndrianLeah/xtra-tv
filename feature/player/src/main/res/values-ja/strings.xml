@@ -11,7 +11,6 @@
     <string name="chapter_from">%1$s から · %2$s</string>
     <string name="chapter_hours">%1$d 時間 %2$02d 分</string>
     <string name="chapter_minutes">%d 分</string>
-    <string name="player_viewers">視聴者 %1$s人</string>
     <string name="player_live_for">配信時間 %1$s、開始 %2$s</string>
     <string name="player_skipping_title">広告をスキップしています</string>
     <string name="player_skipping_body">広告のない配信を探しています。通常は数秒かかります。</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$sはオフラインです</string>
     <string name="player_offline_body">配信は終了しました。</string>
     <string name="player_failed_title">この配信を開けません</string>
-    <string name="player_failed_body">テレビのネットワーク接続を確認して、「フォロー中」からもう一度お試しください。</string>
+    <string name="player_failed_body">テレビのネットワーク接続を確認してください。</string>
     <string name="zap_previous">前の配信: %1$s</string>
     <string name="zap_next">次の配信: %1$s</string>
     <string name="player_chat">チャット</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">チャンネル</string>
     <string name="vod_badge">過去の配信</string>
     <string name="vod_past_broadcast">過去の配信</string>
-    <string name="vod_views">視聴回数 %1$s回</string>
     <string name="vod_resume_title">%1$sから再開しますか？</string>
     <string name="vod_resume">再開</string>
     <string name="vod_start_over">最初から</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">この配信はサブスクライバー限定です</string>
     <string name="vod_subs_body">見るには、Twitchで%1$sをサブスクしてください。</string>
     <string name="vod_failed_title">この配信を再生できません</string>
-    <string name="vod_failed_body">テレビのネットワーク接続を確認してください。</string>
     <string name="vod_back">戻る</string>
     <string name="player_play">再生</string>
     <string name="player_pause">一時停止</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">このクリップを再生できません</string>
     <string name="live_back_to_live">ライブに戻る</string>
     <string name="live_back_to_live_failed">今はライブに戻れません</string>
-    <string name="live_mark">ライブ</string>
     <string name="live_ad_break_skipped">広告をスキップ · %1$d秒遅れ</string>
     <string name="points_claimed">チャンネルポイント +%1$d</string>
     <string name="poll">アンケート</string>

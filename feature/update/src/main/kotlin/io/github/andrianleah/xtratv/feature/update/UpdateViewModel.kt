@@ -1,13 +1,13 @@
 package io.github.andrianleah.xtratv.feature.update
 
 import android.content.Intent
-import android.content.pm.PackageInstaller
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.update.ApkInstaller
 import io.github.andrianleah.xtratv.core.update.CheckStatus
 import io.github.andrianleah.xtratv.core.update.Download
+import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.InstalledVersion
 import io.github.andrianleah.xtratv.core.update.Release
@@ -22,7 +22,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface UpdateUi {
-    data class Offer(val release: Release, val installed: Version) : UpdateUi
+    /** Nothing newer is known: the dialog closes. */
+    data object NoRelease : UpdateUi
+    data object Offer : UpdateUi
     data class Downloading(val bytes: Long, val total: Long) : UpdateUi
     data class DownloadFailed(val bytes: Long, val total: Long) : UpdateUi
     data object NeedsPermission : UpdateUi
@@ -46,19 +48,19 @@ class UpdateViewModel @Inject constructor(
     /** The release offered; null when the dialog opened with none (it then closes). */
     val release: Release? = (checker.status.value as? CheckStatus.Available)?.release
 
-    private val _ui = MutableStateFlow<UpdateUi>(release?.let { UpdateUi.Offer(it, installedVersion) } ?: UpdateUi.InstallFailed)
+    private val _ui = MutableStateFlow(if (release == null) UpdateUi.NoRelease else UpdateUi.Offer)
     val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
     private var job: Job? = null
 
     init {
         // The system installer's answer: cancelled goes back to the offer, refused says so.
         viewModelScope.launch {
-            installer.outcomes.collect { status ->
+            installer.outcomes.collect { outcome ->
                 if (_ui.value != UpdateUi.Installing) return@collect
-                when (status) {
-                    PackageInstaller.STATUS_SUCCESS -> Unit
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> release?.let { _ui.value = UpdateUi.Offer(it, installedVersion) }
-                    else -> _ui.value = UpdateUi.InstallFailed
+                when (outcome) {
+                    InstallOutcome.Installed -> Unit
+                    InstallOutcome.Cancelled -> _ui.value = UpdateUi.Offer
+                    is InstallOutcome.Failed -> _ui.value = UpdateUi.InstallFailed
                 }
             }
         }
@@ -82,7 +84,7 @@ class UpdateViewModel @Inject constructor(
                         _ui.value = when (installer.install(step.file)) {
                             InstallResult.Started -> UpdateUi.Installing
                             InstallResult.NeedsPermission -> UpdateUi.NeedsPermission
-                            is InstallResult.Failed -> UpdateUi.InstallFailed
+                            InstallResult.Failed -> UpdateUi.InstallFailed
                         }
                     }
                 }

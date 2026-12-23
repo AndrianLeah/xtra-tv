@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -13,9 +12,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -32,6 +29,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import io.github.andrianleah.xtratv.core.model.FollowPhase
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,29 +38,26 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 
 /** Mockups "Follow, state by state" and "Pressing the heart": a red heart of its own, on a channel page and in the player. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class FollowButtonTest {
     @get:Rule val compose = createComposeRule()
     private var presses = 0
 
     private fun show(content: @Composable () -> Unit) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme { content() }
     }
 
     /** Both sizes in one state: the Large pill tagged "[prefix]large", the round Icon tagged "[prefix]icon". */
     @Composable
-    private fun Both(followed: Boolean, working: Boolean = false, failed: Boolean = false, prefix: String = "") = Column {
-        FollowButton(followed, working, failed, onClick = { presses++ }, modifier = Modifier.testTag("${prefix}large"))
-        FollowButton(followed, working, failed, onClick = { presses++ }, modifier = Modifier.testTag("${prefix}icon"), size = FollowButtonSize.Icon)
+    private fun Both(followed: Boolean, phase: FollowPhase = FollowPhase.Settled, prefix: String = "") = Column {
+        FollowButton(followed, phase, onClick = { presses++ }, modifier = Modifier.testTag("${prefix}large"))
+        FollowButton(followed, phase, onClick = { presses++ }, modifier = Modifier.testTag("${prefix}icon"), size = FollowButtonSize.Icon)
     }
 
     private fun showBoth(followed: Boolean) = show { Both(followed) }
@@ -105,8 +101,8 @@ class FollowButtonTest {
     fun failedSaysTryAgain() {
         show {
             Column {
-                Both(followed = false, failed = true, prefix = "follow-")
-                Both(followed = true, failed = true, prefix = "unfollow-")
+                Both(followed = false, phase = FollowPhase.Failed, prefix = "follow-")
+                Both(followed = true, phase = FollowPhase.Failed, prefix = "unfollow-")
             }
         }
         for (prefix in listOf("follow-", "unfollow-")) {
@@ -130,8 +126,8 @@ class FollowButtonTest {
         val icon = FocusRequester()
         show {
             Column {
-                FollowButton(true, working = true, failed = false, onClick = { presses++ }, modifier = Modifier.testTag("large").focusRequester(large))
-                FollowButton(true, working = true, failed = false, onClick = { presses++ }, modifier = Modifier.testTag("icon").focusRequester(icon), size = FollowButtonSize.Icon)
+                FollowButton(true, FollowPhase.Working, onClick = { presses++ }, modifier = Modifier.testTag("large").focusRequester(large))
+                FollowButton(true, FollowPhase.Working, onClick = { presses++ }, modifier = Modifier.testTag("icon").focusRequester(icon), size = FollowButtonSize.Icon)
             }
         }
         compose.runOnIdle { large.requestFocus() }
@@ -148,10 +144,10 @@ class FollowButtonTest {
         show {
             grey = MaterialTheme.colorScheme.secondaryContainer
             Column {
-                FollowButton(false, false, false, {}, Modifier.testTag("large-off"))
-                FollowButton(true, false, false, {}, Modifier.testTag("large-on"))
-                FollowButton(false, false, false, {}, Modifier.testTag("icon-off"), FollowButtonSize.Icon)
-                FollowButton(true, false, false, {}, Modifier.testTag("icon-on"), FollowButtonSize.Icon)
+                FollowButton(false, FollowPhase.Settled, {}, Modifier.testTag("large-off"))
+                FollowButton(true, FollowPhase.Settled, {}, Modifier.testTag("large-on"))
+                FollowButton(false, FollowPhase.Settled, {}, Modifier.testTag("icon-off"), FollowButtonSize.Icon)
+                FollowButton(true, FollowPhase.Settled, {}, Modifier.testTag("icon-on"), FollowButtonSize.Icon)
             }
         }
         fun edge(tag: String): Color {
@@ -189,22 +185,22 @@ class FollowButtonTest {
     @Test
     fun theHeartsFlyOnlyFromAPress() {
         val followed = mutableStateOf(true)
-        val working = mutableStateOf(false)
+        val phase = mutableStateOf(FollowPhase.Settled)
         // The clock stands still from the start: a burst on the first showing would be over before the first look.
         compose.mainClock.autoAdvance = false
         show {
             Box(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
-                FollowButton(followed.value, working.value, false, {}, size = FollowButtonSize.Icon)
+                FollowButton(followed.value, phase.value, {}, size = FollowButtonSize.Icon)
             }
         }
         assertFalse("first shown followed", heartsOutside())
         followed.value = false
-        working.value = true
+        phase.value = FollowPhase.Working
         assertFalse("an unfollow", heartsOutside())
-        working.value = false
+        phase.value = FollowPhase.Settled
         frames(SETTLED)
         followed.value = true
-        working.value = true
+        phase.value = FollowPhase.Working
         assertTrue("a follow from a press", heartsOutside())
     }
 
@@ -219,11 +215,11 @@ class FollowButtonTest {
         show {
             Column {
                 Box(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
-                    FollowButton(followed.value, false, false, {}, Modifier.testTag("refreshed"), FollowButtonSize.Icon)
+                    FollowButton(followed.value, FollowPhase.Settled, {}, Modifier.testTag("refreshed"), FollowButtonSize.Icon)
                 }
                 // Followed from the start: the cookie, at rest. Placed as the other one, so its edges are drawn alike.
                 Box(Modifier.padding(XtraTheme.size.shapeBurst / 2)) {
-                    FollowButton(true, false, false, {}, Modifier.testTag("cookie"), FollowButtonSize.Icon)
+                    FollowButton(true, FollowPhase.Settled, {}, Modifier.testTag("cookie"), FollowButtonSize.Icon)
                 }
             }
         }
@@ -251,14 +247,14 @@ class FollowButtonTest {
     @Test
     fun aPressBurstsAtFullColourWhileWorking() {
         val followed = mutableStateOf(false)
-        val working = mutableStateOf(false)
+        val phase = mutableStateOf(FollowPhase.Settled)
         var grey = Color.Unspecified
         compose.mainClock.autoAdvance = false
         show {
             grey = MaterialTheme.colorScheme.secondaryContainer
             Column(Modifier.testTag("room").padding(XtraTheme.size.shapeBurst / 2)) {
-                FollowButton(followed.value, working.value, false, {}, Modifier.testTag("icon"), FollowButtonSize.Icon)
-                FollowButton(followed.value, working.value, false, {}, Modifier.testTag("large"))
+                FollowButton(followed.value, phase.value, {}, Modifier.testTag("icon"), FollowButtonSize.Icon)
+                FollowButton(followed.value, phase.value, {}, Modifier.testTag("large"))
             }
         }
         frames(2)
@@ -267,7 +263,7 @@ class FollowButtonTest {
         val red = XtraTheme.colors.follow
 
         followed.value = true
-        working.value = true
+        phase.value = FollowPhase.Working
         repeat(FLYING) { frame ->
             frames(1)
             for (tag in listOf("icon", "large")) {
@@ -283,11 +279,11 @@ class FollowButtonTest {
         assertClose("the round one, still working after the burst", dimmed(red), inside("icon"))
         assertClose("the pill, still working after the burst", dimmed(red), inside("large"))
 
-        working.value = false
+        phase.value = FollowPhase.Settled
         frames(SETTLED)
         assertEquals("answered", red, inside("icon"))
         followed.value = false
-        working.value = true
+        phase.value = FollowPhase.Working
         frames(FADED)
         assertClose("the round one, unfollowing", dimmed(grey), inside("icon"))
         assertClose("the pill, unfollowing", dimmed(grey), inside("large"))
@@ -297,9 +293,9 @@ class FollowButtonTest {
     @Test
     fun onLargeTheHeartsFlyInFront() {
         val followed = mutableStateOf(false)
-        val working = mutableStateOf(false)
+        val phase = mutableStateOf(FollowPhase.Settled)
         compose.mainClock.autoAdvance = false
-        show { FollowButton(followed.value, working.value, false, {}, Modifier.testTag("large")) }
+        show { FollowButton(followed.value, phase.value, {}, Modifier.testTag("large")) }
         frames(2)
         fun whiteOnTheLabel(): Int {
             val button = compose.onNodeWithTag("large").fetchSemanticsNode().boundsInRoot
@@ -311,10 +307,10 @@ class FollowButtonTest {
         }
         // A press: followed and working at once. Twitch answers while the hearts fly, so nothing is dimmed after.
         followed.value = true
-        working.value = true
+        phase.value = FollowPhase.Working
         frames(FLYING)
         val flying = whiteOnTheLabel()
-        working.value = false
+        phase.value = FollowPhase.Settled
         frames(SETTLED)
         val landed = whiteOnTheLabel()
         assertTrue("$flying white pixels on the label while the hearts fly, $landed after", flying < landed)

@@ -1,20 +1,17 @@
 package io.github.andrianleah.xtratv.feature.search
 
-import io.github.andrianleah.xtratv.core.settings.ChoiceSetting
+import io.github.andrianleah.xtratv.core.settings.SavedText
 
 /** How many searches are kept. */
 internal const val RecentSearchesKept = 8
 
 /**
- * The last searches of the person watching, newest first. It is never shown in Settings (its only option is the empty
- * list): the search page edits it. Saved one per line, which is why a query never holds a line break.
+ * The last searches of the person watching, newest first, edited on the search page. Saved one per line, which is why a
+ * query never holds a line break.
  */
-val RecentSearchesSetting: ChoiceSetting<List<String>> = ChoiceSetting(
+val RecentSearchesSetting: SavedText<List<String>> = SavedText(
     key = "recent_searches",
-    title = R.string.search_recent,
     default = emptyList(),
-    options = listOf(emptyList()),
-    label = { R.string.search_recent },
     encode = { searches -> searches.joinToString("\n") },
     decode = { text -> text.lines().filter { it.isNotBlank() } },
 )

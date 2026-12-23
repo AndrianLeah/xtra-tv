@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.category
 
-import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -9,24 +8,27 @@ import io.github.andrianleah.xtratv.core.model.CategoryInfo
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.core.twitch.PendingFollows
-import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
+import io.github.andrianleah.xtratv.core.twitch.LoadOnShow
 import io.github.andrianleah.xtratv.core.twitch.Pager
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import javax.inject.Inject
 
 enum class CategoryTab { Live, Videos, Clips }
@@ -73,7 +76,7 @@ private data class Choices(
 /**
  * A category's page (`CategoryRoute`'s `name` and `displayName`). The header and Live load when the page opens, Live as
  * soon as the choices remembered are known; Videos and Clips the first time their tab shows. Each list loads again when
- * its choices or the languages change. Follow is [FollowToggle]'s, asked by the category's name and done with the
+ * its choices or the languages change ([LoadOnShow]), and Live when the page shows again and it is old. Follow is [FollowToggle]'s, asked by the category's name and done with the
  * game's id. How much of each video was watched comes from [positions], for every page that lands and again on return.
  */
 @HiltViewModel
@@ -85,6 +88,7 @@ class CategoryViewModel @Inject constructor(
     private val positions: ResumePositions,
     pending: PendingFollows,
     @ApplicationScope requests: CoroutineScope,
+    clock: Clock,
 ) : ViewModel() {
     private val name: String = checkNotNull(saved["name"]) { "CategoryRoute without a name" }
 
@@ -100,7 +104,7 @@ class CategoryViewModel @Inject constructor(
     val follow: StateFlow<FollowState> = toggle.state
 
     /** Each list asks in the choices shown: a new choice starts it over before its next page is asked. */
-    private val livePager = Pager<LiveStream>(viewModelScope, { it.login }) { cursor ->
+    private val livePager = Pager<LiveStream>(viewModelScope, { it.login }, clock::millis) { cursor ->
         val shown = _state.value
         categories.streams(name, shown.order, shown.languages, cursor)
     }
@@ -113,12 +117,9 @@ class CategoryViewModel @Inject constructor(
         categories.clips(name, shown.period, shown.languages, cursor)
     }
 
-    /** The choices the lists were last asked in; null until the settings are known. */
-    private var asked: Choices? = null
-
-    /** Whether Videos and Clips have shown yet: each list loads the first time its tab does. */
-    private var videosShown = false
-    private var clipsShown = false
+    private val liveList = LoadOnShow<Pair<StreamOrder, Set<StreamLanguage>>>(livePager)
+    private val videosList = LoadOnShow<Triple<VideoType, VideoOrder, Set<StreamLanguage>>>(videosPager)
+    private val clipsList = LoadOnShow<Pair<ClipPeriod, Set<StreamLanguage>>>(clipsPager)
 
     private val watchedShares = WatchedShares(viewModelScope, positions)
 
@@ -151,14 +152,15 @@ class CategoryViewModel @Inject constructor(
         }
         loadInfo()
         toggle.load(name)
-        showing(_state.value.tab)
+        liveList.show() // Live loads with the page, whichever tab was left open
+        list(_state.value.tab).show()
     }
 
     /** Shows [tab]; Videos and Clips load the first time they show. */
     fun select(tab: CategoryTab) {
         saved[TAB] = tab.name
         _state.update { it.copy(tab = tab) }
-        showing(tab)
+        list(tab).show()
     }
 
     /** Remembers [order] for the person watching, for every category; Live follows the setting. */
@@ -190,9 +192,10 @@ class CategoryViewModel @Inject constructor(
     /** Try again under a list that failed to load its next page: only that list asks again. */
     fun retryMore() = pager(_state.value.tab).retry()
 
-    /** The page starts (again): a header that failed alone loads again, without a press on Try again. */
+    /** The page starts (again): a header that failed alone loads again, without a press on Try again, and so does Live once it is old. */
     fun start() {
         if (infoFailed) loadInfo()
+        livePager.refresh(LIVE_LIST_AGE_MS)
     }
 
     /** The page's own Try again: the shown tab's first page or its next one, and the header and Follow if they did not load. */
@@ -227,32 +230,20 @@ class CategoryViewModel @Inject constructor(
         CategoryTab.Clips -> clipsPager
     }
 
-    /** Shows [now] and asks again each list whose choices changed, Videos and Clips only once their tab has shown. */
+    private fun list(tab: CategoryTab): LoadOnShow<*> = when (tab) {
+        CategoryTab.Live -> liveList
+        CategoryTab.Videos -> videosList
+        CategoryTab.Clips -> clipsList
+    }
+
+    /** Shows [now], then asks each list again whose choices changed. */
     private fun chosen(now: Choices) {
-        val before = asked
-        asked = now
         _state.update {
             it.copy(order = now.order, videoType = now.videoType, videoOrder = now.videoOrder, period = now.period, languages = now.languages)
         }
-        val languages = before?.languages != now.languages
-        if (before == null || languages || before.order != now.order) livePager.load()
-        if (videosShown && (before == null || languages || before.videoType != now.videoType || before.videoOrder != now.videoOrder)) videosPager.load()
-        if (clipsShown && (before == null || languages || before.period != now.period)) clipsPager.load()
-    }
-
-    /** The first time Videos or Clips shows, its list loads: at once if the choices are known, else as soon as they are. */
-    private fun showing(tab: CategoryTab) {
-        when (tab) {
-            CategoryTab.Live -> Unit
-            CategoryTab.Videos -> if (!videosShown) {
-                videosShown = true
-                if (asked != null) videosPager.load()
-            }
-            CategoryTab.Clips -> if (!clipsShown) {
-                clipsShown = true
-                if (asked != null) clipsPager.load()
-            }
-        }
+        liveList.ask(now.order to now.languages)
+        videosList.ask(Triple(now.videoType, now.videoOrder, now.languages))
+        clipsList.ask(now.period to now.languages)
     }
 
     private fun loadInfo() {

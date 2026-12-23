@@ -1,13 +1,10 @@
 package io.github.andrianleah.xtratv.feature.signin
 
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WhoViewModelTest {
@@ -36,13 +33,6 @@ class WhoViewModelTest {
 
         assertEquals(WhoNext.SignIn(SignInRoute(back = true, personId = "b")), vm(people).choose("b"))
         assertEquals("a", people.current.value?.id)
-    }
-
-    @Test
-    fun fivePeopleHideAdd() {
-        val four = (1 until MAX_PEOPLE).map { Person("p$it", "$it", "p$it", "P$it", null) }
-        assertTrue(vm(FakePeople(*four.toTypedArray())).canAdd)
-        assertFalse(vm(FakePeople(*(four + Person("p5", "5", "p5", "P5", null)).toTypedArray())).canAdd)
     }
 
     @Test

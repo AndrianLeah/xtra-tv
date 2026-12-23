@@ -45,19 +45,21 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ownShape
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 // What covers or marks the video: the ad wait, the chips over it, the points, and the end of a stream.
 /** The ad is withheld: an opaque cover until a clean copy plays (mockup "Player — skipping an ad"). Never an ad frame. */
 @Composable
 internal fun SkippingAd(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Box(modifier.fillMaxSize().background(colors.background), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().background(colors.background).testTag("ad-cover"), contentAlignment = Alignment.Center) {
         StateMessage(
             stringResource(R.string.player_skipping_title), stringResource(R.string.player_skipping_body), shape = CircleShape,
             content = {
@@ -80,7 +82,7 @@ internal fun AdFreeChip(ad: AdState, controlsVisible: Boolean, modifier: Modifie
         recent = false
     }
     if (alternate == null || !(controlsVisible || recent)) return
-    val quality = alternate.height?.let { h -> "${h}p" + (alternate.frameRate?.takeIf { it >= 50f }?.let { "%.0f".format(it) } ?: "") }
+    val quality = alternate.height?.let { qualityLabel(Quality(it, alternate.frameRate ?: 30f), emptyList()) }
     OverlayChip(
         if (quality != null) stringResource(R.string.player_ad_free, quality) else stringResource(R.string.player_ad_free_plain),
         modifier,
@@ -138,7 +140,8 @@ internal fun PointsClaimed(points: Int?, modifier: Modifier) {
  * The stream is offline, or could not be opened (mockup "Player — the stream has ended, who is still live"): on to
  * another stream of the list it came from, or back to it. [login]: whose stream ended. [raided]: the channel its raid went
  * to, after Stay here (mockup "Raid — stayed, the stream ended"): the body says so, and it comes first and focused, then
- * the next stream of the list unless that is the same channel; pressing it is [onRaided].
+ * the next stream of the list unless that is the same channel; pressing it is [onRaided]. [onRetry]: Try again, focused,
+ * for a stream that failed.
  */
 @Composable
 internal fun Ended(
@@ -149,6 +152,7 @@ internal fun Ended(
     login: String? = null,
     raided: ZapEntry? = null,
     onRaided: () -> Unit = {},
+    onRetry: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
@@ -165,23 +169,28 @@ internal fun Ended(
             },
             action = {
                 val alone = raided == null && zap.previous == null && zap.next == null
+                // One button has the focus: Try again, else a stream to go to, else Back.
+                val toStream = if (onRetry == null) Modifier.focusRequester(focus) else Modifier
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(XtraTheme.space.stateActions)) {
                     if (!alone) {
                         Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.neighbourRow)) {
                             if (raided != null) {
                                 // Where the raid went takes the previous stream's place, and the focus; once, if it was next too.
-                                RaidedNeighbour(raided, onRaided, Modifier.focusRequester(focus))
+                                RaidedNeighbour(raided, onRaided, toStream)
                                 zap.next?.takeIf { it.login != raided.login }?.let { Neighbour(it, ZapDirection.Next, zap.onZap) }
                             } else {
                                 // The next one first in line for the focus, as the list goes on.
-                                zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) Modifier.focusRequester(focus) else Modifier) }
-                                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, Modifier.focusRequester(focus)) }
+                                zap.previous?.let { Neighbour(it, ZapDirection.Previous, zap.onZap, if (zap.next == null) toStream else Modifier) }
+                                zap.next?.let { Neighbour(it, ZapDirection.Next, zap.onZap, toStream) }
                             }
                         }
                     }
+                    if (onRetry != null) {
+                        PillButton(stringResource(DesignR.string.designsystem_more_retry), onRetry, Modifier.focusRequester(focus), size = PillButtonSize.Regular)
+                    }
                     PillButton(
-                        stringResource(R.string.vod_back), onLeave, if (alone) Modifier.focusRequester(focus) else Modifier,
-                        size = if (alone) PillButtonSize.Large else PillButtonSize.Regular,
+                        stringResource(R.string.vod_back), onLeave, if (alone) toStream else Modifier,
+                        size = if (alone && onRetry == null) PillButtonSize.Large else PillButtonSize.Regular,
                     )
                 }
             },

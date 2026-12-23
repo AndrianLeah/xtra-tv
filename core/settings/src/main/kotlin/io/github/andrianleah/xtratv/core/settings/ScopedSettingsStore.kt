@@ -12,12 +12,12 @@ import kotlinx.coroutines.flow.flowOf
  */
 class ScopedSettingsStore(private val device: SettingsStore, private val person: StateFlow<SettingsStore?>) : SettingsStore {
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun <T> flow(setting: Setting<T>): Flow<T> = when (setting.scope) {
+    override fun <T> flow(setting: StoredValue<T>): Flow<T> = when (setting.scope) {
         SettingScope.Device -> device.flow(setting)
         SettingScope.Person -> person.flatMapLatest { it?.flow(setting) ?: flowOf(setting.default) }
     }
 
-    override suspend fun <T> set(setting: Setting<T>, value: T) {
+    override suspend fun <T> set(setting: StoredValue<T>, value: T) {
         when (setting.scope) {
             SettingScope.Device -> device.set(setting, value)
             SettingScope.Person -> person.value?.set(setting, value)

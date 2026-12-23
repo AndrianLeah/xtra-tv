@@ -1,10 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -19,18 +16,17 @@ import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Mockups "Player — skipping an ad", "Player — the stream has ended", "Raid — stayed, the stream ended" and "Player — bonus claimed". */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PlayerCoversTest {
     @get:Rule val compose = createComposeRule()
 
@@ -72,8 +68,7 @@ class PlayerCoversTest {
 
     private fun showEnded(raided: ZapEntry?, zap: ZapArrowsState = this.zap) {
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 Ended("lunaplays is offline", "The stream has ended. Keep watching:", {}, zap, login = "lunaplays", raided = raided, onRaided = { raidedPresses++ })
             }

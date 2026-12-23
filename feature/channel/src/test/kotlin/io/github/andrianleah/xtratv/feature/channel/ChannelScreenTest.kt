@@ -1,62 +1,69 @@
 package io.github.andrianleah.xtratv.feature.channel
 
-import androidx.compose.ui.unit.height
-import org.junit.Assert.assertEquals
-import io.github.andrianleah.xtratv.core.designsystem.px
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.platform.LocalDensity
+import android.provider.Settings
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.model.Paged
-import io.github.andrianleah.xtratv.core.model.More
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
+import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.ChannelPage
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.FollowPhase
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
-import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.FollowStatus
-import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import android.provider.Settings
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -65,7 +72,6 @@ import java.time.Instant
 import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChannelScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -100,6 +106,30 @@ class ChannelScreenTest {
         val details = compose.onNodeWithText("Just Chatting · ", substring = true).getUnclippedBoundsInRoot()
         val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
         assertTrue("details end at ${details.right}, the button starts at ${button.left}", details.right < button.left)
+    }
+
+    /** The badge keeps its whole text beside a long name and both buttons: the name is the one cut short. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "it-w960dp-h540dp-xhdpi")
+    fun aLongNameLeavesTheBadgeWhole() {
+        var name by mutableStateOf("Luna")
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    val state = ChannelState("luna", HeaderState.Ready(page(stream).copy(displayName = name)), videos = Paged.Empty)
+                    ChannelContent(state, null, {}, {}, {}, {}, {}, {}, follow = FollowState.Shown("1", followed = true))
+                }
+            }
+        }
+        val whole = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
+
+        name = "Warframe International"
+
+        val badge = compose.onNodeWithTag("live-badge").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Guarda la diretta").getUnclippedBoundsInRoot()
+        assertEquals("as wide as beside a short name", whole.width.value, badge.width.value, 0.5f)
+        assertTrue("the badge ends at ${badge.right}, the button starts at ${button.left}", badge.right < button.left)
     }
 
     /** The description (third line under the name) shows whole, above the tabs, when the text is taller (a CJK name, a larger text size). */
@@ -346,7 +376,7 @@ class ChannelScreenTest {
     fun aFailedFollowRetriesOnPress() {
         var retried = 0
         var asked = 0
-        showFollow(FollowState.Shown("1", followed = true, failed = true), onFollow = { asked++ }, onUnfollow = { asked++ }, onRetryFollow = { retried++ })
+        showFollow(FollowState.Shown("1", followed = true, phase = FollowPhase.Failed), onFollow = { asked++ }, onUnfollow = { asked++ }, onRetryFollow = { retried++ })
         compose.waitForIdle()
         compose.onNodeWithText("Try again").performClick()
         compose.waitForIdle()
@@ -367,7 +397,7 @@ class ChannelScreenTest {
     /** While Twitch answers a press, another opens nothing and calls nothing: a quick double press on Follow never asks to unfollow. */
     @Test
     fun aPressWhileWorkingDoesNothing() {
-        val follow = androidx.compose.runtime.mutableStateOf(FollowState.Shown("1", followed = true, working = true))
+        val follow = androidx.compose.runtime.mutableStateOf(FollowState.Shown("1", followed = true, phase = FollowPhase.Working))
         var calls = 0
         compose.setContent {
             TvMode {
@@ -385,7 +415,7 @@ class ChannelScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
 
-        compose.runOnIdle { follow.value = FollowState.Shown("1", followed = false, working = true) }
+        compose.runOnIdle { follow.value = FollowState.Shown("1", followed = false, phase = FollowPhase.Working) }
         compose.onNodeWithText("Follow").performClick()
         compose.waitForIdle()
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
@@ -402,7 +432,7 @@ class ChannelScreenTest {
                     ChannelContent(
                         ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End)), null,
                         onTab = {}, onPeriod = {}, onWatchLive = {}, onVideo = {}, onClip = {}, onRetry = {},
-                        follow = follow.value, onUnfollow = { follow.value = FollowState.Shown("1", followed = false, working = true) },
+                        follow = follow.value, onUnfollow = { follow.value = FollowState.Shown("1", followed = false, phase = FollowPhase.Working) },
                     )
                 }
             }
@@ -476,11 +506,6 @@ class ChannelScreenTest {
 
     private fun top(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top.value
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     private val offline get() = ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End))
 
     @Test
@@ -529,8 +554,8 @@ class ChannelScreenTest {
         compose.onNodeWithText("Period").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertDoesNotExist()
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
     }
 
@@ -548,7 +573,7 @@ class ChannelScreenTest {
         compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -632,17 +657,17 @@ class ChannelScreenTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-1").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("another row", 0, watched)
 
         compose.onNodeWithTag("schedule-0").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("the row under way", 1, watched)
 
         compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-0").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("offline, Now opens nothing", 1, watched)
     }
 
@@ -696,12 +721,12 @@ class ChannelScreenTest {
         show(schedule)
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-1").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("schedule-2").assertIsFocused()
-        press(Key.DirectionUp)
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("tab-2").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("schedule-1").assertIsFocused()
     }
 
@@ -736,9 +761,9 @@ class ChannelScreenTest {
         compose.onNodeWithTag("video-1").assertIsFocused()
         val columns = videos.indexOfFirst { compose.onNodeWithTag("video-${it.id}").getUnclippedBoundsInRoot().top.value > compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value + 1f }
         assertTrue("several columns", columns > 1)
-        repeat(columns - 1) { press(Key.DirectionRight) }
+        repeat(columns - 1) { compose.press(Key.DirectionRight) }
         compose.onNodeWithTag("video-$columns").assertIsFocused()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
 
@@ -747,9 +772,9 @@ class ChannelScreenTest {
     fun theScreenStartRefreshesFollow() {
         val asked = mutableListOf<String>()
         val follows = object : FollowSource {
-            override suspend fun followStatus(login: String): FollowStatus? { asked += "status $login"; return FollowStatus("1", own = false, followed = false) }
-            override suspend fun follow(channelId: String) = true
-            override suspend fun unfollow(channelId: String) = true
+            override suspend fun followStatus(name: String): FollowStatus? { asked += "status $name"; return FollowStatus("1", own = false, followed = false) }
+            override suspend fun follow(id: String) = true
+            override suspend fun unfollow(id: String) = true
         }
         val viewModel = ChannelViewModel(
             ChannelSource { page(null) }, VideosSource { _, _, _, _ -> Page(listOf(video("1")), null) }, ClipsSource { _, _, _ -> Page(emptyList(), null) },
@@ -757,7 +782,7 @@ class ChannelScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            SavedStateHandle(mapOf("login" to "luna")), PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent { TvMode { XtraTvTheme { ChannelScreen(onWatchLive = {}, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
         compose.waitForIdle()
@@ -778,12 +803,12 @@ class ChannelScreenTest {
             compose.runOnIdle { state.value = state.value.copy(tab = tab) }
             compose.waitForIdle()
             compose.onNodeWithTag(first).requestFocus()
-            press(Key.DirectionUp)
+            compose.press(Key.DirectionUp)
             compose.onNodeWithTag("tab-${tab.ordinal}").assertIsFocused()
-            press(Key.DirectionDown)
+            compose.press(Key.DirectionDown)
             compose.onNodeWithTag(first).assertIsFocused()
             compose.onNodeWithTag("choice-pill").requestFocus()
-            press(Key.DirectionDown)
+            compose.press(Key.DirectionDown)
             compose.onNodeWithTag(first).assertIsFocused()
         }
     }
@@ -800,11 +825,11 @@ class ChannelScreenTest {
         showFollow(FollowState.Shown("1", followed = false), videos = (1..6).map { video("$it") })
         compose.waitForIdle()
         compose.onNodeWithText("Watch live").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("tab-0").assertIsFocused()
 
         compose.onNodeWithText("Follow").requestFocus()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("tab-0").assertIsFocused()
     }
 
@@ -814,7 +839,64 @@ class ChannelScreenTest {
         showFollow(FollowState.Shown("1", followed = false), live = null)
         compose.waitForIdle()
         compose.onNodeWithTag("tab-0").requestFocus()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithText("Follow").assertIsFocused()
+    }
+
+    /** A choice made in the panel whose list fails: Try again shows behind the panel, and the focus stays in it, then goes to the pill. */
+    @Test
+    fun aListThatFailsBehindThePanelLeavesTheFocusInIt() {
+        val state = showChoices(offline)
+        compose.onNodeWithTag("choice-pill").performClick()
+        compose.waitForIdle()
+        compose.runOnIdle { state.value = state.value.copy(videoType = VideoType.Highlight, videos = Paged.Loading) }
+        compose.waitForIdle()
+        compose.runOnIdle { state.value = state.value.copy(videos = Paged.Unreachable) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Try again").assertExists().assertIsNotFocused()
+        compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
+
+        compose.press(Key.Back)
+        compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
+        compose.onNodeWithTag("choice-pill").assertIsFocused()
+    }
+
+    /** Mockup "Channel — unfollow": the question is over the whole page, in its middle, not only over what is under the header. */
+    @Test
+    fun theQuestionCoversTheHeader() {
+        showFollow(FollowState.Shown("1", followed = true), live = null)
+        compose.waitForIdle()
+        compose.onNodeWithText("Following").performClick()
+        compose.waitForIdle()
+        val page = compose.onRoot().getUnclippedBoundsInRoot()
+        val card = compose.onNodeWithTag("dialog-card").getUnclippedBoundsInRoot()
+        assertEquals("in the middle of the page", (page.bottom / 2).value, ((card.top + card.bottom) / 2).value, 1f)
+    }
+
+    /** The stream ends while Watch live has the focus: the button goes, and the tab in use has the focus, so the D-pad is never lost. */
+    @Test
+    fun whenTheStreamEndsTheTabTakesTheFocus() {
+        val state = showChoices(offline.copy(header = HeaderState.Ready(page(stream))))
+        compose.onNodeWithText("Watch live").assertIsFocused()
+        compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertDoesNotExist()
+        compose.onNodeWithTag("tab-0").assertIsFocused()
+        compose.press(Key.DirectionDown)
+        compose.onNodeWithTag("video-1").assertIsFocused()
+    }
+
+    /** The stream ends, or starts, while a card has the focus: it keeps it. */
+    @Test
+    fun aHeaderThatChangesLeavesTheFocusOnTheCard() {
+        val state = showChoices(offline)
+        compose.onNodeWithTag("video-1").assertIsFocused()
+        compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(stream))) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Watch live").assertExists()
+        compose.onNodeWithTag("video-1").assertIsFocused()
+        compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("video-1").assertIsFocused()
     }
 }

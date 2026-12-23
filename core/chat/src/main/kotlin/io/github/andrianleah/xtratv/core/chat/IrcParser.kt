@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
+
 data class IrcLine(val tags: Map<String, String>, val prefix: String?, val command: String, val params: List<String>, val trailing: String?)
 
 /** Twitch's IRC lines (with the tags capability) into chat events. */
@@ -28,14 +30,6 @@ object IrcParser {
     fun event(line: IrcLine): ChatEvent? = when (line.command) {
         "PRIVMSG" -> message(line)
         "USERNOTICE" -> ChatEvent.Notice(
-            kind = when (line.tags["msg-id"]) {
-                "sub" -> NoticeKind.Sub
-                "resub" -> NoticeKind.Resub
-                "subgift", "submysterygift" -> NoticeKind.Gift
-                "raid" -> NoticeKind.Raid
-                "announcement" -> NoticeKind.Announcement
-                else -> NoticeKind.Other
-            },
             systemText = line.tags["system-msg"].orEmpty(),
             userText = line.trailing?.takeIf { it.isNotBlank() },
             twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),
@@ -57,7 +51,7 @@ object IrcParser {
             login = login,
             displayName = line.tags["display-name"]?.takeIf { it.isNotBlank() } ?: login,
             colorHex = line.tags["color"]?.takeIf { it.isNotBlank() },
-            badges = line.tags["badges"].orEmpty().split(',').filter { '/' in it }.map { it.substringBefore('/') to it.substringAfter('/') },
+            badges = line.tags["badges"].orEmpty().split(',').filter { '/' in it }.map { BadgeRef(it.substringBefore('/'), it.substringAfter('/')) },
             text = text,
             twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),
             action = action,

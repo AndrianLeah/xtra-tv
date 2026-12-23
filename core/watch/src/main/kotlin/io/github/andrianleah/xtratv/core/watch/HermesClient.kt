@@ -45,12 +45,13 @@ class HermesClient(
         return channelFlow {
             val session = Session(channelId, public, private, token)
             var failures = 0
-            var everOpened = false
+            var everWelcomed = false
             while (isActive) {
-                val end = session.run(this, reconnected = everOpened)
-                if (end.opened) {
+                val end = session.run(this, reconnected = everWelcomed)
+                // A socket that opens and closes with no welcome is a refusal too.
+                if (end.welcomed) {
                     failures = 0
-                    everOpened = true
+                    everWelcomed = true
                 } else {
                     failures++
                 }
@@ -60,7 +61,7 @@ class HermesClient(
         }
     }
 
-    private class End(val opened: Boolean, val httpCode: Int? = null)
+    private class End(val welcomed: Boolean, val httpCode: Int? = null)
 
     private sealed interface Frame {
         data object Opened : Frame
@@ -82,14 +83,14 @@ class HermesClient(
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { incoming.trySend(Frame.Closed(response?.code, t.toString())) }
             })
             val topics = mutableMapOf<String, String>()
-            var opened = false
+            var welcomed = false
             var timeoutMs = FIRST_TIMEOUT_MS
             try {
                 while (true) {
-                    val frame = withTimeoutOrNull(timeoutMs) { incoming.receive() } ?: return End(opened).also { log("silent for $timeoutMs ms") }
+                    val frame = withTimeoutOrNull(timeoutMs) { incoming.receive() } ?: return End(welcomed).also { log("silent for $timeoutMs ms") }
                     when (frame) {
-                        Frame.Opened -> opened = true.also { log("connected") }
-                        is Frame.Closed -> return End(opened, frame.httpCode).also { log("closed (${listOfNotNull(frame.httpCode, frame.cause).joinToString().ifEmpty { "by Twitch" }})") }
+                        Frame.Opened -> log("connected")
+                        is Frame.Closed -> return End(welcomed, frame.httpCode).also { log("closed (${listOfNotNull(frame.httpCode, frame.cause).joinToString().ifEmpty { "by Twitch" }})") }
                         is Frame.Text -> {
                             val message = parseObject(frame.text) ?: continue
                             val id = message.text("id")
@@ -97,6 +98,7 @@ class HermesClient(
                             if (seen.size > MAX_SEEN) seen.remove(seen.first())
                             when (message.text("type")) {
                                 "welcome" -> {
+                                    welcomed = true
                                     message.obj("welcome")?.long("keepaliveSec")?.takeIf { it > 0 }?.let { timeoutMs = it * 1_000 }
                                     if (reconnected) out.send(HermesEvent.Reconnected)
                                     if (private.isNotEmpty()) socket.send(authenticate(token!!))
@@ -120,7 +122,7 @@ class HermesClient(
                                     val pubsub = notification.text("pubsub") ?: continue
                                     event(topic, pubsub)?.let { out.send(it) }
                                 }
-                                "reconnect" -> return End(opened).also { log("asked to reconnect") }
+                                "reconnect" -> return End(welcomed).also { log("asked to reconnect") }
                             }
                         }
                     }

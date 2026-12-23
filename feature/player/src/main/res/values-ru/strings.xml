@@ -11,7 +11,6 @@
     <string name="chapter_from">с %1$s · %2$s</string>
     <string name="chapter_hours">%1$d ч %2$02d мин</string>
     <string name="chapter_minutes">%d мин</string>
-    <string name="player_viewers">Зрителей: %1$s</string>
     <string name="player_live_for">В эфире %1$s, начало в %2$s</string>
     <string name="player_skipping_title">Пропускаем рекламу</string>
     <string name="player_skipping_body">Ищем копию трансляции без рекламы. Обычно это занимает несколько секунд.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s не в сети</string>
     <string name="player_offline_body">Трансляция закончилась.</string>
     <string name="player_failed_title">Не удаётся открыть эту трансляцию</string>
-    <string name="player_failed_body">Проверьте сетевое подключение телевизора и попробуйте снова из раздела «Отслеживаемое».</string>
+    <string name="player_failed_body">Проверьте сетевое подключение телевизора.</string>
     <string name="zap_previous">Предыдущая трансляция: %1$s</string>
     <string name="zap_next">Следующая трансляция: %1$s</string>
     <string name="player_chat">Чат</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Канал</string>
     <string name="vod_badge">ПРОШЛАЯ ТРАНСЛЯЦИЯ</string>
     <string name="vod_past_broadcast">Прошлая трансляция</string>
-    <string name="vod_views">Просмотров: %1$s</string>
     <string name="vod_resume_title">Продолжить с %1$s?</string>
     <string name="vod_resume">Продолжить</string>
     <string name="vod_start_over">С начала</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">Эта трансляция только для подписчиков</string>
     <string name="vod_subs_body">Оформите платную подписку на %1$s в Twitch, чтобы посмотреть её.</string>
     <string name="vod_failed_title">Не удаётся воспроизвести эту трансляцию</string>
-    <string name="vod_failed_body">Проверьте сетевое подключение телевизора.</string>
     <string name="vod_back">Назад</string>
     <string name="player_play">Воспроизвести</string>
     <string name="player_pause">Пауза</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">Не удаётся воспроизвести этот клип</string>
     <string name="live_back_to_live">В прямой эфир</string>
     <string name="live_back_to_live_failed">Сейчас не удаётся вернуться в прямой эфир</string>
-    <string name="live_mark">В ЭФИРЕ</string>
     <string name="live_ad_break_skipped">Реклама пропущена · отставание %1$d с</string>
     <string name="points_claimed">Баллы канала: +%1$d</string>
     <string name="poll">Опрос</string>

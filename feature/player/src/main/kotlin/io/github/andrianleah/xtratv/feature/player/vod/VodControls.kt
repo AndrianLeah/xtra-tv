@@ -2,13 +2,12 @@ package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,19 +26,25 @@ import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.player.qualityLabels
+import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
-import io.github.andrianleah.xtratv.feature.player.Panel
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.shared.BesideControls
+import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.shared.OverInfo
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.ScrimUnderTheBar
+import io.github.andrianleah.xtratv.feature.player.shared.SeekRow
+import io.github.andrianleah.xtratv.feature.player.shared.playPause
+import io.github.andrianleah.xtratv.feature.player.shared.speedLabel
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.BesideControls
-import io.github.andrianleah.xtratv.feature.player.speedLabel
 
 /**
  * "2 days ago · 18K views"; [withKind], "Past broadcast · 2 days ago · 18K views": the Info panel says what the video
@@ -47,12 +52,11 @@ import io.github.andrianleah.xtratv.feature.player.speedLabel
  */
 @Composable
 internal fun vodMeta(details: VideoDetails?, now: Instant, withKind: Boolean): String {
-    val locale = LocalConfiguration.current.locales[0]
     val video = details?.video
     return listOfNotNull(
         if (withKind) stringResource(R.string.vod_past_broadcast) else null,
         ageText(video?.createdAt, now),
-        video?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
+        video?.let { countText(DesignR.plurals.designsystem_views, it.views) },
     ).joinToString(" · ")
 }
 
@@ -77,8 +81,7 @@ internal fun VodControls(
     login: String,
     beside: Boolean,
     clear: VideoFrame,
-    positionMs: Long,
-    durationMs: Long,
+    time: PlaybackTime,
     target: Long?,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
@@ -112,17 +115,17 @@ internal fun VodControls(
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
             OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
-        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
+        SeekRow(left, right, beside, time, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
 
-        val qualityLabel = selected?.let { qualityLabels(qualities)[qualities.indexOf(it).coerceAtLeast(0)] } ?: stringResource(R.string.player_quality_auto)
+        val qualityLabel = selected?.let { qualityLabel(it, qualities) } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)
         val buttons = listOfNotNull(
             playPause(paused, onPlayPause),
-            GroupButton(DesignR.drawable.ic_chat, chat, chat) { onOpen(Panel.Chat) },
-            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
-            GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed)) { onOpen(Panel.Speed) },
-            if (hasChapters) stringResource(R.string.player_chapters).let { chapters -> GroupButton(DesignR.drawable.ic_chapters, chapters, chapters) { onOpen(Panel.Chapters) } } else null,
-            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
+            GroupButton(DesignR.drawable.ic_chat, chat, chat, id = "chat") { onOpen(Panel.Chat) },
+            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality), id = "quality") { onOpen(Panel.Quality) },
+            GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed), id = "speed") { onOpen(Panel.Speed) },
+            if (hasChapters) stringResource(R.string.player_chapters).let { chapters -> GroupButton(DesignR.drawable.ic_chapters, chapters, chapters, id = "chapters") { onOpen(Panel.Chapters) } } else null,
+            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info), id = "info") { onOpen(Panel.Info) },
         )
         if (beside) {
             // The badge and the title above the video; the picture and the name, then the group, in the band under it.
@@ -146,10 +149,3 @@ internal fun VodControls(
         LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
-
-/** ⏯: Play while paused, Pause while playing: the group's first, icon-only button. */
-@Composable
-internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
-    if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
-)

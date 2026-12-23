@@ -20,12 +20,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Mockups "Raid — the countdown in the chat column, Stay here focused" and "Raid — going now". */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class RaidCardTest {
     @get:Rule val compose = createComposeRule()
 

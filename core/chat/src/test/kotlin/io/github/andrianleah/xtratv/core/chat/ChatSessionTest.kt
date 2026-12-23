@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import io.github.andrianleah.xtratv.core.model.Badge
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatSessionTest {
@@ -30,16 +32,19 @@ class ChatSessionTest {
         override suspend fun channel(channelId: String) = emptyList<Emote>()
     }
 
-    private fun message(id: String, text: String, badges: List<Pair<String, String>> = emptyList()) =
+    /** On the test's own thread, in its virtual time. */
+    private fun catalog(vararg providers: EmoteProvider) = EmoteCatalog(providers.toSet(), background = EmptyCoroutineContext)
+
+    private fun message(id: String, text: String, badges: List<BadgeRef> = emptyList()) =
         ChatEvent.Message(id, "luna", "Luna", "#FF4500", badges, text, emptyList(), false)
 
     @Test
     fun messagesBecomeLinesWithEmotesAndBadges() = runTest {
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        val session = ChatSession(source, catalog(Provider(list = listOf(sourPls))), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
 
-        events.send(message("1", "SourPls", badges = listOf("subscriber" to "0")))
+        events.send(message("1", "SourPls", badges = listOf(BadgeRef("subscriber", "0"))))
         advanceTimeBy(151)
 
         val line = session.lines.value.single()
@@ -50,11 +55,11 @@ class ChatSessionTest {
 
     @Test
     fun noticeTextGetsEmotesToo() = runTest {
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        val session = ChatSession(source, catalog(Provider(list = listOf(sourPls))), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
 
-        events.send(ChatEvent.Notice(NoticeKind.Resub, "Luna subscribed", "love Kappa SourPls", listOf(TwitchEmoteRange("25", 5, 9))))
+        events.send(ChatEvent.Notice("Luna subscribed", "love Kappa SourPls", listOf(TwitchEmoteRange("25", 5, 9))))
         advanceTimeBy(151)
 
         val parts = session.lines.value.single().parts
@@ -65,7 +70,7 @@ class ChatSessionTest {
 
     @Test
     fun keepsAtMost150AndBatches() = runTest {
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        val session = ChatSession(source, catalog(), badges, backgroundScope)
         val updates = mutableListOf<Int>()
         backgroundScope.launch { session.lines.collect { updates += it.size } }
         session.open("luna", "1")
@@ -82,7 +87,7 @@ class ChatSessionTest {
     /** Kept and marked, so the chat can show "message deleted" when that option is on. */
     @Test
     fun deletedLinesAreMarkedNotDropped() = runTest {
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        val session = ChatSession(source, catalog(), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
         events.send(message("a", "one")); events.send(message("b", "two")); events.send(ChatEvent.Deleted("a"))
@@ -97,7 +102,7 @@ class ChatSessionTest {
     /** The chat list keys lines by id: the same message twice would crash it (seen on the emulator, 2026-12-13). */
     @Test
     fun aRepeatedMessageIsShownOnce() = runTest {
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope)
+        val session = ChatSession(source, catalog(), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
         events.send(message("a", "one")); events.send(message("b", "two")); events.send(message("a", "one"))
@@ -114,7 +119,7 @@ class ChatSessionTest {
     fun switchingAServiceOffFallsBackToTheNextOne() = runTest {
         val kekw7tv = Emote("KEKW", "7tv/KEKW", false, false, EmoteSource.SevenTv)
         val kekwBttv = Emote("KEKW", "bttv/KEKW", false, false, EmoteSource.Bttv)
-        val catalog = EmoteCatalog(setOf(Provider(list = listOf(kekw7tv), source = EmoteSource.SevenTv, priority = 0), Provider(list = listOf(kekwBttv))))
+        val catalog = catalog(Provider(list = listOf(kekw7tv), source = EmoteSource.SevenTv, priority = 0), Provider(list = listOf(kekwBttv)))
         val session = ChatSession(source, catalog, badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
@@ -130,7 +135,7 @@ class ChatSessionTest {
 
     @Test
     fun emotesOffLeavesText() = runTest {
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(list = listOf(sourPls)))), badges, backgroundScope)
+        val session = ChatSession(source, catalog(Provider(list = listOf(sourPls))), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
         events.send(ChatEvent.Message("1", "luna", "Luna", null, emptyList(), "Kappa SourPls", listOf(TwitchEmoteRange("25", 0, 4)), false))
@@ -147,7 +152,7 @@ class ChatSessionTest {
     fun historyComesBeforeLiveLines() = runTest {
         val asked = mutableListOf<String>()
         val earlier = CompletableDeferred<List<ChatEvent>>()
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, maxLines = 5, history = { login ->
+        val session = ChatSession(source, catalog(), badges, backgroundScope, maxLines = 5, history = { login ->
             asked += login
             earlier.await()
         })
@@ -159,7 +164,7 @@ class ChatSessionTest {
         earlier.complete(
             listOf(
                 message("old0", "too old for 5 lines"), message("old1", "one"), ChatEvent.Deleted("old1"), ChatEvent.Cleared,
-                ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null), message("old2", "two"), message("old3", "three"),
+                ChatEvent.Notice("Leo subscribed", null), message("old2", "two"), message("old3", "three"),
             ),
         )
         runCurrent()
@@ -178,7 +183,7 @@ class ChatSessionTest {
     @Test
     fun aMessageInBothShowsOnce() = runTest {
         val earlier = CompletableDeferred<List<ChatEvent>>()
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { earlier.await() })
         session.open("luna", "1")
         runCurrent()
         events.send(message("b", "two"))
@@ -198,7 +203,7 @@ class ChatSessionTest {
     @Test
     fun historyAfterCloseIsDropped() = runTest {
         val answers = mapOf("luna" to CompletableDeferred<List<ChatEvent>>(), "leo" to CompletableDeferred())
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { answers.getValue(it).await() })
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { answers.getValue(it).await() })
         session.open("luna", "1")
         runCurrent()
         session.open("leo", "2")
@@ -220,7 +225,7 @@ class ChatSessionTest {
     @Test
     fun seqRisesTopToBottom() = runTest {
         val earlier = CompletableDeferred<List<ChatEvent>>()
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { earlier.await() })
         session.open("luna", "1")
         runCurrent()
         events.send(message("live1", "now")); events.send(message("live2", "now"))
@@ -242,8 +247,8 @@ class ChatSessionTest {
     @Test
     fun historyGetsTheChannelsEmotesAndBadges() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope, history = {
-            listOf(message("old", "SourPls", badges = listOf("subscriber" to "0")))
+        val session = ChatSession(source, catalog(Provider(gate, listOf(sourPls))), badges, backgroundScope, history = {
+            listOf(message("old", "SourPls", badges = listOf(BadgeRef("subscriber", "0"))))
         })
         session.open("luna", "1")
         runCurrent()
@@ -260,7 +265,7 @@ class ChatSessionTest {
     @Test
     fun chatStartsBeforeEmotesLoad() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope)
+        val session = ChatSession(source, catalog(Provider(gate, listOf(sourPls))), badges, backgroundScope)
         session.open("luna", "1")
         runCurrent()
 
@@ -279,8 +284,8 @@ class ChatSessionTest {
     @Test
     fun aNoticeInBothShowsOnce() = runTest {
         val earlier = CompletableDeferred<List<ChatEvent>>()
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
-        val sub = ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null, sentAt = 1_000)
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { earlier.await() })
+        val sub = ChatEvent.Notice("Leo subscribed", null, sentAt = 1_000)
         session.open("luna", "1")
         runCurrent()
         events.send(sub)
@@ -296,8 +301,8 @@ class ChatSessionTest {
     @Test
     fun aNoticeInBothShowsOnceWhenTheHistoryLandsFirst() = runTest {
         val earlier = CompletableDeferred<List<ChatEvent>>()
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { earlier.await() })
-        val sub = ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed", null, sentAt = 1_000)
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { earlier.await() })
+        val sub = ChatEvent.Notice("Leo subscribed", null, sentAt = 1_000)
         session.open("luna", "1")
         runCurrent()
 
@@ -313,7 +318,7 @@ class ChatSessionTest {
     /** The history lands on an empty chat; the next live line's seq follows the history's last. */
     @Test
     fun historyBeforeAnyLiveLine() = runTest {
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = {
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = {
             listOf(message("old1", "one"), message("old2", "two"))
         })
         session.open("luna", "1")
@@ -331,7 +336,7 @@ class ChatSessionTest {
     /** A history that fails (the service is down) is no history: the live chat goes on. */
     @Test
     fun aFailingHistoryKeepsTheLiveChat() = runTest {
-        val session = ChatSession(source, EmoteCatalog(emptySet()), badges, backgroundScope, history = { throw java.io.IOException("down") })
+        val session = ChatSession(source, catalog(), badges, backgroundScope, history = { throw java.io.IOException("down") })
         session.open("luna", "1")
         runCurrent()
 
@@ -345,7 +350,7 @@ class ChatSessionTest {
     @Test
     fun liveLinesFlowWhileHistoryWaits() = runTest {
         val gate = CompletableDeferred<Unit>()
-        val session = ChatSession(source, EmoteCatalog(setOf(Provider(gate, listOf(sourPls)))), badges, backgroundScope, history = {
+        val session = ChatSession(source, catalog(Provider(gate, listOf(sourPls))), badges, backgroundScope, history = {
             listOf(message("old", "before"))
         })
         session.open("luna", "1")
@@ -358,5 +363,24 @@ class ChatSessionTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("old", "live1"), session.lines.value.map { it.id })
+    }
+
+    /** The switch of an emote service rebuilds the lines there are: a closed chat has none. */
+    @Test
+    fun aClosedChatStaysEmptyWhenTheEmotesChange() = runTest {
+        val session = ChatSession(source, catalog(Provider(list = listOf(sourPls))), badges, backgroundScope)
+        assertEquals(false, session.isOpen)
+        session.open("luna", "1")
+        runCurrent()
+        assertEquals(true, session.isOpen)
+        events.send(message("1", "SourPls"))
+        advanceTimeBy(151)
+        assertEquals(1, session.lines.value.size)
+
+        session.close()
+        assertEquals(false, session.isOpen)
+        session.setEmoteSources(emptySet())
+        runCurrent()
+        assertEquals(emptyList<ChatLine>(), session.lines.value)
     }
 }

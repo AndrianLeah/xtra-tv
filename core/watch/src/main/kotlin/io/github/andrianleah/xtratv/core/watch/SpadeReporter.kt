@@ -1,14 +1,15 @@
 package io.github.andrianleah.xtratv.core.watch
 
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -30,6 +31,7 @@ class SpadeReporter(
 ) : MinuteReporter {
     private var cached: String? = null
 
+    /** Off the caller's thread: a channel's page is hundreds of kilobytes to look through. */
     override suspend fun report(minute: MinuteWatched): Boolean = withContext(Dispatchers.IO) {
         val known = cached
         val url = known ?: discover(minute.login)?.also { cached = it } ?: return@withContext false
@@ -45,7 +47,7 @@ class SpadeReporter(
         cached = null
     }
 
-    private fun discover(login: String): String? {
+    private suspend fun discover(login: String): String? {
         val page = get(pageUrl(login))?.unescaped() ?: return null
         spade(page)?.let { return it }
         val settings = SETTINGS.find(page)?.value ?: return null
@@ -58,17 +60,17 @@ class SpadeReporter(
 
     private fun String.unescaped() = replace("\\/", "/")
 
-    private fun get(url: String): String? = try {
-        http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body.string() else null }
+    private suspend fun get(url: String): String? = try {
+        http.fetch(Request.Builder().url(url).build()).takeIf { it.ok }?.text
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {
         null
     }
 
-    private fun post(url: String, minute: MinuteWatched): Boolean = try {
+    private suspend fun post(url: String, minute: MinuteWatched): Boolean = try {
         val body = "data=" + Base64.getEncoder().encodeToString(event(minute).toByteArray())
-        http.newCall(Request.Builder().url(url).post(body.toRequestBody(FORM)).build()).execute().use { it.isSuccessful }
+        http.fetch(Request.Builder().url(url).post(body.toRequestBody(FORM)).build()).ok
     } catch (_: IOException) {
         false
     } catch (_: IllegalArgumentException) {

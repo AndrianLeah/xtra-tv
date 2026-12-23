@@ -17,7 +17,6 @@ import java.text.Collator
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChoicesTest {
     @get:Rule val compose = createComposeRule()
 

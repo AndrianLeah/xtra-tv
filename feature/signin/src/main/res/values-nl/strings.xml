@@ -14,6 +14,10 @@
     <string name="signin_failed">Er kon geen code worden opgehaald</string>
     <string name="signin_failed_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="signin_retry">Opnieuw proberen</string>
+    <string name="signin_refused">Twitch heeft de aanmelding niet bevestigd</string>
+    <string name="signin_refused_body">Vraag een nieuwe code aan en probeer het opnieuw.</string>
+    <string name="signin_full">Geen plaats voor nog een persoon</string>
+    <string name="signin_full_body">Deze tv heeft al %1$d personen. Verwijder er een en probeer het opnieuw.</string>
     <string name="account_title">Account</string>
     <string name="account_signed_in_as">Ingelogd als</string>
     <string name="account_sign_out">Uitloggen</string>

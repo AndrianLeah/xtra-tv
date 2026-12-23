@@ -3,8 +3,10 @@
     <string name="category_live">En direct</string>
     <string name="category_videos">Vidéos</string>
     <string name="category_clips">Clips</string>
-    <string name="category_viewers_channels">%1$s spectateurs · %2$s chaînes en direct</string>
-    <string name="category_viewers">%1$s spectateurs</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">%1$s chaîne en direct</item>
+        <item quantity="other">%1$s chaînes en direct</item>
+    </plurals>
     <string name="category_none_title">Personne n’est en direct dans %1$s pour le moment</string>
     <string name="category_none_in_languages">Personne ne diffuse %1$s en %2$s pour le moment</string>
     <string name="category_none_in_languages_body">Quelqu’un est peut-être en direct dans une autre langue.</string>
@@ -13,7 +15,6 @@
     <string name="category_no_clips">Aucun clip sur cette période</string>
     <string name="category_no_clips_in">Aucun clip en %1$s sur cette période</string>
     <string name="category_unfollow_body">Elle quitte vos catégories suivies dans Parcourir.</string>
-    <string name="category_card_meta">%1$s · %2$s vues</string>
     <string name="category_more_failed_live">Impossible de charger plus de chaînes</string>
     <string name="category_more_failed_videos">Impossible de charger plus de vidéos</string>
     <string name="category_more_failed_clips">Impossible de charger plus de clips</string>

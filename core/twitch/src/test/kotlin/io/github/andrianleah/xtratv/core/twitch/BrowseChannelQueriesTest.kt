@@ -1,11 +1,12 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
-import java.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -20,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 /** Fixtures captured from Twitch on 2026-12-13 with the exact queries the code sends (public channels). */
 class BrowseChannelQueriesTest {
@@ -39,15 +41,6 @@ class BrowseChannelQueriesTest {
     fun tearDown() = server.shutdown()
 
     private fun ok(name: String) = MockResponse().setBody(fixture(name))
-
-    @Test
-    fun popularLiveMapsAndKeepsOrder() = runTest {
-        server.enqueue(ok("popular_live.json"))
-        val streams = browse.popularLive()
-        assertEquals(listOf("squeezie", "eliasn97", "gothamchess"), streams.map { it.login })
-        assertEquals(140487, streams[0].viewers)
-        assertEquals("Rocket League", streams[0].category)
-    }
 
     private fun variables(): JsonObject =
         Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject.getValue("variables").jsonObject
@@ -120,10 +113,85 @@ class BrowseChannelQueriesTest {
         assertEquals("2026-12-10T19:30:00Z", page.lastLiveAt)
     }
 
+    /** The stream may be what Twitch could not say: that is not "offline". */
+    @Test
+    fun anErrorOnTheStreamThatIsMissingIsAFailure() = runTest {
+        val onTheStream = """{"message":"service error","path":["user","stream"]}"""
+        val insideTheStream = """{"message":"service error","path":["user","stream","viewersCount"]}"""
+        val onTheFollowers = """{"message":"service error","path":["user","followers"]}"""
+        val onNothingNamed = """{"message":"service error"}"""
+        for (errors in listOf(onTheStream, insideTheStream, "$onTheFollowers,$onTheStream", onNothingNamed)) {
+            server.enqueue(MockResponse().setBody("""{"errors":[$errors],"data":{"user":{"id":"1","login":"luna","stream":null}}}"""))
+
+            val failure = runCatching { channels.channel("luna") }.exceptionOrNull()
+
+            assertTrue("$errors: $failure", failure is TwitchGqlException)
+        }
+    }
+
+    /** Twitch names the field it failed on: when that is not the stream, a channel without one is offline, and its page is good. */
+    @Test
+    fun anErrorOnAnotherFieldLeavesAnOfflineChannelItsPage() = runTest {
+        val errors = """{"message":"service error","path":["user","followers"]},{"message":"service error","path":["user","lastBroadcast"]}"""
+        server.enqueue(MockResponse().setBody("""{"errors":[$errors],"data":{"user":{"id":"1","login":"luna","followers":null,"lastBroadcast":null,"stream":null}}}"""))
+
+        assertEquals(
+            ChannelPage(
+                id = "1", login = "luna", displayName = "luna", avatarUrl = null, colorHex = null, followers = 0, description = null,
+                live = null, lastLiveAt = null,
+            ),
+            channels.channel("luna"),
+        )
+    }
+
+    /** A channel seen live is live, whatever else of its page is missing. */
+    @Test
+    fun anErrorBesideTheStreamIsLetGo() = runTest {
+        server.enqueue(MockResponse().setBody("""{"errors":[{"message":"service error","path":["user","followers"]}],"data":{"user":{"id":"1","login":"luna","followers":null,"stream":{"viewersCount":12}}}}"""))
+
+        assertEquals(12, channels.channel("luna")?.live?.viewers)
+    }
+
     @Test
     fun unknownChannelIsNull() = runTest {
         server.enqueue(ok("channel_unknown.json"))
         assertNull(channels.channel("nobody_here"))
+    }
+
+    @Test
+    fun streamInfoMapsFields() = runTest {
+        server.enqueue(ok("stream_info.json"))
+
+        val info = channels.streamInfo("strogo")
+
+        assertEquals(
+            LiveStream(
+                userId = "233741947", login = "strogo", displayName = "StRoGo", avatarUrl = "https://img.test/strogo.png",
+                title = "Major qualifier, day 2", category = "Counter-Strike", viewers = 68153,
+                startedAt = "2026-12-13T08:00:00Z", previewUrl = "https://img.test/strogo-640x360.jpg", colorHex = "00FF1F",
+                streamId = "318114209653", categoryId = "32399",
+            ),
+            info,
+        )
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"login\":\"strogo\""))
+    }
+
+    @Test
+    fun theStreamIdIsRead() = runTest {
+        server.enqueue(ok("stream_info.json"))
+        val stream = channels.streamInfo("strogo")!!
+        assertEquals("318114209653", stream.streamId)
+        assertEquals("32399", stream.categoryId)
+    }
+
+    @Test
+    fun streamInfoIsNullWhenOfflineOrUnknown() = runTest {
+        server.enqueue(ok("stream_info_offline.json"))
+        server.enqueue(ok("stream_info_unknown.json"))
+
+        assertEquals(null, channels.streamInfo("strogo"))
+        assertEquals(null, channels.streamInfo("nobody"))
     }
 
     @Test

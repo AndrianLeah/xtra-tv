@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.watch
 
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -8,7 +9,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /** Lenient reading of Twitch's live messages, whose fields vary between topics and between Hermes and GraphQL. */
-internal fun parseObject(text: String): JsonObject? = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+internal fun parseObject(text: String): JsonObject? = quietly { Json.parseToJsonElement(text) as? JsonObject }
 
 internal fun JsonObject.obj(vararg keys: String): JsonObject? = keys.firstNotNullOfOrNull { this[it] as? JsonObject }
 

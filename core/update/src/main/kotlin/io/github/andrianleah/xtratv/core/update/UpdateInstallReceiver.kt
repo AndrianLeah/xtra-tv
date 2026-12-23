@@ -5,13 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
  * The install session's status. When the system needs the user's OK it opens its installer screen; every other
- * status (installed, refused, cancelled) is published in [outcomes] for the update dialog.
+ * status is the install's end, published in [outcomes] for the update dialog.
  */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -25,15 +26,19 @@ class UpdateInstallReceiver : BroadcastReceiver() {
                 } ?: return
                 context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
-            else -> _outcomes.tryEmit(status)
+            else -> {
+                val outcome = installOutcome(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+                if (outcome is InstallOutcome.Failed) Log.w(UPDATE_LOG, "install failed: ${outcome.reason}")
+                _outcomes.tryEmit(outcome)
+            }
         }
     }
 
     companion object {
         const val ACTION = "io.github.andrianleah.xtratv.core.update.INSTALL_STATUS"
-        private val _outcomes = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+        private val _outcomes = MutableSharedFlow<InstallOutcome>(extraBufferCapacity = 4)
 
-        /** `PackageInstaller.STATUS_*` of finished sessions: success, or why not. */
-        val outcomes: SharedFlow<Int> = _outcomes.asSharedFlow()
+        /** How the finished sessions ended. */
+        val outcomes: SharedFlow<InstallOutcome> = _outcomes.asSharedFlow()
     }
 }

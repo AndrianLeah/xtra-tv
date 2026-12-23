@@ -1,10 +1,14 @@
 package io.github.andrianleah.xtratv.core.player
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.settings.settingsDataStore
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
@@ -27,7 +31,8 @@ class ResumePositionsTest {
         assertFalse(shouldResume(30_000, hour))
         assertTrue(shouldResume(hour / 2, hour))
         assertFalse(shouldResume(hour * 97 / 100, hour))
-        assertFalse(shouldResume(hour / 2, 0))
+        assertTrue("an unknown length says nothing", shouldResume(hour / 2, 0))
+        assertFalse(shouldResume(30_000, 0))
     }
 
     @Test
@@ -100,5 +105,33 @@ class ResumePositionsTest {
         }
 
         assertEquals(SavedPosition(600_000, 0), DataStoreResumePositions(store).entry("1"))
+    }
+
+    /** Left before the player knew the length: a position to come back to is saved, and one already saved is not forgotten. */
+    @Test
+    fun anUnknownLengthForgetsNothing() = runTest {
+        val positions = DataStoreResumePositions(settingsDataStore(folder.newFile("vod_positions.preferences_pb").toOkioPath(), backgroundScope))
+        positions.set("1", 600_000, 0)
+        assertEquals(600_000L, positions.get("1"))
+        positions.set("1", 5_000, 0)
+        assertEquals(600_000L, positions.get("1"))
+    }
+
+    /** A list of forty cards asked the store forty times, and again for the whole list at each page. */
+    @Test
+    fun aListIsOneRead() = runTest {
+        val file = settingsDataStore(folder.newFile("vod_positions.preferences_pb").toOkioPath(), backgroundScope)
+        var reads = 0
+        val counting = object : DataStore<Preferences> by file {
+            override val data = file.data.onStart { reads++ }
+        }
+        val positions = DataStoreResumePositions(counting)
+        positions.set("3", 900_000, hour)
+        reads = 0
+
+        val shares = positions.shares((1..40).map { Video("$it", "A title", 3_600, null, 10, null, "luna", "Luna") })
+
+        assertEquals(mapOf("3" to 0.25f), shares)
+        assertEquals(1, reads)
     }
 }

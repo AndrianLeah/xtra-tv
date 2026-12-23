@@ -21,7 +21,7 @@ class VodSourceTest {
         server.start()
         val http = OkHttpClient()
         val gql = GqlClient(http, FakeTokens(), deviceId = "d".repeat(32), endpoint = server.url("/gql"))
-        source = VodSource(gql, http, codecs = "h265,h264", usherBase = server.url("/"), random = { 42 })
+        source = VodSource(PlaybackTokens(gql), http, codecs = "h265,h264", usherBase = server.url("/"), random = { 42 })
     }
 
     @After

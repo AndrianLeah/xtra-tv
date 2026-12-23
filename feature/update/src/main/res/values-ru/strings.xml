@@ -20,6 +20,7 @@
     <string name="about_check_now">Проверить обновления сейчас</string>
     <string name="about_checking">Проверяем…</string>
     <string name="about_up_to_date">Последняя версия · проверено сегодня в %1$s</string>
+    <string name="about_up_to_date_on">Последняя версия · проверено %1$s в %2$s</string>
     <string name="about_available">Доступна Xtra TV %1$s</string>
     <string name="about_failed">Не удалось проверить</string>
     <string name="about_licence">Лицензия</string>

@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="channel_followers">%1$s 位关注者</string>
+    <plurals name="channel_followers">
+        <item quantity="other">%1$s 位关注者</item>
+    </plurals>
     <string name="channel_last_live">%1$s · 上次直播 %2$s</string>
-    <string name="channel_live_details">%1$s · %2$s 位观众</string>
-    <string name="channel_viewers">%1$s 位观众</string>
     <string name="channel_watch_live">观看直播</string>
     <string name="channel_videos">视频</string>
     <string name="channel_clips">剪辑</string>
-    <string name="channel_views">%1$s 次观看</string>
-    <string name="channel_clipped_by">剪辑者 %1$s · %2$s 次观看</string>
+    <string name="channel_clipped_by">剪辑者 %1$s · %2$s</string>
     <string name="channel_no_videos">还没有往期直播</string>
     <string name="channel_no_videos_of_kind">还没有这类视频</string>
     <string name="channel_no_clips">这段时间没有剪辑</string>

@@ -1,26 +1,27 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
-import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.model.SearchGroup
-import io.github.andrianleah.xtratv.core.model.Page
-import io.github.andrianleah.xtratv.core.model.StreamLanguage
-import io.github.andrianleah.xtratv.core.model.StreamOrder
-import io.github.andrianleah.xtratv.core.model.ClipPeriod
-import io.github.andrianleah.xtratv.core.model.Clip
-import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
-import io.github.andrianleah.xtratv.core.model.VideoOrder
-import io.github.andrianleah.xtratv.core.model.VideoType
-import io.github.andrianleah.xtratv.core.model.ScheduleSegment
+import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.DeviceCode
-import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
+import io.github.andrianleah.xtratv.core.model.SearchGroup
+import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
+import kotlinx.serialization.json.JsonObject
 
 /** Every followed channel that is live now. */
 fun interface FollowedLiveSource {
@@ -36,9 +37,12 @@ interface PointsSource {
     suspend fun claim(channelId: String, claimId: String): Int?
 }
 
-/** The prediction running on [login]'s channel now (open or locked), as Twitch's JSON for one event, or null. */
-fun interface PredictionSource {
-    suspend fun current(login: String): String?
+/**
+ * The prediction running on [login]'s channel now (open or locked), as Twitch's JSON; null when none runs. `core/watch`,
+ * which reads the same event from Hermes, makes a prediction of it.
+ */
+fun interface PredictionEventSource {
+    suspend fun current(login: String): JsonObject?
 }
 
 /** One channel's stream details; null when it is offline or does not exist. */
@@ -63,7 +67,10 @@ data class SearchResults(
     val categories: List<Category>,
     val videos: List<Video> = emptyList(),
     val more: Set<SearchGroup> = emptySet(),
-)
+) {
+    /** Nothing found in any group. */
+    val isEmpty: Boolean get() = channels.isEmpty() && categories.isEmpty() && videos.isEmpty()
+}
 
 /** Channels, categories and videos matching a query, each group in Twitch's own order. */
 fun interface SearchSource {
@@ -79,10 +86,7 @@ interface CategorySource {
     suspend fun clips(name: String, period: ClipPeriod, languages: Set<StreamLanguage>, cursor: String?): Page<Clip>
 }
 
-/**
- * Following a category, through [FollowSource]'s functions: `login` carries the category's name (for `followStatus`) and
- * `channelId` the game's id (for `follow` and `unfollow`; it is also `FollowStatus.channelId`). `FollowStatus.own` is always false.
- */
+/** Following a category: the name is the category's own, the id its game's; nobody's own, ever. */
 interface CategoryFollowSource : FollowSource
 
 /** The categories the signed-in person follows, most watched first. */
@@ -98,16 +102,6 @@ fun interface BadgeSource {
 /** Who the account behind [token] is, asked with that token itself; null when Twitch refuses it. */
 fun interface IdentitySource {
     suspend fun identity(token: AuthToken): TwitchIdentity?
-}
-
-/** The signed-in account's display name, or null when the token is refused (signed out elsewhere, expired). */
-fun interface CurrentUserSource {
-    suspend fun currentUser(): String?
-}
-
-/** The most watched live streams right now (Browse → Live). */
-fun interface PopularLiveSource {
-    suspend fun popularLive(): List<LiveStream>
 }
 
 /** Browse → Live: live streams in an [order], of [languages] (none chosen: all), a page after [cursor] (null: the first). */
@@ -145,16 +139,19 @@ fun interface RecordingSource {
     suspend fun recording(login: String): String?
 }
 
-/** Following a channel: whether the signed-in person does, and doing or undoing it. */
+/**
+ * Following a channel, or a category ([CategoryFollowSource]): whether the signed-in person does, asked by its name (a
+ * channel's is its login), and doing or undoing it, by the id of the answer.
+ */
 interface FollowSource {
-    /** Null when nobody is signed in or no channel has that [login]. */
-    suspend fun followStatus(login: String): FollowStatus?
+    /** Null when nobody is signed in or nothing has that [name]. */
+    suspend fun followStatus(name: String): FollowStatus?
 
     /** True when Twitch accepted it. */
-    suspend fun follow(channelId: String): Boolean
+    suspend fun follow(id: String): Boolean
 
     /** True when Twitch accepted it. */
-    suspend fun unfollow(channelId: String): Boolean
+    suspend fun unfollow(id: String): Boolean
 }
 
 /** Every channel the signed-in person follows (all pages, in Twitch's order). */

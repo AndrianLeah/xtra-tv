@@ -14,8 +14,8 @@ interface ReleaseDownloader {
 
 /** Installs a downloaded APK ([UpdateInstaller] is the real one). */
 interface ApkInstaller {
-    /** `PackageInstaller.STATUS_*` of finished install sessions. */
-    val outcomes: Flow<Int>
+    /** How the installs [install] started ended. */
+    val outcomes: Flow<InstallOutcome>
 
     fun canInstall(): Boolean
 

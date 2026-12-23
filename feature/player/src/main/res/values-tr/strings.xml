@@ -11,7 +11,6 @@
     <string name="chapter_from">başlangıç %1$s · %2$s</string>
     <string name="chapter_hours">%1$d sa %2$02d dk</string>
     <string name="chapter_minutes">%d dk</string>
-    <string name="player_viewers">%1$s izleyici</string>
     <string name="player_live_for">%1$s süredir canlı, başlangıç %2$s</string>
     <string name="player_skipping_title">Reklam atlanıyor</string>
     <string name="player_skipping_body">Yayının reklamsız bir kopyası aranıyor. Genellikle birkaç saniye sürer.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s çevrimdışı</string>
     <string name="player_offline_body">Yayın sona erdi.</string>
     <string name="player_failed_title">Bu yayın açılamıyor</string>
-    <string name="player_failed_body">TV’nin ağ bağlantısını kontrol et, sonra Takip Edilenler’den tekrar dene.</string>
+    <string name="player_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="zap_previous">Önceki yayın: %1$s</string>
     <string name="zap_next">Sonraki yayın: %1$s</string>
     <string name="player_chat">Sohbet</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Kanal</string>
     <string name="vod_badge">GEÇMİŞ YAYIN</string>
     <string name="vod_past_broadcast">Geçmiş yayın</string>
-    <string name="vod_views">%1$s görüntüleme</string>
     <string name="vod_resume_title">%1$s noktasından devam edilsin mi?</string>
     <string name="vod_resume">Devam et</string>
     <string name="vod_start_over">Baştan başla</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">Bu yayın yalnızca abonelere açık</string>
     <string name="vod_subs_body">İzlemek için Twitch’te %1$s kanalına abone ol.</string>
     <string name="vod_failed_title">Bu yayın oynatılamıyor</string>
-    <string name="vod_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="vod_back">Geri</string>
     <string name="player_play">Oynat</string>
     <string name="player_pause">Duraklat</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">Bu klip oynatılamıyor</string>
     <string name="live_back_to_live">Canlıya dön</string>
     <string name="live_back_to_live_failed">Şu anda canlıya dönülemiyor</string>
-    <string name="live_mark">CANLI</string>
     <string name="live_ad_break_skipped">Reklam arası atlandı · %1$d sn geride</string>
     <string name="points_claimed">+%1$d kanal puanı</string>
     <string name="poll">Anket</string>

@@ -11,21 +11,19 @@ import androidx.navigation.compose.composable
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
-import io.github.andrianleah.xtratv.core.navigation.startOver
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
+import io.github.andrianleah.xtratv.core.navigation.startOver
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ShellOfferTest {
     @get:Rule val compose = createComposeRule()
 
@@ -88,7 +86,7 @@ class ShellOfferTest {
     private object Who : FeatureEntry {
         override fun NavGraphBuilder.register(navController: NavController) {
             composable<WhoRoute> {
-                val topLevel = LocalTopNav.current.items.map { it.route }
+                val topLevel = LocalTopNav.current.routes
                 Button(onClick = { navController.startOver(FollowingRoute, topLevel) }) { Text("choose") }
             }
         }
@@ -106,5 +104,24 @@ class ShellOfferTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("offer").assertExists()
+    }
+
+    /** "Later" said in Settings while the offer waited behind a stream: it does not come up all the same. */
+    @Test
+    fun anOfferNoLongerWantedNeverShows() {
+        var wanted = true
+        val offering = object : FeatureEntry {
+            override fun NavGraphBuilder.register(navController: NavController) {
+                composable<UpdateRoute> { Text("offer") }
+            }
+            override suspend fun AppStartScope.onAppStart() = offer(UpdateRoute, wanted = { wanted })
+        }
+        compose.setContent { Shell(setOf(Following, Player, offering), start = FollowingRoute, initialRoute = PlayerRoute("luna")) }
+        compose.waitForIdle()
+        wanted = false
+        compose.onNodeWithText("close stream").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("following").assertExists()
+        compose.onNodeWithText("offer").assertDoesNotExist()
     }
 }

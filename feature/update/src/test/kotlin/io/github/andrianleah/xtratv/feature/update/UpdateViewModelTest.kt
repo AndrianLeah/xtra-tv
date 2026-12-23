@@ -1,21 +1,18 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import android.content.pm.PackageInstaller
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.update.Download
+import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,8 +21,7 @@ class UpdateViewModelTest {
     private val installed = Version(0, 3, 2)
     private val checker = UpdateChecker({ newer }, { installed }, clock = { 0L })
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     private suspend fun viewModel(downloader: FakeDownloader = FakeDownloader(), installer: FakeInstaller = FakeInstaller()): UpdateViewModel {
         checker.check()
@@ -36,7 +32,7 @@ class UpdateViewModelTest {
     fun updateDownloadsThenInstalls() = runTest(dispatcher) {
         val installer = FakeInstaller()
         val vm = viewModel(installer = installer)
-        assertEquals(UpdateUi.Offer(newer, installed), vm.ui.value)
+        assertEquals(UpdateUi.Offer, vm.ui.value)
 
         vm.update()
         runCurrent()
@@ -94,13 +90,34 @@ class UpdateViewModelTest {
         runCurrent()
         vm.update()
         runCurrent()
-        installer.outcomes.tryEmit(PackageInstaller.STATUS_FAILURE_ABORTED)
+        installer.outcomes.tryEmit(InstallOutcome.Cancelled)
         runCurrent()
-        assertEquals(UpdateUi.Offer(newer, installed), vm.ui.value)
+        assertEquals(UpdateUi.Offer, vm.ui.value)
 
-        installer.result = InstallResult.Failed("conflict")
+        installer.result = InstallResult.Failed
         vm.update()
         runCurrent()
         assertEquals(UpdateUi.InstallFailed, vm.ui.value)
+    }
+
+    @Test
+    fun anInstallAndroidRefusesFails() = runTest(dispatcher) {
+        val installer = FakeInstaller()
+        val vm = viewModel(installer = installer)
+        vm.update()
+        runCurrent()
+
+        installer.outcomes.tryEmit(InstallOutcome.Failed("status 5, INSTALL_FAILED_UPDATE_INCOMPATIBLE"))
+        runCurrent()
+
+        assertEquals(UpdateUi.InstallFailed, vm.ui.value)
+    }
+
+    /** Opened with nothing newer known (the app came back after Android closed it): it is no failed install. */
+    @Test
+    fun noReleaseIsNoFailure() = runTest(dispatcher) {
+        val vm = UpdateViewModel(UpdateChecker({ newer }, { installed }), FakeDownloader(), FakeInstaller(), { installed })
+        assertEquals(UpdateUi.NoRelease, vm.ui.value)
+        assertNull(vm.release)
     }
 }

@@ -23,27 +23,28 @@ import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
-import io.github.andrianleah.xtratv.feature.player.Opening
-import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PlayerRoot
-import io.github.andrianleah.xtratv.feature.player.PlayerSurface
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.SpeedPanel
-import io.github.andrianleah.xtratv.feature.player.UiEvent
-import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
-import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
-import io.github.andrianleah.xtratv.feature.player.speedLabel
-import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
-import io.github.andrianleah.xtratv.feature.player.vod.OnDemandEnded
-import io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel
-import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
-import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
-import io.github.andrianleah.xtratv.feature.player.vod.VodMessage
+import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.shared.OnDemandEnded
+import io.github.andrianleah.xtratv.feature.player.shared.OnDemandInfoPanel
+import io.github.andrianleah.xtratv.feature.player.shared.Opening
+import io.github.andrianleah.xtratv.feature.player.shared.OverInfo
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerRoot
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerSurface
+import io.github.andrianleah.xtratv.feature.player.shared.SeekRow
+import io.github.andrianleah.xtratv.feature.player.shared.SpeedPanel
+import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
+import io.github.andrianleah.xtratv.feature.player.shared.VodMessage
+import io.github.andrianleah.xtratv.feature.player.shared.playPause
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
+import io.github.andrianleah.xtratv.feature.player.shared.speedLabel
 import java.time.Instant
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.vod.playPause
 
 /**
  * A clip, full screen (mockups "Clip — playing, controls" and "Clip — ended"): OK or a D-pad key shows the channel,
@@ -66,14 +67,14 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
     }
     val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs)
 
-    PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
+    PlayerRoot(shell, awake = state == ClipState.Opening || playing && !paused, keysTaken = !playing, tickPaused = { paused || target != null }) {
         PlayerSurface(viewModel.mediaPlayer)
         val meta = clipMeta(playback)
         when (state) {
             ClipState.Opening -> Opening()
             ClipState.Playing -> if (shell.ui.controlsVisible) {
                 ClipControls(
-                    playback, viewModel.login, meta, time.positionMs, time.durationMs, target,
+                    playback, viewModel.login, meta, time, target,
                     onTarget = { target = it },
                     onSeek = {
                         viewModel.seekTo(it)
@@ -85,7 +86,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
             }
             ClipState.Ended -> ClipEnded(playback, onReplay = viewModel::replay, onLeave = onLeave)
             ClipState.Missing -> VodMessage(DesignR.drawable.ic_clip, stringResource(R.string.clip_missing_title), stringResource(R.string.clip_missing_body), onLeave)
-            ClipState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.clip_failed_title), stringResource(R.string.vod_failed_body), onLeave, viewModel::retry)
+            ClipState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.clip_failed_title), stringResource(R.string.player_failed_body), onLeave, viewModel::retry)
         }
         if (playing) {
             when (shell.ui.panel) {
@@ -100,13 +101,12 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
 /** "Clip · clipped by kairo_tv · 8.1K views · 3 days ago". */
 @Composable
 private fun clipMeta(playback: ClipPlayback?): String {
-    val locale = LocalConfiguration.current.locales[0]
     val now = remember { Instant.now() }
     val clip = playback?.clip
     return listOfNotNull(
         stringResource(R.string.clip_label),
         clip?.clipper?.let { stringResource(R.string.clip_clipped_by, it) },
-        clip?.let { stringResource(R.string.vod_views, formatViewers(it.views, locale)) },
+        clip?.let { countText(DesignR.plurals.designsystem_views, it.views) },
         ageText(clip?.createdAt, now),
     ).joinToString(" · ")
 }
@@ -116,8 +116,7 @@ internal fun ClipControls(
     playback: ClipPlayback?,
     login: String,
     meta: String,
-    positionMs: Long,
-    durationMs: Long,
+    time: PlaybackTime,
     target: Long?,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
@@ -134,7 +133,7 @@ internal fun ClipControls(
     Box(Modifier.fillMaxSize()) {
         BottomScrim()
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
-        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
+        SeekRow(0, 1920, beside = false, time, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
         Box(Modifier.absoluteOffset(y = XtraTheme.space.playerButtonsOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             ButtonGroup(
                 listOf(

@@ -20,6 +20,7 @@
     <string name="about_check_now">Rechercher une mise à jour</string>
     <string name="about_checking">Recherche…</string>
     <string name="about_up_to_date">À jour · vérifié aujourd’hui à %1$s</string>
+    <string name="about_up_to_date_on">À jour · vérifié le %1$s à %2$s</string>
     <string name="about_available">Xtra TV %1$s disponible</string>
     <string name="about_failed">Vérification impossible</string>
     <string name="about_licence">Licence</string>

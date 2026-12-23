@@ -11,31 +11,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.zIndex
-import io.github.andrianleah.xtratv.feature.player.CHAT_LAYER
-import io.github.andrianleah.xtratv.feature.player.COVER_LAYER
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.px
-import io.github.andrianleah.xtratv.feature.player.ChatOptionsPanel
-import io.github.andrianleah.xtratv.feature.player.ChaptersPanel
-import io.github.andrianleah.xtratv.feature.player.Opening
-import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PlayerRoot
-import io.github.andrianleah.xtratv.feature.player.PlayerSurface
-import io.github.andrianleah.xtratv.feature.player.QualityPanel
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.SpeedPanel
-import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
-import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
-import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
+import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.ChaptersPanel
+import io.github.andrianleah.xtratv.feature.player.shared.ChatOptionsPanel
+import io.github.andrianleah.xtratv.feature.player.shared.OnDemandInfoPanel
+import io.github.andrianleah.xtratv.feature.player.shared.Opening
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerRoot
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerSurface
+import io.github.andrianleah.xtratv.feature.player.shared.QualityPanel
+import io.github.andrianleah.xtratv.feature.player.shared.SpeedPanel
+import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
+import io.github.andrianleah.xtratv.feature.player.shared.VodMessage
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
@@ -50,17 +52,17 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val storyboard by viewModel.storyboard.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
+    val playingQuality by viewModel.playingQuality.collectAsStateWithLifecycle()
     val paused by viewModel.paused.collectAsStateWithLifecycle()
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
-    val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
-    val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
+    val chatLines = viewModel.chatLines.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val playing = state == VodState.Playing
-    val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
-    val beside = chatShown && playing && chatPosition == ChatPosition.Beside
+    val frame = videoFrame(chatStyle.position, chatShown && playing, chatStyle.side, chatStyle.width)
+    val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
     val shell = rememberPlayerShell(onLeave)
     val now = remember { java.time.Instant.now() }
     var target by remember { mutableStateOf<Long?>(null) }
@@ -74,10 +76,10 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs)
 
     // The prompt and the end screens take their keys themselves.
-    PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
+    PlayerRoot(shell, awake = state == VodState.Opening || playing && !paused, keysTaken = !playing, tickPaused = { paused || target != null }) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) { PlayerSurface(viewModel.mediaPlayer) }
         // Above the controls' bottom scrim; the panels stay above the chat.
-        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
+        if (chatShown && playing) ChatPanel({ chatLines.value }, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
         when (val current = state) {
             VodState.Opening -> Opening()
             is VodState.Resume -> ResumePrompt(current.savedMs, details, viewModel::resume, viewModel::startOver)
@@ -85,7 +87,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 VodControls(
                     details = details, login = viewModel.login, beside = beside,
                     clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px),
-                    positionMs = time.positionMs, durationMs = time.durationMs, target = target,
+                    time = time, target = target,
                     onTarget = { target = it },
                     onSeek = {
                         viewModel.seekTo(it)
@@ -103,11 +105,11 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 stringResource(R.string.vod_subs_body, details?.video?.channelName ?: viewModel.login),
                 onLeave,
             )
-            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.vod_failed_body), onLeave, viewModel::retry)
+            VodState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.vod_failed_title), stringResource(R.string.player_failed_body), onLeave, viewModel::retry)
         }
         if (playing) {
             when (shell.ui.panel) {
-                Panel.Quality -> QualityPanel(qualities, selected, viewModel.mediaPlayer, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
+                Panel.Quality -> QualityPanel(qualities, selected, playingQuality, Modifier.align(Alignment.CenterEnd).zIndex(COVER_LAYER)) {
                     viewModel.selectQuality(it)
                     shell.send(UiEvent.Back)
                 }

@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,11 +18,11 @@ import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.categoryAndViewers
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Mockup "Raid — the countdown in the chat column, Stay here focused": "Raid · 0:42 left" (or "going now"), where the
@@ -37,9 +36,8 @@ internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: (
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val space = XtraTheme.space
-    val locale = LocalConfiguration.current.locales[0]
     val head = if (state.going) stringResource(R.string.raid_going) else stringResource(R.string.raid_left, formatDuration(raid.leftSeconds(nowMs)))
-    val viewers = raid.targetViewers?.let { stringResource(R.string.player_viewers, formatViewers(it, locale)) }
+    val viewers = raid.targetViewers?.let { countText(DesignR.plurals.designsystem_viewers, it) }
     val meta = categoryAndViewers(raid.targetCategory, viewers)
     val stay = stringResource(R.string.raid_stay)
     Column(modifier.testTag("raid-card").liveCardContainer().padding(space.liveCard), verticalArrangement = Arrangement.spacedBy(space.liveCardGap)) {
@@ -64,3 +62,6 @@ internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: (
         }
     }
 }
+
+/** A channel's [category] and its [viewers], as the caller writes them, as far as each is known: "Forza Horizon 5 · 1.1K viewers". */
+internal fun categoryAndViewers(category: String?, viewers: String?): String = listOfNotNull(category, viewers).joinToString(" · ")

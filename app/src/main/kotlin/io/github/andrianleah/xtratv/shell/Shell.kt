@@ -1,8 +1,5 @@
 package io.github.andrianleah.xtratv.shell
 
-import androidx.navigation.compose.currentBackStackEntryAsState
-import io.github.andrianleah.xtratv.core.settings.WithLanguage
-import java.util.Locale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,31 +13,35 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.Opening
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
-import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
+import io.github.andrianleah.xtratv.core.settings.WithLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 fun topNavigation(entries: Set<FeatureEntry>): List<TopNavItem> = entries.mapNotNull { it.topNavItem }.sortedBy { it.order }
 
 /** Nobody on the TV: Sign in. Otherwise "Who's watching?", whose start rule may go straight in (Plan 8). */
-fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() else WhoRoute(auto = true)
+fun startRoute(people: List<Person>): Route = if (people.isEmpty()) SignInRoute() else WhoRoute(auto = true)
 
 /**
  * The app: one `NavHost` built from every registered feature. [initialRoute] opens on top of the start route.
@@ -52,8 +53,8 @@ fun startRoute(people: List<Person>): Any = if (people.isEmpty()) SignInRoute() 
 @Composable
 fun Shell(
     entries: Set<FeatureEntry>,
-    start: Any,
-    initialRoute: Any? = null,
+    start: Route,
+    initialRoute: Route? = null,
     person: StateFlow<Person?> = MutableStateFlow(null),
     people: StateFlow<List<Person>> = MutableStateFlow(emptyList()),
     startAgain: Flow<Unit> = emptyFlow(),
@@ -106,10 +107,10 @@ fun Shell(
     }
     val startScope = remember(navController, items) {
         object : AppStartScope {
-            override suspend fun offer(route: Any) {
+            override suspend fun offer(route: Route, wanted: () -> Boolean) {
                 openingGone.first { it }
                 navController.currentBackStackEntryFlow.first { isTopLevel(it.destination, items) }
-                navController.navigate(route) { launchSingleTop = true }
+                if (wanted()) navController.navigate(route) { launchSingleTop = true }
             }
         }
     }
@@ -122,7 +123,7 @@ fun Shell(
         entries.forEach { entry -> launch { with(entry) { startScope.onAppStart() } } }
     }
     LaunchedEffect(startAgain) {
-        startAgain.collect { navController.startOver(WhoRoute(auto = true), items.map { it.route }) }
+        startAgain.collect { navController.startOver(WhoRoute(auto = true), topNav.routes) }
     }
 }
 

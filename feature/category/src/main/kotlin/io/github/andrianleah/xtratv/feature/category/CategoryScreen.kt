@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.category
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +19,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +42,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.choiceText
 import io.github.andrianleah.xtratv.core.designsystem.clipKey
 import io.github.andrianleah.xtratv.core.designsystem.clipPeriodChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.label
 import io.github.andrianleah.xtratv.core.designsystem.languageChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.listTopUnderTabs
@@ -63,6 +63,7 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
@@ -93,8 +94,8 @@ fun CategoryScreen(
     CategoryContent(
         title = viewModel.title,
         state = state,
-        // The player's last stream is a Live card's: the other tabs' cards are videos and clips.
-        lastOpened = if (state.tab == CategoryTab.Live) lastWatched ?: viewModel.lastOpened else viewModel.lastOpened,
+        lastOpened = viewModel.lastOpened,
+        lastWatched = lastWatched,
         onTab = viewModel::select,
         onStream = { stream, list -> viewModel.opened(stream.login); onStream(stream, list) },
         onVideo = { viewModel.opened(videoKey(it.id)); onVideo(it) },
@@ -118,7 +119,7 @@ fun CategoryScreen(
  * Mockups "Category — Live", "— Following", "— Videos", "— Videos panel", "— Clips panel", "— unfollow" and "— nobody in
  * Italiano": the channel page's header with the box art, the name, the viewers and the channels live and Follow; then
  * Live · Videos · Clips, each with the pill that opens its choices. [lastOpened] is the card to focus: a stream's login,
- * `video-<id>` or `clip-<slug>`. [onRetry] is the page's own Try again, for the tab shown; [onRetryMore] is Try again under a list, for its next page; [onMore]
+ * `video-<id>` or `clip-<slug>`; on Live, [lastWatched]'s goes before it ([focusedLogin]). [onRetry] is the page's own Try again, for the tab shown; [onRetryMore] is Try again under a list, for its next page; [onMore]
  * asks the tab shown for its next page.
  */
 @Composable
@@ -142,9 +143,9 @@ internal fun CategoryContent(
     onPeriod: (ClipPeriod) -> Unit = {},
     onLanguage: (StreamLanguage?) -> Unit = {},
     onMore: () -> Unit = {},
+    lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
-    val locale = LocalConfiguration.current.locales[0]
     val name = state.info?.displayName ?: title
     val choices = rememberChoicesFocus()
     val question = rememberFollowQuestion()
@@ -158,9 +159,10 @@ internal fun CategoryContent(
             navigation = {},
         ) {
             TabsWithPill(
-                labels = listOf(stringResource(R.string.category_live), stringResource(R.string.category_videos), stringResource(R.string.category_clips)),
-                selected = state.tab.ordinal,
-                onSelect = { index -> choices.startOver { onTab(CategoryTab.entries[index]) } },
+                tabs = CategoryTab.entries,
+                label = { stringResource(it.label) },
+                selected = state.tab,
+                onSelect = { choices.startOver { onTab(it) } },
                 pill = pillText(state),
                 onPill = choices::openPanel,
                 pillFocus = choices.pillFocus,
@@ -186,7 +188,7 @@ internal fun CategoryContent(
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastOpened, top = listTopUnderTabs(), takeFocus = choices.listTakesFocus,
+                        streams, focusedLogin(streams, lastWatched, lastOpened), top = listTopUnderTabs(), takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetryMore,
                         onOpen = { onStream(it, streams) },
                     )
@@ -212,7 +214,7 @@ internal fun CategoryContent(
                     ) { video, modifier ->
                         val now = remember { Instant.now() }
                         VideoCard(
-                            video, stringResource(R.string.category_card_meta, video.channelName, formatViewers(video.views, locale)), now,
+                            video, stringResource(R.string.category_card_meta, video.channelName, countText(DesignR.plurals.designsystem_views, video.views)), now,
                             { onVideo(video) }, modifier, watched = state.watched[video.id],
                         )
                     }
@@ -237,7 +239,7 @@ internal fun CategoryContent(
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_clips), onRetryMore = onRetryMore,
                     ) { clip, modifier ->
                         val now = remember { Instant.now() }
-                        VideoCard(clip, stringResource(R.string.category_card_meta, clip.channelName, formatViewers(clip.views, locale)), now, { onClip(clip) }, modifier)
+                        VideoCard(clip, stringResource(R.string.category_card_meta, clip.channelName, countText(DesignR.plurals.designsystem_views, clip.views)), now, { onClip(clip) }, modifier)
                     }
                 }
             }
@@ -283,7 +285,6 @@ internal fun CategoryContent(
 private fun Header(name: String, info: CategoryInfo?, follow: FollowState, followModifier: Modifier, onFollowPress: (FollowState.Shown) -> Unit) {
     val size = XtraTheme.size
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
     PageHeader(
         picture = { modifier ->
             Box(
@@ -296,23 +297,31 @@ private fun Header(name: String, info: CategoryInfo?, follow: FollowState, follo
         lines = {
             Text(name, style = MaterialTheme.typography.displayMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (info != null) {
-                val viewers = formatViewers(info.viewers, locale)
+                val viewers = countText(DesignR.plurals.designsystem_viewers, info.viewers)
                 Text(
-                    info.channels?.let { stringResource(R.string.category_viewers_channels, viewers, formatViewers(it, locale)) }
-                        ?: stringResource(R.string.category_viewers, viewers),
+                    info.channels?.let { stringResource(R.string.category_viewers_channels, viewers, countText(R.plurals.category_channels_live, it)) }
+                        ?: viewers,
                     style = MaterialTheme.typography.bodyMedium, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         },
         actions = {
             if (follow is FollowState.Shown) {
-                key(follow.channelId) {
-                    FollowButton(followed = follow.followed, working = follow.working, failed = follow.failed, onClick = { onFollowPress(follow) }, modifier = followModifier)
+                key(follow.id) {
+                    FollowButton(followed = follow.followed, phase = follow.phase, onClick = { onFollowPress(follow) }, modifier = followModifier)
                 }
             }
         },
     )
 }
+
+@get:StringRes
+private val CategoryTab.label: Int
+    get() = when (this) {
+        CategoryTab.Live -> R.string.category_live
+        CategoryTab.Videos -> R.string.category_videos
+        CategoryTab.Clips -> R.string.category_clips
+    }
 
 /** What the pill beside the tabs says: the tab's choices, then the languages. */
 @Composable

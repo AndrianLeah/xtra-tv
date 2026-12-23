@@ -37,7 +37,7 @@ class StreamSourceTest {
         server.start()
         val http = OkHttpClient()
         val gql = GqlClient(http, FakeTokens(), deviceId = "d".repeat(32), endpoint = server.url("/gql"))
-        source = StreamSource(gql, http, usherBase = server.url("/"), random = { 42 })
+        source = StreamSource(PlaybackTokens(gql), http, usherBase = server.url("/"), random = { 42 })
     }
 
     @After
@@ -48,7 +48,7 @@ class StreamSourceTest {
     fun asksUsherForTheDeviceCodecs() = runTest {
         val http = OkHttpClient()
         val gql = GqlClient(http, FakeTokens(), deviceId = "d".repeat(32), endpoint = server.url("/gql"))
-        val hevc = StreamSource(gql, http, usherBase = server.url("/"), random = { 42 }, codecs = "h265,h264")
+        val hevc = StreamSource(PlaybackTokens(gql), http, usherBase = server.url("/"), random = { 42 }, codecs = "h265,h264")
         repeat(2) {
             server.enqueue(MockResponse().setBody(fixture("playback_token.json")))
             server.enqueue(MockResponse().setBody("#EXTM3U\n"))

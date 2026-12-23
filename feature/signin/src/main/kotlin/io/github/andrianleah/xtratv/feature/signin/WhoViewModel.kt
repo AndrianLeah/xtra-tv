@@ -3,7 +3,6 @@ package io.github.andrianleah.xtratv.feature.signin
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.accounts.StartScreen
@@ -27,8 +26,6 @@ class WhoViewModel @Inject constructor(saved: SavedStateHandle, private val peop
 
     /** The person who watched last has the focus, so OK enters as them. */
     val focusId: String? get() = people.lastWatched?.takeIf { id -> people.all.value.any { it.id == id } } ?: people.all.value.firstOrNull()?.id
-
-    val canAdd: Boolean get() = people.all.value.size < MAX_PEOPLE
 
     /** At once, before anything shows: null when the people are to be shown. */
     fun start(): WhoNext? {

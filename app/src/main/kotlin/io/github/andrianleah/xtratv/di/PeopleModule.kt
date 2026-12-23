@@ -1,17 +1,11 @@
 package io.github.andrianleah.xtratv.di
 
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineScope
-import okio.Path.Companion.toOkioPath
-import io.github.andrianleah.xtratv.people.PersonData
 import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import io.github.andrianleah.xtratv.auth.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.accounts.AccountAdder
 import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.accounts.IdentityRefresh
@@ -19,10 +13,17 @@ import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.PeopleAdder
 import io.github.andrianleah.xtratv.core.accounts.PersonTokens
 import io.github.andrianleah.xtratv.core.accounts.PrefsPeople
+import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.accounts.newPersonId
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import io.github.andrianleah.xtratv.people.LegacyMove
+import io.github.andrianleah.xtratv.people.PersonData
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import okio.Path.Companion.toOkioPath
 import javax.inject.Provider
 import javax.inject.Singleton
 
@@ -44,9 +45,11 @@ object PeopleModule {
     fun personData(@ApplicationContext context: Context, people: People): PersonData =
         PersonData(context.filesDir.toOkioPath() / "datastore" / "people", people.current, CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
+    /** Taking someone off the TV has Twitch cancel their sign-in: that request outlives the screen, so it is the app's. */
     @Provides @Singleton
-    fun personTokens(@ApplicationContext context: Context, auth: DeviceCodeAuth, people: Provider<People>): PersonTokens =
-        PrefsPersonTokens(context, auth::refresh) { people.get() }
+    fun personTokens(
+        @ApplicationContext context: Context, auth: DeviceCodeAuth, @ApplicationScope requests: CoroutineScope, people: Provider<People>,
+    ): PersonTokens = PrefsPersonTokens(context, auth::refresh, auth::revoke, requests) { people.get() }
 
     @Provides @Singleton
     fun currentTokens(people: People, tokens: PersonTokens): CurrentTokens = CurrentTokens(people, tokens)

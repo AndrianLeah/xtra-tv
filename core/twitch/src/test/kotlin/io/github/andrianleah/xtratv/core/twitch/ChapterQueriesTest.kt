@@ -60,9 +60,8 @@ class ChapterQueriesTest {
         server.enqueue(MockResponse().setBody(fixture("chapters_errors.json")))
         try {
             chapters.chapters("1")
-            fail("expected TwitchHttpException")
-        } catch (e: TwitchHttpException) {
-            assertEquals(200, e.code)
+            fail("expected TwitchGqlException")
+        } catch (e: TwitchGqlException) {
             assertTrue(e.message!!.contains("failed integrity check"))
         }
     }
@@ -76,5 +75,29 @@ class ChapterQueriesTest {
         assertEquals("VideoMoments", body.getValue("operationName").jsonPrimitive.content)
         assertEquals("2961991314", body.getValue("variables").jsonObject.getValue("id").jsonPrimitive.content)
         assertNull(request.getHeader("Authorization"))
+    }
+
+    private fun page(cursors: List<String>, more: Boolean) = MockResponse().setBody(
+        cursors.joinToString(",", """{"data":{"video":{"moments":{"edges":[""", """],"pageInfo":{"hasNextPage":$more}}}}}""") {
+            """{"cursor":"$it","node":{"description":"$it","durationMilliseconds":1000,"positionMilliseconds":0}}"""
+        },
+    )
+
+    /** More than one page of chapters (a day-long broadcast): all of them, the second asked for after the first's last. */
+    @Test
+    fun everyPageIsRead() = runTest {
+        server.enqueue(page(listOf("a", "b"), more = true))
+        server.enqueue(page(listOf("c"), more = false))
+        assertEquals(listOf("a", "b", "c"), chapters.chapters("1").map { it.name })
+        val _ = server.takeRequest()
+        val variables = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject.getValue("variables").jsonObject
+        assertEquals("b", variables.getValue("after").jsonPrimitive.content)
+    }
+
+    @Test
+    fun aLaterPageThatFailsLeavesTheFirst() = runTest {
+        server.enqueue(page(listOf("a", "b"), more = true))
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertEquals(listOf("a", "b"), chapters.chapters("1").map { it.name })
     }
 }

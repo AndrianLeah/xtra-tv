@@ -5,10 +5,12 @@ package io.github.andrianleah.xtratv.core.designsystem
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.graphics.shapes.Cubic
@@ -52,6 +54,15 @@ fun shapesOf(ids: List<String>): Map<String, Int> {
 fun ownShape(key: String, amount: Float = 1f): Shape = ownShape(shapeIndex(key), amount)
 
 fun ownShape(index: Int, amount: Float = 1f): Shape = fromCircle(Own[index], amount)
+
+/**
+ * Clips to the shape [index], [amount] of the way from the circle. [amount] is read when the picture is drawn, so its
+ * animation composes nothing again.
+ */
+internal fun Modifier.clipToShape(index: Int, amount: () -> Float): Modifier = graphicsLayer {
+    shape = ownShape(index, amount())
+    clip = true
+}
 
 /** [amount] of the way along [morph], which starts as a circle: a plain circle until it leaves it, so a grid of them costs nothing. */
 internal fun fromCircle(morph: FilledMorph, amount: Float): Shape = if (amount <= 0.001f) CircleShape else morph.shape(amount)

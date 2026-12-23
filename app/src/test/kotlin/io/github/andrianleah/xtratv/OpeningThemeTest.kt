@@ -9,13 +9,13 @@ import android.graphics.drawable.VectorDrawable
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import androidx.test.core.app.ApplicationProvider
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** What Android shows from the press on the app's card until the app draws. */
 @RunWith(RobolectricTestRunner::class)

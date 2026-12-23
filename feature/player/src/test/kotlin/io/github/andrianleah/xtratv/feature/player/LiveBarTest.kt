@@ -3,14 +3,11 @@ package io.github.andrianleah.xtratv.feature.player
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -22,6 +19,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,7 +30,6 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class LiveBarTest {
     @get:Rule val compose = createComposeRule()
 
@@ -41,10 +39,9 @@ class LiveBarTest {
 
     @Composable
     private fun Bar(position: LivePosition, canRewind: Boolean = true, behindMs: Long = 0, positionMs: Long = 0, durationMs: Long = 0) {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         LiveBar(
-            position = position, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs, uptimeMs = 11_560_000,
+            position = position, playback = PlaybackTime(positionMs, durationMs, behindMs), uptimeMs = 11_560_000,
             canRewind = canRewind, onRewind = { rewinds += it }, onSeek = { seeks += it }, onBackToLive = { backToLive++ },
             barFocus = remember { FocusRequester() }, modifier = Modifier.width(1328.px),
         )

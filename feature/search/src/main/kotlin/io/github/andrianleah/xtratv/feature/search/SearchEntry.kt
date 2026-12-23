@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -17,6 +18,7 @@ import io.github.andrianleah.xtratv.core.navigation.SearchAllRoute
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
+import io.github.andrianleah.xtratv.core.navigation.open
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
@@ -27,15 +29,23 @@ object SearchEntry : FeatureEntry {
     override val topNavItem = TopNavItem(SearchRoute, R.string.search_title, DesignR.drawable.ic_search, order = 2)
 
     override fun NavGraphBuilder.register(navController: NavController) {
-        val onChannel = { login: String -> navController.navigate(ChannelRoute(login)) }
-        val onCategory = { category: Category -> navController.navigate(CategoryRoute(category.name, category.displayName)) }
-        val onVideo = { video: Video -> navController.navigate(VodRoute(video.id, video.channelLogin)) }
-        composable<SearchRoute> {
-            SearchScreen(onChannel, onCategory, onVideo, onShowAll = { query, group -> navController.navigate(SearchAllRoute(query, group.name)) })
+        composable<SearchRoute> { entry ->
+            SearchScreen(
+                navController.onChannel(entry), navController.onCategory(entry), navController.onVideo(entry),
+                onShowAll = { query, group -> navController.open(entry, SearchAllRoute(query, group.name)) },
+            )
         }
-        composable<SearchAllRoute> { SearchAllScreen(onChannel, onCategory, onVideo) }
+        composable<SearchAllRoute> { entry ->
+            SearchAllScreen(navController.onChannel(entry), navController.onCategory(entry), navController.onVideo(entry))
+        }
     }
 }
+
+private fun NavController.onChannel(from: NavBackStackEntry) = { login: String -> open(from, ChannelRoute(login)) }
+
+private fun NavController.onCategory(from: NavBackStackEntry) = { category: Category -> open(from, CategoryRoute(category.name, category.displayName)) }
+
+private fun NavController.onVideo(from: NavBackStackEntry) = { video: Video -> open(from, VodRoute(video.id, video.channelLogin)) }
 
 @Module
 @InstallIn(SingletonComponent::class)

@@ -11,7 +11,6 @@
     <string name="chapter_from">vanaf %1$s · %2$s</string>
     <string name="chapter_hours">%1$d u %2$02d min</string>
     <string name="chapter_minutes">%d min</string>
-    <string name="player_viewers">%1$s kijkers</string>
     <string name="player_live_for">Al %1$s live, sinds %2$s</string>
     <string name="player_skipping_title">Advertentie wordt overgeslagen</string>
     <string name="player_skipping_body">We zoeken een reclamevrije kopie van de stream. Meestal een paar seconden.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s is offline</string>
     <string name="player_offline_body">De stream is afgelopen.</string>
     <string name="player_failed_title">Deze stream kan niet worden geopend</string>
-    <string name="player_failed_body">Controleer de netwerkverbinding van de tv en probeer het opnieuw vanuit Volgend.</string>
+    <string name="player_failed_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="zap_previous">Vorige stream: %1$s</string>
     <string name="zap_next">Volgende stream: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Kanaal</string>
     <string name="vod_badge">EERDERE UITZENDING</string>
     <string name="vod_past_broadcast">Eerdere uitzending</string>
-    <string name="vod_views">%1$s weergaven</string>
     <string name="vod_resume_title">Verdergaan vanaf %1$s?</string>
     <string name="vod_resume">Verdergaan</string>
     <string name="vod_start_over">Opnieuw beginnen</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">Deze uitzending is alleen voor abonnees</string>
     <string name="vod_subs_body">Abonneer je op %1$s op Twitch om te kijken.</string>
     <string name="vod_failed_title">Deze uitzending kan niet worden afgespeeld</string>
-    <string name="vod_failed_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="vod_back">Terug</string>
     <string name="player_play">Afspelen</string>
     <string name="player_pause">Pauzeren</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">Deze clip kan niet worden afgespeeld</string>
     <string name="live_back_to_live">Terug naar live</string>
     <string name="live_back_to_live_failed">Terug naar live lukt nu niet</string>
-    <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Reclame overgeslagen · %1$d s achter</string>
     <string name="points_claimed">+%1$d kanaalpunten</string>
     <string name="poll">Poll</string>

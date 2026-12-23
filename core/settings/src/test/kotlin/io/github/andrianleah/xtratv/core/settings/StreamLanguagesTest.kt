@@ -1,9 +1,9 @@
 package io.github.andrianleah.xtratv.core.settings
 
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
-import org.junit.Assert.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StreamLanguagesTest {
@@ -13,6 +13,15 @@ class StreamLanguagesTest {
     fun languagesRoundTrip() {
         val saved = setOf(StreamLanguage.IT, StreamLanguage.EN)
         assertEquals(saved, setting.decode(setting.encode(saved)))
+    }
+
+    /** What is on the TVs: a change here loses the saved choice. */
+    @Test
+    fun theKeyAndTheTextSavedNeverChange() {
+        assertEquals("stream_languages", setting.key)
+        assertEquals(SettingScope.Person, setting.scope)
+        assertEquals("IT,EN", setting.encode(linkedSetOf(StreamLanguage.IT, StreamLanguage.EN)))
+        assertEquals(setOf(StreamLanguage.IT, StreamLanguage.EN), setting.decode("IT,EN"))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.navigation
 
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -32,7 +33,7 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun decode(text: String?): ZapList? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
+        fun decode(text: String?): ZapList? = text?.let { quietly { json.decodeFromString(serializer(), it) } }
 
         /** Streams kept on each side of the opened one: a long scroll must not grow the player's saved state without end. */
         const val KEPT_EACH_SIDE = 50
@@ -45,8 +46,5 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
     }
 }
 
-/**
- * The key, on the list's back stack entry, of the stream the player shows: the list focuses its card on return, also
- * after zapping to another one.
- */
-const val LAST_WATCHED = "lastWatched"
+/** The player on [stream], with the [list] it is opened from for its arrows. */
+fun playerRoute(stream: LiveStream, list: List<LiveStream>): PlayerRoute = PlayerRoute(stream.login, zap = ZapList.of(list, stream.login).encode())

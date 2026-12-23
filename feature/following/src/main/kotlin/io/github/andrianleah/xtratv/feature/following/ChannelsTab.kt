@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import io.github.andrianleah.xtratv.core.designsystem.ChannelTile
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
+import io.github.andrianleah.xtratv.core.designsystem.PagedContent
 import io.github.andrianleah.xtratv.core.designsystem.TileGrid
 import io.github.andrianleah.xtratv.core.designsystem.TileGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
@@ -16,6 +17,7 @@ import io.github.andrianleah.xtratv.core.designsystem.channelKey
 import io.github.andrianleah.xtratv.core.designsystem.enumChoiceGroup
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import java.time.Instant
@@ -27,17 +29,17 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
  */
 @Composable
 internal fun ChannelsTab(
-    state: TabState<FollowedChannel>,
+    state: Paged<FollowedChannel>,
     order: FollowedOrder,
     lastChannel: String?,
     ordering: Boolean,
     onChannel: (String) -> Unit,
     onRetry: () -> Unit,
 ) {
-    when (state) {
-        TabState.Loading -> TileGridSkeleton(top = XtraTheme.space.gridTabs, topRoom = true, packed = true)
-        is TabState.Ready -> Channels(state.items, order, lastChannel, ordering, onChannel)
-        TabState.Empty -> {
+    PagedContent(
+        state,
+        loading = { TileGridSkeleton(top = XtraTheme.space.gridTabs, topRoom = true, packed = true) },
+        empty = {
             val topNav = LocalTopNav.current
             // Emptied under the open panel, the list has no Order pill to go back to: Search takes the focus when it closes.
             FocusedMessage(
@@ -45,9 +47,9 @@ internal fun ChannelsTab(
                 body = stringResource(R.string.following_channels_none_body), action = stringResource(R.string.following_search),
                 onAction = { topNav.navigate(SearchRoute) }, actionIcon = DesignR.drawable.ic_search, takeFocus = !ordering,
             )
-        }
-        is TabState.Unreachable -> Unreachable(state.retryInSec, onRetry, takeFocus = !ordering)
-    }
+        },
+        unreachable = { Unreachable(onRetry, takeFocus = !ordering) },
+    ) { channels, _ -> Channels(channels, order, lastChannel, ordering, onChannel) }
 }
 
 /**

@@ -1,19 +1,17 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.onAllNodesWithTag
-import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,15 +20,13 @@ import org.robolectric.annotation.Config
 
 /** Mockups "Who's watching?" 1 and 2. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class WhoScreenTest {
     @get:Rule val compose = createComposeRule()
     private val a = Person("a", "1", "andrian", "Andrian", null)
     private val b = Person("b", "2", "mia", "Mia", null)
 
     private fun show(people: List<Person>, focusId: String? = "a", canAdd: Boolean = true) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme { WhoContent(people, focusId, canAdd, onChoose = {}, onAdd = {}) }
     }
 

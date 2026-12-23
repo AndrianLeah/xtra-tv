@@ -19,8 +19,10 @@ fun interface ClipPlaybackSource {
  * details from the same query (checked against Twitch on 2026-12-13).
  */
 class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
-    override suspend fun clip(slug: String): ClipPlayback? {
-        val clip = gqlJson.decodeFromString<ClipResponse>(gql.query(CLIP_QUERY, buildJsonObject { put("slug", slug) })).data?.clip ?: return null
+    override suspend fun clip(slug: String): ClipPlayback? =
+        gql.query(CLIP_QUERY, buildJsonObject { put("slug", slug) }) { data: ClipData -> data.clip?.let { playback(slug, it) } }
+
+    private fun playback(slug: String, clip: ClipJson): ClipPlayback? {
         val best = clip.videoQualities.orEmpty().filter { it.sourceURL != null }.maxByOrNull { it.quality?.toIntOrNull() ?: 0 } ?: return null
         val token = clip.playbackAccessToken ?: return null
         val url = best.sourceURL!!.toHttpUrl().newBuilder()
@@ -37,11 +39,10 @@ class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
                 channelLogin = login, channelName = caster?.displayName ?: login,
             ),
             avatarUrl = caster?.profileImageURL,
-            colorHex = caster?.primaryColorHex?.takeIf { it.isNotBlank() },
+            colorHex = caster?.colorHex,
         )
     }
 
-    @Serializable private class ClipResponse(val data: ClipData? = null)
     @Serializable private class ClipData(val clip: ClipJson? = null)
     @Serializable private class ClipJson(
         val slug: String? = null,
@@ -49,15 +50,10 @@ class ClipPlaybackQueries(private val gql: GqlClient) : ClipPlaybackSource {
         val durationSeconds: Int? = null,
         val viewCount: Int? = null,
         val createdAt: String? = null,
-        val curator: Curator? = null,
-        val broadcaster: Caster? = null,
+        val curator: PersonJson? = null,
+        val broadcaster: CasterJson? = null,
         val videoQualities: List<Quality>? = null,
         val playbackAccessToken: Token? = null,
-    )
-    @Serializable private class Curator(val displayName: String? = null)
-    @Serializable private class Caster(
-        val id: String? = null, val login: String? = null, val displayName: String? = null,
-        val profileImageURL: String? = null, val primaryColorHex: String? = null,
     )
     @Serializable private class Quality(val quality: String? = null, val frameRate: Double? = null, val sourceURL: String? = null)
     @Serializable private class Token(val signature: String, val value: String)

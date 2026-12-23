@@ -46,6 +46,15 @@ class ZapListTest {
         assertEquals(abc, ZapList.decode(abc.encode()))
     }
 
+    /** The route a list opens: the stream, and the list with it as the current one. */
+    @Test
+    fun theRouteFromAListCarriesIt() {
+        val streams = listOf(stream("a"), stream("b"), stream("c"))
+        val route = playerRoute(streams[1], streams)
+        assertEquals("b", route.login)
+        assertEquals(abc, ZapList.decode(route.zap))
+    }
+
     @Test
     fun aBrokenSnapshotDecodesToNull() {
         assertNull(ZapList.decode(null))

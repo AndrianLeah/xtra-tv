@@ -1,7 +1,8 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -61,7 +62,7 @@ class ChatSession(
     val lines: StateFlow<List<ChatLine>> = _lines.asStateFlow()
 
     @Volatile private var emotes = Emotes.None
-    @Volatile private var badgeUrls = emptyMap<String, String>()
+    @Volatile private var badgeUrls = emptyMap<BadgeRef, String>()
     private var job: Job? = null
     private var notices = 0
 
@@ -76,31 +77,15 @@ class ChatSession(
 
     fun open(channelLogin: String, channelId: String) {
         close()
-        emotes = Emotes.None
-        badgeUrls = emptyMap()
-        current = emptyList()
-        events.clear()
         job = scope.launch {
             val emotesLoaded = launch { emotes = catalog.load(channelId) }
             val badgesLoaded = launch {
-                badgeUrls = try {
-                    badges.badges(channelLogin).associate { "${it.setId}/${it.version}" to it.imageUrl }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyMap()
-                }
+                badgeUrls = quietly { badges.badges(channelLogin).associate { BadgeRef(it.setId, it.version) to it.imageUrl } }.orEmpty()
             }
             // A child of this job: a history that lands after close() or another open() is dropped with it. It waits
             // for the channel's emotes and badges, so its lines look like the live ones.
             launch {
-                val earlier = try {
-                    history.recent(channelLogin)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyList()
-                }
+                val earlier = quietly { history.recent(channelLogin) }.orEmpty()
                 if (earlier.isEmpty()) return@launch
                 emotesLoaded.join()
                 badgesLoaded.join()
@@ -198,9 +183,17 @@ class ChatSession(
 
     private fun noticeParts(notice: ChatEvent.Notice) = notice.userText?.let { buildParts(it, notice.twitchEmotes, emotes, sources) }.orEmpty()
 
+    /** From [open] to [close]. */
+    val isOpen: Boolean get() = job != null
+
     fun close() {
         job?.cancel()
         job = null
+        emotes = Emotes.None
+        badgeUrls = emptyMap()
+        // Or a change of the emote switches, which rebuilds the lines, would bring them back.
+        current = emptyList()
+        events.clear()
         _lines.value = emptyList()
     }
 
@@ -211,7 +204,7 @@ class ChatSession(
             id = message.id,
             name = message.displayName,
             nameColor = readableNameColor(message.colorHex, message.login),
-            badges = message.badges.mapNotNull { (set, version) -> badgeUrls["$set/$version"] },
+            badges = message.badges.mapNotNull { badgeUrls[it] },
             parts = buildParts(message, emotes, sources),
             action = message.action,
             notice = null,

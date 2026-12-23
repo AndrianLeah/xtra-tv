@@ -3,8 +3,10 @@
     <string name="category_live">Canlı</string>
     <string name="category_videos">Videolar</string>
     <string name="category_clips">Klipler</string>
-    <string name="category_viewers_channels">%1$s izleyici · %2$s kanal canlı</string>
-    <string name="category_viewers">%1$s izleyici</string>
+    <plurals name="category_channels_live">
+        <item quantity="one">%1$s kanal canlı</item>
+        <item quantity="other">%1$s kanal canlı</item>
+    </plurals>
     <string name="category_none_title">Şu anda %1$s kategorisinde kimse canlı değil</string>
     <string name="category_none_in_languages">Şu anda %1$s kategorisinde yayın yapan kimse yok (%2$s)</string>
     <string name="category_none_in_languages_body">Başka bir dilde canlı yayın yapan biri olabilir.</string>
@@ -13,7 +15,6 @@
     <string name="category_no_clips">Bu dönemde klip yok</string>
     <string name="category_no_clips_in">Bu dönemde klip yok (%1$s)</string>
     <string name="category_unfollow_body">Göz At’taki takip ettiğin kategorilerden çıkar.</string>
-    <string name="category_card_meta">%1$s · %2$s görüntüleme</string>
     <string name="category_more_failed_live">Daha fazla kanal yüklenemedi</string>
     <string name="category_more_failed_videos">Daha fazla video yüklenemedi</string>
     <string name="category_more_failed_clips">Daha fazla klip yüklenemedi</string>

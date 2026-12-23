@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 class CurrentResumePositions(private val current: StateFlow<ResumePositions?>) : ResumePositions {
     override suspend fun get(videoId: String): Long? = current.value?.get(videoId)
 
+    /** The person's own answer: the default would read the store once for each video. */
+    override suspend fun all(videoIds: Collection<String>): Map<String, Long> = current.value?.all(videoIds).orEmpty()
+
     /** The person's own entry, with its time: the default would drop it. */
     override suspend fun entry(videoId: String): SavedPosition? = current.value?.entry(videoId)
 

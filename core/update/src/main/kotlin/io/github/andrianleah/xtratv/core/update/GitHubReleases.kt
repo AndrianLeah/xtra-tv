@@ -1,7 +1,6 @@
 package io.github.andrianleah.xtratv.core.update
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
@@ -17,20 +16,19 @@ class GitHubReleases(
     private val url: String = LATEST_URL,
     private val appVersion: String = "dev",
 ) : ReleaseSource {
-    override suspend fun latest(): Release? = withContext(Dispatchers.IO) {
+    override suspend fun latest(): Release? {
         val request = Request.Builder().url(url)
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "XtraTV/$appVersion")
             .build()
-        http.newCall(request).execute().use { response ->
-            if (response.code == 404) return@withContext null
-            if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-            val json = JSON.decodeFromString<ReleaseJson>(response.body.string())
-            val version = Version.parse(json.tag_name) ?: return@withContext null
-            val apk = json.assets.firstOrNull { it.name.endsWith(".apk") } ?: return@withContext null
-            Release(version, releaseNotes(json.body), apk.browser_download_url, apk.size)
-        }
+        val reply = http.fetch(request)
+        if (reply.code == 404) return null
+        if (!reply.ok) throw IOException("GitHub answered ${reply.code}")
+        val json = JSON.decodeFromString<ReleaseJson>(reply.text)
+        val version = Version.parse(json.tag_name) ?: return null
+        val apk = json.assets.firstOrNull { it.name.endsWith(".apk") } ?: return null
+        return Release(version, releaseNotes(json.body), apk.browser_download_url, apk.size)
     }
 
     @Suppress("PropertyName")

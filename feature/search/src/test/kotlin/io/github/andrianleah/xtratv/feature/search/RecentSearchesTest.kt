@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.search
 
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.ScopedSettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingScope
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,15 @@ class RecentSearchesTest {
         val saved = RecentSearchesSetting.encode(listOf("x").remembering("a, “b”"))
         assertEquals(listOf("a, “b”", "x"), RecentSearchesSetting.decode(saved))
         assertEquals(emptyList<String>(), RecentSearchesSetting.decode(""))
+    }
+
+    /** What is on the TVs: a change here loses the saved searches. */
+    @Test
+    fun theKeyAndTheTextSavedNeverChange() {
+        assertEquals("recent_searches", RecentSearchesSetting.key)
+        assertEquals(SettingScope.Person, RecentSearchesSetting.scope)
+        assertEquals("lirik\nchess", RecentSearchesSetting.encode(listOf("lirik", "chess")))
+        assertEquals(listOf("lirik", "chess"), RecentSearchesSetting.decode("lirik\nchess"))
     }
 
     @Test

@@ -10,10 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class CurrentTokensTest {
     private val people = PrefsPeople(ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("p", Context.MODE_PRIVATE)) {}
     private val tokens = MemoryPersonTokens()
@@ -40,8 +38,26 @@ class CurrentTokensTest {
         current.save(AuthToken("t", null, 0))
 
         assertNull(current.current())
-        assertNull(current.refreshed())
+        assertNull(current.refreshed(AuthToken("t", null, 0)))
         assertFalse(current.signedIn())
         assertEquals(emptyMap<String, MemoryTokens>(), tokens.stores)
+    }
+
+    /** An unfollow asked by A ends after B has taken the remote: it stays A's, and B's token is neither sent nor renewed for it. */
+    @Test
+    fun aRefusedTokenIsRenewedAsTheirsWhoeverWatchesNow() = runTest {
+        people.upsert(Person("a", "1", "a", "A", null))
+        people.upsert(Person("b", "2", "b", "B", null))
+        tokens.of("a").token = AuthToken("ta", null, 0)
+        tokens.of("b").token = AuthToken("tb", null, 0)
+        people.select("a")
+        val sent = checkNotNull(current.current())
+
+        people.select("b")
+        assertEquals("ta-new", current.refreshed(sent)?.accessToken)
+        assertEquals("tb", tokens.of("b").token?.accessToken)
+
+        people.remove("a")
+        assertNull("taken off the TV: nobody's token takes its place", current.refreshed(AuthToken("ta-new", null, 0)))
     }
 }

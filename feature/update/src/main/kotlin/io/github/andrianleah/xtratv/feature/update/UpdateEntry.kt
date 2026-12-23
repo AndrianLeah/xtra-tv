@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import android.content.Context
+import android.text.format.DateFormat
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
@@ -7,11 +9,13 @@ import androidx.navigation.compose.dialog
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
+import io.github.andrianleah.xtratv.core.navigation.leave
 import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.InAppLanguage
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
@@ -30,8 +34,8 @@ class UpdateEntry(
     private val downloader: ReleaseDownloader,
 ) : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
-        dialog<UpdateRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            InAppLanguage { UpdateDialog(onClose = { navController.popBackStack() }) }
+        dialog<UpdateRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { entry ->
+            InAppLanguage { UpdateDialog(onClose = { navController.leave(entry) }) }
         }
     }
 
@@ -39,7 +43,8 @@ class UpdateEntry(
         withContext(Dispatchers.IO) { downloader.clean() }
         if (!store.flow(UpdateSettings.auto).first()) return
         checker.check()
-        if (checker.offered() != null) offer(UpdateRoute)
+        // "Later", said in Settings while the offer waited for its moment, counts.
+        if (checker.offered() != null) offer(UpdateRoute, wanted = { checker.offered() != null })
     }
 }
 
@@ -50,5 +55,6 @@ object UpdateFeatureModule {
     fun entry(checker: UpdateChecker, store: SettingsStore, downloader: ReleaseDownloader): FeatureEntry = UpdateEntry(checker, store, downloader)
 
     @Provides @IntoSet
-    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion): SettingsSection = aboutSection(strings, checker, installed)
+    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, @ApplicationContext context: Context): SettingsSection =
+        aboutSection(strings, checker, installed, use24Hour = { DateFormat.is24HourFormat(context) })
 }

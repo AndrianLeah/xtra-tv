@@ -3,8 +3,9 @@
     <string name="category_live">直播</string>
     <string name="category_videos">影片</string>
     <string name="category_clips">剪輯</string>
-    <string name="category_viewers_channels">%1$s 位觀眾 · %2$s 個頻道正在直播</string>
-    <string name="category_viewers">%1$s 位觀眾</string>
+    <plurals name="category_channels_live">
+        <item quantity="other">%1$s 個頻道正在直播</item>
+    </plurals>
     <string name="category_none_title">目前沒有人在 %1$s 直播</string>
     <string name="category_none_in_languages">目前沒有人用%2$s直播%1$s</string>
     <string name="category_none_in_languages_body">可能有人在用其他語言直播。</string>
@@ -13,7 +14,6 @@
     <string name="category_no_clips">這段期間沒有剪輯</string>
     <string name="category_no_clips_in">這段期間沒有%1$s剪輯</string>
     <string name="category_unfollow_body">此類別將從「瀏覽」的已追隨類別中移除。</string>
-    <string name="category_card_meta">%1$s · 觀看次數 %2$s</string>
     <string name="category_more_failed_live">無法載入更多頻道</string>
     <string name="category_more_failed_videos">無法載入更多影片</string>
     <string name="category_more_failed_clips">無法載入更多剪輯</string>

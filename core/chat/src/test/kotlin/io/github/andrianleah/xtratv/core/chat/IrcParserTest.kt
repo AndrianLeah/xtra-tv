@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.twitch.BadgeRef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,7 +19,7 @@ class IrcParserTest {
         assertEquals("luna", msg.login)
         assertEquals("Luna", msg.displayName)
         assertEquals("#FF4500", msg.colorHex)
-        assertEquals(listOf("subscriber" to "12", "premium" to "1"), msg.badges)
+        assertEquals(listOf(BadgeRef("subscriber", "12"), BadgeRef("premium", "1")), msg.badges)
         assertEquals("that jump was clean", msg.text)
         assertEquals(false, msg.action)
     }
@@ -51,16 +52,9 @@ class IrcParserTest {
     }
 
     @Test
-    fun usernoticeKinds() {
-        fun kind(id: String) = (event("@msg-id=$id;system-msg=x :tmi.twitch.tv USERNOTICE #c") as ChatEvent.Notice).kind
-        assertEquals(NoticeKind.Sub, kind("sub"))
-        assertEquals(NoticeKind.Resub, kind("resub"))
-        assertEquals(NoticeKind.Gift, kind("subgift"))
-        assertEquals(NoticeKind.Gift, kind("submysterygift"))
-        assertEquals(NoticeKind.Raid, kind("raid"))
-        assertEquals(NoticeKind.Announcement, kind("announcement"))
-        assertEquals(NoticeKind.Other, kind("bitsbadgetier"))
+    fun usernoticeHasTwitchsTextAndThePersons() {
         val withText = event("@msg-id=resub;system-msg=Luna\\ssubscribed :tmi.twitch.tv USERNOTICE #c :love the stream") as ChatEvent.Notice
+        assertEquals("Luna subscribed", withText.systemText)
         assertEquals("love the stream", withText.userText)
     }
 

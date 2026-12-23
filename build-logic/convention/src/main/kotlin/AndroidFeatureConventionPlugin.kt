@@ -14,10 +14,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
             add("implementation", libs.findLibrary("hilt-lifecycle-viewmodel-compose").get())
             add("implementation", libs.findLibrary("lifecycle-viewmodel-compose").get())
             add("implementation", libs.findLibrary("lifecycle-runtime-compose").get())
-            add("testImplementation", platform(libs.findLibrary("compose-bom").get()))
-            add("testImplementation", libs.findLibrary("compose-ui-test-junit4").get())
             add("debugImplementation", libs.findLibrary("compose-ui-test-manifest").get())
-            add("testImplementation", libs.findLibrary("coroutines-test").get())
         }
     }
 }

@@ -9,10 +9,10 @@ import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
-import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
 import io.github.andrianleah.xtratv.core.watch.HermesEvents
 import io.github.andrianleah.xtratv.core.watch.MinuteReporter
+import io.github.andrianleah.xtratv.core.watch.PredictionSource
 import io.github.andrianleah.xtratv.core.watch.WatchClock
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Inject

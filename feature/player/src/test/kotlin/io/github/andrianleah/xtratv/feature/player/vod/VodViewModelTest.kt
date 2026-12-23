@@ -3,42 +3,45 @@ package io.github.andrianleah.xtratv.feature.player.vod
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.accounts.People
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
+import io.github.andrianleah.xtratv.core.twitch.CommentFragment
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VodComment
+import io.github.andrianleah.xtratv.core.twitch.VodCommentPage
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.noEmotes
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,13 +65,16 @@ class VodViewModelTest {
         positions: ResumePositions = Positions(emptyMap()),
         vods: VodResolver = VodResolver { VodResult.Ready(url) },
         found: VideoDetails = details,
-        comments: VodCommentsSource = VodCommentsSource { _, _ -> emptyList() },
+        comments: VodCommentsSource = VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) },
         chapters: ChapterSource = ChapterSource { emptyList() },
         history: FakeHistory = FakeHistory(),
         people: People = WatchPeople(null),
+        detailsSource: VideoDetailsSource = VideoDetailsSource { found },
+        storyboards: StoryboardSource = StoryboardSource { null },
+        store: SettingsStore = MemorySettingsStore(),
     ) = VodViewModel(
-        SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, VideoDetailsSource { found }, StoryboardSource { null },
-        PositionSync(positions, history, people), player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()),
+        SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, detailsSource, storyboards,
+        PositionSync(positions, history, people), player, store, comments, noEmotes(),
         BadgeSource { emptyList() }, chapters, CoroutineScope(SupervisorJob() + dispatcher),
     ).also { created += it }
 
@@ -81,8 +87,7 @@ class VodViewModelTest {
         }
     }
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     /** Left at 1:12:40 of 4:12:08: the prompt asks first, and nothing plays until it is answered. */
     @Test
@@ -152,21 +157,6 @@ class VodViewModelTest {
 
     /** Coming back (Home, then the app again) continues where it stopped, without asking again. */
     @Test
-    fun reopeningContinuesWhereItStopped() = vodTest {
-        val player = FakePlayer().apply { duration = 15_128_000 }
-        val vm = viewModel(player)
-        runCurrent()
-        player.position = 5_000_000
-        vm.stop()
-        runCurrent()
-
-        vm.reopen()
-        runCurrent()
-        assertEquals("vod:$url@5000000", player.vods.last())
-        assertEquals(VodState.Playing, vm.state.value)
-    }
-
-    @Test
     fun resumeAfterStopContinuesWhereItStopped() = vodTest {
         val player = FakePlayer().apply { duration = 15_128_000 }
         val vm = viewModel(player)
@@ -197,8 +187,8 @@ class VodViewModelTest {
     @Test
     fun theChatReplaysAtThePlayersPosition() = vodTest {
         val player = FakePlayer()
-        val said = VodComment("c1", 5, null, "kairo", "kairo", null, emptyList(), listOf("hi" to null))
-        val vm = viewModel(player, found = details.copy(channelId = "52130765"), comments = { _, _ -> listOf(said) })
+        val said = VodComment("c1", 5, null, "kairo", "kairo", null, emptyList(), listOf(CommentFragment("hi", null)))
+        val vm = viewModel(player, found = details.copy(channelId = "52130765"), comments = { _, _ -> VodCommentPage(listOf(said), null) })
         runCurrent()
         assertEquals(emptyList<String>(), vm.chatLines.value.map { it.id })
 
@@ -234,6 +224,7 @@ class VodViewModelTest {
 
         assertEquals(VodState.Ended, vm.state.value)
         assertEquals(Triple(id, 15_128_000L, 15_128_000L), positions.sets.last())
+        assertEquals("nothing left for the play key to start, heard and not seen", 1, player.stops)
     }
 
     /** Playback fails mid-video: the position is saved as when leaving, so Try again offers where it stopped. */
@@ -250,6 +241,7 @@ class VodViewModelTest {
 
         assertEquals(VodState.Failed, vm.state.value)
         assertEquals(listOf(Triple(id, 5_000_000L, 15_128_000L)), positions.sets)
+        assertEquals("nothing left for the play key to start, heard and not seen", 1, player.stops)
     }
 
     /** Left in the back stack (the channel's page on top, then a live stream): another video's end is not this one's. */
@@ -493,5 +485,114 @@ class VodViewModelTest {
         assertEquals(11_220_000L, player.position)
         vm.seekToChapter(chapters[0])
         assertEquals(1L, player.position)
+    }
+
+    /** The network was down for a moment as the video opened: Try again brings all of it, and still asks where to start. */
+    @Test
+    fun tryAgainAsksForTheDetailsAgain() = vodTest {
+        var up = false
+        fun <T> answer(value: T): T = if (up) value else throw java.io.IOException("offline")
+        val board = Storyboard(listOf("a.jpg"), cols = 5, rows = 5, width = 220, height = 124, intervalSeconds = 10, count = 25)
+        val vm = viewModel(
+            FakePlayer(), Positions(mapOf(id to 4_360_000L)), vods = { if (up) VodResult.Ready(url) else VodResult.Failed(java.io.IOException("offline")) },
+            chapters = { answer(chapters) }, detailsSource = { answer(details.copy(seekPreviewsUrl = "https://previews.test/info.json")) }, storyboards = { answer(board) },
+        )
+        runCurrent()
+        assertEquals(VodState.Failed, vm.state.value)
+        assertNull(vm.details.value)
+
+        up = true
+        vm.retry()
+        runCurrent()
+        assertEquals(VodState.Resume(4_360_000), vm.state.value)
+        assertEquals("Day 2", vm.details.value?.video?.title)
+        assertEquals(chapters, vm.chapters.value)
+        assertEquals(board, vm.storyboard.value)
+    }
+
+    /** Without the details the length is unknown: the saved position is offered all the same, and leaving keeps it. */
+    @Test
+    fun aSavedPositionIsOfferedWithoutTheDetails() = vodTest {
+        val player = FakePlayer()
+        val vm = viewModel(player, Positions(mapOf(id to 4_360_000L)), detailsSource = { throw java.io.IOException("lost") })
+        runCurrent()
+        assertEquals("a moment for the length", VodState.Opening, vm.state.value)
+        advanceTimeBy(2_000); runCurrent()
+        assertEquals(VodState.Resume(4_360_000), vm.state.value)
+        assertEquals(emptyList<String>(), player.vods)
+    }
+
+    /** One request lost at the start: the title and the chat come a moment later, not never. */
+    @Test
+    fun detailsThatFailAreAskedForAgainWhileItPlays() = vodTest {
+        var asked = 0
+        val said = VodComment("c1", 0, null, "kairo", "kairo", null, emptyList(), listOf(CommentFragment("hi", null)))
+        val vm = viewModel(
+            FakePlayer(), detailsSource = { if (asked++ == 0) throw java.io.IOException("lost") else details.copy(channelId = "52130765") },
+            comments = { _, _ -> VodCommentPage(listOf(said), null) },
+        )
+        runCurrent()
+        assertEquals("the video does not wait", VodState.Playing, vm.state.value)
+        assertNull(vm.details.value)
+
+        advanceTimeBy(5_600); runCurrent()
+        assertEquals("Day 2", vm.details.value?.video?.title)
+        assertEquals(listOf("c1"), vm.chatLines.value.map { it.id })
+    }
+
+    /** Ended, the TV asleep, back: the end screen waits as it was left, and Watch again loads the video again. */
+    @Test
+    fun backAfterTheEndShowsTheEndScreen() = vodTest {
+        var resolved = 0
+        val player = FakePlayer().apply { duration = 15_128_000 }
+        val vm = viewModel(player, vods = { VodResult.Ready("$url?${resolved++}") })
+        runCurrent()
+        player.position = 15_128_000
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(VodState.Ended, vm.state.value)
+
+        vm.stop()
+        runCurrent()
+        vm.resumeAfterStop()
+        runCurrent()
+        assertEquals(VodState.Ended, vm.state.value)
+        assertEquals(listOf("vod:$url?0@0"), player.vods)
+
+        vm.replay()
+        runCurrent()
+        assertEquals(VodState.Playing, vm.state.value)
+        assertEquals("its address has expired", listOf("vod:$url?0@0", "vod:$url?1@0"), player.vods)
+    }
+
+    /** As in a live stream: a chat kept hidden asks Twitch for no comments. */
+    @Test
+    fun aHiddenReplayOpensWhenItIsShown() = vodTest {
+        var asked = 0
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val _ = viewModel(FakePlayer(), found = details.copy(channelId = "52130765"), store = store, comments = { _, _ -> asked++; VodCommentPage(emptyList(), null) })
+        advanceTimeBy(30_000)
+        assertEquals(0, asked)
+
+        store.set(ChatSettings.shown, true)
+        advanceTimeBy(1_100)
+        assertTrue("$asked", asked > 0)
+    }
+
+    /** Left in the back stack, the chat switched on in the player on top: this one's opens once its screen is back. */
+    @Test
+    fun aStoppedVodDoesNotOpenItsReplay() = vodTest {
+        var asked = 0
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val vm = viewModel(FakePlayer(), found = details.copy(channelId = "52130765"), store = store, comments = { _, _ -> asked++; VodCommentPage(emptyList(), null) })
+        runCurrent()
+        vm.stop()
+        store.set(ChatSettings.shown, true)
+        advanceTimeBy(1_100)
+        assertEquals(0, asked)
+
+        vm.resumeAfterStop()
+        advanceTimeBy(1_100)
+        assertTrue("$asked", asked > 0)
     }
 }

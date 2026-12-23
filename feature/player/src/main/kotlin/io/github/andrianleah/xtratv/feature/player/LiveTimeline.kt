@@ -6,6 +6,7 @@ import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import io.github.andrianleah.xtratv.feature.player.shared.untilAnswered
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -26,7 +27,7 @@ import kotlinx.coroutines.launch
  * playlist proxies instead. The chat is not touched: only the picture is behind.
  *
  * The live stream itself is played by the view model ([PlayerViewModel.open], [PlayerViewModel.backToLive]), which
- * calls [reset], [lookUp] and [wentLive] around it.
+ * calls [reset], [started], [lookUp] and [wentLive] around it.
  */
 internal class LiveTimeline(
     private val login: String,
@@ -62,11 +63,16 @@ internal class LiveTimeline(
      */
     private var active = false
 
-    /** The last lookup's answer; null while none has answered for this playback. */
+    /** The last lookup's answer; null while none has answered for this broadcast. */
     private var recording: Recording? = null
     /** A recording that ended or failed to play in this playback ([leftRecording]): not tried again. */
     private var failedVideo: String? = null
     private var lookup: Deferred<Recording>? = null
+    /** Asks until a lookup is answered: one that fails says nothing about the recording. */
+    private var asking: Job? = null
+    /** The recording on screen has played for [WORKS_AFTER_MS]: it works, whatever stops it later. */
+    private var works = false
+    private var worksTimer: Job? = null
     private var chip: Job? = null
 
     private val forced = MutableStateFlow(false)
@@ -97,9 +103,15 @@ internal class LiveTimeline(
     fun stop() {
         active = false
         stopPauseClock()
+        forgetLookup()
+        worksTimer?.cancel()
+        forceTimer?.cancel()
+    }
+
+    private fun forgetLookup() {
+        asking?.cancel()
         lookup?.cancel()
         lookup = null
-        forceTimer?.cancel()
     }
 
     /** A new live playback: live, no recording known, proxies off until this channel's lookup answers. */
@@ -118,19 +130,22 @@ internal class LiveTimeline(
     }
 
     /**
-     * The recording ended or failed to play, and the live stream is resolved again ([PlayerViewModel.recover]): it is
-     * not tried again in this playback, so a recording that cannot play never loops into the error screen.
+     * The recording ended or failed to play, and the live stream is resolved again ([PlayerViewModel.recover]): unless it
+     * had played for a while (the network dropped), it is not tried again in this playback, so a recording that cannot
+     * play never loops into the error screen.
      */
     fun leftRecording() {
+        worksTimer?.cancel()
+        if (works) return
         failedVideo = (recording as? Recording.Readable)?.videoId ?: failedVideo
         recording = Recording.None
         _canRewind.value = false
         log.event("recording_failed", mapOf("channel" to login))
     }
 
-    /** Looks the recording up in the background; the stream does not wait for it. */
-    fun lookUp() {
-        lookup = scope.async { learn(recordings.find(login)) }
+    /** The stream has just been opened: its recording is looked up, and a debug build's forced break counts from here. */
+    fun started() {
+        lookUp()
         forcedBreakAfterMs?.let { after ->
             forceTimer = scope.launch {
                 delay(after)
@@ -139,6 +154,19 @@ internal class LiveTimeline(
             }
         }
     }
+
+    /**
+     * Looks the recording up in the background; the stream does not wait for it. What was known is forgotten: a broadcast
+     * that ended and restarted has another one.
+     */
+    fun lookUp() {
+        forgetLookup()
+        recording = null
+        _canRewind.value = false
+        asking = scope.launch { val _ = untilAnswered { ask().await().takeUnless { it == Recording.Unknown } } }
+    }
+
+    private fun ask(): Deferred<Recording> = scope.async { learn(recordings.find(login)) }.also { lookup = it }
 
     /** The live stream plays again ([why]: the viewer's Back to live, or a recovery): proxies as the last lookup said. */
     fun wentLive(why: String) {
@@ -181,7 +209,11 @@ internal class LiveTimeline(
     }
 
     private suspend fun skipBreak() {
-        val found = (recording as? Recording.Readable) ?: lookAgain()
+        var found = (recording as? Recording.Readable) ?: lookAgain()
+        while (found == Recording.Unknown) {
+            delay(ASK_IN_BREAK_MS)
+            found = lookAgain()
+        }
         // Nothing readable: the splicer (proxies included) keeps looking, under today's "Skipping an ad" wait.
         if (found !is Recording.Readable) return
         if (_position.value != LivePosition.Live || (player.adState.value !is AdState.Waiting && !forced.value)) return
@@ -191,8 +223,7 @@ internal class LiveTimeline(
     }
 
     /** A stream that has just started may not have had its recording at the first lookup. */
-    private suspend fun lookAgain(): Recording =
-        (lookup?.takeIf { it.isActive } ?: scope.async { learn(recordings.find(login)) }.also { lookup = it }).await()
+    private suspend fun lookAgain(): Recording = (lookup?.takeIf { it.isActive } ?: ask()).await()
 
     /** Keeps the lookup's [answer] (a recording that failed here counts as none) and returns what was kept. */
     private fun learn(answer: Recording): Recording {
@@ -210,6 +241,8 @@ internal class LiveTimeline(
                 player.useProxies(true)
                 log.event("proxies_on", mapOf("channel" to login))
             }
+            // Not a "no": the proxies stay off, and it is asked again.
+            Recording.Unknown -> log.event("recording_unknown", mapOf("channel" to login))
         }
         return found
     }
@@ -219,6 +252,15 @@ internal class LiveTimeline(
         player.selectQuality(quality())
         player.playRecording(found.url, behindLiveMs)
         _position.value = LivePosition.Behind(reason)
+        works = false
+        worksTimer?.cancel()
+        worksTimer = scope.launch {
+            player.moving.collectLatest { moving ->
+                if (!moving) return@collectLatest
+                delay(WORKS_AFTER_MS)
+                works = true
+            }
+        }
         log.event("recording_switch", mapOf("channel" to login, "reason" to reason, "behindMs" to behindLiveMs))
     }
 
@@ -276,6 +318,8 @@ internal class LiveTimeline(
         const val SWITCH_AFTER_WAITING_MS = 2_000L
         const val PAUSE_TO_RECORDING_MS = 10_000L
         const val CHIP_MS = 5_000L
+        const val WORKS_AFTER_MS = 10_000L
+        const val ASK_IN_BREAK_MS = 3_000L
         private const val CHIP_WAIT_MS = 10_000L
         private const val PAUSE_TICK_MS = 500L
     }

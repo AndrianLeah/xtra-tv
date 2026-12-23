@@ -21,20 +21,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Search's Show all channels: channel tiles seven a row that keep loading, as the other grids do; also Following's packed
  * tiles, their `grid-top` room and their reset key.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class TileGridTest {
     @get:Rule val compose = createComposeRule()
     private var asks = 0
@@ -44,7 +44,7 @@ class TileGridTest {
     private val channels = (1..14).map { "c$it" }
 
     private fun show(more: More = More.Idle) = compose.setContent {
-        TvKeys {
+        TvMode {
             XtraTvTheme {
                 TileGrid(
                     channels, key = { it }, focusKey = null, takeFocus = true, top = 0.px,
@@ -105,7 +105,7 @@ class TileGridTest {
     /** Before the first page: two rows of tile skeletons where the tiles go, from [top], that never take the focus. */
     @Test
     fun tileGridSkeletonStandsWhereTheTilesGo() {
-        compose.setContent { TvKeys { XtraTvTheme { TileGridSkeleton(top = 40.px) } } }
+        compose.setContent { TvMode { XtraTvTheme { TileGridSkeleton(top = 40.px) } } }
         val placeholders = compose.onAllNodesWithTag("grid-placeholder")
         placeholders.assertCountEquals(14)
         (0 until 14).forEach { placeholders[it].assert(notFocusable) }
@@ -120,7 +120,7 @@ class TileGridTest {
     @Test
     fun packedTilesStandGridColumnApart() {
         compose.setContent {
-            TvKeys { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 0.px, packed = true) { channel, modifier -> Tile(channel, modifier) } } }
+            TvMode { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 0.px, packed = true) { channel, modifier -> Tile(channel, modifier) } } }
         }
         compose.waitForIdle()
         val first = compose.onNodeWithTag("c1").getUnclippedBoundsInRoot()
@@ -133,7 +133,7 @@ class TileGridTest {
     /** Its skeleton draws the same packed cells. */
     @Test
     fun aPackedSkeletonStandsWhereThePackedTilesGo() {
-        compose.setContent { TvKeys { XtraTvTheme { TileGridSkeleton(top = 0.px, packed = true) } } }
+        compose.setContent { TvMode { XtraTvTheme { TileGridSkeleton(top = 0.px, packed = true) } } }
         val placeholders = compose.onAllNodesWithTag("grid-placeholder")
         placeholders.assertCountEquals(14)
         val first = placeholders[0].getUnclippedBoundsInRoot()
@@ -145,7 +145,7 @@ class TileGridTest {
     @Test
     fun withRoomTheGridStartsGridTopAboveItsFirstRow() {
         compose.setContent {
-            TvKeys { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 100.px, topRoom = true) { channel, modifier -> Tile(channel, modifier) } } }
+            TvMode { XtraTvTheme { TileGrid(channels, key = { it }, focusKey = null, takeFocus = true, top = 100.px, topRoom = true) { channel, modifier -> Tile(channel, modifier) } } }
         }
         compose.waitForIdle()
         assertEquals("the first row at top", 100.px.value, compose.onNodeWithTag("c1").getUnclippedBoundsInRoot().top.value, 0.5f)
@@ -157,7 +157,7 @@ class TileGridTest {
     fun aNewResetKeyShowsTheFirstTile() {
         var order by mutableStateOf("last live")
         compose.setContent {
-            TvKeys { XtraTvTheme { TileGrid(many, key = { it }, focusKey = null, takeFocus = true, top = 0.px, resetKey = order) { channel, modifier -> Tile(channel, modifier) } } }
+            TvMode { XtraTvTheme { TileGrid(many, key = { it }, focusKey = null, takeFocus = true, top = 0.px, resetKey = order) { channel, modifier -> Tile(channel, modifier) } } }
         }
         compose.press(Key.DirectionDown, times = 4)
         compose.press(Key.DirectionRight, times = 2)
@@ -168,6 +168,26 @@ class TileGridTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("c0").assertIsDisplayed().assertIsNotFocused()
+    }
+
+    /** The new order brings its list with it: the grid shows its first tile all the same, not the one with the focus. */
+    @Test
+    fun aNewResetKeyWithItsListShowsTheFirstTile() {
+        var shown by mutableStateOf("last live" to many)
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    TileGrid(shown.second, key = { it }, focusKey = "c30", takeFocus = true, top = 0.px, resetKey = shown.first) { channel, modifier -> Tile(channel, modifier) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("c30").assertIsFocused()
+
+        compose.runOnIdle { shown = "name" to listOf("c39") + (many - "c39") }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("c39").assertIsDisplayed().assertIsNotFocused()
     }
 
     /** A list that comes while the focus is outside the grid shows from its first tile, and the focus stays outside. */
@@ -190,7 +210,7 @@ class TileGridTest {
     private fun reloadWithTheFocusOutside(resetKey: Any?) {
         var tiles by mutableStateOf(many)
         compose.setContent {
-            TvKeys {
+            TvMode {
                 XtraTvTheme {
                     Box(Modifier.fillMaxSize()) {
                         TileGrid(tiles, key = { it }, focusKey = "c30", takeFocus = true, top = 120.px, resetKey = resetKey) { channel, modifier -> Tile(channel, modifier) }

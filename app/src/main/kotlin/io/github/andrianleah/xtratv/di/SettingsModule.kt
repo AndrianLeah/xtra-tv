@@ -1,7 +1,5 @@
 package io.github.andrianleah.xtratv.di
 
-import io.github.andrianleah.xtratv.people.PersonData
-import io.github.andrianleah.xtratv.core.settings.ScopedSettingsStore
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -12,8 +10,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.settings.DataStoreSettingsStore
+import io.github.andrianleah.xtratv.core.settings.ScopedSettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.settingsDataStore
+import io.github.andrianleah.xtratv.people.PersonData
 import okio.Path.Companion.toOkioPath
 import javax.inject.Singleton
 

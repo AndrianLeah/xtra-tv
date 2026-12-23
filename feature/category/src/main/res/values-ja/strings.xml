@@ -3,8 +3,9 @@
     <string name="category_live">ライブ</string>
     <string name="category_videos">ビデオ</string>
     <string name="category_clips">クリップ</string>
-    <string name="category_viewers_channels">視聴者 %1$s人 · 配信中のチャンネル %2$s</string>
-    <string name="category_viewers">視聴者 %1$s人</string>
+    <plurals name="category_channels_live">
+        <item quantity="other">配信中のチャンネル %1$s</item>
+    </plurals>
     <string name="category_none_title">今%1$sで配信している人はいません</string>
     <string name="category_none_in_languages">今%2$sで%1$sを配信している人はいません</string>
     <string name="category_none_in_languages_body">別の言語で配信している人がいるかもしれません。</string>
@@ -13,7 +14,6 @@
     <string name="category_no_clips">この期間のクリップはありません</string>
     <string name="category_no_clips_in">この期間の%1$sのクリップはありません</string>
     <string name="category_unfollow_body">「探す」のフォロー中のカテゴリーから外れます。</string>
-    <string name="category_card_meta">%1$s · 視聴回数 %2$s回</string>
     <string name="category_more_failed_live">これ以上チャンネルを読み込めませんでした</string>
     <string name="category_more_failed_videos">これ以上ビデオを読み込めませんでした</string>
     <string name="category_more_failed_clips">これ以上クリップを読み込めませんでした</string>

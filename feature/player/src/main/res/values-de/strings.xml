@@ -11,7 +11,6 @@
     <string name="chapter_from">ab %1$s · %2$s</string>
     <string name="chapter_hours">%1$d Std. %2$02d Min.</string>
     <string name="chapter_minutes">%d Min.</string>
-    <string name="player_viewers">%1$s Zuschauer</string>
     <string name="player_live_for">Live seit %1$s, Beginn %2$s</string>
     <string name="player_skipping_title">Werbung wird übersprungen</string>
     <string name="player_skipping_body">Suche nach einer werbefreien Kopie des Streams. Dauert meist ein paar Sekunden.</string>
@@ -20,7 +19,7 @@
     <string name="player_offline_title">%1$s ist offline</string>
     <string name="player_offline_body">Der Stream ist beendet.</string>
     <string name="player_failed_title">Dieser Stream lässt sich nicht öffnen</string>
-    <string name="player_failed_body">Prüfe die Netzwerkverbindung des Fernsehers und versuche es unter „Gefolgt“ erneut.</string>
+    <string name="player_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="zap_previous">Vorheriger Stream: %1$s</string>
     <string name="zap_next">Nächster Stream: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -71,7 +70,6 @@
     <string name="player_channel">Kanal</string>
     <string name="vod_badge">VERGANGENER STREAM</string>
     <string name="vod_past_broadcast">Vergangener Stream</string>
-    <string name="vod_views">%1$s Aufrufe</string>
     <string name="vod_resume_title">Ab %1$s fortsetzen?</string>
     <string name="vod_resume">Fortsetzen</string>
     <string name="vod_start_over">Von vorn</string>
@@ -81,7 +79,6 @@
     <string name="vod_subs_title">Dieser Stream ist nur für Abonnenten</string>
     <string name="vod_subs_body">Abonniere %1$s auf Twitch, um ihn anzusehen.</string>
     <string name="vod_failed_title">Dieser Stream lässt sich nicht abspielen</string>
-    <string name="vod_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="vod_back">Zurück</string>
     <string name="player_play">Wiedergabe</string>
     <string name="player_pause">Pause</string>
@@ -94,7 +91,6 @@
     <string name="clip_failed_title">Dieser Clip lässt sich nicht abspielen</string>
     <string name="live_back_to_live">Zurück zu Live</string>
     <string name="live_back_to_live_failed">Zurück zu Live ist gerade nicht möglich</string>
-    <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Werbung übersprungen · %1$d s zurück</string>
     <string name="points_claimed">+%1$d Kanalpunkte</string>
     <string name="poll">Umfrage</string>
