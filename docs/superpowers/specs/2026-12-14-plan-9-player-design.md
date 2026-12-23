@@ -92,7 +92,7 @@ and predictions only to the broadcaster, never to a viewer.
   [◀ kairo_tv]          (video)          [mossyboots ▶]
   ```
 - Pressing one opens that stream as opening it from the list would: a fresh resolve and splicer, the chat of the new
-  channel, the chosen quality kept, Plan 7's recording lookup and Plan 9's points for the new channel. The arrows then
+  channel, the quality back on Auto (the next channel may not have the one chosen; decided 2026-12-23), Plan 7's recording lookup and Plan 9's points for the new channel. The arrows then
   point at its own neighbours.
 - A neighbour that turns out offline when pressed is skipped to the next one in that direction *(Claude's call)*; with
   none left, the arrow disappears.

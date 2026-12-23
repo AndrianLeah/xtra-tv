@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -164,5 +166,18 @@ class ChoicePanelTest {
         press(Key.DirectionCenter)
         assertEquals(listOf(VideoOrder.Newest), picked)
         assertEquals("a pick does not close the panel", 0, closes)
+    }
+
+    /** Android 16 sends no Back key: the system's Back closes it too, and not the screen under it. */
+    @Test
+    fun theSystemsBackClosesIt() {
+        var back: OnBackPressedDispatcher? = null
+        compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            XtraTvTheme { ChoicePanel("Order", listOf(order), onClose = { closes++ }) }
+        }
+        compose.runOnIdle { checkNotNull(back).onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(1, closes)
     }
 }

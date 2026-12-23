@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import io.github.andrianleah.xtratv.core.designsystem.FocusAfter
 import io.github.andrianleah.xtratv.core.designsystem.GroupRow
 import io.github.andrianleah.xtratv.core.designsystem.RowGroup
 import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
@@ -136,7 +137,25 @@ private fun ActionRow(item: SettingItem.Action, index: Int, actions: ActionScope
     val scope = rememberCoroutineScope()
     // A hidden row keeps its index and its slot for Ends, so a hideable action must not be the first or last of its group.
     if (!shown) return
-    ValueRow(stringResource(item.title), detail, compact, ends, modifier.testTag("action-$index"), onClick = { scope.launch { item.run(actions) } })
+    val row = remember { FocusRequester() }
+    var asking by remember { mutableStateOf(false) }
+    val asksFromHere = remember(actions) {
+        object : ActionScope by actions {
+            override suspend fun confirm(title: String, message: String, action: String): Boolean {
+                asking = true
+                return try {
+                    actions.confirm(title, message, action)
+                } finally {
+                    asking = false
+                }
+            }
+        }
+    }
+    FocusAfter(asking, row)
+    ValueRow(
+        stringResource(item.title), detail, compact, ends, modifier.focusRequester(row).testTag("action-$index"),
+        onClick = { scope.launch { item.run(asksFromHere) } },
+    )
 }
 
 /** A row with a value and the chevron after it; in the player's panel the value goes under the title, with no chevron. */

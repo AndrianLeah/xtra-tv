@@ -14,6 +14,10 @@
     <string name="signin_failed">無法取得代碼</string>
     <string name="signin_failed_body">請檢查電視的網路連線。</string>
     <string name="signin_retry">重試</string>
+    <string name="signin_refused">Twitch 未確認登入</string>
+    <string name="signin_refused_body">請取得新代碼再試一次。</string>
+    <string name="signin_full">無法再新增使用者</string>
+    <string name="signin_full_body">這台電視上已有 %1$d 位使用者。請先移除一位，然後再試一次。</string>
     <string name="account_title">帳號</string>
     <string name="account_signed_in_as">目前登入</string>
     <string name="account_sign_out">登出</string>

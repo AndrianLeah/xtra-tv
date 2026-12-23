@@ -14,6 +14,10 @@
     <string name="signin_failed">Не вдалося отримати код</string>
     <string name="signin_failed_body">Перевірте мережеве з’єднання телевізора.</string>
     <string name="signin_retry">Спробувати ще раз</string>
+    <string name="signin_refused">Twitch не підтвердив вхід</string>
+    <string name="signin_refused_body">Отримайте новий код і спробуйте ще раз.</string>
+    <string name="signin_full">Немає місця для ще однієї людини</string>
+    <string name="signin_full_body">Людей на цьому телевізорі вже %1$d. Видаліть одну й спробуйте ще раз.</string>
     <string name="account_title">Обліковий запис</string>
     <string name="account_signed_in_as">Ви ввійшли як</string>
     <string name="account_sign_out">Вийти</string>

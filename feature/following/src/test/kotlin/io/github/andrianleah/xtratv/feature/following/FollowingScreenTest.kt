@@ -1,58 +1,56 @@
 package io.github.andrianleah.xtratv.feature.following
 
-import org.junit.Assert.assertTrue
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onAllNodesWithTag
-import io.github.andrianleah.xtratv.core.designsystem.px
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import android.content.res.Configuration
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.AuthToken
-import io.github.andrianleah.xtratv.core.model.FollowedChannel
-import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
-import io.github.andrianleah.xtratv.core.navigation.SearchRoute
-import io.github.andrianleah.xtratv.core.navigation.TopNav
-import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
-import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
-import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
-import org.junit.Assert.assertEquals
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
+import io.github.andrianleah.xtratv.core.navigation.SearchRoute
+import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import android.content.res.Configuration
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
-import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import java.util.Locale
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
+import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -71,13 +69,7 @@ class FollowingScreenTest {
     private fun video(id: String, type: VideoType = VideoType.Archive) =
         Video(id, "Title $id", 3_725, "2026-12-16T20:00:00Z", 21_400, null, "luna", "Luna", type)
 
-    private val tokens = object : TokenStore {
-        override suspend fun current(): AuthToken? = null
-        override suspend fun refreshed(refused: AuthToken): AuthToken? = null
-        override suspend fun save(token: AuthToken) = Unit
-        override suspend fun clear() = Unit
-        override fun signedIn() = true
-    }
+    private val account = SignedIn { true }
 
     /** Following on [tabs], nobody live on the Live tab. */
     private fun showTabs(
@@ -168,7 +160,7 @@ class FollowingScreenTest {
             { _, _ -> emptyList() },
             NoPositions,
             MemorySettingsStore(),
-            tokens,
+            account,
             SavedStateHandle(),
         ).also { it.opened("a") }
         compose.setContent {
@@ -363,7 +355,7 @@ class FollowingScreenTest {
             { _, _ -> emptyList() },
             NoPositions,
             MemorySettingsStore(),
-            tokens,
+            account,
             SavedStateHandle(),
         ).also {
             it.select(FollowingTab.Channels)

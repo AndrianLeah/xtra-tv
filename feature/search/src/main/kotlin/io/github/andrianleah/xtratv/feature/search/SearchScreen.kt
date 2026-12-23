@@ -92,11 +92,10 @@ fun SearchScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recent by viewModel.recent.collectAsStateWithLifecycle()
-    var text by rememberSaveable { mutableStateOf("") }
     // What was opened last, so Back from the stream, the category, the video or Show all lands on it instead of on the field.
     var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
     SearchContent(
-        state, text, lastOpened, { text = it; viewModel.query(it) },
+        state, viewModel.text, lastOpened, viewModel::query,
         { lastOpened = channelKey(it); onChannel(it) }, { lastOpened = categoryKey(it.name); onCategory(it) }, viewModel::retry,
         recent, viewModel::clearRecent,
         onSearch = viewModel::searchNow,

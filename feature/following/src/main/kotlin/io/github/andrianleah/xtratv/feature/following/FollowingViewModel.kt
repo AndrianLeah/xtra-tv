@@ -16,7 +16,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -69,7 +69,7 @@ class FollowingViewModel @Inject constructor(
     private val followedVideos: FollowedVideosSource,
     private val positions: ResumePositions,
     private val settings: SettingsStore,
-    private val tokens: TokenStore,
+    private val account: SignedIn,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
     private val _state = MutableStateFlow<FollowingState>(FollowingState.Loading)
@@ -243,7 +243,7 @@ class FollowingViewModel @Inject constructor(
         throw e
     } catch (e: Exception) {
         // A refused refresh empties the token store; Twitch then answers without a user, whatever the code.
-        if (!tokens.signedIn()) FollowingState.SignedOut else FollowingState.Unreachable(RETRY_SEC)
+        if (!account.signedIn()) FollowingState.SignedOut else FollowingState.Unreachable(RETRY_SEC)
     }
 
     private suspend fun popular(): List<LiveStream> {

@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.auth
+package io.github.andrianleah.xtratv.core.accounts
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -71,8 +71,6 @@ class PrefsTokenStoreTest {
         assertEquals(false, tokens.signedIn())
         tokens.save(stored)
         assertEquals(true, tokens.signedIn())
-        tokens.clear()
-        assertEquals(false, tokens.signedIn())
     }
 
     /** Plan 8: a refusal marks the person "Sign in again" instead of signing the TV out; a network failure does not. */

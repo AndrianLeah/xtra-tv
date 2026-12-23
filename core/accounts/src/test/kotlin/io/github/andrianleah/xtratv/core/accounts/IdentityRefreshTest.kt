@@ -72,4 +72,20 @@ class IdentityRefreshTest {
 
         assertEquals(listOf(Person("a", "123", "andrian", "Andrian", null, needsSignIn = true)), people.all.value)
     }
+
+    /** A sign-in that ran out while the TV was off is renewed, as for any request, and the name comes with the new one. */
+    @Test
+    fun aSignInThatRanOutIsRenewedOnce() = runTest {
+        people.upsert(Person("a", "123", "andrian", "Old name", null))
+        tokens.of("a").token = AuthToken("ta", null, 0)
+        val asked = mutableListOf<String>()
+
+        IdentityRefresh(people, tokens) { token ->
+            asked += token.accessToken
+            TwitchIdentity("123", "andrian", "Andrian", null).takeIf { token.accessToken == "ta-new" }
+        }.refresh()
+
+        assertEquals(listOf("ta", "ta-new"), asked)
+        assertEquals("Andrian", people.all.value.single().displayName)
+    }
 }

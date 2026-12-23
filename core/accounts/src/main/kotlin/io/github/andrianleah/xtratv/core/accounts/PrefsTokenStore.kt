@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.auth
+package io.github.andrianleah.xtratv.core.accounts
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -65,8 +65,6 @@ class PrefsTokenStore(
     }
 
     override suspend fun save(token: AuthToken) = write(token)
-
-    override suspend fun clear() = erase()
 
     override fun signedIn(): Boolean = stored() != null
 

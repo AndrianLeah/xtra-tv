@@ -8,11 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -25,14 +20,7 @@ fun ConfirmDialog(title: String, message: String, action: String, onConfirm: () 
     val cancel = remember { FocusRequester() }
     DialogCard(
         title,
-        modifier.onPreviewKeyEvent {
-            if (it.key == Key.Back || it.key == Key.Escape) {
-                if (it.type == KeyEventType.KeyUp) onCancel()
-                true
-            } else {
-                false
-            }
-        },
+        modifier.closeOnBack(onCancel),
         body = { Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer) },
         actions = {
             PillButton(stringResource(R.string.designsystem_cancel), onCancel, Modifier.focusRequester(cancel))

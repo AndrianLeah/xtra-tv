@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.enumOrNull
@@ -15,10 +16,9 @@ import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.settings.pickStreamLanguage
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
-import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -61,7 +61,7 @@ class BrowseViewModel @Inject constructor(
     private val top: TopCategoriesSource,
     private val followedCategories: FollowedCategoriesSource,
     private val settings: SettingsStore,
-    private val tokens: TokenStore,
+    private val account: SignedIn,
     private val saved: SavedStateHandle,
     private val pending: PendingFollows,
 ) : ViewModel() {
@@ -132,7 +132,7 @@ class BrowseViewModel @Inject constructor(
      * until the answer, and a failure keeps it. The first load, still on its way, is as fresh as a new one.
      */
     fun refreshFollowed() {
-        if (!tokens.signedIn()) {
+        if (!account.signedIn()) {
             followedJob?.cancel()
             _state.update { it.signedOut() }
             return
@@ -152,7 +152,7 @@ class BrowseViewModel @Inject constructor(
 
     /** The saved tab, but Live for a saved Followed when nobody is signed in. */
     private fun firstState(): BrowseState {
-        val signedIn = tokens.signedIn()
+        val signedIn = account.signedIn()
         val tab = saved.enumOrNull<BrowseTab>(TAB)?.takeIf { signedIn || it != BrowseTab.Followed }
         return BrowseState(tab = tab ?: BrowseTab.Live, followed = if (signedIn) Paged.Loading else null)
     }
@@ -170,7 +170,7 @@ class BrowseViewModel @Inject constructor(
                 ensureActive() // a blocking call that was cancelled may still fail late
                 _state.update {
                     when {
-                        !tokens.signedIn() -> it.signedOut()
+                        !account.signedIn() -> it.signedOut()
                         it.followed == Paged.Loading -> it.copy(followed = Paged.Unreachable)
                         else -> it
                     }

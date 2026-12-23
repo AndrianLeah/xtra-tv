@@ -14,6 +14,10 @@
     <string name="signin_failed">Kod alınamadı</string>
     <string name="signin_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="signin_retry">Tekrar dene</string>
+    <string name="signin_refused">Twitch oturum açmayı onaylamadı</string>
+    <string name="signin_refused_body">Yeni bir kod al ve tekrar dene.</string>
+    <string name="signin_full">Başka bir kişi için yer yok</string>
+    <string name="signin_full_body">Bu TV’de zaten %1$d kişi var. Birini kaldırıp tekrar dene.</string>
     <string name="account_title">Hesap</string>
     <string name="account_signed_in_as">Oturumu açık olan</string>
     <string name="account_sign_out">Oturumu kapat</string>

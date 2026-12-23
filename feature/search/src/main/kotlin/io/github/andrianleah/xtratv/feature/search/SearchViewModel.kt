@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,14 +37,23 @@ sealed interface SearchState {
 /**
  * Searches 400 ms after typing stops, or at once for [searchNow] (the keyboard's search key); a newer query cancels the one
  * still loading, so only the latest shows. [retry] asks again for the same text (each attempt is a distinct value, so it is not dropped as a repeat).
+ * The text is in [saved] too: Android may close the app behind a video, and then the search is asked again as it was.
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class SearchViewModel @Inject constructor(private val source: SearchSource, private val settings: SettingsStore) : ViewModel() {
+class SearchViewModel @Inject constructor(
+    private val source: SearchSource,
+    private val settings: SettingsStore,
+    private val saved: SavedStateHandle,
+) : ViewModel() {
+    /** What the field holds. */
+    var text by mutableStateOf(saved.get<String>(TEXT).orEmpty())
+        private set
+
     /** [now]: skip the debounce; it is not part of what makes a query a repeat. */
     private data class Query(val text: String, val attempt: Int, val now: Boolean = false)
 
-    private val queries = MutableStateFlow(Query("", 0))
+    private val queries = MutableStateFlow(Query(text, 0, now = true))
 
     val state: StateFlow<SearchState> = queries
         .debounce { if (it.now) 0L else 400L }
@@ -76,16 +89,22 @@ class SearchViewModel @Inject constructor(private val source: SearchSource, priv
         viewModelScope.launch { settings.set(RecentSearchesSetting, emptyList()) }
     }
 
-    fun query(text: String) {
-        queries.update { it.copy(text = text, now = false) }
-    }
+    fun query(text: String) = ask(text, now = false)
 
     /** Searches [text] at once, without the wait: the keyboard's search key. The same text already asked is not asked again. */
-    fun searchNow(text: String) {
-        queries.update { it.copy(text = text, now = true) }
+    fun searchNow(text: String) = ask(text, now = true)
+
+    private fun ask(text: String, now: Boolean) {
+        this.text = text
+        saved[TEXT] = text
+        queries.update { it.copy(text = text, now = now) }
     }
 
     fun retry() {
         queries.update { it.copy(attempt = it.attempt + 1) }
+    }
+
+    private companion object {
+        const val TEXT = "text"
     }
 }

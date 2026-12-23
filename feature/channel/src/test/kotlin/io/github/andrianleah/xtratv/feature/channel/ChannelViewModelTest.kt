@@ -78,7 +78,8 @@ class ChannelViewModelTest {
         positions: ResumePositions = Positions(emptyMap()),
         follows: FollowSource = Follows(),
         settings: SettingsStore = MemorySettingsStore(),
-    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + dispatcher))
+        saved: SavedStateHandle = SavedStateHandle(mapOf("login" to "luna")),
+    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, saved, CoroutineScope(SupervisorJob() + dispatcher))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -447,5 +448,17 @@ class ChannelViewModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(0.5f, vm.state.value.watched["10"]!!, 0.001f)
+    }
+
+    /** Android closed the app behind a clip: the page comes back on Clips, with its list. */
+    @Test
+    fun aSavedTabLoadsItsList() = runTest(dispatcher) {
+        val saved = SavedStateHandle(mapOf("login" to "luna"))
+        viewModel(saved = saved).select(ChannelTab.Clips)
+
+        val back = viewModel(saved = saved)
+        assertEquals(ChannelTab.Clips, back.state.value.tab)
+        runCurrent()
+        assertEquals(Paged.Ready(listOf(clip), More.End), back.state.value.clips)
     }
 }

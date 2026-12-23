@@ -14,6 +14,10 @@
     <string name="signin_failed">Não foi possível obter um código</string>
     <string name="signin_failed_body">Verifique a conexão de rede da TV.</string>
     <string name="signin_retry">Tentar de novo</string>
+    <string name="signin_refused">A Twitch não confirmou o login</string>
+    <string name="signin_refused_body">Gere um novo código e tente de novo.</string>
+    <string name="signin_full">Não há lugar para mais uma pessoa</string>
+    <string name="signin_full_body">Esta TV já tem %1$d pessoas. Remova uma e tente de novo.</string>
     <string name="account_title">Conta</string>
     <string name="account_signed_in_as">Conectado como</string>
     <string name="account_sign_out">Sair</string>

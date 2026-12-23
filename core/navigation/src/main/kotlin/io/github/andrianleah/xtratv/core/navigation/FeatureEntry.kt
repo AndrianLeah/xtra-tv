@@ -7,7 +7,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 
 /** One item of the top navigation pill. Lower [order] comes first. */
-data class TopNavItem(val route: Any, @StringRes val label: Int, @DrawableRes val icon: Int, val order: Int)
+data class TopNavItem(val route: Route, @StringRes val label: Int, @DrawableRes val icon: Int, val order: Int)
 
 /**
  * What a feature module contributes to the shell, through a Hilt `@IntoSet` binding: its destinations, and
@@ -24,8 +24,11 @@ interface FeatureEntry {
 
 /** What a feature may do when the app starts. */
 interface AppStartScope {
-    /** Shows [route] once the user is on the start screen or a top navigation screen: never over a stream. */
-    suspend fun offer(route: Any)
+    /**
+     * Shows [route] once the user is on the start screen or a top navigation screen: never over a stream. Not if it is no
+     * longer [wanted] by then.
+     */
+    suspend fun offer(route: Route, wanted: () -> Boolean = { true })
 }
 
 /** The top navigation as the shell built it: screens with a header draw it with the design system's pill. */
@@ -34,8 +37,11 @@ data class TopNav(
     /** The person watching (Plan 8), shown after the items; [onPerson] opens "Who's watching?". */
     val person: TopNavPerson? = null,
     val onPerson: () -> Unit = {},
-    val navigate: (route: Any) -> Unit,
-)
+    val navigate: (route: Route) -> Unit,
+) {
+    /** The screens the top navigation opens: [startOver] forgets what each had saved. */
+    val routes: List<Route> get() = items.map { it.route }
+}
 
 /**
  * The person watching, as the top bar shows them: their picture, and their name when focused. [colourIndex] is their

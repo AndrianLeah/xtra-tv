@@ -104,11 +104,6 @@ fun interface IdentitySource {
     suspend fun identity(token: AuthToken): TwitchIdentity?
 }
 
-/** The signed-in account's display name, or null when the token is refused (signed out elsewhere, expired). */
-fun interface CurrentUserSource {
-    suspend fun currentUser(): String?
-}
-
 /** The most watched live streams right now (Browse → Live). */
 fun interface PopularLiveSource {
     suspend fun popularLive(): List<LiveStream>

@@ -1,48 +1,49 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
-import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
-import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
-import io.github.andrianleah.xtratv.core.designsystem.GroupRow
-import io.github.andrianleah.xtratv.core.designsystem.PillButton
-import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
-import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceGroup
+import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
+import io.github.andrianleah.xtratv.core.designsystem.ChoiceRow
+import io.github.andrianleah.xtratv.core.designsystem.GroupRow
+import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.RowTrailing
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
+import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.twitch.Chapter
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import io.github.andrianleah.xtratv.core.designsystem.formatUptime
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
+import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.toInstantOrNull
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.player.PlaybackSpeeds
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.Chapter
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.ZoneId
-import java.util.Locale
 import java.time.format.DateTimeFormatter
-import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
-import io.github.andrianleah.xtratv.core.model.toInstantOrNull
+import java.util.Locale
 
 /** Draw order over the video: the chat above the controls' scrim, and the panels and the ad cover above the chat. */
 internal const val CHAT_LAYER = 1f
@@ -149,7 +150,7 @@ internal fun InfoPanel(info: LiveStream?, onChannel: (login: String) -> Unit, mo
 @Composable
 internal fun ChatOptionsPanel(store: SettingsStore, modifier: Modifier) {
     val focus = remember { FocusRequester() }
-    val noActions = remember { object : ActionScope { override fun navigate(route: Any, clearBackStack: Boolean) = Unit } }
+    val noActions = remember { object : ActionScope { override fun navigate(route: Route, clearBackStack: Boolean) = Unit } }
     SidePanel(stringResource(R.string.player_chat), modifier) {
         SettingsList(ChatSettings.section.items, store, noActions, compact = true, Modifier.weight(1f), firstFocus = focus)
     }

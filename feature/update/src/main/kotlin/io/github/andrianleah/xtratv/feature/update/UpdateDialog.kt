@@ -125,14 +125,14 @@ internal fun UpdateDialogContent(
         actions = if (ui == UpdateUi.Installing) null else {
             {
             when (ui) {
-                is UpdateUi.Offer -> Buttons(stringResource(R.string.update_update) to onUpdate, stringResource(R.string.update_later) to onLater, first)
+                UpdateUi.Offer -> Buttons(stringResource(R.string.update_update) to onUpdate, stringResource(R.string.update_later) to onLater, first)
                 is UpdateUi.Downloading -> PillButton(stringResource(DesignR.string.designsystem_cancel), onLater)
                 is UpdateUi.DownloadFailed -> Buttons(stringResource(R.string.update_retry) to onRetry, stringResource(R.string.update_later) to onLater, first)
                 UpdateUi.NeedsPermission -> Buttons(
                     stringResource(R.string.update_open_settings).takeIf { canOpenSettings }?.let { it to onOpenSettings },
                     stringResource(R.string.update_later) to onLater, first,
                 )
-                UpdateUi.Installing -> Unit
+                UpdateUi.Installing, UpdateUi.NoRelease -> Unit
                 UpdateUi.InstallFailed -> Buttons(stringResource(R.string.update_retry) to onRetry, stringResource(R.string.update_later) to onLater, first)
             }
             }

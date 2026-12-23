@@ -36,7 +36,7 @@ class UpdateViewModelTest {
     fun updateDownloadsThenInstalls() = runTest(dispatcher) {
         val installer = FakeInstaller()
         val vm = viewModel(installer = installer)
-        assertEquals(UpdateUi.Offer(newer, installed), vm.ui.value)
+        assertEquals(UpdateUi.Offer, vm.ui.value)
 
         vm.update()
         runCurrent()
@@ -96,11 +96,19 @@ class UpdateViewModelTest {
         runCurrent()
         installer.outcomes.tryEmit(PackageInstaller.STATUS_FAILURE_ABORTED)
         runCurrent()
-        assertEquals(UpdateUi.Offer(newer, installed), vm.ui.value)
+        assertEquals(UpdateUi.Offer, vm.ui.value)
 
         installer.result = InstallResult.Failed("conflict")
         vm.update()
         runCurrent()
         assertEquals(UpdateUi.InstallFailed, vm.ui.value)
+    }
+
+    /** Opened with nothing newer known (the app came back after Android closed it): it is no failed install. */
+    @Test
+    fun noReleaseIsNoFailure() = runTest(dispatcher) {
+        val vm = UpdateViewModel(UpdateChecker({ newer }, { installed }), FakeDownloader(), FakeInstaller(), { installed })
+        assertEquals(UpdateUi.NoRelease, vm.ui.value)
+        assertNull(vm.release)
     }
 }

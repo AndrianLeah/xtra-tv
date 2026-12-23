@@ -14,6 +14,10 @@
     <string name="signin_failed">코드를 받지 못했습니다</string>
     <string name="signin_failed_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="signin_retry">다시 시도</string>
+    <string name="signin_refused">Twitch에서 로그인이 확인되지 않았습니다</string>
+    <string name="signin_refused_body">새 코드를 받아 다시 시도하세요.</string>
+    <string name="signin_full">사용자를 더 추가할 수 없습니다</string>
+    <string name="signin_full_body">이 TV에는 이미 사용자가 %1$d명 있습니다. 한 명을 삭제한 후 다시 시도하세요.</string>
     <string name="account_title">계정</string>
     <string name="account_signed_in_as">로그인한 계정</string>
     <string name="account_sign_out">로그아웃</string>

@@ -29,3 +29,6 @@ sealed interface AtStart {
 
 /** A household: at most this many people on one TV, so "Who's watching?" stays on one row. */
 const val MAX_PEOPLE = 5
+
+/** Whether the TV has room for one more than these. */
+fun List<Person>.leaveRoom(): Boolean = size < MAX_PEOPLE

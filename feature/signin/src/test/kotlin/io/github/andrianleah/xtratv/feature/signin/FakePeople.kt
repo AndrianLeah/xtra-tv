@@ -1,10 +1,10 @@
 package io.github.andrianleah.xtratv.feature.signin
 
 import io.github.andrianleah.xtratv.core.accounts.AtStart
-import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.accounts.identified
+import io.github.andrianleah.xtratv.core.accounts.leaveRoom
 import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -18,7 +18,7 @@ internal class FakePeople(vararg start: Person) : People {
 
     override fun upsert(person: Person): Person? {
         val at = all.value.indexOfFirst { it.id == person.id || (person.twitchId != null && it.twitchId == person.twitchId) }
-        if (at < 0 && all.value.size >= MAX_PEOPLE) return null
+        if (at < 0 && !all.value.leaveRoom()) return null
         val stored = if (at >= 0) person.copy(id = all.value[at].id) else person
         all.value = if (at >= 0) all.value.toMutableList().also { it[at] = stored } else all.value + stored
         return stored

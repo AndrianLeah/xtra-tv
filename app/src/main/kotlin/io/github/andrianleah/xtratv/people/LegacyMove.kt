@@ -1,10 +1,10 @@
 package io.github.andrianleah.xtratv.people
 
 import android.content.Context
-import io.github.andrianleah.xtratv.auth.PrefsPersonTokens
-import io.github.andrianleah.xtratv.auth.PrefsTokenStore
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
+import io.github.andrianleah.xtratv.core.accounts.PrefsTokenStore
 import java.io.File
 
 /**
@@ -15,7 +15,7 @@ import java.io.File
 class LegacyMove(private val context: Context, private val people: People, private val newId: () -> String) {
     fun run() {
         if (people.all.value.isNotEmpty()) return
-        val legacy = context.getSharedPreferences(LEGACY_AUTH, Context.MODE_PRIVATE)
+        val legacy = context.getSharedPreferences(PrefsPersonTokens.TV_PREFS, Context.MODE_PRIVATE)
         if (!PrefsTokenStore.holdsSignIn(legacy)) return
         val id = newId()
         val datastore = File(context.filesDir, "datastore")
@@ -31,7 +31,6 @@ class LegacyMove(private val context: Context, private val people: People, priva
     }
 
     companion object {
-        const val LEGACY_AUTH = "xtratv_auth"
         const val SETTINGS = "settings.preferences_pb"
         const val POSITIONS = "vod_positions.preferences_pb"
     }

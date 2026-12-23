@@ -2,10 +2,10 @@ package io.github.andrianleah.xtratv.people
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import io.github.andrianleah.xtratv.auth.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.accounts.PrefsPeople
+import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals

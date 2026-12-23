@@ -12,6 +12,7 @@ import dagger.multibindings.IntoSet
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
+import io.github.andrianleah.xtratv.core.navigation.leave
 import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.InAppLanguage
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
@@ -30,8 +31,8 @@ class UpdateEntry(
     private val downloader: ReleaseDownloader,
 ) : FeatureEntry {
     override fun NavGraphBuilder.register(navController: NavController) {
-        dialog<UpdateRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            InAppLanguage { UpdateDialog(onClose = { navController.popBackStack() }) }
+        dialog<UpdateRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { entry ->
+            InAppLanguage { UpdateDialog(onClose = { navController.leave(entry) }) }
         }
     }
 
@@ -39,7 +40,8 @@ class UpdateEntry(
         withContext(Dispatchers.IO) { downloader.clean() }
         if (!store.flow(UpdateSettings.auto).first()) return
         checker.check()
-        if (checker.offered() != null) offer(UpdateRoute)
+        // "Later", said in Settings while the offer waited for its moment, counts.
+        if (checker.offered() != null) offer(UpdateRoute, wanted = { checker.offered() != null })
     }
 }
 

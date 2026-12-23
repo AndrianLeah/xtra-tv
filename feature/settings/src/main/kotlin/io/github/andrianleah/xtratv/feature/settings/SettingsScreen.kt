@@ -54,6 +54,7 @@ import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ownShape
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingItem
@@ -81,7 +82,7 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
     val asking = remember { mutableStateOf<Question?>(null) }
     val asks = remember(actions) {
         object : ActionScope {
-            override fun navigate(route: Any, clearBackStack: Boolean) = actions.navigate(route, clearBackStack)
+            override fun navigate(route: Route, clearBackStack: Boolean) = actions.navigate(route, clearBackStack)
             override suspend fun confirm(title: String, message: String, action: String): Boolean {
                 val question = Question(title, message, action)
                 asking.value = question
@@ -129,10 +130,7 @@ internal fun SettingsContent(sections: List<SettingsSection>, store: SettingsSto
         ConfirmDialog(
             question.title, question.message, question.action,
             onConfirm = { question.answer.complete(true) },
-            onCancel = {
-                question.answer.complete(false)
-                panelFirst.requestFocus()
-            },
+            onCancel = { question.answer.complete(false) },
         )
     }
     LaunchedEffect(Unit) {

@@ -5,9 +5,24 @@ import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import java.util.UUID
 
-/** A finished sign-in: the person it belongs to, now watching; null when nothing could be added. */
+/** What came of a finished sign-in; only [Added] saved anything. */
+sealed interface AddResult {
+    /** [person] is on the TV, and now watching. */
+    data class Added(val person: Person) : AddResult
+
+    /** Twitch could not say whose it is: the sign-in is good, and can be added later. */
+    data object Unreachable : AddResult
+
+    /** Twitch does not know this sign-in. */
+    data object Refused : AddResult
+
+    /** The TV holds [MAX_PEOPLE] others. */
+    data object Full : AddResult
+}
+
+/** Adds the person a finished sign-in belongs to; safe to ask again with the same one. */
 fun interface AccountAdder {
-    suspend fun add(token: AuthToken): Person?
+    suspend fun add(token: AuthToken): AddResult
 }
 
 /**
@@ -20,12 +35,13 @@ class PeopleAdder(
     private val tokens: PersonTokens,
     private val newId: () -> String = ::newPersonId,
 ) : AccountAdder {
-    override suspend fun add(token: AuthToken): Person? {
-        val who = quietly { identity.identity(token) } ?: return null
-        val stored = people.upsert(Person(newId(), who.id, who.login, who.displayName, who.pictureUrl, needsSignIn = false)) ?: return null
+    override suspend fun add(token: AuthToken): AddResult {
+        val answer = quietly { listOfNotNull(identity.identity(token)) } ?: return AddResult.Unreachable
+        val who = answer.firstOrNull() ?: return AddResult.Refused
+        val stored = people.upsert(Person(newId(), who.id, who.login, who.displayName, who.pictureUrl, needsSignIn = false)) ?: return AddResult.Full
         tokens.of(stored.id).save(token)
         people.select(stored.id)
-        return stored
+        return AddResult.Added(stored)
     }
 }
 

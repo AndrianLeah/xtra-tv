@@ -94,4 +94,10 @@ class PeopleTest {
 
         assertTrue(people().all.value.single().needsSignIn)
     }
+
+    @Test
+    fun aTvHasRoomForFive() {
+        assertEquals(true, (1 until MAX_PEOPLE).map { person("$it") }.leaveRoom())
+        assertEquals(false, (1..MAX_PEOPLE).map { person("$it") }.leaveRoom())
+    }
 }

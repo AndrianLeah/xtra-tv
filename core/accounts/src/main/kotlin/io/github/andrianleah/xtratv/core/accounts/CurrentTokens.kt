@@ -25,6 +25,5 @@ class CurrentTokens(private val people: People, private val tokens: PersonTokens
     }
 
     override suspend fun save(token: AuthToken) { store()?.save(token) }
-    override suspend fun clear() { store()?.clear() }
     override fun signedIn(): Boolean = store()?.signedIn() == true
 }

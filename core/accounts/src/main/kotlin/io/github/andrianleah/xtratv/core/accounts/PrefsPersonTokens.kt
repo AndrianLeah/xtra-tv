@@ -1,13 +1,11 @@
-package io.github.andrianleah.xtratv.auth
+package io.github.andrianleah.xtratv.core.accounts
 
 import android.content.Context
-import io.github.andrianleah.xtratv.core.accounts.People
-import io.github.andrianleah.xtratv.core.accounts.PersonTokens
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Each person's sign-in in their own preferences file, `xtratv_auth_<id>`. Twitch refusing a renewal marks the person
+ * Each person's sign-in in their own preferences file, [TV_PREFS] and their id. Twitch refusing a renewal marks the person
  * "Sign in again" instead of signing anyone out. [people] is read lazily: the people list deletes through this class.
  */
 class PrefsPersonTokens(
@@ -31,6 +29,9 @@ class PrefsPersonTokens(
     }
 
     companion object {
-        fun prefsName(personId: String) = "xtratv_auth_$personId"
+        /** The TV's own: its device id, and until 0.2 its one sign-in. These names are on every TV: they never change. */
+        const val TV_PREFS = "xtratv_auth"
+
+        fun prefsName(personId: String) = "${TV_PREFS}_$personId"
     }
 }

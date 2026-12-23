@@ -13,9 +13,12 @@ interface TokenProvider {
     suspend fun refreshed(refused: AuthToken): AuthToken?
 }
 
-/** A [TokenProvider] that also keeps the token: sign-in saves it, sign-out clears it. */
-interface TokenStore : TokenProvider {
-    suspend fun save(token: AuthToken)
-    suspend fun clear()
+/** Whether whoever is watching is signed in: all a screen needs to know. */
+fun interface SignedIn {
     fun signedIn(): Boolean
+}
+
+/** A [TokenProvider] that also keeps the token a sign-in gives. */
+interface TokenStore : TokenProvider, SignedIn {
+    suspend fun save(token: AuthToken)
 }

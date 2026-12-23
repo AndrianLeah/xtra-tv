@@ -12,11 +12,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -45,14 +40,7 @@ fun ChoicePanel(title: String, groups: List<ChoiceGroup>, onClose: () -> Unit, m
     val list = rememberLazyListState()
     SidePanel(
         title,
-        modifier.onPreviewKeyEvent {
-            if (it.key == Key.Back || it.key == Key.Escape) {
-                if (it.type == KeyEventType.KeyUp) onClose()
-                true
-            } else {
-                false
-            }
-        },
+        modifier.closeOnBack(onClose),
     ) {
         LazyColumn(Modifier.weight(1f), state = list) {
             itemsIndexed(items, key = { _, item -> item.key }) { index, item ->

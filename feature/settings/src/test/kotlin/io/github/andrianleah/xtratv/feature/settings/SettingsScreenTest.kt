@@ -12,16 +12,20 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SwitchSetting
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -29,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -37,7 +40,7 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private val noActions = object : ActionScope { override fun navigate(route: Any, clearBackStack: Boolean) = Unit }
+    private val noActions = object : ActionScope { override fun navigate(route: Route, clearBackStack: Boolean) = Unit }
     private fun section(id: String, order: Int, vararg keys: String) = SettingsSection(
         id, android.R.string.copy, DesignR.drawable.ic_settings, order, keys.map { SettingItem.Switch(SwitchSetting(it, android.R.string.ok, true)) },
     )
@@ -103,5 +106,23 @@ class SettingsScreenTest {
         compose.onNodeWithTag("section-test").requestFocus()
         compose.waitForIdle()
         compose.onNodeWithTag("setting-test.switch").assertExists()
+    }
+
+    /** The question covers the page; whatever the answer, the row that asked has the focus again, not the page's first. */
+    @Test
+    fun theRowThatAskedHasTheFocusAgain() {
+        val ask = SettingItem.Action(android.R.string.cut, flowOf(null)) { val _ = confirm("Sign out Andrian?", "Body", "Sign out") }
+        val rows = listOf("chat.0", "chat.1").map { SettingItem.Switch(SwitchSetting(it, android.R.string.ok, true)) }
+        show(listOf(SettingsSection("chat", android.R.string.copy, DesignR.drawable.ic_settings, 0, rows + ask + rows.map { SettingItem.Switch(SwitchSetting(it.setting.key + "b", android.R.string.ok, true)) })))
+        compose.waitForIdle()
+        press(Key.DirectionRight)
+        repeat(2) { press(Key.DirectionDown) }
+        assertEquals("action-3", focused())
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Sign out Andrian?").assertExists()
+        compose.onNodeWithText("Cancel").assertIsFocused()
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("Sign out Andrian?").assertDoesNotExist()
+        assertEquals("action-3", focused())
     }
 }

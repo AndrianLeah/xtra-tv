@@ -13,6 +13,6 @@ fun NavController.leave(from: NavBackStackEntry) {
 }
 
 /** Opens [route] from [from]'s screen, unless that is already closing or covered. */
-fun NavController.open(from: NavBackStackEntry, route: Any, options: NavOptionsBuilder.() -> Unit = {}) {
+fun NavController.open(from: NavBackStackEntry, route: Route, options: NavOptionsBuilder.() -> Unit = {}) {
     if (currentBackStackEntry == from) navigate(route, options)
 }

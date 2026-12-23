@@ -1,20 +1,22 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -86,5 +88,18 @@ class ConfirmDialogTest {
 
         compose.onNodeWithText("Behind").assertIsNotFocused()
         compose.onNodeWithText("Cancel").assertIsFocused()
+    }
+
+    /** Android 16 sends no Back key: the system's Back closes it too, and not the screen under it. */
+    @Test
+    fun theSystemsBackClosesIt() {
+        var back: OnBackPressedDispatcher? = null
+        compose.setContent {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            XtraTvTheme { ConfirmDialog("Sign out Andrian?", "Body", "Sign out", onConfirm = { answers += "yes" }, onCancel = { answers += "no" }) }
+        }
+        compose.runOnIdle { checkNotNull(back).onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(listOf("no"), answers)
     }
 }

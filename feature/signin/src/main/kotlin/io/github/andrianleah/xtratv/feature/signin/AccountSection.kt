@@ -1,9 +1,10 @@
 package io.github.andrianleah.xtratv.feature.signin
 
 import io.github.andrianleah.xtratv.core.accounts.AtStart
-import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.accounts.leaveRoom
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
@@ -12,7 +13,6 @@ import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** A person's name as shown: their Twitch name, or login until Twitch has said (the person moved over from 0.2). */
 internal fun Person.name(): String = displayName ?: login ?: ""
@@ -29,7 +29,7 @@ fun accountSection(people: People, strings: AppStrings) = SettingsSection(
     items = listOf(
         SettingItem.Action(R.string.account_signed_in_as, detail = people.current.map { it?.name() }) { },
         // The TV holds at most MAX_PEOPLE: with that many, there is no one more to add.
-        SettingItem.Action(R.string.account_add_person, detail = flowOf(null), shown = people.all.map { it.size < MAX_PEOPLE }) {
+        SettingItem.Action(R.string.account_add_person, detail = flowOf(null), shown = people.all.map { it.leaveRoom() }) {
             navigate(SignInRoute(back = true), clearBackStack = false)
         },
         SettingItem.Action(

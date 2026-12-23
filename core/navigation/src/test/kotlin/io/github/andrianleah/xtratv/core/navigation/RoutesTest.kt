@@ -41,4 +41,11 @@ class RoutesTest {
         }
         assertEquals("A route's enum argument goes as its name, a String: R8 renames enum classes. Enums found:", emptyList<String>(), found)
     }
+
+    /** Whatever navigates takes a [Route]: a screen left out of it could not be opened. */
+    @Test
+    fun everyRouteIsARoute() {
+        val others = routes.filterNot { Route::class.java.isAssignableFrom(Class.forName("io.github.andrianleah.xtratv.core.navigation.$it")) }
+        assertEquals(emptyList<String>(), others)
+    }
 }

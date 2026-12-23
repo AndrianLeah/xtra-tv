@@ -6,24 +6,38 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 
-/** Settings saved on the TV in one DataStore file: switches as booleans, choices as their encoded text. */
+/**
+ * Settings saved on the TV in one DataStore file: switches as booleans, choices as their encoded text. A disk that fails
+ * (full, say) is never the screen's problem: what cannot be read is at its default, and read again a little later; what
+ * cannot be written stays as it was.
+ */
 class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : SettingsStore {
-    private val data: Flow<Preferences> = dataStore.data.catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
+    private val data: Flow<Preferences> = dataStore.data.retryWhen { failure, _ ->
+        if (failure !is IOException) return@retryWhen false
+        emit(emptyPreferences())
+        delay(READ_AGAIN_MS)
+        true
+    }
 
     override fun <T> flow(setting: Setting<T>): Flow<T> = data.map { read(it, setting) }.distinctUntilChanged()
 
     override suspend fun <T> set(setting: Setting<T>, value: T) {
-        dataStore.edit { prefs ->
-            when (setting) {
-                is SwitchSetting -> prefs[booleanPreferencesKey(setting.key)] = value as Boolean
-                is ChoiceSetting -> prefs[stringPreferencesKey(setting.key)] = setting.encode(value)
+        try {
+            val _ = dataStore.edit { prefs ->
+                when (setting) {
+                    is SwitchSetting -> prefs[booleanPreferencesKey(setting.key)] = value as Boolean
+                    is ChoiceSetting -> prefs[stringPreferencesKey(setting.key)] = setting.encode(value)
+                }
             }
+        } catch (_: IOException) {
+            // Kept as it was: [flow] still says so, and the row with it.
         }
     }
 
@@ -31,5 +45,9 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
     private fun <T> read(prefs: Preferences, setting: Setting<T>): T = when (setting) {
         is SwitchSetting -> (prefs[booleanPreferencesKey(setting.key)] ?: setting.default) as T
         is ChoiceSetting -> prefs[stringPreferencesKey(setting.key)]?.let(setting.decode) ?: setting.default
+    }
+
+    private companion object {
+        const val READ_AGAIN_MS = 5_000L
     }
 }

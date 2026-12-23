@@ -88,7 +88,7 @@ class ShellOfferTest {
     private object Who : FeatureEntry {
         override fun NavGraphBuilder.register(navController: NavController) {
             composable<WhoRoute> {
-                val topLevel = LocalTopNav.current.items.map { it.route }
+                val topLevel = LocalTopNav.current.routes
                 Button(onClick = { navController.startOver(FollowingRoute, topLevel) }) { Text("choose") }
             }
         }
@@ -106,5 +106,24 @@ class ShellOfferTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("offer").assertExists()
+    }
+
+    /** "Later" said in Settings while the offer waited behind a stream: it does not come up all the same. */
+    @Test
+    fun anOfferNoLongerWantedNeverShows() {
+        var wanted = true
+        val offering = object : FeatureEntry {
+            override fun NavGraphBuilder.register(navController: NavController) {
+                composable<UpdateRoute> { Text("offer") }
+            }
+            override suspend fun AppStartScope.onAppStart() = offer(UpdateRoute, wanted = { wanted })
+        }
+        compose.setContent { Shell(setOf(Following, Player, offering), start = FollowingRoute, initialRoute = PlayerRoute("luna")) }
+        compose.waitForIdle()
+        wanted = false
+        compose.onNodeWithText("close stream").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("following").assertExists()
+        compose.onNodeWithText("offer").assertDoesNotExist()
     }
 }

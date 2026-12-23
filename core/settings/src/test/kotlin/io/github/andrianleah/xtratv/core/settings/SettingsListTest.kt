@@ -7,11 +7,11 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.navigation.Route
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -44,7 +45,7 @@ class SettingsListTest {
         when (it) { Size.Small -> android.R.string.copy; Size.Medium -> android.R.string.cut; Size.Large -> android.R.string.paste }
     }
     private val store = MemorySettingsStore()
-    private val noActions = object : ActionScope { override fun navigate(route: Any, clearBackStack: Boolean) = Unit }
+    private val noActions = object : ActionScope { override fun navigate(route: Route, clearBackStack: Boolean) = Unit }
 
     /** Key input from the first frame, as on a TV remote (tests otherwise start in touch mode, where rows cannot take focus). */
     private fun show() = compose.setContent {

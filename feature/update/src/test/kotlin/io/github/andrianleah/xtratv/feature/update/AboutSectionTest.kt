@@ -1,24 +1,24 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import org.junit.Assert.assertNotEquals
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.andrianleah.xtratv.core.settings.LocaleStrings
-import java.util.Locale
 import androidx.test.core.app.ApplicationProvider
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
+import io.github.andrianleah.xtratv.core.settings.LocaleStrings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,6 +26,7 @@ import org.robolectric.annotation.Config
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -38,8 +39,8 @@ class AboutSectionTest {
         aboutSection(LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) }, ZoneOffset.UTC)
 
     private class Navigations : ActionScope {
-        val routes = mutableListOf<Pair<Any, Boolean>>()
-        override fun navigate(route: Any, clearBackStack: Boolean) { routes += route to clearBackStack }
+        val routes = mutableListOf<Pair<Route, Boolean>>()
+        override fun navigate(route: Route, clearBackStack: Boolean) { routes += route to clearBackStack }
     }
 
     private fun action(section: io.github.andrianleah.xtratv.core.settings.SettingsSection, index: Int) = section.items[index] as SettingItem.Action
@@ -86,7 +87,7 @@ class AboutSectionTest {
         val about = section { newer }
         val navigations = Navigations()
         action(about, 1).run(navigations)
-        assertEquals(listOf<Pair<Any, Boolean>>(UpdateRoute to false), navigations.routes)
+        assertEquals(listOf<Pair<Route, Boolean>>(UpdateRoute to false), navigations.routes)
         assertEquals("Xtra TV 0.4.0 available", action(about, 1).detail.first())
     }
 

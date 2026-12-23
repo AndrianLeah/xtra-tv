@@ -1,21 +1,20 @@
 package io.github.andrianleah.xtratv.feature.browse
 
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
-import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
-import io.github.andrianleah.xtratv.core.model.Paged
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,11 +41,7 @@ class BrowseViewModelTest {
     private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
     private fun category(name: String, viewers: Int = 1_000) = Category(name, name, null, viewers)
 
-    private class FakeTokens(var signedIn: Boolean = true) : TokenStore {
-        override suspend fun current(): AuthToken? = null
-        override suspend fun refreshed(refused: AuthToken): AuthToken? = null
-        override suspend fun save(token: AuthToken) = Unit
-        override suspend fun clear() = Unit
+    private class Account(var signedIn: Boolean = true) : SignedIn {
         override fun signedIn() = signedIn
     }
 
@@ -65,10 +60,10 @@ class BrowseViewModelTest {
         top: TopCategoriesSource = TopCategoriesSource { Page(listOf(category("Chess")), null) },
         followed: FollowedCategoriesSource = FollowedCategoriesSource { emptyList() },
         settings: SettingsStore = MemorySettingsStore(),
-        tokens: TokenStore = FakeTokens(),
+        account: SignedIn = Account(),
         saved: SavedStateHandle = SavedStateHandle(),
         pending: PendingFollows = PendingFollows(),
-    ) = BrowseViewModel(live, top, followed, settings, tokens, saved, pending)
+    ) = BrowseViewModel(live, top, followed, settings, account, saved, pending)
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
@@ -198,7 +193,7 @@ class BrowseViewModelTest {
         var asked = 0
         val source = FollowedCategoriesSource { asked++; listOf(category("Chess")) }
 
-        val signedOut = viewModel(followed = source, tokens = FakeTokens(signedIn = false), saved = SavedStateHandle(mapOf("tab" to "Followed")))
+        val signedOut = viewModel(followed = source, account = Account(signedIn = false), saved = SavedStateHandle(mapOf("tab" to "Followed")))
         runCurrent()
         signedOut.refreshFollowed()
         signedOut.select(BrowseTab.Followed)

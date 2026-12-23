@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.andrianleah.xtratv.core.accounts.CurrentTokens
+import io.github.andrianleah.xtratv.core.accounts.PrefsPersonTokens
 import io.github.andrianleah.xtratv.core.network.appHttpClient
 import io.github.andrianleah.xtratv.core.player.deviceDecoders
 import io.github.andrianleah.xtratv.core.player.supportedCodecs
@@ -23,7 +24,6 @@ import io.github.andrianleah.xtratv.core.twitch.ChapterSource
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackQueries
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
-import io.github.andrianleah.xtratv.core.twitch.CurrentUserSource
 import io.github.andrianleah.xtratv.core.twitch.DeviceCodeAuth
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.FollowQueries
@@ -48,11 +48,11 @@ import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.SearchGroupSource
 import io.github.andrianleah.xtratv.core.twitch.SearchQueries
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.StoryboardSource
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.twitch.StreamSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VideoQueries
@@ -75,14 +75,13 @@ import kotlin.random.Random
 @Module
 @InstallIn(SingletonComponent::class)
 object TwitchModule {
-    private const val AUTH_PREFS = "xtratv_auth"
     private const val DEVICE_ID = "device_id"
 
     @Provides @Singleton
     fun http(): OkHttpClient = appHttpClient()
 
     /** Whoever is watching now (Plan 8: one sign-in per person, `PeopleModule`). */
-    @Provides fun tokens(store: CurrentTokens): TokenStore = store
+    @Provides fun signedIn(store: CurrentTokens): SignedIn = store
     @Provides fun tokenProvider(store: CurrentTokens): TokenProvider = store
 
     @Provides @Singleton
@@ -93,7 +92,7 @@ object TwitchModule {
     /** One device id for the app's own requests, kept across launches as the Twitch apps do. */
     @Provides @Singleton
     fun gql(@ApplicationContext context: Context, http: OkHttpClient, tokens: TokenProvider): GqlClient {
-        val prefs = context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(PrefsPersonTokens.TV_PREFS, Context.MODE_PRIVATE)
         val deviceId = prefs.getString(DEVICE_ID, null)
             ?: (1..32).map { "0123456789abcdef"[Random.nextInt(16)] }.joinToString("").also { prefs.edit { putString(DEVICE_ID, it) } }
         return GqlClient(http, tokens, deviceId)
@@ -104,7 +103,6 @@ object TwitchModule {
     @Provides @Singleton fun searchQueries(gql: GqlClient): SearchQueries = SearchQueries(gql)
     @Provides fun search(q: SearchQueries): SearchSource = q
     @Provides fun searchGroups(q: SearchQueries): SearchGroupSource = q
-    @Provides fun currentUser(gql: GqlClient): CurrentUserSource = gql
     @Provides fun identity(gql: GqlClient): IdentitySource = gql
     @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)
     @Provides fun categorySource(q: CategoryQueries): CategorySource = q

@@ -1,30 +1,28 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
-import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
-import androidx.compose.runtime.mutableStateOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -39,7 +37,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
+import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
+import io.github.andrianleah.xtratv.core.designsystem.FocusAfter
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
@@ -52,7 +54,9 @@ fun SignInScreen(onDone: () -> Unit, onBack: (() -> Unit)?, onRemoved: () -> Uni
     // Opened to add a person: Back returns to where they came from. Otherwise there is nothing behind it.
     if (onBack != null) BackHandler(onBack = onBack)
     var confirming by remember { mutableStateOf(false) }
-    SignInContent(state, onNewCode = viewModel::newCode, onRetry = viewModel::retry, onRemove = viewModel.personId?.let { { confirming = true } })
+    val remove = remember { FocusRequester() }
+    SignInContent(state, onNewCode = viewModel::newCode, onRemove = viewModel.personId?.let { { confirming = true } }, removeFocus = remove)
+    FocusAfter(confirming, remove)
     if (confirming) {
         ConfirmDialog(
             title = stringResource(R.string.account_sign_out_title, viewModel.personName.orEmpty()),
@@ -70,14 +74,14 @@ fun SignInScreen(onDone: () -> Unit, onBack: (() -> Unit)?, onRemoved: () -> Uni
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: () -> Unit, onRemove: (() -> Unit)? = null) {
+internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRemove: (() -> Unit)? = null, removeFocus: FocusRequester = remember { FocusRequester() }) {
     val now by rememberTickingNow()
     val code = when (state) {
         is SignInState.Showing -> state.code
         is SignInState.Expired -> state.code
         else -> null
     }
-    val faded = state is SignInState.Expired || state == SignInState.Failed
+    val problem = state is SignInState.Expired || state is SignInState.Failed
     val space = XtraTheme.space
     val size = XtraTheme.size
     val colors = MaterialTheme.colorScheme
@@ -91,7 +95,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
             Step(MaterialShapes.Cookie4Sided, "1", stringResource(R.string.signin_step_open))
             Step(MaterialShapes.Clover4Leaf, "2", stringResource(R.string.signin_step_enter))
         }
-        CodeBoxes(code?.userCode, Modifier.absoluteOffset(space.page, space.signinCodeTop).alpha(if (faded) XtraTheme.opacity.codeFaded else 1f))
+        CodeBoxes(code?.userCode, Modifier.absoluteOffset(space.page, space.signinCodeTop).alpha(if (problem) XtraTheme.opacity.codeFaded else 1f))
         val focus = remember { FocusRequester() }
         when (state) {
             SignInState.Requesting -> Waiting(stringResource(R.string.signin_requesting), null)
@@ -101,24 +105,28 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRetry: (
                 Waiting(stringResource(R.string.signin_waiting), stringResource(R.string.signin_expires_in, countdown(now.epochSecond, state.expiresAtEpochSec)))
             }
             is SignInState.Expired -> Problem(stringResource(R.string.signin_expired), stringResource(R.string.signin_expired_body), stringResource(R.string.signin_new_code), onNewCode, focus)
-            SignInState.Failed -> Problem(stringResource(R.string.signin_failed), stringResource(R.string.signin_failed_body), stringResource(R.string.signin_retry), onRetry, focus)
+            is SignInState.Failed -> when (state.why) {
+                SignInProblem.NoCode -> Problem(stringResource(R.string.signin_failed), stringResource(R.string.signin_failed_body), stringResource(R.string.signin_retry), onNewCode, focus)
+                SignInProblem.Refused -> Problem(stringResource(R.string.signin_refused), stringResource(R.string.signin_refused_body), stringResource(R.string.signin_new_code), onNewCode, focus)
+                SignInProblem.Full -> Problem(
+                    stringResource(R.string.signin_full), stringResource(R.string.signin_full_body, MAX_PEOPLE), stringResource(R.string.signin_new_code), onNewCode, focus,
+                )
+            }
             SignInState.Done -> Unit
         }
         // Mockup 6: a person who must sign in again can be taken off the TV instead (it asks first).
         if (onRemove != null) {
-            val problem = state is SignInState.Expired || state == SignInState.Failed
-            val remove = remember { FocusRequester() }
             PillButton(
                 stringResource(R.string.signin_remove), onRemove,
-                Modifier.absoluteOffset(space.page, if (problem) space.signinActionTop + size.controlRegular + space.iconLabel else space.signinRemoveTop).focusRequester(remove),
+                Modifier.absoluteOffset(space.page, if (problem) space.signinActionTop + size.controlRegular + space.iconLabel else space.signinRemoveTop).focusRequester(removeFocus),
                 size = PillButtonSize.Compact,
             )
             // The only thing to press while the code shows, so it has the focus.
-            LaunchedEffect(problem) { if (!problem) remove.requestFocus() }
+            LaunchedEffect(problem) { if (!problem) removeFocus.requestFocus() }
         }
         Column(Modifier.absoluteOffset(space.signinQrX, space.signinQrTop).width(size.qrColumn), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.testTag("qr-panel").size(size.qrPanel).alpha(if (faded || code == null) XtraTheme.opacity.qrFaded else 1f)
+                Modifier.testTag("qr-panel").size(size.qrPanel).alpha(if (problem || code == null) XtraTheme.opacity.qrFaded else 1f)
                     .background(XtraTheme.colors.onVideo, MaterialTheme.shapes.extraExtraLarge),
                 contentAlignment = Alignment.Center,
             ) {

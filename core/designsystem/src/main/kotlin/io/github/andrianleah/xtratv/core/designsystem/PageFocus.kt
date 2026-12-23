@@ -76,10 +76,19 @@ class FollowQuestion internal constructor(asking: MutableState<Boolean>) {
 fun rememberFollowQuestion(): FollowQuestion {
     val asking = rememberSaveable { mutableStateOf(false) }
     val question = remember(asking) { FollowQuestion(asking) }
-    var wasAsking by remember { mutableStateOf(false) }
-    LaunchedEffect(question.asking) {
-        if (!question.asking && wasAsking) question.followFocus.requestFocus()
-        wasAsking = question.asking
-    }
+    FocusAfter(question.asking, question.followFocus)
     return question
+}
+
+/**
+ * Once a question is no longer [asking], [to] has the focus, whatever the answer. Not before: its dialog lets no focus out
+ * while it shows, and takes the focus with it when it goes.
+ */
+@Composable
+fun FocusAfter(asking: Boolean, to: FocusRequester) {
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(asking) {
+        if (!asking && asked) to.requestFocus()
+        asked = asking
+    }
 }

@@ -22,7 +22,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed interface UpdateUi {
-    data class Offer(val release: Release, val installed: Version) : UpdateUi
+    /** Nothing newer is known: the dialog closes. */
+    data object NoRelease : UpdateUi
+    data object Offer : UpdateUi
     data class Downloading(val bytes: Long, val total: Long) : UpdateUi
     data class DownloadFailed(val bytes: Long, val total: Long) : UpdateUi
     data object NeedsPermission : UpdateUi
@@ -46,7 +48,7 @@ class UpdateViewModel @Inject constructor(
     /** The release offered; null when the dialog opened with none (it then closes). */
     val release: Release? = (checker.status.value as? CheckStatus.Available)?.release
 
-    private val _ui = MutableStateFlow<UpdateUi>(release?.let { UpdateUi.Offer(it, installedVersion) } ?: UpdateUi.InstallFailed)
+    private val _ui = MutableStateFlow(if (release == null) UpdateUi.NoRelease else UpdateUi.Offer)
     val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
     private var job: Job? = null
 
@@ -57,7 +59,7 @@ class UpdateViewModel @Inject constructor(
                 if (_ui.value != UpdateUi.Installing) return@collect
                 when (status) {
                     PackageInstaller.STATUS_SUCCESS -> Unit
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> release?.let { _ui.value = UpdateUi.Offer(it, installedVersion) }
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> _ui.value = UpdateUi.Offer
                     else -> _ui.value = UpdateUi.InstallFailed
                 }
             }

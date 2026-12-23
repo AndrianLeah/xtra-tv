@@ -10,7 +10,6 @@ internal class MemoryTokens(var token: AuthToken? = null) : TokenStore {
         return token
     }
     override suspend fun save(token: AuthToken) { this.token = token }
-    override suspend fun clear() { token = null }
     override fun signedIn() = token != null
 }
 

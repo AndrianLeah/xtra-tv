@@ -25,7 +25,7 @@ class GqlClient(
     private val deviceId: String,
     private val clientId: String = TwitchClientIds.TV,
     private val endpoint: HttpUrl = "https://gql.twitch.tv/gql".toHttpUrl(),
-) : FollowedLiveSource, StreamInfoSource, BadgeSource, CurrentUserSource, IdentitySource {
+) : FollowedLiveSource, StreamInfoSource, BadgeSource, IdentitySource {
     /** Every followed channel that is live now, all pages, with each channel's colour. */
     override suspend fun followedLive(): List<LiveStream> {
         var streams = emptyList<LiveStream>()
@@ -54,13 +54,6 @@ class GqlClient(
         val id = me.id ?: return null
         val login = me.login ?: return null
         return TwitchIdentity(id, login, me.displayName ?: login, me.profileImageURL)
-    }
-
-    override suspend fun currentUser(): String? = try {
-        val text = send(plain(CURRENT_USER_QUERY, buildJsonObject { }), withAuth = true)
-        gqlJson.decodeFromString<MeResponse>(text).data?.currentUser?.displayName
-    } catch (e: TwitchHttpException) {
-        if (e.code == 401) null else throw e
     }
 
     override suspend fun badges(channelLogin: String): List<Badge> {
@@ -167,12 +160,9 @@ class GqlClient(
         return http.fetch(request)
     }
 
-    @Serializable private class MeResponse(val data: MeData? = null)
-    @Serializable private class MeData(val currentUser: Me? = null)
     @Serializable private class IdentityResponse(val data: IdentityData? = null)
     @Serializable private class IdentityData(val currentUser: IdentityUser? = null)
     @Serializable private class IdentityUser(val id: String? = null, val login: String? = null, val displayName: String? = null, val profileImageURL: String? = null)
-    @Serializable private class Me(val displayName: String? = null)
     @Serializable private class FollowedResponse(val data: FollowedData? = null)
     @Serializable private class FollowedData(val currentUser: CurrentUser? = null)
     @Serializable private class CurrentUser(val followedLiveUsers: NodeEdgesJson<CasterJson>? = null)
@@ -197,7 +187,6 @@ class GqlClient(
             "after: \$cursor) { edges { cursor node { $CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
         const val BADGES_QUERY = "query Badges(\$login: String!) { badges { setID version imageURL(size: DOUBLE) title } " +
             "user(login: \$login) { broadcastBadges { setID version imageURL(size: DOUBLE) title } } }"
-        const val CURRENT_USER_QUERY = "query { currentUser { displayName } }"
         const val IDENTITY_QUERY = "query { currentUser { id login displayName profileImageURL(width: 150) } }"
         const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $CHANNEL_FIELDS } }"
         const val PLAYBACK_ACCESS_TOKEN_HASH = "ed230aa1e33e07eebb8928504583da78a5173989fadfb1ac94be06a04f3cdbe9"

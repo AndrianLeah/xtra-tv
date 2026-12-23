@@ -1,21 +1,22 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.andrianleah.xtratv.core.settings.AppStrings
-import java.util.Locale
 import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
+import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.Locale
 
 /** Settings → Account (mockups 4 and 5): who is watching, Add person, At start, Sign out of one person. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,7 +38,7 @@ class AccountSectionTest {
 
     private fun item(index: Int) = section.items[index] as SettingItem.Action
     private fun scope(answer: Boolean) = object : ActionScope {
-        override fun navigate(route: Any, clearBackStack: Boolean) { calls += "navigate:$route:$clearBackStack" }
+        override fun navigate(route: Route, clearBackStack: Boolean) { calls += "navigate:$route:$clearBackStack" }
         override suspend fun confirm(title: String, message: String, action: String): Boolean {
             calls += "confirm:$title"
             return answer

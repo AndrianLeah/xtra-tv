@@ -4,61 +4,62 @@ import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
-import androidx.test.core.app.ApplicationProvider
-import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
-import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.core.designsystem.TopNavigationBar
 import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.navigation.Route
+import io.github.andrianleah.xtratv.core.navigation.SettingsRoute
 import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
-import androidx.compose.ui.res.stringResource
-import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.Locale
 import io.github.andrianleah.xtratv.core.settings.R as SettingsR
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
@@ -117,7 +118,7 @@ class ShellTest {
     private object Who : FeatureEntry {
         override fun NavGraphBuilder.register(navController: NavController) {
             composable<WhoRoute> {
-                val topLevel = LocalTopNav.current.items.map { it.route }
+                val topLevel = LocalTopNav.current.routes
                 Button(onClick = { navController.startOver(FollowingRoute, topLevel) }) { Text("choose") }
             }
         }
@@ -154,7 +155,7 @@ class ShellTest {
     }
 
     /** A text in the language shown, and a way to the other screen. */
-    private fun reading(route: Any, name: String, to: Any) = object : FeatureEntry {
+    private fun reading(route: Route, name: String, to: Route) = object : FeatureEntry {
         override val topNavItem: TopNavItem? = null
         override fun NavGraphBuilder.register(navController: NavController) {
             val screen: @androidx.compose.runtime.Composable () -> Unit = {
@@ -248,7 +249,7 @@ class ShellTest {
     }
 
     /** A screen whose own control sits at the left, under the top bar, so the nearest item there is the first, not its own. */
-    private class BarScreen(route: Any, private val own: Int, private val below: String) {
+    private class BarScreen(route: Route, private val own: Int, private val below: String) {
         val item = TopNavItem(route, own, DesignR.drawable.ic_settings, if (route == FollowingRoute) 0 else 1)
         val entry = object : FeatureEntry {
             override val topNavItem = item
@@ -258,7 +259,7 @@ class ShellTest {
         }
 
         @Composable
-        private fun content(route: Any) {
+        private fun content(route: Route) {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.align(Alignment.TopStart)) { TopNavigationBar(route) }
                 val focus = remember { FocusRequester() }

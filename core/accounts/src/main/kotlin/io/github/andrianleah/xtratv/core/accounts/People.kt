@@ -52,7 +52,7 @@ class PrefsPeople(private val prefs: SharedPreferences, private val deleteData: 
     override fun upsert(person: Person): Person? {
         val people = _all.value
         val at = people.indexOfFirst { it.id == person.id || (person.twitchId != null && it.twitchId == person.twitchId) }
-        if (at < 0 && people.size >= MAX_PEOPLE) return null
+        if (at < 0 && !people.leaveRoom()) return null
         val stored = if (at >= 0) person.copy(id = people[at].id) else person
         save(if (at >= 0) people.toMutableList().also { it[at] = stored } else people + stored)
         return stored

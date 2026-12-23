@@ -2,21 +2,20 @@ package io.github.andrianleah.xtratv.feature.following
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
-import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
-import io.github.andrianleah.xtratv.core.twitch.TokenStore
+import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -48,11 +47,7 @@ class FollowingViewModelTest {
         }
     }
 
-    private class FakeTokens(var signedIn: Boolean = true) : TokenStore {
-        override suspend fun current(): AuthToken? = null
-        override suspend fun refreshed(refused: AuthToken): AuthToken? = null
-        override suspend fun save(token: AuthToken) = Unit
-        override suspend fun clear() = Unit
+    private class Account(var signedIn: Boolean = true) : SignedIn {
         override fun signedIn() = signedIn
     }
 
@@ -71,7 +66,7 @@ class FollowingViewModelTest {
 
     private fun viewModel(
         source: FollowedLiveSource,
-        tokens: TokenStore = FakeTokens(),
+        account: SignedIn = Account(),
         state: SavedStateHandle = SavedStateHandle(),
         popular: PopularLiveSource = PopularLiveSource { emptyList() },
         channels: FollowedChannelsSource = FakeChannels({ emptyList() }),
@@ -79,7 +74,7 @@ class FollowingViewModelTest {
         videos: FollowedVideosSource = FollowedVideosSource { _, _ -> emptyList() },
         positions: ResumePositions = NoPositions,
     ): FollowingViewModel =
-        FollowingViewModel(source, popular, channels, videos, positions, settings, tokens, state).also { created += it }
+        FollowingViewModel(source, popular, channels, videos, positions, settings, account, state).also { created += it }
 
     private object NoPositions : ResumePositions {
         override suspend fun get(videoId: String): Long? = null
@@ -190,7 +185,7 @@ class FollowingViewModelTest {
     fun unauthorizedLeadsToSignIn() = runTest(dispatcher) {
         // After a refused refresh the token store is empty and Twitch answers currentUser:null (a 200), not a 401.
         val source = FakeSource().apply { answers += { throw TwitchHttpException(200, "no followed channels in the answer") } }
-        val vm = viewModel(source, FakeTokens(signedIn = false))
+        val vm = viewModel(source, Account(signedIn = false))
 
         runCurrent()
 

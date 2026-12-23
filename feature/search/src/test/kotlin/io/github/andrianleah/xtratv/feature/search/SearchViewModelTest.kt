@@ -1,9 +1,10 @@
 package io.github.andrianleah.xtratv.feature.search
 
+import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.Category
-import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
 import io.github.andrianleah.xtratv.core.twitch.SearchSource
 import kotlinx.coroutines.Dispatchers
@@ -26,13 +27,15 @@ class SearchViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private fun results(name: String) = SearchResults(listOf(ChannelResult(name, name, null, null, 10, null)), listOf(Category(name, name, null, 1)))
 
+    private val saved = SavedStateHandle()
+
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun debouncesTyping() = runTest(dispatcher) {
         val asked = mutableListOf<Pair<String, Long>>()
-        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore(), saved)
 
         vm.query("m"); advanceTimeBy(100)
         vm.query("mi"); advanceTimeBy(100)
@@ -47,7 +50,7 @@ class SearchViewModelTest {
     @Test
     fun searchNowSkipsTheDebounce() = runTest(dispatcher) {
         val asked = mutableListOf<Pair<String, Long>>()
-        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { asked += it to testScheduler.currentTime; results(it) }, MemorySettingsStore(), saved)
 
         vm.query("min"); advanceTimeBy(100)
         vm.searchNow("min")
@@ -61,7 +64,7 @@ class SearchViewModelTest {
 
     @Test
     fun onlyTheLatestQueryWins() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { q -> if (q == "min") delay(1_000); results(q) }, MemorySettingsStore(), saved)
 
         vm.query("min"); advanceTimeBy(500)
         vm.query("minecraft"); advanceTimeBy(500)
@@ -72,7 +75,7 @@ class SearchViewModelTest {
 
     @Test
     fun blankIsIdle() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore(), saved)
         vm.query("minecraft"); advanceTimeBy(500)
         vm.query("  "); advanceTimeBy(500)
         assertEquals(SearchState.Idle, vm.state.value)
@@ -80,7 +83,7 @@ class SearchViewModelTest {
 
     @Test
     fun noResults() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { SearchResults(emptyList(), emptyList()) }, MemorySettingsStore(), saved)
         vm.query("zzzz"); advanceTimeBy(500)
         assertEquals(SearchState.NoResults("zzzz"), vm.state.value)
     }
@@ -89,7 +92,7 @@ class SearchViewModelTest {
     @Test
     fun onlyVideosIsNotNoResults() = runTest(dispatcher) {
         val found = SearchResults(emptyList(), emptyList(), listOf(Video("v1", "Day 214", 3_600, null, 10, null, "mara", "Mara")))
-        val vm = SearchViewModel(SearchSource { found }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { found }, MemorySettingsStore(), saved)
         vm.query("day 214"); advanceTimeBy(500)
         assertEquals(SearchState.Results(found, "day 214"), vm.state.value)
     }
@@ -97,7 +100,7 @@ class SearchViewModelTest {
     @Test
     fun tryAgainRepeatsTheSameQuery() = runTest(dispatcher) {
         var calls = 0
-        val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { if (calls++ == 0) throw IOException("offline") else results(it) }, MemorySettingsStore(), saved)
         vm.query("min"); advanceTimeBy(500)
         vm.retry(); advanceTimeBy(500)
         assertEquals(SearchState.Results(results("min"), "min"), vm.state.value)
@@ -105,14 +108,14 @@ class SearchViewModelTest {
 
     @Test
     fun errorIsUnreachable() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { throw IOException("offline") }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { throw IOException("offline") }, MemorySettingsStore(), saved)
         vm.query("min"); advanceTimeBy(500)
         assertEquals(SearchState.Unreachable, vm.state.value)
     }
 
     @Test
     fun recentSearchesAreRememberedAndCleared() = runTest(dispatcher) {
-        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore())
+        val vm = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore(), saved)
         runCurrent()
         assertEquals(emptyList<String>(), vm.recent.value)
 
@@ -123,5 +126,16 @@ class SearchViewModelTest {
         vm.clearRecent()
         runCurrent()
         assertEquals(emptyList<String>(), vm.recent.value)
+    }
+
+    /** Android closed the app behind a video: the text came back without its results, and the page stayed empty. */
+    @Test
+    fun aSavedTextIsSearchedAgain() = runTest(dispatcher) {
+        SearchViewModel(SearchSource { results(it) }, MemorySettingsStore(), saved).query("min")
+
+        val back = SearchViewModel(SearchSource { results(it) }, MemorySettingsStore(), saved)
+        assertEquals("min", back.text)
+        runCurrent()
+        assertEquals(SearchState.Results(results("min"), "min"), back.state.value)
     }
 }

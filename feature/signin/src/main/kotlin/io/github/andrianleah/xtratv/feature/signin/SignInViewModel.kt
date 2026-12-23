@@ -1,14 +1,16 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import io.github.andrianleah.xtratv.core.accounts.People
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.andrianleah.xtratv.core.accounts.AccountAdder
+import io.github.andrianleah.xtratv.core.accounts.AddResult
+import io.github.andrianleah.xtratv.core.accounts.People
+import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.DeviceCode
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.PollResult
-import io.github.andrianleah.xtratv.core.accounts.AccountAdder
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -23,14 +25,26 @@ import javax.inject.Inject
 sealed interface SignInState {
     data object Requesting : SignInState
 
-    /** [unreachable]: the last polls failed on the network; polling goes on. */
+    /** [unreachable]: Twitch has not answered for a while; the asking goes on. */
     data class Showing(val code: DeviceCode, val expiresAtEpochSec: Long, val unreachable: Boolean = false) : SignInState
 
     data class Expired(val code: DeviceCode) : SignInState
 
-    data object Failed : SignInState
+    data class Failed(val why: SignInProblem) : SignInState
 
     data object Done : SignInState
+}
+
+/** Why a sign-in stopped: each says something else to do. */
+enum class SignInProblem {
+    /** Twitch gave no code: the network, most likely. */
+    NoCode,
+
+    /** Refused on the phone, or by Twitch: with a new code it starts over. */
+    Refused,
+
+    /** Signed in, but the TV has room for no one more. */
+    Full,
 }
 
 /** "29:41": minutes and seconds left until [expiresAtEpochSec]. */
@@ -69,8 +83,6 @@ class SignInViewModel @Inject constructor(
         personId?.let(people::remove)
     }
 
-    fun retry() = request()
-
     private fun request() {
         job?.cancel()
         _state.value = SignInState.Requesting
@@ -79,50 +91,65 @@ class SignInViewModel @Inject constructor(
                 signIn.start()
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                _state.value = SignInState.Failed
+            } catch (_: Exception) {
+                _state.value = SignInState.Failed(SignInProblem.NoCode)
                 return@launch
             }
-            val expiresAt = nowEpochSec() + code.expiresInSec
-            _state.value = SignInState.Showing(code, expiresAt)
-            poll(code, expiresAt)
+            val shown = SignInState.Showing(code, nowEpochSec() + code.expiresInSec)
+            _state.value = shown
+            _state.value = poll(shown)
         }
     }
 
-    private suspend fun poll(code: DeviceCode, expiresAt: Long) {
-        var interval = code.intervalSec * 1_000L
+    /** Asks Twitch until the code [shown] is used, refused or over; gives how it ended. */
+    private suspend fun poll(shown: SignInState.Showing): SignInState {
+        var interval = shown.code.intervalSec * 1_000L
         var failures = 0
         while (true) {
             delay(interval)
             val result = try {
-                signIn.poll(code)
+                signIn.poll(shown.code)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: TwitchHttpException) {
-                _state.value = SignInState.Failed
-                return
-            } catch (e: IOException) {
-                // A network drop: keep the code and keep polling, but say so after three in a row.
-                if (++failures >= 3) _state.value = SignInState.Showing(code, expiresAt, unreachable = true)
-                continue
             } catch (e: Exception) {
-                // Anything else (an answer we cannot read) must show an error, never crash the app.
-                _state.value = SignInState.Failed
-                return
+                // Anything else than a failure that passes (an answer we cannot read) must show an error, never crash the app.
+                if (!e.passes()) return SignInState.Failed(SignInProblem.Refused)
+                null
             }
-            failures = 0
             when (result) {
-                PollResult.Pending -> _state.value = SignInState.Showing(code, expiresAt)
+                // The code is still good, and the asking goes on; said after three in a row.
+                null -> if (++failures >= UNREACHABLE_AFTER) _state.value = shown.copy(unreachable = true)
+                PollResult.Pending -> _state.value = shown
                 PollResult.SlowDown -> interval += 5_000
-                PollResult.Expired -> return run { _state.value = SignInState.Expired(code) }
-                PollResult.Denied -> return run { _state.value = SignInState.Failed }
-                is PollResult.Success -> {
-                    // The person this account belongs to is added (or refreshed) and is now the one watching.
-                    _state.value = if (adder.add(result.token) != null) SignInState.Done else SignInState.Failed
-                    return
-                }
+                PollResult.Expired -> return SignInState.Expired(shown.code)
+                PollResult.Denied -> return SignInState.Failed(SignInProblem.Refused)
+                is PollResult.Success -> return add(result.token, shown, interval)
             }
-            if (nowEpochSec() >= expiresAt) return run { _state.value = SignInState.Expired(code) }
+            if (result != null) failures = 0
+            if (nowEpochSec() >= shown.expiresAtEpochSec) return SignInState.Expired(shown.code)
         }
     }
+
+    /**
+     * The person this account belongs to is added (or refreshed) and is now the one watching. Confirmed on the phone, it
+     * must not be asked for twice: with Twitch out of reach, it is tried again until it answers.
+     */
+    private suspend fun add(token: AuthToken, shown: SignInState.Showing, interval: Long): SignInState {
+        while (true) {
+            when (adder.add(token)) {
+                is AddResult.Added -> return SignInState.Done
+                AddResult.Refused -> return SignInState.Failed(SignInProblem.Refused)
+                AddResult.Full -> return SignInState.Failed(SignInProblem.Full)
+                AddResult.Unreachable -> _state.value = shown.copy(unreachable = true)
+            }
+            delay(interval)
+        }
+    }
+
+    private companion object {
+        const val UNREACHABLE_AFTER = 3
+    }
 }
+
+/** The network dropped, or Twitch is busy or down: not an answer about the code. */
+private fun Exception.passes(): Boolean = this is IOException && (this !is TwitchHttpException || code == 429 || code >= 500)

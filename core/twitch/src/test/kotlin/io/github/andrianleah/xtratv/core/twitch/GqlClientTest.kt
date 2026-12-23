@@ -1,7 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
-import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -44,20 +43,6 @@ class GqlClientTest {
     fun tearDown() = server.shutdown()
 
     private fun ok(name: String) = MockResponse().setBody(fixture(name))
-
-    /** Hand-written fixture: a captured one would carry Andrian's account into a public repository. */
-    @Test
-    fun currentUserName() = runTest {
-        server.enqueue(ok("current_user.json"))
-        assertEquals("Luna", gql.currentUser())
-    }
-
-    @Test
-    fun currentUserIsNullWhenTheTokenIsRefused() = runTest {
-        server.enqueue(MockResponse().setResponseCode(401))
-        server.enqueue(MockResponse().setResponseCode(401))
-        assertEquals(null, gql.currentUser())
-    }
 
     @Test
     fun followedLiveMapsFields() = runTest {

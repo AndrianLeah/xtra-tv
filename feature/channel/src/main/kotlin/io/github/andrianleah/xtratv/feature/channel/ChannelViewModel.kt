@@ -8,8 +8,12 @@ import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -19,12 +23,9 @@ import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.twitch.Pager
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
-import io.github.andrianleah.xtratv.core.model.VideoOrder
-import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,7 +80,7 @@ class ChannelViewModel @Inject constructor(
     @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val login: String = checkNotNull(saved["login"])
-    private val _state = MutableStateFlow(ChannelState(login))
+    private val _state = MutableStateFlow(ChannelState(login, tab = saved.enumOrNull<ChannelTab>(TAB) ?: ChannelTab.Videos))
     val state: StateFlow<ChannelState> = _state.asStateFlow()
     private var clipsShown = false
     private var scheduleShown = false
@@ -126,6 +127,7 @@ class ChannelViewModel @Inject constructor(
         }
         loadHeader()
         toggle.load(login)
+        showing(_state.value.tab)
     }
 
     fun follow() = toggle.follow()
@@ -138,7 +140,13 @@ class ChannelViewModel @Inject constructor(
     fun refreshFollow() = toggle.refresh(login)
 
     fun select(tab: ChannelTab) {
+        saved[TAB] = tab.name
         _state.update { it.copy(tab = tab) }
+        showing(tab)
+    }
+
+    /** A tab's list is asked for when it first shows; the videos follow their choices. */
+    private fun showing(tab: ChannelTab) {
         when (tab) {
             ChannelTab.Videos -> Unit
             ChannelTab.Clips -> showClips()
@@ -230,6 +238,7 @@ class ChannelViewModel @Inject constructor(
     }
 
     private companion object {
+        const val TAB = "tab"
         const val LAST_OPENED = "last_opened"
     }
 }

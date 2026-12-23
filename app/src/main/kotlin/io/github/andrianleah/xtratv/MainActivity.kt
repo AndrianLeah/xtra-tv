@@ -28,12 +28,10 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var identities: IdentityRefresh
     @Inject lateinit var language: AppLocale
 
-    /** Back after half an hour away runs the start rule again (Plan 8). */
-    private val away = AwayClock { SystemClock.elapsedRealtime() }
     private val startAgain = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(away.kept(savedInstanceState))
         // Android starts the activity again when the device's language changes.
         language.deviceIs(resources.configuration.locales[0])
         setContent {
@@ -68,5 +66,10 @@ class MainActivity : ComponentActivity() {
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
         val channel = intent.getStringExtra("channel") ?: return null
         return PlayerRoute(channel, intent.getStringExtra("master"), intent.getIntExtra("forceBreak", -1).takeIf { it >= 0 })
+    }
+
+    private companion object {
+        /** A new process, and back after half an hour away, run the start rule again (Plan 8). */
+        val away = AwayClock { SystemClock.elapsedRealtime() }
     }
 }

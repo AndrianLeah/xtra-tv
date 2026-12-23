@@ -1,19 +1,30 @@
 package io.github.andrianleah.xtratv.core.settings
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class DataStoreSettingsStoreTest {
     @get:Rule val folder = TemporaryFolder()
@@ -68,5 +79,40 @@ class DataStoreSettingsStoreTest {
         opened.dataStore.edit { it[stringPreferencesKey("chat.width")] = "Gone" }
         assertEquals(Width.Normal, opened.store.flow(width).first())
         opened.scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin()
+    }
+
+    /** Without this every change to it failed for good, and closed the app. */
+    @Test
+    fun aDamagedFileStartsOverEmpty() = runBlocking {
+        file().writeBytes(ByteArray(64) { -1 })
+        val opened = Opened(file())
+        assertEquals(Width.Normal, opened.store.flow(width).first())
+        opened.store.set(width, Width.Wide)
+        assertEquals(Width.Wide, opened.store.flow(width).first())
+        opened.scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin()
+    }
+
+    /** A disk that fails [failures] times, then holds [saved]; it can never be written. */
+    private class BadDisk(private var failures: Int, private val saved: Preferences) : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flow {
+            if (failures-- > 0) throw IOException("the disk")
+            emit(saved)
+        }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = throw IOException("full")
+    }
+
+    /** One failed read left every setting at its default until the app closed. */
+    @Test
+    fun settingsAreReadAgainAfterAFailure() = runTest {
+        val store = DataStoreSettingsStore(BadDisk(failures = 2, preferencesOf(stringPreferencesKey("chat.width") to "Wide")))
+        assertEquals(listOf(Width.Normal, Width.Wide), store.flow(width).distinctUntilChanged().take(2).toList())
+    }
+
+    @Test
+    fun aFullDiskIsNoCrash() = runTest {
+        val store = DataStoreSettingsStore(BadDisk(failures = 0, emptyPreferences()))
+        store.set(width, Width.Wide)
+        assertEquals(Width.Normal, store.flow(width).first())
     }
 }
