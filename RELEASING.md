@@ -5,16 +5,19 @@ GitHub release; Xtra TV finds it on its next start (or Settings → About → Ch
 
 ## Cut a release
 
-1. `main` is green on CI.
-2. Write the notes as short lines starting with `- ` (the update dialog shows up to six), for example in `notes.txt`:
+1. `main` is green on CI. CI builds the minified release but does not run it.
+2. Start that build on a device: what R8 breaks at run time shows only there. With the release key (below) and the
+   new version, it installs over the app already there: `.\gradlew :app:assembleRelease -Pxtratv.version=0.2.0`, then
+   `adb install -r app/build/outputs/apk/release/app-release.apk`.
+3. Write the notes as short lines starting with `- ` (the update dialog shows up to six), for example in `notes.txt`:
 
    ```
    - Chat beside the video is now the default
    - 7TV zero-width emotes
    ```
 
-3. Tag and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
-4. The **Release** workflow publishes `xtra-tv.apk` under Releases. Check the page and its notes.
+4. Tag and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
+5. The **Release** workflow publishes `xtra-tv.apk` under Releases. Check the page and its notes.
 
 Every release names its APK `xtra-tv.apk`, so https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk
 is always the newest one; the app's updater takes a release's first `.apk`, whatever its name.
