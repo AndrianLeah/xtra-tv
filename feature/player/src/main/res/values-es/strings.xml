@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s no está en directo</string>
     <string name="player_offline_body">La emisión ha terminado.</string>
     <string name="player_failed_title">No se puede abrir esta emisión</string>
-    <string name="player_failed_body">Comprueba la conexión de red de la TV y vuelve a intentarlo desde Siguiendo.</string>
+    <string name="player_failed_body">Comprueba la conexión de red de la TV.</string>
     <string name="zap_previous">Emisión anterior: %1$s</string>
     <string name="zap_next">Emisión siguiente: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Esta emisión es solo para suscriptores</string>
     <string name="vod_subs_body">Suscríbete a %1$s en Twitch para verla.</string>
     <string name="vod_failed_title">No se puede reproducir esta emisión</string>
-    <string name="vod_failed_body">Comprueba la conexión de red de la TV.</string>
     <string name="vod_back">Atrás</string>
     <string name="player_play">Reproducir</string>
     <string name="player_pause">Pausa</string>

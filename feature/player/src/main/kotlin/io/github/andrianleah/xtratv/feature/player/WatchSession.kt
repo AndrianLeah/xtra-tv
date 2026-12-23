@@ -29,6 +29,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Makes the watch session of the live stream a player screen shows. */
@@ -95,7 +97,7 @@ open class WatchSession(
     private var userId: String? = null
     private var token: String? = null
     /** The broadcast the minutes are for: the stream's, until one restarts. */
-    private var broadcast: String? = stream.streamId
+    private val broadcast = MutableStateFlow(stream.streamId)
     private val pending = mutableSetOf<String>()
     private val recent = LinkedHashSet<String>()
 
@@ -131,7 +133,7 @@ open class WatchSession(
 
     /** The channel's broadcast restarted while watched: [id] is the new one, for the minutes from now on. */
     open fun broadcastRestarted(id: String) {
-        broadcast = id
+        broadcast.value = id
     }
 
     /** The chat was shown or hidden: polls and predictions follow it. */
@@ -199,8 +201,9 @@ open class WatchSession(
 
     /** One tick a second: the clock counts only the seconds [playing] says were played. */
     private suspend fun minutes() {
-        if (broadcast == null) return
         val user = userId ?: return
+        // Unknown for a stream that has just started: the minutes wait for it.
+        val _ = broadcast.filterNotNull().first()
         clock.start()
         clock.update(playing(), elapsed())
         while (true) {
@@ -209,7 +212,7 @@ open class WatchSession(
             val minute = clock.takeMinuteIfDue(elapsed()) ?: continue
             val sent = quietly {
                 reporter.report(
-                    MinuteWatched(broadcast ?: continue, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
+                    MinuteWatched(broadcast.value ?: continue, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
                 )
             } ?: false
             log("minute $minute on ${stream.login} reported: $sent")

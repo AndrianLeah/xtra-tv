@@ -728,4 +728,19 @@ class ControlledVaftPlaylistTest {
         val third = waitOf("frontpage", from = opened)
         assertTrue("third break: $third ms; ${asks()}", third != null && third < 450)
     }
+
+    /** A break in mid-stream with an ad in every source: the window stops growing until something clean comes. */
+    @Test
+    fun aBreakWithNoCleanCopyStallsUntilTheStreamIsBack() {
+        network.playlists["replacement.m3u8"] = media(10..18, ads = (15..18).toSet())
+        publish(media(10..14))
+        assertEquals(false, splicer.isStalled())
+
+        publish(media(10..16, ads = setOf(15, 16)))
+        assertTrue("two new segments, both ads", splicer.isStalled())
+        assertEquals("not the wait of a stream that never started", false, splicer.isWaiting())
+
+        publish(media(12..18, ads = setOf(15, 16)))
+        assertEquals("the stream is back", false, splicer.isStalled())
+    }
 }

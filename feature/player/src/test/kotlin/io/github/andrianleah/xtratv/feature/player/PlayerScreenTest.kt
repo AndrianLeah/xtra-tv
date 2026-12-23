@@ -3,28 +3,45 @@ package io.github.andrianleah.xtratv.feature.player
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
+import com.github.andreyasadchy.xtra.player.hls.AdLog
+import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
+import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.designsystem.Waving
+import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.FollowStatus
-import kotlinx.coroutines.awaitCancellation
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.navigation.ZapList
+import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.Recording
+import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
@@ -36,33 +53,17 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
-import io.github.andrianleah.xtratv.core.designsystem.Waving
-import androidx.compose.ui.test.SemanticsMatcher
-import org.junit.Assert.assertFalse
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import com.github.andreyasadchy.xtra.player.hls.AdLog
-import io.github.andrianleah.xtratv.core.chat.ChatEventSource
-import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
-import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
-import io.github.andrianleah.xtratv.core.designsystem.px
-import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
-import io.github.andrianleah.xtratv.core.navigation.ZapEntry
-import io.github.andrianleah.xtratv.core.navigation.ZapList
-import io.github.andrianleah.xtratv.core.player.AdState
-import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
-import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import io.github.andrianleah.xtratv.core.twitch.MasterResult
-import io.github.andrianleah.xtratv.core.twitch.Recording
-import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
-import kotlinx.coroutines.flow.emptyFlow
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Rule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -734,5 +735,32 @@ class PlayerScreenTest {
         compose.runOnIdle { player.ended.tryEmit(Unit) }
         compose.waitForIdle()
         assertFalse("ended", view.keepScreenOn)
+    }
+
+    /** With a list to go on through, Try again still has the focus: OK opens the stream again. */
+    @Test
+    fun okOnTheErrorScreenTriesAgain() {
+        show(answers = FakeResolver(MasterResult.Failed(RuntimeException("no network")), MasterResult.Ready("https://usher/luna.m3u8")))
+        compose.onNodeWithText("Can’t open this stream").assertExists()
+        press(Key.DirectionCenter)
+        assertEquals(1, player.played.size)
+        compose.onNodeWithText("Can’t open this stream").assertDoesNotExist()
+        assertTrue("no arrow pressed", zaps.isEmpty())
+    }
+
+    /** Controls the remote reaches are seen: over the ad cover, not under it. */
+    @Test
+    fun theControlsShowOverTheAdCover() {
+        val store = MemorySettingsStore()
+        runBlocking { store.set(ChatSettings.shown, false) }
+        show(store)
+        compose.runOnIdle { player.adState.value = AdState.Waiting }
+        compose.waitForIdle()
+        press(Key.DirectionCenter)
+        // Compose lists the nodes in the order it draws them.
+        val tags = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true)
+            .fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
+        val cover = tags.indexOf("ad-cover")
+        assertTrue("$tags", cover >= 0 && cover < tags.indexOf("controls-layer"))
     }
 }

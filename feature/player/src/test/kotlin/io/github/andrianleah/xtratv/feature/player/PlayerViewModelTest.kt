@@ -1,5 +1,30 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.lifecycle.SavedStateHandle
+import com.github.andreyasadchy.xtra.player.hls.AdLog
+import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
+import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.chat.EmoteSource
+import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.navigation.ZapDirection
+import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.navigation.ZapList
+import io.github.andrianleah.xtratv.core.player.AdState
+import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.MasterResolver
+import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.Recording
+import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
+import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
@@ -9,57 +34,32 @@ import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.core.watch.RaidWatch
-import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
-import io.github.andrianleah.xtratv.core.navigation.ZapDirection
-import io.github.andrianleah.xtratv.core.navigation.ZapEntry
-import io.github.andrianleah.xtratv.core.navigation.ZapList
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.chat.ChatEventSource
-import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
-import io.github.andrianleah.xtratv.core.model.FollowStatus
-import io.github.andrianleah.xtratv.core.model.LiveStream
-import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import io.github.andrianleah.xtratv.core.chat.EmoteSource
-import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
-import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
-import kotlinx.coroutines.flow.emptyFlow
-import io.github.andrianleah.xtratv.core.player.AdState
-import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
-import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.twitch.FollowSource
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.MasterResolver
-import io.github.andrianleah.xtratv.core.twitch.MasterResult
-import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
-import io.github.andrianleah.xtratv.core.twitch.Recording
-import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
-import com.github.andreyasadchy.xtra.player.hls.AdLog
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.test.advanceTimeBy
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -84,13 +84,14 @@ class PlayerViewModelTest {
         zap: ZapList? = null,
         arrivedFrom: ZapDirection? = null,
         follows: FollowSource = FakeFollows(),
+        details: StreamInfoSource = StreamInfoSource { info },
     ) = PlayerViewModel(
         SavedStateHandle(
             mapOf(
                 "login" to login, "master" to master, "forceBreakAfterS" to forceBreakAfterS,
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
-        ), resolver, StreamInfoSource { info }, player,
+        ), resolver, details, player,
         store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
     )
 
@@ -1139,5 +1140,170 @@ class PlayerViewModelTest {
         assertEquals(LivePosition.Live, vm.position.value)
         assertEquals(false, vm.canRewind.value)
         assertTrue(vm.state.value is PlayerState.Playing)
+    }
+
+    // The stream recovers by itself.
+
+    private val down = MasterResult.Failed(java.io.IOException("no network"))
+
+    /** The network goes for a moment while a new address is asked for: the picture comes back, no error screen. */
+    @Test
+    fun aRecoveryThatFailsIsTriedAgain() = runTest(dispatcher) {
+        val resolver = FakeResolver(ready, down, down, ready)
+        val player = FakePlayer()
+        val vm = viewModel(resolver, player)
+        runCurrent()
+
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals("at once the first time", 2, resolver.calls)
+        advanceTimeBy(6_000); runCurrent()
+
+        assertEquals(4, resolver.calls)
+        assertEquals(2, player.played.size)
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+    }
+
+    /** Half a minute without an answer is the error screen, and Try again there opens the stream. */
+    @Test
+    fun tryAgainOpensTheStreamThatFailed() = runTest(dispatcher) {
+        val resolver = FakeResolver(ready, down, down, down, down, down, ready)
+        val player = FakePlayer()
+        val vm = viewModel(resolver, player)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        advanceTimeBy(29_999); runCurrent()
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        advanceTimeBy(1); runCurrent()
+        assertEquals(PlayerState.Failed, vm.state.value)
+
+        vm.retry()
+        runCurrent()
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(2, player.played.size)
+    }
+
+    /** A whole evening has more than five drops: they count only when the stream does not play in between. */
+    @Test
+    fun aRecoveryAfterAStretchOfPlayStartsTheCountAgain() = runTest(dispatcher) {
+        val drops = 12
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(*Array(drops + 1) { ready }), player)
+        runCurrent()
+        repeat(drops) {
+            // As the real player: what ends does not move.
+            player.moving.value = false
+            player.ended.tryEmit(Unit)
+            runCurrent()
+            player.moving.value = true
+            advanceTimeBy(PlayerViewModel.PLAYED_WELL_MS); runCurrent()
+        }
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(drops + 1, player.played.size)
+    }
+
+    /** Away and back while a new address was on its way: its late answer is the old visit's. */
+    @Test
+    fun aRecoveryLeftBehindTouchesNothing() = runTest(dispatcher) {
+        val late = CompletableDeferred<MasterResult>()
+        var asked = 0
+        val player = FakePlayer()
+        val resolver = object : MasterResolver {
+            override suspend fun resolve(login: String, playerType: String) = if (asked++ == 1) late.await() else ready
+        }
+        val vm = viewModel(resolver, player)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        vm.stop()
+        vm.resume()
+        runCurrent()
+        assertEquals(2, player.played.size)
+
+        late.complete(MasterResult.Offline)
+        runCurrent()
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertEquals(2, player.played.size)
+    }
+
+    /** The recording still plays when the live stream turns out to be over: not on under the end screen. */
+    @Test
+    fun backToLiveOnAnEndedBroadcastStopsTheRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, MasterResult.Offline)
+        runCurrent()
+        vm.rewind(10_000)
+        vm.backToLive()
+        runCurrent()
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+        assertEquals(1, player.stops)
+    }
+
+    /** One request lost at the start: the chat, the points and the raids come a moment later, not never. */
+    @Test
+    fun detailsThatFailAreAskedForAgain() = runTest(dispatcher) {
+        val sessions = Recorded()
+        var asked = 0
+        val vm = viewModel(FakeResolver(ready), FakePlayer(), sessions = sessions, details = { if (asked++ == 0) throw java.io.IOException("lost") else info })
+        runCurrent()
+        assertEquals(PlayerState.Playing(null), vm.state.value)
+        assertEquals(emptyList<String>(), sessions.calls)
+
+        advanceTimeBy(5_000); runCurrent()
+        assertEquals(PlayerState.Playing(info), vm.state.value)
+        assertTrue(sessions.calls.toString(), sessions.calls.isNotEmpty())
+        advanceTimeBy(600_000); runCurrent()
+        assertEquals("then no more", 2, asked)
+    }
+
+    /** The broadcast ended and another began: rewind goes into the new one's recording. */
+    @Test
+    fun aRestartedBroadcastHasItsOwnRecording() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable, Recording.Readable("2958400999", "new")), ready, ready)
+        runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        vm.rewind(10_000)
+        assertEquals(listOf("rec:new@10000"), player.recordings)
+    }
+
+    /** Not "this channel has no recording": the public proxies stay out of it, and the next answer counts. */
+    @Test
+    fun aLookupThatFailsIsAskedAgainWithTheProxiesOff() = runTest(dispatcher) {
+        val recordings = FakeRecordings(Recording.Unknown, readable)
+        val (vm, player) = liveWith(recordings)
+        runCurrent()
+        assertEquals(false, vm.canRewind.value)
+
+        advanceTimeBy(5_000); runCurrent()
+        assertEquals(true, vm.canRewind.value)
+        assertEquals(2, recordings.calls)
+        assertTrue(player.calls.toString(), "proxies:true" !in player.calls)
+    }
+
+    /** An ad waits and the lookup fails: it is asked again while the ad lasts, and the picture still moves. */
+    @Test
+    fun aBreakAsksAgainForARecordingItCouldNotLookUp() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(Recording.Unknown, Recording.Unknown, readable))
+        runCurrent()
+        player.adState.value = AdState.Waiting
+        advanceTimeBy(LiveTimeline.SWITCH_AFTER_WAITING_MS + LiveTimeline.ASK_IN_BREAK_MS); runCurrent()
+        assertEquals(LivePosition.Behind(BehindReason.AdBreak), vm.position.value)
+        assertEquals(listOf("rec:rec@0"), player.recordings)
+    }
+
+    /** Ten minutes into the recording the network drops: the recording was fine, and is there to go back to. */
+    @Test
+    fun aRecordingThatPlayedIsStillThereAfterADrop() = runTest(dispatcher) {
+        val (vm, player) = liveWith(FakeRecordings(readable), ready, ready)
+        runCurrent()
+        vm.rewind(10_000)
+        advanceTimeBy(600_000); runCurrent()
+        player.ended.tryEmit(Unit)
+        runCurrent()
+        assertEquals(LivePosition.Live, vm.position.value)
+        assertEquals(true, vm.canRewind.value)
+        vm.rewind(10_000)
+        assertEquals(listOf("rec:rec@10000", "rec:rec@10000"), player.recordings)
     }
 }

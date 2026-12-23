@@ -67,9 +67,13 @@ internal fun behindMs(durationMs: Long, positionMs: Long): Long = (durationMs - 
 internal fun jumpsToLiveEdge(liveStream: Boolean, itemLive: Boolean, liveOffsetMs: Long): Boolean =
     liveStream && itemLive && liveOffsetMs > LIVE_EDGE_SLACK_MS
 
-/** What the viewer watches while the splicer publishes from [playerType] (null: nothing it knows at this position). */
-internal fun adStateOf(waiting: Boolean, playerType: String?, height: Int?, frameRate: Float?): AdState = when {
-    waiting -> AdState.Waiting
+/**
+ * What the viewer watches while the splicer publishes from [playerType] (null: nothing it knows at this position).
+ * [waiting]: it has published nothing yet. [stalled]: it has nothing to publish in place of an ad; that is a wait only once
+ * the player is [buffering] too, what it had left having played.
+ */
+internal fun adStateOf(waiting: Boolean, stalled: Boolean, buffering: Boolean, playerType: String?, height: Int?, frameRate: Float?): AdState = when {
+    waiting || (stalled && buffering) -> AdState.Waiting
     playerType == null || playerType == ControlledVaftPlaylist.PLAYER_TYPES.first() -> AdState.Clean
     else -> AdState.AlternateSource(playerType, height, frameRate?.takeIf { it > 0f })
 }
@@ -328,7 +332,7 @@ class LivePlayer(
     private fun sample(splicer: ControlledVaftPlaylist): AdState {
         val epochUs = programTimeUs()
         val format = epochUs?.let(splicer::formatAt)
-        return adStateOf(splicer.isWaiting(), epochUs?.let(splicer::playerTypeAt), format?.height, format?.frameRate)
+        return adStateOf(splicer.isWaiting(), splicer.isStalled(), player.playbackState == Player.STATE_BUFFERING, epochUs?.let(splicer::playerTypeAt), format?.height, format?.frameRate)
     }
 
     /** Program date-time of the playing position: the published playlist starts at its first segment's time. */

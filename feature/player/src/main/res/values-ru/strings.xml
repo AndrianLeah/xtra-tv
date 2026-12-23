@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s не в сети</string>
     <string name="player_offline_body">Трансляция закончилась.</string>
     <string name="player_failed_title">Не удаётся открыть эту трансляцию</string>
-    <string name="player_failed_body">Проверьте сетевое подключение телевизора и попробуйте снова из раздела «Отслеживаемое».</string>
+    <string name="player_failed_body">Проверьте сетевое подключение телевизора.</string>
     <string name="zap_previous">Предыдущая трансляция: %1$s</string>
     <string name="zap_next">Следующая трансляция: %1$s</string>
     <string name="player_chat">Чат</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Эта трансляция только для подписчиков</string>
     <string name="vod_subs_body">Оформите платную подписку на %1$s в Twitch, чтобы посмотреть её.</string>
     <string name="vod_failed_title">Не удаётся воспроизвести эту трансляцию</string>
-    <string name="vod_failed_body">Проверьте сетевое подключение телевизора.</string>
     <string name="vod_back">Назад</string>
     <string name="player_play">Воспроизвести</string>
     <string name="player_pause">Пауза</string>

@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s 已离线</string>
     <string name="player_offline_body">直播已结束。</string>
     <string name="player_failed_title">无法打开此直播</string>
-    <string name="player_failed_body">请检查电视的网络连接，然后从“关注”中重试。</string>
+    <string name="player_failed_body">请检查电视的网络连接。</string>
     <string name="zap_previous">上一个直播：%1$s</string>
     <string name="zap_next">下一个直播：%1$s</string>
     <string name="player_chat">聊天</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">此直播仅限订阅者观看</string>
     <string name="vod_subs_body">在 Twitch 上订阅 %1$s 即可观看。</string>
     <string name="vod_failed_title">无法播放此直播</string>
-    <string name="vod_failed_body">请检查电视的网络连接。</string>
     <string name="vod_back">返回</string>
     <string name="player_play">播放</string>
     <string name="player_pause">暂停</string>

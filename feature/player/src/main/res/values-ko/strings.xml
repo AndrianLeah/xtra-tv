@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s 님은 오프라인입니다</string>
     <string name="player_offline_body">방송이 종료되었습니다.</string>
     <string name="player_failed_title">이 방송을 열 수 없습니다</string>
-    <string name="player_failed_body">TV의 네트워크 연결을 확인한 다음 팔로잉에서 다시 시도하세요.</string>
+    <string name="player_failed_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="zap_previous">이전 방송: %1$s</string>
     <string name="zap_next">다음 방송: %1$s</string>
     <string name="player_chat">채팅</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">구독자 전용 방송입니다</string>
     <string name="vod_subs_body">보려면 Twitch에서 %1$s 채널을 구독하세요.</string>
     <string name="vod_failed_title">이 방송을 재생할 수 없습니다</string>
-    <string name="vod_failed_body">TV의 네트워크 연결을 확인하세요.</string>
     <string name="vod_back">뒤로</string>
     <string name="player_play">재생</string>
     <string name="player_pause">일시정지</string>

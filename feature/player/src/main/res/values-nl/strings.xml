@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s is offline</string>
     <string name="player_offline_body">De stream is afgelopen.</string>
     <string name="player_failed_title">Deze stream kan niet worden geopend</string>
-    <string name="player_failed_body">Controleer de netwerkverbinding van de tv en probeer het opnieuw vanuit Volgend.</string>
+    <string name="player_failed_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="zap_previous">Vorige stream: %1$s</string>
     <string name="zap_next">Volgende stream: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Deze uitzending is alleen voor abonnees</string>
     <string name="vod_subs_body">Abonneer je op %1$s op Twitch om te kijken.</string>
     <string name="vod_failed_title">Deze uitzending kan niet worden afgespeeld</string>
-    <string name="vod_failed_body">Controleer de netwerkverbinding van de tv.</string>
     <string name="vod_back">Terug</string>
     <string name="player_play">Afspelen</string>
     <string name="player_pause">Pauzeren</string>

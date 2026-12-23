@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s ist offline</string>
     <string name="player_offline_body">Der Stream ist beendet.</string>
     <string name="player_failed_title">Dieser Stream lässt sich nicht öffnen</string>
-    <string name="player_failed_body">Prüfe die Netzwerkverbindung des Fernsehers und versuche es unter „Gefolgt“ erneut.</string>
+    <string name="player_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="zap_previous">Vorheriger Stream: %1$s</string>
     <string name="zap_next">Nächster Stream: %1$s</string>
     <string name="player_chat">Chat</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Dieser Stream ist nur für Abonnenten</string>
     <string name="vod_subs_body">Abonniere %1$s auf Twitch, um ihn anzusehen.</string>
     <string name="vod_failed_title">Dieser Stream lässt sich nicht abspielen</string>
-    <string name="vod_failed_body">Prüfe die Netzwerkverbindung des Fernsehers.</string>
     <string name="vod_back">Zurück</string>
     <string name="player_play">Wiedergabe</string>
     <string name="player_pause">Pause</string>

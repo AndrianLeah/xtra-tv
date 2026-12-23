@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s jest offline</string>
     <string name="player_offline_body">Transmisja się zakończyła.</string>
     <string name="player_failed_title">Nie można otworzyć tej transmisji</string>
-    <string name="player_failed_body">Sprawdź połączenie sieciowe telewizora i spróbuj ponownie z ekranu Obserwowane.</string>
+    <string name="player_failed_body">Sprawdź połączenie sieciowe telewizora.</string>
     <string name="zap_previous">Poprzednia transmisja: %1$s</string>
     <string name="zap_next">Następna transmisja: %1$s</string>
     <string name="player_chat">Czat</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Ta transmisja jest tylko dla subskrybentów</string>
     <string name="vod_subs_body">Zasubskrybuj %1$s na Twitchu, aby ją obejrzeć.</string>
     <string name="vod_failed_title">Nie można odtworzyć tej transmisji</string>
-    <string name="vod_failed_body">Sprawdź połączenie sieciowe telewizora.</string>
     <string name="vod_back">Wstecz</string>
     <string name="player_play">Odtwórz</string>
     <string name="player_pause">Wstrzymaj</string>

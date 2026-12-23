@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.HermesTopic
 import io.github.andrianleah.xtratv.core.watch.Poll
@@ -30,8 +31,8 @@ class WatchSessionTest {
     private var playing = true
     private var clockSetForward = 0L
 
-    private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok") = WatchSession(
-        watchedStream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
+    private fun TestScope.session(person: Person? = signedInPerson, token: String? = "tok", stream: LiveStream = watchedStream) = WatchSession(
+        stream, WatchPeople(person), WatchTokens(token), hermes, reporter, points, predictions,
         WatchClock(nextOffset = { 10 }), playing = { playing }, scope = backgroundScope,
         now = { testScheduler.currentTime + clockSetForward }, elapsed = { testScheduler.currentTime },
     )
@@ -275,5 +276,16 @@ class WatchSessionTest {
         session.stayHere()
         assertNull(session.raid.value)
         assertEquals("r1", session.stayed.value?.id)
+    }
+
+    /** Twitch gives a stream that has just started no broadcast id yet: the minutes begin when it is known. */
+    @Test
+    fun aBroadcastKnownLaterStartsTheMinutes() = runTest {
+        val session = session(stream = watchedStream.copy(streamId = null)).apply { start(chatShown = false) }
+        advanceTimeBy(60_000)
+        assertTrue(reporter.minutes.isEmpty())
+        session.broadcastRestarted("s1")
+        advanceTimeBy(10_001)
+        assertEquals(listOf("s1"), reporter.minutes.map { it.broadcastId })
     }
 }

@@ -85,7 +85,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
             }
             ClipState.Ended -> ClipEnded(playback, onReplay = viewModel::replay, onLeave = onLeave)
             ClipState.Missing -> VodMessage(DesignR.drawable.ic_clip, stringResource(R.string.clip_missing_title), stringResource(R.string.clip_missing_body), onLeave)
-            ClipState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.clip_failed_title), stringResource(R.string.vod_failed_body), onLeave, viewModel::retry)
+            ClipState.Failed -> VodMessage(DesignR.drawable.ic_info, stringResource(R.string.clip_failed_title), stringResource(R.string.player_failed_body), onLeave, viewModel::retry)
         }
         if (playing) {
             when (shell.ui.panel) {

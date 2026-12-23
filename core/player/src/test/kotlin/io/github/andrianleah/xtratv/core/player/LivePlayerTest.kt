@@ -349,11 +349,11 @@ class LivePlayerTest {
     @Test
     fun adStateFollowsTheSplicer() {
         val first = ControlledVaftPlaylist.PLAYER_TYPES.first()
-        assertEquals(AdState.Waiting, adStateOf(waiting = true, playerType = "embed", height = 720, frameRate = 60f))
-        assertEquals(AdState.Clean, adStateOf(waiting = false, playerType = null, height = null, frameRate = null))
-        assertEquals(AdState.Clean, adStateOf(waiting = false, playerType = first, height = null, frameRate = null))
-        assertEquals(AdState.AlternateSource("embed", 720, 60f), adStateOf(waiting = false, playerType = "embed", height = 720, frameRate = 60f))
-        assertEquals("a copy without a frame rate", AdState.AlternateSource("embed", 720, null), adStateOf(waiting = false, playerType = "embed", height = 720, frameRate = -1f))
+        assertEquals(AdState.Waiting, adStateOf(waiting = true, stalled = false, buffering = true, playerType = "embed", height = 720, frameRate = 60f))
+        assertEquals(AdState.Clean, adStateOf(waiting = false, stalled = false, buffering = true, playerType = null, height = null, frameRate = null))
+        assertEquals(AdState.Clean, adStateOf(waiting = false, stalled = false, buffering = true, playerType = first, height = null, frameRate = null))
+        assertEquals(AdState.AlternateSource("embed", 720, 60f), adStateOf(waiting = false, stalled = false, buffering = true, playerType = "embed", height = 720, frameRate = 60f))
+        assertEquals("a copy without a frame rate", AdState.AlternateSource("embed", 720, null), adStateOf(waiting = false, stalled = false, buffering = true, playerType = "embed", height = 720, frameRate = -1f))
     }
 
     private fun video(height: Int, frameRate: Float) = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setHeight(height).setFrameRate(frameRate).build()
@@ -407,5 +407,13 @@ class LivePlayerTest {
         assertEquals(Quality(720, 60f), player.playingQuality.value)
         player.stop()
         assertNull(player.playingQuality.value)
+    }
+
+    /** A break in mid-stream with no clean copy anywhere: what is buffered plays, then it is a wait like the one at the start. */
+    @Test
+    fun aStallIsAWaitOnceTheBufferIsEmpty() {
+        assertEquals(AdState.Clean, adStateOf(waiting = false, stalled = true, buffering = false, playerType = null, height = null, frameRate = null))
+        assertEquals(AdState.Waiting, adStateOf(waiting = false, stalled = true, buffering = true, playerType = null, height = null, frameRate = null))
+        assertEquals("rebuffering without an ad", AdState.Clean, adStateOf(waiting = false, stalled = false, buffering = true, playerType = null, height = null, frameRate = null))
     }
 }

@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s est hors ligne</string>
     <string name="player_offline_body">Le direct est terminé.</string>
     <string name="player_failed_title">Impossible d’ouvrir ce direct</string>
-    <string name="player_failed_body">Vérifiez la connexion réseau de la TV, puis réessayez depuis Suivis.</string>
+    <string name="player_failed_body">Vérifiez la connexion réseau de la TV.</string>
     <string name="zap_previous">Direct précédent : %1$s</string>
     <string name="zap_next">Direct suivant : %1$s</string>
     <string name="player_chat">Chat</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Cette rediffusion est réservée aux abonnés</string>
     <string name="vod_subs_body">Abonnez-vous à %1$s sur Twitch pour la regarder.</string>
     <string name="vod_failed_title">Impossible de lire cette rediffusion</string>
-    <string name="vod_failed_body">Vérifiez la connexion réseau de la TV.</string>
     <string name="vod_back">Retour</string>
     <string name="player_play">Lecture</string>
     <string name="player_pause">Pause</string>

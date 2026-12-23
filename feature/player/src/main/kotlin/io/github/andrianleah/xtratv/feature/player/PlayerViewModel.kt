@@ -12,7 +12,6 @@ import io.github.andrianleah.xtratv.core.chat.ChatSession
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.model.LiveStream
-import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
@@ -41,15 +40,17 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -133,9 +134,13 @@ class PlayerViewModel @Inject constructor(
     private val _selected = MutableStateFlow<Quality?>(null)
     val selectedQuality: StateFlow<Quality?> = _selected.asStateFlow()
 
-    private var job: Job? = null
-    private var backJob: Job? = null
+    /** What starts the stream: [open], [recover] or [backToLive]. One at a time, and none after [stop]. */
+    private var starting: Job? = null
+    private var details: Job? = null
+
+    /** Recoveries since the stream last played for [PLAYED_WELL_MS]: each waits longer than the one before it. */
     private var recoveries = 0
+
     /** The screen shows this stream (from [open] to [stop]); a live screen left in the back stack ignores the shared player. */
     private var active = false
 
@@ -250,13 +255,23 @@ class PlayerViewModel @Inject constructor(
         toggle.load(login)
         open()
         viewModelScope.launch { player.ended.collect { recover() } }
+        viewModelScope.launch {
+            player.moving.collectLatest { moving ->
+                if (!moving) return@collectLatest
+                delay(PLAYED_WELL_MS)
+                recoveries = 0
+            }
+        }
         viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it) } }
         viewModelScope.launch { watch.flatMapLatest { it?.raidFollow ?: emptyFlow() }.collect { followRaid(it) } }
         // Ended or failed: nothing plays, so nothing is reported. Ended under a raid card: the raid first, while the session knows it.
         viewModelScope.launch {
             state.collect {
                 if (it is PlayerState.Offline) endedDuringRaid()
-                if (it is PlayerState.Offline || it is PlayerState.Failed) stopWatching()
+                if (it is PlayerState.Offline || it is PlayerState.Failed) {
+                    details?.cancel()
+                    stopWatching()
+                }
             }
         }
     }
@@ -275,49 +290,69 @@ class PlayerViewModel @Inject constructor(
         watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
     }
 
-    /** A fresh playlist after the stream ended: a broadcast restarted meanwhile has a new id, which the minutes must use. */
-    private fun followBroadcast() {
-        viewModelScope.launch {
-            val id = quietly { streamInfo.streamInfo(login)?.streamId } ?: return@launch
-            if (active) watch.value?.broadcastRestarted(id)
-        }
-    }
-
     private fun stopWatching() {
         watch.value?.stop()
         watch.value = null
     }
 
+    private fun start(how: suspend () -> Unit) {
+        starting?.cancel()
+        starting = viewModelScope.launch { how() }
+    }
+
     /** Opens the channel: a fresh token and the live edge. */
     fun open() {
-        job?.cancel()
-        backJob?.cancel()
         recoveries = 0
         active = true
         timeline.reset()
         _state.value = PlayerState.Opening
-        job = viewModelScope.launch {
-            val details = async { quietly { streamInfo.streamInfo(login) } }
+        loadDetails()
+        start {
             // Debug builds can pass a playlist (ad tests); it is used once, then the channel resolves normally.
             val url = debugMaster?.also { debugMaster = null } ?: when (val result = resolver.resolve(login)) {
                 is MasterResult.Ready -> result.url
-                MasterResult.Offline -> return@launch run { details.cancel(); offlineOnOpening() }
-                is MasterResult.Failed -> return@launch run { details.cancel(); _state.value = PlayerState.Failed }
+                MasterResult.Offline -> return@start offlineOnOpening()
+                is MasterResult.Failed -> return@start run { _state.value = PlayerState.Failed }
             }
-            // The app has one player: apply this screen's choice (Auto at first), never the last channel's.
-            player.selectQuality(_selected.value)
-            player.play(login, url)
+            play(url)
             _state.value = PlayerState.Playing(null)
             // A broadcast plays: the last one's raid is over.
             _raided.value = null
             // Watched from here on: if it ends, it says so, and never moves on by itself.
             saved[ARRIVED_FROM] = null
-            timeline.lookUp()
-            val info = details.await()
+            timeline.started()
+        }
+    }
+
+    /** Try again, on the screen of a stream that could not be opened. */
+    fun retry() {
+        if (_state.value == PlayerState.Failed) open()
+    }
+
+    private fun play(url: String) {
+        // The app has one player: apply this screen's choice (Auto at first), never the last channel's.
+        player.selectQuality(_selected.value)
+        player.play(login, url)
+    }
+
+    /**
+     * What plays: for the screen, the chat (its emote services know channels by id) and the points. Asked for until Twitch
+     * answers, or a request lost at the start would cost them all for as long as the stream is on; and again after a
+     * recovery, as a broadcast that restarted has a new id, which the minutes must use.
+     */
+    private fun loadDetails() {
+        details?.cancel()
+        details = viewModelScope.launch {
+            val info = untilAnswered { streamInfo.streamInfo(login) }
+            val _ = _state.first { it is PlayerState.Playing }
             _state.value = PlayerState.Playing(info)
-            info?.let(::startWatching)
-            // The emote services know channels by id, which the stream details carry.
-            info?.userId?.takeIf { it.isNotBlank() }?.let { chat.open(login, it) }
+            val session = watch.value
+            if (session != null) {
+                info.streamId?.let(session::broadcastRestarted)
+            } else {
+                startWatching(info)
+                if (info.userId.isNotBlank()) chat.open(login, info.userId)
+            }
         }
     }
 
@@ -351,8 +386,8 @@ class PlayerViewModel @Inject constructor(
         // Leaving while it plays: the raid stayed away from is the session's to say, and one called off since is forgotten.
         watch.value?.let { _raided.value = it.stayed.value?.entry() }
         stopWatching()
-        job?.cancel()
-        backJob?.cancel()
+        starting?.cancel()
+        details?.cancel()
         timeline.stop()
         chat.close()
         player.stop()
@@ -369,18 +404,23 @@ class PlayerViewModel @Inject constructor(
     /** Behind: forward by [stepMs]. */
     fun forward(stepMs: Long) = timeline.forward(stepMs)
 
-    /** The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays on and the screen says so. */
+    /**
+     * The live stream again, through the splicer; the chat was never behind. If it cannot be resolved, the recording plays
+     * on and the screen says so. Nothing while a start is already on its way: it leads to the live stream too.
+     */
     fun backToLive() {
-        if (timeline.position.value == LivePosition.Live || _state.value !is PlayerState.Playing) return
-        backJob?.cancel()
-        backJob = viewModelScope.launch {
+        if (timeline.position.value == LivePosition.Live || _state.value !is PlayerState.Playing || starting?.isActive == true) return
+        start {
             when (val result = resolver.resolve(login)) {
                 is MasterResult.Ready -> {
-                    player.selectQuality(_selected.value)
-                    player.play(login, result.url)
+                    play(result.url)
                     timeline.wentLive("viewer")
                 }
-                MasterResult.Offline -> _state.value = PlayerState.Offline(login)
+                MasterResult.Offline -> {
+                    // The recording still plays: not under the end screen.
+                    player.stop()
+                    _state.value = PlayerState.Offline(login)
+                }
                 is MasterResult.Failed -> timeline.liveUnavailable()
             }
         }
@@ -388,30 +428,35 @@ class PlayerViewModel @Inject constructor(
 
     /**
      * The stream ended or stopped loading: still live means a fresh playlist, otherwise it is offline. Behind, this is
-     * the recording's end or error: the same check, so a broadcast that ended shows as ended.
+     * the recording's end or error: the same check, so a broadcast that ended shows as ended. A network that is gone for
+     * a moment is waited for, longer each time, before the error screen.
      */
-    private suspend fun recover() {
-        if (!active) return
-        val playing = _state.value as? PlayerState.Playing ?: return
-        if (++recoveries > MAX_RECOVERIES) return run { _state.value = PlayerState.Failed }
+    private fun recover() {
+        if (!active || _state.value !is PlayerState.Playing) return
         if (timeline.position.value is LivePosition.Behind) timeline.leftRecording()
-        val result = resolver.resolve(login)
-        // Left meanwhile (an arrow, Back): the app's one player is another screen's now.
-        if (!active) return
-        when (result) {
-            is MasterResult.Ready -> {
-                player.play(login, result.url)
-                timeline.wentLive("recovery")
-                _state.value = playing
-                followBroadcast()
+        start {
+            while (true) {
+                val wait = RECOVERY_WAITS_MS.getOrNull(recoveries++) ?: return@start run { _state.value = PlayerState.Failed }
+                delay(wait)
+                when (val result = resolver.resolve(login)) {
+                    is MasterResult.Ready -> {
+                        play(result.url)
+                        timeline.lookUp()
+                        timeline.wentLive("recovery")
+                        loadDetails()
+                        return@start
+                    }
+                    MasterResult.Offline -> return@start run { _state.value = PlayerState.Offline(login) }
+                    is MasterResult.Failed -> Unit
+                }
             }
-            MasterResult.Offline -> _state.value = PlayerState.Offline(login)
-            is MasterResult.Failed -> _state.value = PlayerState.Failed
         }
     }
 
-    private companion object {
-        const val MAX_RECOVERIES = 3
-        const val ARRIVED_FROM = "arrivedFrom"
+    internal companion object {
+        /** Before each recovery in a row: half a minute in all. */
+        val RECOVERY_WAITS_MS = listOf(0L, 2_000L, 4_000L, 8_000L, 16_000L)
+        const val PLAYED_WELL_MS = 60_000L
+        private const val ARRIVED_FROM = "arrivedFrom"
     }
 }

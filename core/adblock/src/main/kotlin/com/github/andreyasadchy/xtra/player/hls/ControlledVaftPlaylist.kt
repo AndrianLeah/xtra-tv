@@ -122,6 +122,8 @@ class ControlledVaftPlaylist(
         var alternateLogged = false
         /** When a stall was last logged; MIN_VALUE while the window grows. */
         var lastStallLogMs = Long.MIN_VALUE
+        /** The last playlist ended in ads and nothing could be published in their place. */
+        @Volatile var stalled = false
         @Volatile var visible: List<Published> = emptyList()
         /** [visible]'s segments with offsets relative to its first, as [snapshot] publishes them. */
         var visibleSegments = emptyList<HlsMediaPlaylist.Segment>()
@@ -262,6 +264,9 @@ class ControlledVaftPlaylist(
     /** Whether nothing has been published yet because every source still shows an ad. */
     fun isWaiting(): Boolean = currentFeed?.let { synchronized(it) { it.published.isEmpty() } } ?: false
 
+    /** Whether the last playlist only added ads and no source had a clean copy: what is buffered still plays, then nothing does. */
+    fun isStalled(): Boolean = currentFeed?.stalled ?: false
+
     fun transform(uri: Uri, playlist: HlsPlaylist, raw: String): HlsPlaylist {
         if (playlist is HlsMultivariantPlaylist) {
             playlist.variants.forEach { formats[route(it.url)] = it.format }
@@ -332,6 +337,7 @@ class ControlledVaftPlaylist(
             recoverExpiredWindow(feed, playlist, blocked, now, format = format)
             // append inspects the same aligned timeline used for publication.
             val last = feed.published.lastOrNull()
+            feed.stalled = tailBlocked && last?.sequence == before
             val needsResolution = tailBlocked || blockedAhead ||
                 (!primaryExtended && feed.candidate != null) || (last != null && last.playerType != primaryType)
             if (!needsResolution && primaryExtended) {

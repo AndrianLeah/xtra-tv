@@ -157,42 +157,45 @@ fun PlayerScreen(
                 column.padding(start = margin, top = margin, end = margin).width(chatStyle.width.px.px - XtraTheme.space.chatX * 2)
             },
         )
+        // The cover first: the controls, raised to its layer while it shows, and the panels are drawn over it.
+        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         when (val current = state) {
             PlayerState.Opening -> Opening()
             is PlayerState.Playing -> if (shell.ui.controlsVisible) {
-                Controls(
-                    current.info, viewModel.login, qualities, selected, shell.ui.panel,
-                    layout = if (beside) ControlsLayout.Beside else if (chatShown) ControlsLayout.OverWithChat else ControlsLayout.Full,
-                    chatSide = chatStyle.side,
-                    chatWidth = chatStyle.width.px,
-                    onOpen = { shell.send(UiEvent.Open(it)) },
-                    live = LiveBarState(
-                        position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
-                        canRewind = canRewind, playing = moving,
-                        onRewind = { viewModel.rewind(it) },
-                        onSeek = { to ->
-                            val delta = to - positionMs
-                            if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
-                            positionMs = to
+                Box(Modifier.fillMaxSize().zIndex(if (covered) COVER_LAYER else 0f).testTag("controls-layer")) {
+                    Controls(
+                        current.info, viewModel.login, qualities, selected, shell.ui.panel,
+                        layout = if (beside) ControlsLayout.Beside else if (chatShown) ControlsLayout.OverWithChat else ControlsLayout.Full,
+                        chatSide = chatStyle.side,
+                        chatWidth = chatStyle.width.px,
+                        onOpen = { shell.send(UiEvent.Open(it)) },
+                        live = LiveBarState(
+                            position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
+                            canRewind = canRewind, playing = moving,
+                            onRewind = { viewModel.rewind(it) },
+                            onSeek = { to ->
+                                val delta = to - positionMs
+                                if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
+                                positionMs = to
+                            },
+                            onBackToLive = { viewModel.backToLive() },
+                        ),
+                        zap = zap,
+                        first = pill,
+                        follow = follow,
+                        onFollow = {
+                            (follow as? FollowState.Shown)?.press(viewModel::follow, onAsk = { shell.send(UiEvent.Open(Panel.Unfollow)) }, onRetry = viewModel::retryFollow)
                         },
-                        onBackToLive = { viewModel.backToLive() },
-                    ),
-                    zap = zap,
-                    first = pill,
-                    follow = follow,
-                    onFollow = {
-                        (follow as? FollowState.Shown)?.press(viewModel::follow, onAsk = { shell.send(UiEvent.Open(Panel.Unfollow)) }, onRetry = viewModel::retryFollow)
-                    },
-                )
+                    )
+                }
             }
             is PlayerState.Offline -> Ended(
                 stringResource(R.string.player_offline_title, current.login),
                 stringResource(if (zap.previous != null || zap.next != null) R.string.player_offline_next else R.string.player_offline_body), onLeave, zap, login = current.login,
                 raided = raided, onRaided = { viewModel.openRaided()?.let(onZap) },
             )
-            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap)
+            PlayerState.Failed -> Ended(stringResource(R.string.player_failed_title), stringResource(R.string.player_failed_body), onLeave, zap, onRetry = viewModel::retry)
         }
-        if (covered) SkippingAd(Modifier.zIndex(COVER_LAYER))
         // The chips sit at the video's top right: past the chat column when it is on the right.
         val space = XtraTheme.space
         val chatOnTheRight = clear.chatOnTheRight

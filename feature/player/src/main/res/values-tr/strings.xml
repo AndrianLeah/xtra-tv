@@ -20,7 +20,7 @@
     <string name="player_offline_title">%1$s çevrimdışı</string>
     <string name="player_offline_body">Yayın sona erdi.</string>
     <string name="player_failed_title">Bu yayın açılamıyor</string>
-    <string name="player_failed_body">TV’nin ağ bağlantısını kontrol et, sonra Takip Edilenler’den tekrar dene.</string>
+    <string name="player_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="zap_previous">Önceki yayın: %1$s</string>
     <string name="zap_next">Sonraki yayın: %1$s</string>
     <string name="player_chat">Sohbet</string>
@@ -81,7 +81,6 @@
     <string name="vod_subs_title">Bu yayın yalnızca abonelere açık</string>
     <string name="vod_subs_body">İzlemek için Twitch’te %1$s kanalına abone ol.</string>
     <string name="vod_failed_title">Bu yayın oynatılamıyor</string>
-    <string name="vod_failed_body">TV’nin ağ bağlantısını kontrol et.</string>
     <string name="vod_back">Geri</string>
     <string name="player_play">Oynat</string>
     <string name="player_pause">Duraklat</string>
