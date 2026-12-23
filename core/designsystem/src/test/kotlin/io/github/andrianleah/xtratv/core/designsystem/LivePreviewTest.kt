@@ -1,35 +1,98 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
-import androidx.compose.foundation.layout.Column
+import android.content.Context
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
+import coil3.ColorImage
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
+import coil3.Uri
 import coil3.annotation.DelicateCoilApi
+import coil3.decode.DataSource
+import coil3.fetch.Fetcher
+import coil3.fetch.ImageFetchResult
 import coil3.intercept.Interceptor
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.ImageResult
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
 
 /** A channel's preview has one address for ever, and a new picture behind it every few minutes. */
 @OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LivePreviewTest {
     @get:Rule val compose = createComposeRule()
 
-    /** The recording loader is process-wide: put Coil's default back after each test. */
+    private val url = "https://cdn/live_user_luna-640x360.jpg"
+    private val minute = 60_000L
+
+    /** The time the previews read. */
+    private var now = 100 * minute
+
+    /** What was asked of the image loader, and what Twitch answers to each: a picture all of one colour, or none. */
+    private val asked = mutableListOf<ImageRequest>()
+    private var answer: suspend () -> Color? = { Color.Red }
+
+    private val loader by lazy {
+        ImageLoader.Builder(ApplicationProvider.getApplicationContext<Context>())
+            .fetcherCoroutineContext(Dispatchers.Unconfined)
+            .components {
+                add(object : Interceptor {
+                    override suspend fun intercept(chain: Interceptor.Chain): ImageResult { asked += chain.request; return chain.proceed() }
+                })
+                add(Fetcher.Factory<Uri> { _, _, _ ->
+                    Fetcher { ImageFetchResult(ColorImage((answer() ?: throw IOException("down")).toArgb(), 640, 360), isSampled = false, DataSource.NETWORK) }
+                })
+            }
+            .build()
+    }
+
+    /** The loader is process-wide: Coil's default is put back after each test. */
+    @Before
+    fun setImageLoader() = SingletonImageLoader.setUnsafe(loader)
+
     @After
     fun resetImageLoader() = SingletonImageLoader.reset()
 
-    private val url = "https://cdn/live_user_luna-640x360.jpg"
-    private val minute = 60_000L
+    private val tag = Modifier.size(398.px, 224.px).testTag("preview")
+
+    /** The colour of the picture on the screen now. */
+    private fun shown(): Color = compose.onNodeWithTag("preview").captureToImage().toPixelMap().let { it[it.width / 2, it.height / 2] }
+
+    /** [minutes] pass on the TV, with the page on the screen. */
+    private fun pass(minutes: Long) {
+        now += minutes * minute
+        compose.mainClock.advanceTimeBy(minutes * minute)
+        compose.waitForIdle()
+    }
 
     @Test
     fun aPictureIsKeptForFiveMinutes() {
@@ -39,25 +102,92 @@ class LivePreviewTest {
         assertNotEquals("each channel has its own", key, previewKey("https://cdn/live_user_nova-640x360.jpg", 100 * minute))
     }
 
-    /** The one before it stays on screen until the new one is there; on the disk it would only take the room of pictures that last. */
+    /** On the disk it would only take the room of pictures that last. */
     @Test
-    fun aLaterPictureIsAskedForAgain() {
-        val asked = mutableListOf<ImageRequest>()
-        SingletonImageLoader.setUnsafe(
-            ImageLoader.Builder(ApplicationProvider.getApplicationContext<android.content.Context>()).components {
-                add(object : Interceptor {
-                    override suspend fun intercept(chain: Interceptor.Chain): ImageResult { asked += chain.request; return chain.proceed() }
-                })
-            }.build(),
-        )
-        compose.setContent { XtraTvTheme { Column { LivePreview(url, nowMs = { 100 * minute }); LivePreview(url, nowMs = { 106 * minute }) } } }
+    fun aPictureStaysOffTheDisk() {
+        compose.setContent { XtraTvTheme { LivePreview(url, tag) { now } } }
         compose.waitForIdle()
+        assertEquals(url, asked.single().data)
+        assertEquals(CachePolicy.DISABLED, asked.single().diskCachePolicy)
+    }
 
-        val byKey = asked.associateBy { it.memoryCacheKey }
-        assertEquals(setOf(previewKey(url, 100 * minute), previewKey(url, 106 * minute)), byKey.keys)
-        val later = checkNotNull(byKey[previewKey(url, 106 * minute)])
-        assertEquals(url, later.data)
-        assertEquals(previewKey(url, 100 * minute), later.placeholderMemoryCacheKey?.key)
-        assertEquals(CachePolicy.DISABLED, later.diskCachePolicy)
+    /** A page left open: its previews are asked for again every five minutes, and only the last picture of each is remembered. */
+    @Test
+    fun aPictureStillOnThePageIsAskedForAgain() {
+        compose.setContent { XtraTvTheme { LivePreview(url, tag) { now } } }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+        pass(4)
+        assertEquals("still young", 1, asked.size)
+
+        answer = { Color.Blue }
+        pass(1)
+        assertEquals(listOf(100, 105).map { previewKey(url, it * minute) }, asked.map { it.memoryCacheKey })
+        assertEquals(Color.Blue, shown())
+        assertEquals(listOf(previewKey(url, 105 * minute)), loader.memoryCache!!.keys.map { it.key })
+
+        pass(5)
+        assertEquals("and again", 3, asked.size)
+    }
+
+    /** While the new picture comes, and for good when it does not, the last one stays. */
+    @Test
+    fun theLastPictureStaysWhenTheNextDoesNotLoad() {
+        compose.setContent { XtraTvTheme { LivePreview(url, tag) { now } } }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+
+        val next = CompletableDeferred<Color?>()
+        answer = { next.await() }
+        pass(5)
+        assertEquals(2, asked.size)
+        assertEquals("on its way", Color.Red, shown())
+        next.complete(null)
+        compose.waitForIdle()
+        assertEquals("failed", Color.Red, shown())
+
+        answer = { Color.Blue }
+        pass(5)
+        assertEquals("the next one is asked for all the same", Color.Blue, shown())
+    }
+
+    /** Back from a stream watched for a while, the page is made anew: the pictures it showed before are there until the new ones are. */
+    @Test
+    fun theLastPictureIsShownAfterALongAbsence() {
+        var page by mutableStateOf(true)
+        compose.setContent { XtraTvTheme { if (page) LivePreview(url, tag) { now } } }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+        compose.runOnIdle { page = false }
+        pass(25)
+        assertEquals("nobody looks at it", 1, asked.size)
+
+        val next = CompletableDeferred<Color?>()
+        answer = { next.await() }
+        compose.runOnIdle { page = true }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+        next.complete(Color.Blue)
+        compose.waitForIdle()
+        assertEquals(Color.Blue, shown())
+    }
+
+    /** The TV slept with the page open, and its timers with it: the picture is asked for as soon as the page shows again, not minutes later. */
+    @Test
+    fun aPictureIsAskedForWhenThePageShowsAgain() {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.setContent { CompositionLocalProvider(LocalLifecycleOwner provides owner) { XtraTvTheme { LivePreview(url, tag) { now } } } }
+        compose.waitForIdle()
+        compose.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.CREATED }
+        now += 60 * minute
+        compose.waitForIdle()
+        assertEquals(1, asked.size)
+
+        compose.runOnIdle { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.waitForIdle()
+        assertEquals(2, asked.size)
     }
 }
