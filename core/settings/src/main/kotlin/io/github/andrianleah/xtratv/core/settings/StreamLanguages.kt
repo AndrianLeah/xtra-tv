@@ -1,19 +1,12 @@
 package io.github.andrianleah.xtratv.core.settings
 
 import io.github.andrianleah.xtratv.core.model.enumOrNull
-import io.github.andrianleah.xtratv.core.designsystem.R
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 
-/**
- * The languages chosen once for every list; empty is all languages. It is never shown in Settings (its only option is
- * the empty set): the panels of the lists edit it. Saved as the names joined by `,`.
- */
-val StreamLanguagesSetting: ChoiceSetting<Set<StreamLanguage>> = ChoiceSetting(
+/** The languages chosen once for every list, edited in the lists' panels; empty is all languages. Saved as the names joined by `,`. */
+val StreamLanguagesSetting: SavedText<Set<StreamLanguage>> = SavedText(
     key = "stream_languages",
-    title = R.string.designsystem_language,
     default = emptySet(),
-    options = listOf(emptySet()),
-    label = { R.string.designsystem_all_languages },
     encode = { languages -> languages.joinToString(",") { it.name } },
     decode = { text -> text.split(',').mapNotNull { name -> enumOrNull<StreamLanguage>(name) }.toSet() },
 )

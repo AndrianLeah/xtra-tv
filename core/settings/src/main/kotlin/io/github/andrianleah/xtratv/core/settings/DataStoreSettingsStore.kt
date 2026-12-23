@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 
 /**
- * Settings saved on the TV in one DataStore file: switches as booleans, choices as their encoded text. A disk that fails
+ * Settings saved on the TV in one DataStore file: switches as booleans, everything else as its encoded text. A disk that fails
  * (full, say) is never the screen's problem: what cannot be read is at its default, and read again a little later; what
  * cannot be written stays as it was.
  */
@@ -26,14 +26,14 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
         true
     }
 
-    override fun <T> flow(setting: Setting<T>): Flow<T> = data.map { read(it, setting) }.distinctUntilChanged()
+    override fun <T> flow(setting: StoredValue<T>): Flow<T> = data.map { read(it, setting) }.distinctUntilChanged()
 
-    override suspend fun <T> set(setting: Setting<T>, value: T) {
+    override suspend fun <T> set(setting: StoredValue<T>, value: T) {
         try {
             val _ = dataStore.edit { prefs ->
                 when (setting) {
                     is SwitchSetting -> prefs[booleanPreferencesKey(setting.key)] = value as Boolean
-                    is ChoiceSetting -> prefs[stringPreferencesKey(setting.key)] = setting.encode(value)
+                    is SavedText -> prefs[stringPreferencesKey(setting.key)] = setting.encode(value)
                 }
             }
         } catch (_: IOException) {
@@ -42,9 +42,9 @@ class DataStoreSettingsStore(private val dataStore: DataStore<Preferences>) : Se
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun <T> read(prefs: Preferences, setting: Setting<T>): T = when (setting) {
+    private fun <T> read(prefs: Preferences, setting: StoredValue<T>): T = when (setting) {
         is SwitchSetting -> (prefs[booleanPreferencesKey(setting.key)] ?: setting.default) as T
-        is ChoiceSetting -> prefs[stringPreferencesKey(setting.key)]?.let(setting.decode) ?: setting.default
+        is SavedText -> prefs[stringPreferencesKey(setting.key)]?.let(setting.decode) ?: setting.default
     }
 
     private companion object {

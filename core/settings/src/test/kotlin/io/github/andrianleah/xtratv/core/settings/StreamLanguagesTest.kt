@@ -15,6 +15,15 @@ class StreamLanguagesTest {
         assertEquals(saved, setting.decode(setting.encode(saved)))
     }
 
+    /** What is on the TVs: a change here loses the saved choice. */
+    @Test
+    fun theKeyAndTheTextSavedNeverChange() {
+        assertEquals("stream_languages", setting.key)
+        assertEquals(SettingScope.Person, setting.scope)
+        assertEquals("IT,EN", setting.encode(linkedSetOf(StreamLanguage.IT, StreamLanguage.EN)))
+        assertEquals(setOf(StreamLanguage.IT, StreamLanguage.EN), setting.decode("IT,EN"))
+    }
+
     @Test
     fun anUnknownLanguageIsDropped() {
         assertEquals(setOf(StreamLanguage.IT), setting.decode("IT,XX"))

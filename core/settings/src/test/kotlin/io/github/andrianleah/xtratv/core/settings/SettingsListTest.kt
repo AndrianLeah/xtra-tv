@@ -10,6 +10,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -24,6 +26,7 @@ import io.github.andrianleah.xtratv.core.navigation.Route
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -94,8 +97,8 @@ class SettingsListTest {
     private class SlowStore : SettingsStore {
         val inner = MemorySettingsStore()
         val release = CompletableDeferred<Unit>()
-        override fun <T> flow(setting: Setting<T>) = inner.flow(setting)
-        override suspend fun <T> set(setting: Setting<T>, value: T) {
+        override fun <T> flow(setting: StoredValue<T>) = inner.flow(setting)
+        override suspend fun <T> set(setting: StoredValue<T>, value: T) {
             release.await()
             inner.set(setting, value)
         }
@@ -116,6 +119,46 @@ class SettingsListTest {
         slow.release.complete(Unit)
         compose.waitForIdle()
         assertEquals(Size.Large, runBlocking { slow.inner.flow(size).first() })
+    }
+
+    /** A switch pressed twice before the first save is done ends where it started. */
+    @Test
+    fun twoFastPressesOnASwitchEndWhereItStarted() {
+        val slow = SlowStore()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { SettingsList(listOf(SettingItem.Switch(emotes)), slow, noActions, compact = false) }
+        }
+        compose.onNodeWithTag("setting-chat.emotes").requestFocus()
+        repeat(2) { compose.onNodeWithTag("setting-chat.emotes").performKeyInput { pressKey(Key.DirectionCenter) } }
+        compose.onNodeWithTag("setting-chat.emotes").assertIsOn()
+        slow.release.complete(Unit)
+        compose.waitForIdle()
+        assertEquals(true, runBlocking { slow.inner.flow(emotes).first() })
+    }
+
+    /** A store that answers late, like DataStore reading its file. */
+    private class LateStore(private val inner: SettingsStore) : SettingsStore by inner {
+        val read = CompletableDeferred<Unit>()
+        override fun <T> flow(setting: StoredValue<T>) = inner.flow(setting).onStart { read.await() }
+    }
+
+    /** Until the saved value is read a row shows none: not the default, which would then slide to the saved one. */
+    @Test
+    fun rowsStartFromTheSavedValue() {
+        runBlocking {
+            store.set(emotes, false)
+            store.set(size, Size.Medium)
+        }
+        val late = LateStore(store)
+        compose.setContent { XtraTvTheme { SettingsList(listOf(SettingItem.Switch(emotes), SettingItem.Choice(size)), late, noActions, compact = false) } }
+        compose.onNodeWithTag("switch-track", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Copy").assertDoesNotExist()
+        late.read.complete(Unit)
+        compose.waitForIdle()
+        compose.onNodeWithTag("setting-chat.emotes").assertIsOff()
+        compose.onNodeWithText("Cut").assertExists()
     }
 
     private fun showOptions() = compose.setContent {
