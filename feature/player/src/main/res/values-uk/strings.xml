@@ -91,7 +91,6 @@
     <string name="clip_failed_title">Не вдається відтворити цей кліп</string>
     <string name="live_back_to_live">До прямого ефіру</string>
     <string name="live_back_to_live_failed">Зараз не вдається повернутися до прямого ефіру</string>
-    <string name="live_mark">НАЖИВО</string>
     <string name="live_ad_break_skipped">Рекламу пропущено · відставання %1$d с</string>
     <string name="points_claimed">Бали каналу: +%1$d</string>
     <string name="poll">Опитування</string>

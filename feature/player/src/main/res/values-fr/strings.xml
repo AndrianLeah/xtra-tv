@@ -91,7 +91,6 @@
     <string name="clip_failed_title">Impossible de lire ce clip</string>
     <string name="live_back_to_live">Retour au direct</string>
     <string name="live_back_to_live_failed">Impossible de revenir au direct pour l’instant</string>
-    <string name="live_mark">EN DIRECT</string>
     <string name="live_ad_break_skipped">Pubs ignorées · %1$d s de retard</string>
     <string name="points_claimed">+%1$d points de chaîne</string>
     <string name="poll">Sondage</string>

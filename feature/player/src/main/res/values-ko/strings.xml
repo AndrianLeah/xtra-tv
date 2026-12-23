@@ -91,7 +91,6 @@
     <string name="clip_failed_title">이 클립을 재생할 수 없습니다</string>
     <string name="live_back_to_live">생방송으로 돌아가기</string>
     <string name="live_back_to_live_failed">지금은 생방송으로 돌아갈 수 없습니다</string>
-    <string name="live_mark">생방송</string>
     <string name="live_ad_break_skipped">광고 건너뜀 · %1$d초 지연</string>
     <string name="points_claimed">채널 포인트 +%1$d</string>
     <string name="poll">투표</string>

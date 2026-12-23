@@ -91,7 +91,6 @@
     <string name="clip_failed_title">Не удаётся воспроизвести этот клип</string>
     <string name="live_back_to_live">В прямой эфир</string>
     <string name="live_back_to_live_failed">Сейчас не удаётся вернуться в прямой эфир</string>
-    <string name="live_mark">В ЭФИРЕ</string>
     <string name="live_ad_break_skipped">Реклама пропущена · отставание %1$d с</string>
     <string name="points_claimed">Баллы канала: +%1$d</string>
     <string name="poll">Опрос</string>

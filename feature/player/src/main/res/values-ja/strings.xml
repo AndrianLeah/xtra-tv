@@ -91,7 +91,6 @@
     <string name="clip_failed_title">このクリップを再生できません</string>
     <string name="live_back_to_live">ライブに戻る</string>
     <string name="live_back_to_live_failed">今はライブに戻れません</string>
-    <string name="live_mark">ライブ</string>
     <string name="live_ad_break_skipped">広告をスキップ · %1$d秒遅れ</string>
     <string name="points_claimed">チャンネルポイント +%1$d</string>
     <string name="poll">アンケート</string>

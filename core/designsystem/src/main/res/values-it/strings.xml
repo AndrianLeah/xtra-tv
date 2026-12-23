@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="designsystem_live">LIVE</string>
+    <string name="designsystem_live">IN DIRETTA</string>
     <plurals name="designsystem_viewers">
         <item quantity="one">%1$s spettatore</item>
         <item quantity="many">%1$s di spettatori</item>

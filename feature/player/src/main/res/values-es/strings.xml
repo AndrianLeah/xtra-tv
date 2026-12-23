@@ -91,7 +91,6 @@
     <string name="clip_failed_title">No se puede reproducir este clip</string>
     <string name="live_back_to_live">Volver al directo</string>
     <string name="live_back_to_live_failed">No se puede volver al directo ahora</string>
-    <string name="live_mark">EN DIRECTO</string>
     <string name="live_ad_break_skipped">Anuncios saltados · %1$d s de retraso</string>
     <string name="points_claimed">+%1$d puntos del canal</string>
     <string name="poll">Encuesta</string>

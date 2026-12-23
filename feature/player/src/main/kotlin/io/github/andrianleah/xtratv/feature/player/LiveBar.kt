@@ -32,6 +32,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.shared.SeekBar
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** How far behind live, as on the bar: "−0:18", "−1:05:30" (U+2212 minus). */
 fun behindLabel(ms: Long): String = "−" + formatDuration(ms.coerceAtLeast(0) / 1_000)
@@ -119,7 +120,7 @@ internal fun LiveBar(
         } else {
             // At least the mockup's slot; wider for a longer mark ("IN DIRETTA"), the bar giving way.
             Box(Modifier.widthIn(min = endSlot).padding(start = space.barGapTight), contentAlignment = Alignment.CenterEnd) {
-                Text(stringResource(R.string.live_mark), style = markStyle, color = XtraTheme.colors.live, maxLines = 1, modifier = Modifier.testTag("live-mark"))
+                Text(stringResource(DesignR.string.designsystem_live), style = markStyle, color = XtraTheme.colors.live, maxLines = 1, modifier = Modifier.testTag("live-mark"))
             }
         }
     }

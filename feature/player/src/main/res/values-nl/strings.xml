@@ -91,7 +91,6 @@
     <string name="clip_failed_title">Deze clip kan niet worden afgespeeld</string>
     <string name="live_back_to_live">Terug naar live</string>
     <string name="live_back_to_live_failed">Terug naar live lukt nu niet</string>
-    <string name="live_mark">LIVE</string>
     <string name="live_ad_break_skipped">Reclame overgeslagen · %1$d s achter</string>
     <string name="points_claimed">+%1$d kanaalpunten</string>
     <string name="poll">Poll</string>
