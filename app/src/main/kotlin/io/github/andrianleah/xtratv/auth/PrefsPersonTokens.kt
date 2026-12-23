@@ -26,7 +26,7 @@ class PrefsPersonTokens(
     }
 
     override fun delete(personId: String) {
-        stores.remove(personId)
+        stores.remove(personId)?.forget()
         context.deleteSharedPreferences(prefsName(personId))
     }
 

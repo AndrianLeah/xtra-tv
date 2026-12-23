@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.navigation
 
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -32,7 +33,7 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun decode(text: String?): ZapList? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
+        fun decode(text: String?): ZapList? = text?.let { quietly { json.decodeFromString(serializer(), it) } }
 
         /** Streams kept on each side of the opened one: a long scroll must not grow the player's saved state without end. */
         const val KEPT_EACH_SIDE = 50

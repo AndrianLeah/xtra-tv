@@ -1,13 +1,10 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
 import io.github.andrianleah.xtratv.core.accounts.People
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
@@ -55,18 +52,9 @@ class PositionSync @Inject constructor(
         val _ = quietly { twitch.save(user, videoId, seconds.toInt()) }
     }
 
-    /**
-     * Twitch's answer, waited for [TWITCH_WAIT_MS] at most. OkHttp's call blocks its thread and cancelling does not stop
-     * it, so the request runs on a job of its own: on time out the opening goes on and the late answer is dropped.
-     */
-    private suspend fun twitchPosition(videoId: String): TwitchPosition? {
-        val answer = CoroutineScope(currentCoroutineContext() + Job()).async { quietly { twitch.position(videoId) } }
-        return try {
-            withTimeoutOrNull(TWITCH_WAIT_MS) { answer.await() }
-        } finally {
-            answer.cancel()
-        }
-    }
+    /** Twitch's answer, waited for [TWITCH_WAIT_MS] at most. */
+    private suspend fun twitchPosition(videoId: String): TwitchPosition? =
+        withTimeoutOrNull(TWITCH_WAIT_MS) { quietly { twitch.position(videoId) } }
 
     private fun signedIn(): String? = people.current.value?.takeUnless { it.needsSignIn }?.twitchId
 

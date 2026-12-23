@@ -1,6 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import kotlinx.coroutines.CancellationException
+import io.github.andrianleah.xtratv.core.model.quietly
 
 /** A live channel's in-progress recording, as far as this account can play it. */
 sealed interface Recording {
@@ -18,15 +18,11 @@ fun interface RecordingLookup {
  * recordings are readable). Anything that goes wrong is [Recording.None]: the live stream never depends on it.
  */
 class RecordingFinder(private val source: RecordingSource, private val vods: VodResolver) : RecordingLookup {
-    override suspend fun find(login: String): Recording = try {
+    override suspend fun find(login: String): Recording = quietly {
         val id = source.recording(login)
         when (val vod = id?.let { vods.resolve(it) }) {
             is VodResult.Ready -> Recording.Readable(id, vod.url)
             else -> Recording.None
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Recording.None
-    }
+    } ?: Recording.None
 }

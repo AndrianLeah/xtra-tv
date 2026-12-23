@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.feature.player
 
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
 import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
@@ -19,7 +20,6 @@ import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.core.watch.RaidWatch
 import io.github.andrianleah.xtratv.core.watch.WatchClock
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -109,7 +109,7 @@ open class WatchSession(
         session.launch {
             val person = people.current.value?.takeUnless { it.needsSignIn }
             val id = person?.twitchId
-            val accessToken = if (id != null) runCatching { tokens.current()?.accessToken }.getOrNull() else null
+            val accessToken = if (id != null) quietly { tokens.current()?.accessToken } else null
             if (id != null && accessToken != null) {
                 userId = id
                 token = accessToken
@@ -207,41 +207,25 @@ open class WatchSession(
             delay(TICK_MS)
             clock.update(playing(), elapsed())
             val minute = clock.takeMinuteIfDue(elapsed()) ?: continue
-            val sent = try {
+            val sent = quietly {
                 reporter.report(
                     MinuteWatched(broadcast ?: continue, stream.userId, stream.login, stream.category, stream.categoryId, user, minute, clock.secondsOffset ?: 0, now()),
                 )
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                false
-            }
+            } ?: false
             log("minute $minute on ${stream.login} reported: $sent")
         }
     }
 
     private suspend fun fallback() {
         if (!signedIn) return
-        val id = try {
-            points.availableClaim(stream.login)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        } ?: return
+        val id = quietly { points.availableClaim(stream.login) } ?: return
         claim(id)
     }
 
     private suspend fun claim(claimId: String) {
         if (!signedIn || claimId in pending || claimId in recent) return
         pending += claimId
-        val earned = try {
-            points.claim(stream.userId, claimId)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        }
+        val earned = quietly { points.claim(stream.userId, claimId) }
         pending -= claimId
         log(if (earned != null) "bonus claimed on ${stream.login}: +$earned" else "bonus refused on ${stream.login}")
         earned ?: return
@@ -253,13 +237,7 @@ open class WatchSession(
     }
 
     private suspend fun snapshot() {
-        val json = try {
-            predictions.current(stream.login)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        } ?: return
+        val json = quietly { predictions.current(stream.login) } ?: return
         val found = PredictionParser.fromGql(json) ?: return
         if (chat) show(found.copy(channelId = stream.userId))
     }

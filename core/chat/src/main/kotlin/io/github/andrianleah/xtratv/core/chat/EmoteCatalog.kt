@@ -1,8 +1,8 @@
 package io.github.andrianleah.xtratv.core.chat
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeout
 
@@ -23,12 +23,15 @@ class Emotes(val channel: Map<String, List<Emote>>, val global: Map<String, List
     }
 }
 
-/** Loads every provider in parallel; one that fails or times out (5 s) is skipped, never the others. */
-class EmoteCatalog(private val providers: Set<EmoteProvider>) {
+/**
+ * Loads every provider in parallel, its global and its channel emotes too; one that fails or takes over [limitMs] is
+ * skipped, never the others: the chat's history waits for the emotes.
+ */
+class EmoteCatalog(private val providers: Set<EmoteProvider>, private val limitMs: Long = 5_000) {
     suspend fun load(channelId: String): Emotes = coroutineScope {
         val loaded = providers.sortedBy { it.priority }.map { provider ->
-            async { safe { provider.global() } to safe { provider.channel(channelId) } }
-        }.awaitAll()
+            async { safe { provider.global() } } to async { safe { provider.channel(channelId) } }
+        }.map { (global, channel) -> global.await() to channel.await() }
         val channel = LinkedHashMap<String, MutableList<Emote>>()
         val global = LinkedHashMap<String, MutableList<Emote>>()
         // Sorted by priority: each name lists its emotes from the first provider to the last.
@@ -40,9 +43,9 @@ class EmoteCatalog(private val providers: Set<EmoteProvider>) {
     }
 
     private suspend fun safe(block: suspend () -> List<Emote>): List<Emote> = try {
-        withTimeout(5_000) { block() }
+        withTimeout(limitMs) { block() }
     } catch (e: CancellationException) {
-        if (e is kotlinx.coroutines.TimeoutCancellationException) emptyList() else throw e
+        if (e is TimeoutCancellationException) emptyList() else throw e
     } catch (e: Exception) {
         emptyList()
     }

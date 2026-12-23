@@ -1,6 +1,5 @@
 package io.github.andrianleah.xtratv.feature.following
 
-import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +7,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.shares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
@@ -246,13 +247,7 @@ class FollowingViewModel @Inject constructor(
     }
 
     private suspend fun popular(): List<LiveStream> {
-        popular = try {
-            popularLive.popularLive()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            popular
-        }
+        popular = quietly { popularLive.popularLive() } ?: popular
         return popular
     }
 

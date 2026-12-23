@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.update
 
+import io.github.andrianleah.xtratv.core.network.stream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,7 +30,7 @@ class ApkDownloader(private val http: OkHttpClient, private val dir: File) : Rel
         val total = release.apkSize
         var bytes = 0L
         try {
-            http.newCall(Request.Builder().url(release.apkUrl).build()).execute().use { response ->
+            http.stream(Request.Builder().url(release.apkUrl).build()) { response ->
                 if (!response.isSuccessful) throw IOException("download answered ${response.code}")
                 response.body.byteStream().use { input ->
                     file.outputStream().use { output ->

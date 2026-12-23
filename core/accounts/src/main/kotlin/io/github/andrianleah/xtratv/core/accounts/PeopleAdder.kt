@@ -1,8 +1,8 @@
 package io.github.andrianleah.xtratv.core.accounts
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
-import kotlinx.coroutines.CancellationException
 import java.util.UUID
 
 /** A finished sign-in: the person it belongs to, now watching; null when nothing could be added. */
@@ -21,13 +21,7 @@ class PeopleAdder(
     private val newId: () -> String = ::newPersonId,
 ) : AccountAdder {
     override suspend fun add(token: AuthToken): Person? {
-        val who = try {
-            identity.identity(token)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
-        } ?: return null
+        val who = quietly { identity.identity(token) } ?: return null
         val stored = people.upsert(Person(newId(), who.id, who.login, who.displayName, who.pictureUrl, needsSignIn = false)) ?: return null
         tokens.of(stored.id).save(token)
         people.select(stored.id)

@@ -50,4 +50,26 @@ class IdentityRefreshTest {
 
         assertEquals(listOf(before), people.all.value)
     }
+
+    /** Taken off the TV while Twitch answers: they do not come back, and without a sign-in at that. */
+    @Test
+    fun aPersonRemovedMeanwhileStaysRemoved() = runTest {
+        people.upsert(Person("a", "123", "andrian", "Andrian", null))
+        tokens.of("a").token = AuthToken("ta", null, 0)
+
+        IdentityRefresh(people, tokens) { people.remove("a"); TwitchIdentity("123", "andrian", "Andrian", null) }.refresh()
+
+        assertEquals(emptyList<Person>(), people.all.value)
+    }
+
+    /** Twitch refused their sign-in meanwhile: only the name and the picture change. */
+    @Test
+    fun aSignInRefusedMeanwhileStaysRefused() = runTest {
+        people.upsert(Person("a", "123", "andrian", "Old name", null))
+        tokens.of("a").token = AuthToken("ta", null, 0)
+
+        IdentityRefresh(people, tokens) { people.setNeedsSignIn("a", true); TwitchIdentity("123", "andrian", "Andrian", null) }.refresh()
+
+        assertEquals(listOf(Person("a", "123", "andrian", "Andrian", null, needsSignIn = true)), people.all.value)
+    }
 }

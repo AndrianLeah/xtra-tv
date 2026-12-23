@@ -5,7 +5,10 @@ import io.github.andrianleah.xtratv.core.twitch.TokenStore
 
 internal class MemoryTokens(var token: AuthToken? = null) : TokenStore {
     override suspend fun current() = token
-    override suspend fun refreshed() = token
+    override suspend fun refreshed(refused: AuthToken): AuthToken? {
+        if (token == refused) token = AuthToken(refused.accessToken + "-new", null, 0)
+        return token
+    }
     override suspend fun save(token: AuthToken) { this.token = token }
     override suspend fun clear() { token = null }
     override fun signedIn() = token != null

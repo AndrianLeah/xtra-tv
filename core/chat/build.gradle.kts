@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":core:model"))
+    implementation(project(":core:network"))
     api(project(":core:twitch"))
     api(libs.okhttp)
     implementation(libs.serialization.json)

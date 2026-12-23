@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.provider.Settings
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -53,7 +54,7 @@ class UpdateInstaller(private val context: Context) : ApkInstaller {
             }
             InstallResult.Started
         } catch (e: Exception) {
-            if (sessionId >= 0) { val _ = runCatching { installer.abandonSession(sessionId) } }
+            if (sessionId >= 0) { val _ = quietly { installer.abandonSession(sessionId) } }
             InstallResult.Failed(e.message ?: e.javaClass.simpleName)
         } finally {
             apk.delete()

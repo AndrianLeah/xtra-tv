@@ -2,8 +2,9 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.DeviceCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.model.quietly
+import io.github.andrianleah.xtratv.core.network.HttpReply
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -24,7 +25,7 @@ class DeviceCodeAuth(
 
     suspend fun start(scopes: List<String>): DeviceCode {
         val body = post("oauth2/device", "client_id" to clientId, "scopes" to scopes.joinToString(" "))
-        val response = json.decodeFromString<DeviceCodeResponse>(body.text.ifSuccess(body.code))
+        val response = json.decodeFromString<DeviceCodeResponse>(body.orThrow())
         return DeviceCode(
             deviceCode = response.deviceCode,
             userCode = response.userCode,
@@ -41,8 +42,8 @@ class DeviceCodeAuth(
             "device_code" to code.deviceCode,
             "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
         )
-        if (body.code in 200..299) return PollResult.Success(json.decodeFromString<TokenResponse>(body.text).toToken())
-        val message = runCatching { json.decodeFromString<ErrorResponse>(body.text).message }.getOrNull()
+        if (body.ok) return PollResult.Success(json.decodeFromString<TokenResponse>(body.text).toToken())
+        val message = quietly { json.decodeFromString<ErrorResponse>(body.text).message }
         return when (message) {
             "authorization_pending" -> PollResult.Pending
             "slow_down" -> PollResult.SlowDown
@@ -59,21 +60,18 @@ class DeviceCodeAuth(
             "grant_type" to "refresh_token",
             "refresh_token" to refreshToken,
         )
-        return json.decodeFromString<TokenResponse>(body.text.ifSuccess(body.code)).toToken()
+        return json.decodeFromString<TokenResponse>(body.orThrow()).toToken()
     }
 
     // Twitch's TV client gets tokens with no expires_in: they never expire by time, only when Twitch rejects them (401).
     private fun TokenResponse.toToken() = AuthToken(accessToken, refreshToken, expiresIn?.let { nowEpochSec() + it } ?: Long.MAX_VALUE)
 
-    private class Reply(val code: Int, val text: String)
+    /** The answer's text; an error when Twitch refused. */
+    private fun HttpReply.orThrow(): String = if (ok) text else throw TwitchHttpException(code, text)
 
-    private fun String.ifSuccess(code: Int): String =
-        if (code in 200..299) this else throw TwitchHttpException(code, this)
-
-    private suspend fun post(path: String, vararg fields: Pair<String, String>): Reply = withContext(Dispatchers.IO) {
+    private suspend fun post(path: String, vararg fields: Pair<String, String>): HttpReply {
         val form = FormBody.Builder().apply { fields.forEach { (name, value) -> add(name, value) } }.build()
-        val request = Request.Builder().url(baseUrl.resolve(path)!!).post(form).build()
-        http.newCall(request).execute().use { Reply(it.code, it.body.string()) }
+        return http.fetch(Request.Builder().url(baseUrl.resolve(path)!!).post(form).build())
     }
 
     @Serializable

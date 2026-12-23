@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.accounts
 
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import kotlinx.serialization.Serializable
 
 /**
@@ -16,6 +17,9 @@ data class Person(
     val pictureUrl: String?,
     val needsSignIn: Boolean = false,
 )
+
+/** This person with the name and picture Twitch gives them now. */
+fun Person.identified(who: TwitchIdentity): Person = copy(twitchId = who.id, login = who.login, displayName = who.displayName, pictureUrl = who.pictureUrl)
 
 /** Who opens the app when it starts: ask, or always one person (Settings → Account → At start). Per TV. */
 sealed interface AtStart {

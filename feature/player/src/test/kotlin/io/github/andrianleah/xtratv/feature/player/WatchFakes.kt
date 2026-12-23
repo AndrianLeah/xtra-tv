@@ -2,15 +2,16 @@ package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
 import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
@@ -36,6 +37,7 @@ internal class WatchPeople(person: Person?) : People {
     override val atStart = MutableStateFlow<AtStart>(AtStart.Ask)
     override val lastWatched: String? = null
     override fun upsert(person: Person): Person? = person
+    override fun identify(id: String, identity: TwitchIdentity) = Unit
     override fun select(id: String) = Unit
     override fun remove(id: String) = Unit
     override fun setNeedsSignIn(id: String, needs: Boolean) = Unit
@@ -44,7 +46,7 @@ internal class WatchPeople(person: Person?) : People {
 
 internal class WatchTokens(private val token: String? = "tok") : TokenProvider {
     override suspend fun current(): AuthToken? = token?.let { AuthToken(it, "r", Long.MAX_VALUE) }
-    override suspend fun refreshed(): AuthToken? = current()
+    override suspend fun refreshed(refused: AuthToken): AuthToken? = current()
 }
 
 /** Hermes as the session sees it: what it asked for, and events the test sends. */

@@ -43,6 +43,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:network"))
     implementation(project(":core:twitch"))
     implementation(project(":core:player"))
     implementation(project(":core:navigation"))

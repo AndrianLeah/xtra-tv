@@ -5,9 +5,11 @@ import androidx.core.content.edit
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.twitch.TokenStore
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * Keeps the token in app-private preferences and renews it shortly before it expires or when Twitch rejects it.
@@ -22,34 +24,44 @@ class PrefsTokenStore(
 ) : TokenStore {
     private val lock = Mutex()
 
+    /** The person is off the TV ([forget]): a renewal that ends after that must not write their sign-in again. */
+    @Volatile private var forgotten = false
+
     override suspend fun current(): AuthToken? {
         val token = stored() ?: return null
         // A renewal that fails for a reason other than Twitch refusing it leaves the old token to try.
-        return if (nowEpochSec() >= token.expiresAtEpochSec - 60) refreshed() ?: stored() else token
+        return if (nowEpochSec() >= token.expiresAtEpochSec - 60) refreshed(token) ?: stored() else token
     }
 
-    override suspend fun refreshed(): AuthToken? {
-        val seen = stored()
-        return lock.withLock {
-            val token = stored() ?: return@withLock null
-            // Renewed by another caller while this one waited: a refresh token works only once.
-            if (token.accessToken != seen?.accessToken) return@withLock token
-            val refreshToken = token.refreshToken ?: return@withLock null
-            try {
-                refresh(refreshToken).also(::write)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: TwitchHttpException) {
-                // 400/401: Twitch no longer accepts this sign-in. Anything else may pass, so keep it.
-                if (e.code == 400 || e.code == 401) {
-                    erase()
-                    onRefused()
-                }
-                null
-            } catch (e: Exception) {
-                null
+    /**
+     * A renewal goes on to its end even when the screen that asked is gone: Twitch takes the refresh token at once, and
+     * only its answer works from then on.
+     */
+    override suspend fun refreshed(refused: AuthToken): AuthToken? = lock.withLock { withContext(NonCancellable) { renew(refused) } }
+
+    private suspend fun renew(refused: AuthToken): AuthToken? {
+        val token = stored() ?: return null
+        // Renewed while this caller waited, or while the request that was refused was on its way: a refresh token works only once.
+        if (token.accessToken != refused.accessToken) return token
+        val refreshToken = token.refreshToken ?: return null
+        return try {
+            refresh(refreshToken).also { write(it) }
+        } catch (e: TwitchHttpException) {
+            // 400/401: Twitch no longer accepts this sign-in. Anything else may pass, so keep it.
+            if (e.code == 400 || e.code == 401) {
+                erase()
+                onRefused()
             }
+            null
+        } catch (e: Exception) {
+            null
         }
+    }
+
+    /** The person is taken off the TV, their file with them. */
+    @Synchronized
+    fun forget() {
+        forgotten = true
     }
 
     override suspend fun save(token: AuthToken) = write(token)
@@ -58,15 +70,25 @@ class PrefsTokenStore(
 
     override fun signedIn(): Boolean = stored() != null
 
-    private fun write(token: AuthToken) = prefs.edit {
-        putString(ACCESS, token.accessToken)
-        putString(REFRESH, token.refreshToken)
-        putLong(EXPIRES, token.expiresAtEpochSec)
+    /** On the disk before it returns: the old refresh token is spent, and the app may be killed at any moment. */
+    private suspend fun write(token: AuthToken) = withContext(Dispatchers.IO) { writeNow(token) }
+
+    @Synchronized
+    private fun writeNow(token: AuthToken) {
+        if (forgotten) return
+        prefs.edit(commit = true) {
+            putString(ACCESS, token.accessToken)
+            putString(REFRESH, token.refreshToken)
+            putLong(EXPIRES, token.expiresAtEpochSec)
+        }
     }
 
-    private fun erase() = prefs.edit { remove(ACCESS); remove(REFRESH); remove(EXPIRES) }
+    @Synchronized
+    private fun erase() {
+        if (!forgotten) prefs.edit { remove(ACCESS); remove(REFRESH); remove(EXPIRES) }
+    }
 
-    private fun stored(): AuthToken? = prefs.getString(ACCESS, null)?.let {
+    private fun stored(): AuthToken? = if (forgotten) null else prefs.getString(ACCESS, null)?.let {
         AuthToken(it, prefs.getString(REFRESH, null), prefs.getLong(EXPIRES, 0))
     }
 

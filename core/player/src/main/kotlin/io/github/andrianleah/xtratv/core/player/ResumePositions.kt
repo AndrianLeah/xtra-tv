@@ -7,7 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.andrianleah.xtratv.core.model.Video
-import kotlinx.coroutines.CancellationException
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.flow.first
 
 /** Where a past broadcast was left, and when that was saved (ms since the epoch; 0 when the store kept no time). */
@@ -31,13 +31,9 @@ suspend fun ResumePositions.share(videoId: String, lengthSeconds: Int): Float? {
 }
 
 /** Each of [videos]' watched share by id, skipping the videos with none; empty if the positions cannot be read. */
-suspend fun ResumePositions.shares(videos: List<Video>): Map<String, Float> = try {
+suspend fun ResumePositions.shares(videos: List<Video>): Map<String, Float> = quietly {
     videos.mapNotNull { video -> share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Exception) {
-    emptyMap()
-}
+}.orEmpty()
 
 /** Worth offering to resume: past the first minute, and before the last 5 % (the credits, the raid). */
 fun shouldResume(savedMs: Long?, durationMs: Long): Boolean =

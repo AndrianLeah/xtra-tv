@@ -73,7 +73,7 @@ class FollowingScreenTest {
 
     private val tokens = object : TokenStore {
         override suspend fun current(): AuthToken? = null
-        override suspend fun refreshed(): AuthToken? = null
+        override suspend fun refreshed(refused: AuthToken): AuthToken? = null
         override suspend fun save(token: AuthToken) = Unit
         override suspend fun clear() = Unit
         override fun signedIn() = true

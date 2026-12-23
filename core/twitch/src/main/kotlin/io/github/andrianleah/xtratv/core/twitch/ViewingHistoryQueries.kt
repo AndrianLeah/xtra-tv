@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -29,7 +30,7 @@ class ViewingHistoryQueries(private val gql: GqlClient) : ViewingHistorySource {
             ?: throw TwitchHttpException(200, "no video in the answer: $text")
         val history = video.self?.viewingHistory ?: return null
         val seconds = history.position?.takeIf { it >= 0 } ?: return null
-        val updatedAt = history.updatedAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: 0L
+        val updatedAt = history.updatedAt?.let { quietly { Instant.parse(it).toEpochMilli() } } ?: 0L
         return TwitchPosition(seconds * 1_000L, updatedAt)
     }
 

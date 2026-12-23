@@ -4,9 +4,13 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PrefsTokenStoreTest {
@@ -40,7 +45,7 @@ class PrefsTokenStoreTest {
     fun clearsTokenWhenTwitchRejectsRefresh() = runTest {
         val tokens = provider { throw TwitchHttpException(400, """{"status":400,"message":"Invalid refresh token"}""") }
 
-        assertNull(tokens.refreshed())
+        assertNull(tokens.refreshed(stored))
         assertNull(tokens.current())
     }
 
@@ -53,7 +58,7 @@ class PrefsTokenStoreTest {
             AuthToken("new-access-${used.size}", "new-refresh-${used.size}", now + 14_400)
         }
 
-        val results = List(2) { async { tokens.refreshed() } }.awaitAll()
+        val results = List(2) { async { tokens.refreshed(stored) } }.awaitAll()
 
         assertEquals(listOf("old-refresh"), used)
         assertEquals(listOf("new-access-1", "new-access-1"), results.map { it?.accessToken })
@@ -74,10 +79,42 @@ class PrefsTokenStoreTest {
     @Test
     fun aRefusedRefreshIsReported() = runTest {
         var refused = 0
-        PrefsTokenStore(prefs, { throw IOException("Wi-Fi dropped") }, { now }) { refused++ }.also { it.save(stored) }.refreshed()
+        PrefsTokenStore(prefs, { throw IOException("Wi-Fi dropped") }, { now }) { refused++ }.also { it.save(stored) }.refreshed(stored)
         assertEquals(0, refused)
 
-        PrefsTokenStore(prefs, { throw TwitchHttpException(401, "refused") }, { now }) { refused++ }.refreshed()
+        PrefsTokenStore(prefs, { throw TwitchHttpException(401, "refused") }, { now }) { refused++ }.refreshed(stored)
         assertEquals(1, refused)
+    }
+
+    /** The screen that asked is gone (Back, another tab), Twitch has spent the refresh token all the same: only its answer works from now on. */
+    @Test
+    fun aRenewalIsKeptEvenWhenItsCallerIsGone() = runTest {
+        val used = mutableListOf<String>()
+        val answer = CompletableDeferred<AuthToken>()
+        val tokens = provider { refreshToken ->
+            used += refreshToken
+            if (used.size == 1) answer.await() else AuthToken("newest", "newest-refresh", now + 14_400)
+        }
+        val asking = launch { val _ = tokens.refreshed(stored) }
+        runCurrent()
+        asking.cancel()
+        val renewed = AuthToken("new-access", "new-refresh", now + 14_400)
+        answer.complete(renewed)
+        asking.join()
+
+        assertEquals(renewed, tokens.current())
+        assertEquals("newest", tokens.refreshed(renewed)?.accessToken)
+        assertEquals(listOf("old-refresh", "new-refresh"), used)
+    }
+
+    /** Two requests sent with the old token, the second refused only after the renewal: it gets the new token, and nothing more is spent. */
+    @Test
+    fun aLateRefusalOfTheOldTokenSpendsNothing() = runTest {
+        val used = mutableListOf<String>()
+        val tokens = provider { used += it; AuthToken("new-access-${used.size}", "new-refresh-${used.size}", now + 14_400) }
+
+        assertEquals("new-access-1", tokens.refreshed(stored)?.accessToken)
+        assertEquals("new-access-1", tokens.refreshed(stored)?.accessToken)
+        assertEquals(listOf("old-refresh"), used)
     }
 }

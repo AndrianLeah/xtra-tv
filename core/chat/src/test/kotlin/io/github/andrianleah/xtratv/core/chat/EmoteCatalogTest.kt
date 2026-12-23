@@ -1,6 +1,14 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
@@ -48,5 +56,26 @@ class EmoteCatalogTest {
         ))
 
         assertEquals(EmoteSource.Bttv, catalog.load("1").find("SourPls")?.source)
+    }
+
+    /** In real time, with a real request: the slow service is left out when the limit ends, not when it answers. */
+    @Test
+    fun aServiceThatNeverAnswersDoesNotHoldTheOthers() = runBlocking {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE)
+        }
+        val http = OkHttpClient()
+        val silent = object : EmoteProvider {
+            override val source = EmoteSource.SevenTv
+            override val priority = 0
+            override suspend fun global(): List<Emote> = http.getText(server.url("/global").toString()).let { emptyList() }
+            override suspend fun channel(channelId: String): List<Emote> = http.getText(server.url("/channel").toString()).let { emptyList() }
+        }
+        val catalog = EmoteCatalog(setOf(silent, FakeProvider(EmoteSource.Bttv, 1, global = listOf(emote("SourPls", EmoteSource.Bttv)))), limitMs = 300)
+
+        val emotes = withTimeout(3_000) { catalog.load("1") }
+        assertEquals(EmoteSource.Bttv, emotes.find("SourPls")?.source)
+        server.shutdown()
     }
 }

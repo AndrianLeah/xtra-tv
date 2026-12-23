@@ -1,7 +1,7 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -83,24 +83,12 @@ class ChatSession(
         job = scope.launch {
             val emotesLoaded = launch { emotes = catalog.load(channelId) }
             val badgesLoaded = launch {
-                badgeUrls = try {
-                    badges.badges(channelLogin).associate { "${it.setId}/${it.version}" to it.imageUrl }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyMap()
-                }
+                badgeUrls = quietly { badges.badges(channelLogin).associate { "${it.setId}/${it.version}" to it.imageUrl } }.orEmpty()
             }
             // A child of this job: a history that lands after close() or another open() is dropped with it. It waits
             // for the channel's emotes and badges, so its lines look like the live ones.
             launch {
-                val earlier = try {
-                    history.recent(channelLogin)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    emptyList()
-                }
+                val earlier = quietly { history.recent(channelLogin) }.orEmpty()
                 if (earlier.isEmpty()) return@launch
                 emotesLoaded.join()
                 badgesLoaded.join()

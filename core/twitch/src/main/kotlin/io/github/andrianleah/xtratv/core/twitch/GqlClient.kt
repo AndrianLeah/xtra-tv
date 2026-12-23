@@ -1,11 +1,11 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.LiveStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
+import io.github.andrianleah.xtratv.core.network.HttpReply
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -48,10 +48,9 @@ class GqlClient(
 
     /** Sent with [token] itself, not the app's current one: no refresh and no second try. */
     override suspend fun identity(token: AuthToken): TwitchIdentity? {
-        val (code, text) = post(plain(IDENTITY_QUERY, buildJsonObject { }), token, deviceId)
-        if (code == 401) return null
-        if (code !in 200..299) throw TwitchHttpException(code, text)
-        val me = gqlJson.decodeFromString<IdentityResponse>(text).data?.currentUser ?: return null
+        val reply = post(plain(IDENTITY_QUERY, buildJsonObject { }), token, deviceId)
+        if (reply.code == 401) return null
+        val me = gqlJson.decodeFromString<IdentityResponse>(reply.orThrow()).data?.currentUser ?: return null
         val id = me.id ?: return null
         val login = me.login ?: return null
         return TwitchIdentity(id, login, me.displayName ?: login, me.profileImageURL)
@@ -145,15 +144,19 @@ class GqlClient(
         put("variables", variables)
     }.toString()
 
-    /** Sends [body]; on 401 asks for a refreshed token once and retries once. */
+    /**
+     * Sends [body]; on 401 asks once for the token to use instead of the refused one, and retries once: without an
+     * account when there is none left, which is how the next request goes too.
+     */
     private suspend fun send(body: String, withAuth: Boolean, deviceId: String = this.deviceId): String {
-        var reply = post(body, if (withAuth) tokens.current() else null, deviceId)
-        if (reply.first == 401 && withAuth) reply = post(body, tokens.refreshed(), deviceId)
-        if (reply.first !in 200..299) throw TwitchHttpException(reply.first, reply.second)
-        return reply.second
+        val token = if (withAuth) tokens.current() else null
+        val reply = post(body, token, deviceId)
+        return (if (reply.code == 401 && token != null) post(body, tokens.refreshed(token), deviceId) else reply).orThrow()
     }
 
-    private suspend fun post(body: String, token: AuthToken?, deviceId: String): Pair<Int, String> = withContext(Dispatchers.IO) {
+    private fun HttpReply.orThrow(): String = if (ok) text else throw TwitchHttpException(code, text)
+
+    private suspend fun post(body: String, token: AuthToken?, deviceId: String): HttpReply {
         val request = Request.Builder()
             .url(endpoint)
             .header("Client-Id", clientId)
@@ -161,7 +164,7 @@ class GqlClient(
             .apply { token?.let { header("Authorization", "OAuth ${it.accessToken}") } }
             .post(body.toRequestBody(JSON))
             .build()
-        http.newCall(request).execute().use { it.code to it.body.string() }
+        return http.fetch(request)
     }
 
     @Serializable private class MeResponse(val data: MeData? = null)

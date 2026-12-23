@@ -1,10 +1,10 @@
 package io.github.andrianleah.xtratv.core.chat
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
 
 /**
  * One emote service. A new service is a new provider in the Hilt set: nothing else changes. Lower [priority] wins
@@ -23,12 +23,11 @@ interface EmoteProvider {
 internal val emoteJson = Json { ignoreUnknownKeys = true }
 
 /** GET [url]; null on 404 (no account), an exception on other errors. */
-internal suspend fun OkHttpClient.getText(url: String): String? = withContext(Dispatchers.IO) {
-    newCall(Request.Builder().url(url).header("User-Agent", "XtraTV").build()).execute().use { response ->
-        when {
-            response.code == 404 -> null
-            !response.isSuccessful -> throw java.io.IOException("HTTP ${response.code} for $url")
-            else -> response.body.string()
-        }
+internal suspend fun OkHttpClient.getText(url: String): String? {
+    val reply = fetch(Request.Builder().url(url).header("User-Agent", "XtraTV").build())
+    return when {
+        reply.code == 404 -> null
+        !reply.ok -> throw IOException("HTTP ${reply.code} for $url")
+        else -> reply.text
     }
 }

@@ -1,6 +1,6 @@
 package io.github.andrianleah.xtratv.core.chat
 
-import kotlinx.coroutines.CancellationException
+import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,7 +27,7 @@ class RecentMessages(
             .addQueryParameter("hide_moderated_messages", "true")
             .addQueryParameter("hide_moderation_messages", "true")
             .build()
-        return try {
+        return quietly {
             val text = http.getText(url.toString()) ?: return emptyList()
             // The caller is the screen's thread: a hundred lines of JSON and IRC are decoded off it.
             withContext(io) {
@@ -35,11 +35,7 @@ class RecentMessages(
                     .mapNotNull { raw -> IrcParser.parse(raw)?.let(IrcParser::event) }
                     .filter { it is ChatEvent.Message || it is ChatEvent.Notice }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            emptyList()
-        }
+        }.orEmpty()
     }
 
     /** `{"messages": [raw IRC lines], "error": …, "error_code": …}`: a channel it had not joined yet has few or none. */

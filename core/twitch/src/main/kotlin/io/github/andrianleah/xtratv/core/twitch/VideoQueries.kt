@@ -2,8 +2,7 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.model.Video
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -47,9 +46,7 @@ class VideoQueries(private val gql: GqlClient, private val http: OkHttpClient) :
 
     /** The sharpest sheets ("high": 220×124 frames, 5×10 a sheet); each image is named relative to the index. */
     override suspend fun storyboard(url: String): Storyboard? {
-        val text = withContext(Dispatchers.IO) {
-            http.newCall(Request.Builder().url(url).get().build()).execute().use { if (it.isSuccessful) it.body.string() else null }
-        } ?: return null
+        val text = http.fetch(Request.Builder().url(url).build()).takeIf { it.ok }?.text ?: return null
         val boards = gqlJson.decodeFromString<List<BoardJson>>(text).filter { it.images.isNotEmpty() && it.cols > 0 && it.rows > 0 }
         val best = boards.maxByOrNull { it.width } ?: return null
         val base = url.toHttpUrl()

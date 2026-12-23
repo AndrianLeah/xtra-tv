@@ -1,8 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
+import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,8 +35,7 @@ class VodSource(
             VodResult.SubscribersOnly
         } else {
             val url = UsherUrls.vod(videoId, token, random(), codecs, usherBase)
-            val code = withContext(Dispatchers.IO) { http.newCall(Request.Builder().url(url).get().build()).execute().use { it.code } }
-            when (code) {
+            when (val code = http.fetch(Request.Builder().url(url).build()).code) {
                 in 200..299 -> VodResult.Ready(url)
                 403 -> VodResult.SubscribersOnly
                 else -> VodResult.Failed(TwitchHttpException(code, "usher refused VOD $videoId"))

@@ -8,20 +8,16 @@ import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PositionSyncTest {
@@ -155,29 +151,5 @@ class PositionSyncTest {
         advanceTimeBy(1)
         runCurrent()
         assertEquals(600_000L, opened.await())
-    }
-
-    /** As OkHttp's call is: a blocked thread that cancelling does not stop; the opening does not wait for it. */
-    @Test
-    fun aBlockedRequestDoesNotHoldTheOpening() = runTest {
-        val release = CountDownLatch(1)
-        val blocked = object : ViewingHistorySource {
-            override suspend fun position(videoId: String): TwitchPosition = withContext(Dispatchers.IO) {
-                release.await()
-                TwitchPosition(900_000, updatedAtMs = 2_000)
-            }
-            override suspend fun save(userId: String, videoId: String, seconds: Int) = true
-        }
-        val sync = PositionSync(Local(SavedPosition(600_000, savedAtMs = 1_000)), blocked, WatchPeople(signedInPerson))
-        try {
-            val opened = async { sync.open(id) }
-            advanceTimeBy(2_001)
-            runCurrent()
-
-            assertTrue(opened.isCompleted)
-            assertEquals(600_000L, opened.await())
-        } finally {
-            release.countDown()
-        }
     }
 }

@@ -4,6 +4,8 @@ import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
+import io.github.andrianleah.xtratv.core.accounts.identified
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** The people on the TV, in memory, as PrefsPeople keeps them. */
@@ -20,6 +22,10 @@ internal class FakePeople(vararg start: Person) : People {
         val stored = if (at >= 0) person.copy(id = all.value[at].id) else person
         all.value = if (at >= 0) all.value.toMutableList().also { it[at] = stored } else all.value + stored
         return stored
+    }
+
+    override fun identify(id: String, identity: TwitchIdentity) {
+        all.value = all.value.map { if (it.id == id) it.identified(identity) else it }
     }
 
     override fun select(id: String) {

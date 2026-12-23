@@ -10,25 +10,23 @@ import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
 import io.github.andrianleah.xtratv.core.chat.ChatLine
 import io.github.andrianleah.xtratv.core.chat.ChatSession
 import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
-import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
-import io.github.andrianleah.xtratv.core.twitch.BadgeSource
-import io.github.andrianleah.xtratv.core.twitch.FollowSource
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
-import io.github.andrianleah.xtratv.core.twitch.FollowToggle
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
-import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
-import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
-import io.github.andrianleah.xtratv.core.chat.EmoteSource
-import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
+import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.FollowSource
+import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
@@ -37,6 +35,9 @@ import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
+import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
+import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
+import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -277,7 +278,7 @@ class PlayerViewModel @Inject constructor(
     /** A fresh playlist after the stream ended: a broadcast restarted meanwhile has a new id, which the minutes must use. */
     private fun followBroadcast() {
         viewModelScope.launch {
-            val id = runCatching { streamInfo.streamInfo(login)?.streamId }.getOrNull() ?: return@launch
+            val id = quietly { streamInfo.streamInfo(login)?.streamId } ?: return@launch
             if (active) watch.value?.broadcastRestarted(id)
         }
     }
@@ -296,7 +297,7 @@ class PlayerViewModel @Inject constructor(
         timeline.reset()
         _state.value = PlayerState.Opening
         job = viewModelScope.launch {
-            val details = async { runCatching { streamInfo.streamInfo(login) }.getOrNull() }
+            val details = async { quietly { streamInfo.streamInfo(login) } }
             // Debug builds can pass a playlist (ad tests); it is used once, then the channel resolves normally.
             val url = debugMaster?.also { debugMaster = null } ?: when (val result = resolver.resolve(login)) {
                 is MasterResult.Ready -> result.url

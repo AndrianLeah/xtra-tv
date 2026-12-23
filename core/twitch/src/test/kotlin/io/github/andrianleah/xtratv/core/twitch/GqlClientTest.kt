@@ -21,8 +21,9 @@ internal fun fixture(name: String): String =
 internal class FakeTokens(var token: String? = "old", private val next: String? = "new") : TokenProvider {
     var refreshCount = 0
     override suspend fun current(): AuthToken? = token?.let { AuthToken(it, "r", Long.MAX_VALUE) }
-    override suspend fun refreshed(): AuthToken? {
+    override suspend fun refreshed(refused: AuthToken): AuthToken? {
         refreshCount++
+        assertEquals("the token that was sent", token, refused.accessToken)
         token = next
         return current()
     }
