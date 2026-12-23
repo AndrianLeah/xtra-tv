@@ -6,15 +6,17 @@ import io.github.andrianleah.xtratv.core.model.quietly
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
  * Holds a list that Twitch gives whole and loads it again and again: every [RETRY_SEC] seconds while Twitch cannot be
- * reached, then every [everyMs] (null: not until the next [start]). What shows stays while Twitch is asked. Call from one
- * thread (the main one).
+ * reached, then every [everyMs] (null: not until the next [start]). What shows stays while Twitch is asked and when it
+ * fails, and an old answer never lands in it. Call from one thread (the main one).
  */
 internal class RefreshingList<T>(
     private val scope: CoroutineScope,
@@ -44,16 +46,18 @@ internal class RefreshingList<T>(
         job = null
     }
 
-    /** Asks once, for whoever needs the list itself: it shows and is given back, a failure shows and is thrown. */
+    /** Asks once, for whoever needs the list itself: it shows and is given back; a failure is thrown, and shows if no list does. */
     suspend fun refresh(): List<T> {
         val items = try {
             fetch()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            mutableState.value = Paged.Unreachable
+            currentCoroutineContext().ensureActive() // a blocking call that was cancelled may still fail late
+            if (mutableState.value == Paged.Loading) mutableState.value = Paged.Unreachable
             throw e
         }
+        currentCoroutineContext().ensureActive()
         mutableState.value = if (items.isEmpty()) Paged.Empty else Paged.Ready(items, More.End)
         return items
     }

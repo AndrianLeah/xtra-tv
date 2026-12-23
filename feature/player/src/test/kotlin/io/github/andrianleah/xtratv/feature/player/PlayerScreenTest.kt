@@ -39,6 +39,7 @@ import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
@@ -99,7 +100,7 @@ class PlayerScreenTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
             StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, noEmotes(),
-            BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows, PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         ).also { this.viewModel = it }
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher

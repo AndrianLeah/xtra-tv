@@ -21,6 +21,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
@@ -92,7 +93,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, details, player,
-        store, chat, ChatHistorySource { emptyList() }, noEmotes(), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
+        store, chat, ChatHistorySource { emptyList() }, noEmotes(), BadgeSource { emptyList() }, recordings, log, sessions, follows, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher),
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")

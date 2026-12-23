@@ -13,17 +13,22 @@ import io.github.andrianleah.xtratv.core.navigation.enumOrNull
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
+import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -65,6 +70,7 @@ class FollowingViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val account: SignedIn,
     private val saved: SavedStateHandle,
+    @ChannelFollows private val pending: PendingFollows,
 ) : ViewModel() {
     /** Who is watched most right now, as Twitch last said; asked with each answer that nobody followed is live. */
     private val popular = MutableStateFlow<List<LiveStream>>(emptyList())
@@ -96,6 +102,9 @@ class FollowingViewModel @Inject constructor(
     /** Every follow, as read since the page was last shown; null until then. Videos goes by it instead of reading them again. */
     private var follows: List<FollowedChannel>? = null
 
+    /** Whether the page is on screen: hidden, it asks for nothing. */
+    private var showing = false
+
     /** The channel opened last, so focus goes back to its card when the stream is closed. */
     val lastOpened: String? get() = saved[LAST_OPENED]
 
@@ -118,20 +127,26 @@ class FollowingViewModel @Inject constructor(
         viewModelScope.launch {
             settings.flow(FollowedOrderSetting).collect { order -> _tabs.update { it.copy(order = order, channels = it.channels.inOrder(order)) } }
         }
+        // A follow or an unfollow ended (Back may have raced it): what Twitch answered before it landed may be out of date.
+        viewModelScope.launch { pending.settled.drop(1).collect { if (showing) retry() } }
         start()
     }
 
     /**
      * Loads now: Live, then again every minute, and the Videos or the Channels tab when selected; every 10 seconds while
-     * Twitch is unreachable. What shows stays until the answer replaces it. The screen stops it when hidden.
+     * Twitch is unreachable. What shows stays until an answer replaces it, but for the videos' bars, which show at once
+     * where each was left. The screen stops it when hidden.
      */
     fun start() {
+        showing = true
         signedOut.value = false
         live.start()
         tabList()?.start()
+        watchedShares.refreshAgain()
     }
 
     fun stop() {
+        showing = false
         live.stop()
         channels.stop()
         videos.stop()
@@ -147,13 +162,13 @@ class FollowingViewModel @Inject constructor(
         saved[LAST_OPENED] = login
     }
 
-    /** Shows [tab]; its list loads the first time, or again after it failed. */
+    /** Shows [tab] and loads its list, quietly when it shows one already. */
     fun select(tab: FollowingTab) {
         if (tab == _tabs.value.tab) return
         saved[TAB] = tab.name
         tabList()?.stop()
         _tabs.update { it.copy(tab = tab) }
-        tabList()?.let { if (it.state.value == Paged.Loading || it.state.value == Paged.Unreachable) it.start(startOver = true) }
+        tabList()?.start(startOver = true)
     }
 
     /** Remembers [order] for the person watching; the list follows the setting. */
@@ -186,10 +201,11 @@ class FollowingViewModel @Inject constructor(
 
     private suspend fun followedLive(): List<LiveStream> {
         val streams = try {
-            source.followedLive()
+            source.followedLive().stillFollowed { it.login }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive() // a blocking call that was cancelled may still fail late
             // A refused refresh empties the token store; Twitch then answers without a user, whatever the code.
             if (!account.signedIn()) {
                 signedOut.value = true
@@ -202,12 +218,26 @@ class FollowingViewModel @Inject constructor(
         return streams
     }
 
-    private suspend fun everyFollow(): List<FollowedChannel> = followedChannels.followedChannels().also { follows = it }
+    private suspend fun everyFollow(): List<FollowedChannel> {
+        val every = followedChannels.followedChannels().stillFollowed { it.login }
+        currentCoroutineContext().ensureActive()
+        follows = every
+        return every
+    }
 
     /** The latest videos of the channels most recently live. The follows come first, when they are not read yet: the Channels tab shows them too. */
     private suspend fun latestVideos(): List<Video> {
         val ids = recentlyLive(follows ?: channels.refresh())
-        return if (ids.isEmpty()) emptyList() else followedVideos.latestVideos(ids, VIDEOS_PER_CHANNEL)
+        val latest = if (ids.isEmpty()) emptyList() else followedVideos.latestVideos(ids, VIDEOS_PER_CHANNEL)
+        // The same videos again do not count as a new list, but where the last one was left may have been saved meanwhile.
+        watchedShares.refreshAgain()
+        return latest
+    }
+
+    /** Without the channels being unfollowed, by [login]: they are not followed any more, whatever Twitch said before the unfollow landed. */
+    private fun <T> List<T>.stillFollowed(login: (T) -> String): List<T> {
+        val unfollowing = pending.names()
+        return filterNot { login(it) in unfollowing }
     }
 
     /** The list in [order]; names compare in the app's language, ignoring case and accents. */

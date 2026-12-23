@@ -23,11 +23,13 @@ import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
+import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.core.watch.Poll
@@ -81,6 +83,7 @@ class PlayerViewModel @Inject constructor(
     log: AdLog,
     private val sessions: WatchSessions,
     follows: FollowSource,
+    @ChannelFollows pending: PendingFollows,
     @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope, history = chatHistory)
@@ -98,7 +101,7 @@ class PlayerViewModel @Inject constructor(
     val login: String = checkNotNull(saved["login"]) { "PlayerRoute without a login" }
     private var debugMaster: String? = saved["master"]
 
-    private val toggle = FollowToggle(follows, viewModelScope, requests)
+    private val toggle = FollowToggle(follows, viewModelScope, requests, pending = pending)
 
     /** The heart at the end of the controls: hidden until Twitch says whether this person follows the channel. */
     val follow: StateFlow<FollowState> = toggle.state

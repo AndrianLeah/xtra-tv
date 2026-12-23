@@ -48,6 +48,7 @@ import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CoroutineScope
@@ -758,7 +759,7 @@ class ChannelScreenTest {
                 override suspend fun get(videoId: String): Long? = null
                 override suspend fun set(videoId: String, ms: Long, durationMs: Long) = Unit
             },
-            SavedStateHandle(mapOf("login" to "luna")), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            SavedStateHandle(mapOf("login" to "luna")), PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent { TvMode { XtraTvTheme { ChannelScreen(onWatchLive = {}, onVideo = {}, onClip = {}, viewModel = viewModel) } } }
         compose.waitForIdle()

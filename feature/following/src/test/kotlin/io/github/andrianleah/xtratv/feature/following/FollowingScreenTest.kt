@@ -43,6 +43,7 @@ import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -166,6 +167,7 @@ class FollowingScreenTest {
             MemorySettingsStore(),
             account,
             SavedStateHandle(),
+            PendingFollows(),
         ).also { it.opened("a") }
         compose.setContent {
             TvMode { XtraTvTheme { FollowingScreen(onOpen = { _, _ -> }, onSignedOut = {}, onChannel = {}, lastWatched = "c", viewModel = viewModel) } }
@@ -361,6 +363,7 @@ class FollowingScreenTest {
             MemorySettingsStore(),
             account,
             SavedStateHandle(),
+            PendingFollows(),
         ).also {
             it.select(FollowingTab.Channels)
             it.openedChannel("c")

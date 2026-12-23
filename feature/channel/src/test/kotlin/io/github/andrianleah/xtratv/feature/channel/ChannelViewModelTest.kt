@@ -20,6 +20,7 @@ import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CompletableDeferred
@@ -80,7 +81,7 @@ class ChannelViewModelTest {
         follows: FollowSource = Follows(),
         settings: SettingsStore = MemorySettingsStore(),
         saved: SavedStateHandle = SavedStateHandle(mapOf("login" to "luna")),
-    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, saved, CoroutineScope(SupervisorJob() + dispatcher))
+    ) = ChannelViewModel(channel, videos, clips, schedule, follows, settings, positions, saved, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher))
 
     @Before fun setUp() = Dispatchers.setMain(dispatcher)
     @After fun tearDown() = Dispatchers.resetMain()

@@ -4,10 +4,12 @@ import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Paged
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
@@ -130,5 +132,59 @@ class RefreshingListTest {
         val list = list({ listOf("a") })
         assertEquals(listOf("a"), list.refresh())
         assertEquals(ready("a"), list.state.value)
+    }
+
+    /** Twitch not answering is not a reason to empty the page. */
+    @Test
+    fun aFailedRefreshKeepsWhatShows() = runTest {
+        val some = list({ listOf("a") }, { throw IOException("down") })
+        some.start()
+        runCurrent()
+        some.start()
+        runCurrent()
+        assertEquals(2, asked)
+        assertEquals(ready("a"), some.state.value)
+
+        asked = 0
+        val none = list({ emptyList() }, { throw IOException("down") })
+        none.start()
+        runCurrent()
+        none.start()
+        runCurrent()
+        assertEquals(2, asked)
+        assertEquals(Paged.Empty, none.state.value)
+    }
+
+    /** A blocking call that was cancelled may still answer, or fail, late. */
+    @Test
+    fun aLateFailureOfACancelledLoadIsDropped() = runTest {
+        val late = CompletableDeferred<List<String>>()
+        val list = list({ withContext(NonCancellable) { late.await() } }, { CompletableDeferred<List<String>>().await() })
+        list.start()
+        runCurrent()
+        list.stop()
+        list.start()
+        runCurrent()
+
+        late.completeExceptionally(IOException("late"))
+        runCurrent()
+
+        assertEquals("the new one is still asked", Paged.Loading, list.state.value)
+    }
+
+    @Test
+    fun aLateAnswerOfACancelledLoadIsDropped() = runTest {
+        val late = CompletableDeferred<List<String>>()
+        val list = list({ withContext(NonCancellable) { late.await() } }, { listOf("new") })
+        list.start()
+        runCurrent()
+        list.stop()
+        list.start()
+        runCurrent()
+
+        late.complete(listOf("old"))
+        runCurrent()
+
+        assertEquals(ready("new"), list.state.value)
     }
 }

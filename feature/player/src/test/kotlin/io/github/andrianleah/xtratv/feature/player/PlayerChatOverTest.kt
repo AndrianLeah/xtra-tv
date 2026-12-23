@@ -22,6 +22,7 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.StreamInfoSource
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
@@ -53,7 +54,7 @@ class PlayerChatOverTest {
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna")), FakeResolver(MasterResult.Ready("https://usher/luna.m3u8")),
             StreamInfoSource { watchedStream }, FakePlayer(), store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, noEmotes(),
-            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            BadgeSource { emptyList() }, FakeRecordings(Recording.None), AdLog { _, _ -> }, quietSessions, FakeFollows(), PendingFollows(), CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current

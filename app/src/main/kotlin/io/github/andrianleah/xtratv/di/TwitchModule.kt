@@ -15,6 +15,7 @@ import io.github.andrianleah.xtratv.core.twitch.BrowseQueries
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategoryQueries
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
+import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.ChannelQueries
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ChapterQueries
@@ -110,6 +111,7 @@ object TwitchModule {
     @Provides fun categorySource(q: CategoryQueries): CategorySource = q
     @Provides @Singleton @ApplicationScope fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Provides @Singleton fun pendingFollows(): PendingFollows = PendingFollows()
+    @Provides @Singleton @ChannelFollows fun pendingChannelFollows(): PendingFollows = PendingFollows()
     @Provides fun categoryFollowSource(q: CategoryQueries): CategoryFollowSource = q
     @Provides fun followedCategories(q: CategoryQueries): FollowedCategoriesSource = q
     @Provides @Singleton fun browseQueries(gql: GqlClient): BrowseQueries = BrowseQueries(gql)

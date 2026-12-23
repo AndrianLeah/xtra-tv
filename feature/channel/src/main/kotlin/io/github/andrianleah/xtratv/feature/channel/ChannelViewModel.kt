@@ -18,6 +18,7 @@ import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.player.WatchedShares
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.ApplicationScope
+import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -25,6 +26,7 @@ import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.FollowToggle
 import io.github.andrianleah.xtratv.core.twitch.LoadOnShow
 import io.github.andrianleah.xtratv.core.twitch.Pager
+import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.ScheduleSource
 import io.github.andrianleah.xtratv.core.twitch.VideosSource
 import kotlinx.coroutines.CancellationException
@@ -80,6 +82,7 @@ class ChannelViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val positions: ResumePositions,
     private val saved: SavedStateHandle,
+    @ChannelFollows pending: PendingFollows,
     @ApplicationScope requests: CoroutineScope,
 ) : ViewModel() {
     private val login: String = checkNotNull(saved["login"])
@@ -87,7 +90,7 @@ class ChannelViewModel @Inject constructor(
     val state: StateFlow<ChannelState> = _state.asStateFlow()
     private var headerJob: Job? = null
     private val watchedShares = WatchedShares(viewModelScope, positions)
-    private val toggle = FollowToggle(follows, viewModelScope, requests)
+    private val toggle = FollowToggle(follows, viewModelScope, requests, pending = pending)
 
     /** The pagers' keys are the grid's: a video's id, a clip's slug. Each asks in the choices shown. */
     private val videosPager = Pager<Video>(viewModelScope, { it.id }) { cursor ->
