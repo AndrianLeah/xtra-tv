@@ -65,6 +65,7 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.core.twitch.press
 import java.time.Instant
@@ -94,8 +95,8 @@ fun CategoryScreen(
     CategoryContent(
         title = viewModel.title,
         state = state,
-        // The player's last stream is a Live card's: the other tabs' cards are videos and clips.
-        lastOpened = if (state.tab == CategoryTab.Live) lastWatched ?: viewModel.lastOpened else viewModel.lastOpened,
+        lastOpened = viewModel.lastOpened,
+        lastWatched = lastWatched,
         onTab = viewModel::select,
         onStream = { stream, list -> viewModel.opened(stream.login); onStream(stream, list) },
         onVideo = { viewModel.opened(videoKey(it.id)); onVideo(it) },
@@ -119,7 +120,7 @@ fun CategoryScreen(
  * Mockups "Category — Live", "— Following", "— Videos", "— Videos panel", "— Clips panel", "— unfollow" and "— nobody in
  * Italiano": the channel page's header with the box art, the name, the viewers and the channels live and Follow; then
  * Live · Videos · Clips, each with the pill that opens its choices. [lastOpened] is the card to focus: a stream's login,
- * `video-<id>` or `clip-<slug>`. [onRetry] is the page's own Try again, for the tab shown; [onRetryMore] is Try again under a list, for its next page; [onMore]
+ * `video-<id>` or `clip-<slug>`; on Live, [lastWatched]'s goes before it ([focusedLogin]). [onRetry] is the page's own Try again, for the tab shown; [onRetryMore] is Try again under a list, for its next page; [onMore]
  * asks the tab shown for its next page.
  */
 @Composable
@@ -143,6 +144,7 @@ internal fun CategoryContent(
     onPeriod: (ClipPeriod) -> Unit = {},
     onLanguage: (StreamLanguage?) -> Unit = {},
     onMore: () -> Unit = {},
+    lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
     val locale = LocalConfiguration.current.locales[0]
@@ -188,7 +190,7 @@ internal fun CategoryContent(
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastOpened, top = listTopUnderTabs(), takeFocus = choices.listTakesFocus,
+                        streams, focusedLogin(streams, lastWatched, lastOpened), top = listTopUnderTabs(), takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMore, moreFailed = stringResource(R.string.category_more_failed_live), onRetryMore = onRetryMore,
                         onOpen = { onStream(it, streams) },
                     )

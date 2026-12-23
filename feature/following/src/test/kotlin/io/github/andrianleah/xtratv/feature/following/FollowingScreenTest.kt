@@ -178,6 +178,22 @@ class FollowingScreenTest {
         compose.onNodeWithTag("card-c").assertIsFocused()
     }
 
+    /** Opened "b", then a raid led to a channel the list does not have: Back focuses "b", not the first card. */
+    @Test
+    fun aRaidedChannelOutsideTheListGivesTheFocusToTheOneOpened() {
+        val streams = listOf(stream("a"), stream("b"), stream("c"))
+        val state = mutableStateOf<FollowingState>(FollowingState.Live(streams))
+        compose.setContent {
+            TvMode { XtraTvTheme { FollowingContent(state.value, lastOpened = "b", onOpen = { _, _ -> }, onRetry = {}, lastWatched = "raided") } }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-b").assertIsFocused()
+
+        compose.runOnIdle { state.value = FollowingState.NobodyLive(listOf(stream("big")) + streams) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-b").assertIsFocused()
+    }
+
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun withNobodyLiveThePopularOnesCanBeOpened() {

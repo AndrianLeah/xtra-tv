@@ -15,10 +15,10 @@ import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.core.navigation.ChannelRoute
 import io.github.andrianleah.xtratv.core.navigation.ClipRoute
-import io.github.andrianleah.xtratv.core.navigation.LAST_WATCHED
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.leave
 import io.github.andrianleah.xtratv.core.navigation.open
+import io.github.andrianleah.xtratv.core.navigation.watching
 import io.github.andrianleah.xtratv.feature.player.clip.ClipScreen
 import io.github.andrianleah.xtratv.core.navigation.VodRoute
 import io.github.andrianleah.xtratv.feature.player.vod.VodScreen
@@ -32,7 +32,7 @@ object PlayerEntry : FeatureEntry {
             val route = entry.toRoute<PlayerRoute>()
             val login = route.login
             // The list it came from gives the focus to this stream's card on return.
-            LaunchedEffect(entry) { navController.previousBackStackEntry?.savedStateHandle?.set(LAST_WATCHED, login) }
+            LaunchedEffect(entry) { navController.previousBackStackEntry?.watching(login) }
             PlayerScreen(
                 onLeave = { navController.leave(entry) },
                 onChannel = { channel -> openChannel(route.fromChannel, { navController.leave(entry) }, { navController.open(entry, ChannelRoute(channel)) }) },

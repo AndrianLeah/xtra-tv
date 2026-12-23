@@ -40,6 +40,7 @@ import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
+import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 
 /** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
 @Composable
@@ -58,7 +59,8 @@ fun BrowseScreen(
     }
     BrowseContent(
         state = state,
-        lastStream = lastWatched ?: viewModel.lastStream,
+        lastStream = viewModel.lastStream,
+        lastWatched = lastWatched,
         lastCategory = viewModel.lastCategory,
         onTab = viewModel::select,
         onStream = { stream, list -> viewModel.openedStream(stream.login); onStream(stream, list) },
@@ -90,6 +92,7 @@ internal fun BrowseContent(
     onLanguage: (StreamLanguage?) -> Unit = {},
     onMoreLive: () -> Unit = {},
     onMoreCategories: () -> Unit = {},
+    lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
     // A Followed tab saved while someone was signed in shows Live once nobody is.
@@ -134,7 +137,7 @@ internal fun BrowseContent(
                     },
                 ) { streams, more ->
                     StreamGrid(
-                        streams, lastStream, top = space.gridTabs, takeFocus = choices.listTakesFocus,
+                        streams, focusedLogin(streams, lastWatched, lastStream), top = space.gridTabs, takeFocus = choices.listTakesFocus,
                         more = more, onMore = onMoreLive, moreFailed = stringResource(R.string.browse_more_failed_live), onRetryMore = onRetry,
                         onOpen = { onStream(it, streams) },
                     )

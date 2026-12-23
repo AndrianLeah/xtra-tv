@@ -52,6 +52,7 @@ import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
+import io.github.andrianleah.xtratv.core.navigation.focusedLogin
 
 /**
  * [onOpen]: a stream and the list it was opened from. [lastWatched]: the stream the player showed last (it may have
@@ -77,7 +78,7 @@ fun FollowingScreen(
     LaunchedEffect(state) { if (state == FollowingState.SignedOut) onSignedOut() }
     FollowingContent(
         state = state,
-        lastOpened = lastWatched ?: viewModel.lastOpened,
+        lastOpened = viewModel.lastOpened,
         onOpen = { stream, list ->
             viewModel.opened(stream.login)
             onOpen(stream, list)
@@ -97,14 +98,15 @@ fun FollowingScreen(
             viewModel.openedVideo(video.id)
             onVideo(video)
         },
+        lastWatched = lastWatched,
     )
 }
 
 /**
  * Mockups "Following — nine live", "Following · loading", "Following — nobody live", "Following — can't reach Twitch",
  * "Following — Videos tab", "Following — Channels tab" and "Following — Order panel": [state] is the Live tab's, [tabs] the
- * others'. [lastChannel]: the channel opened last from the Channels tab, [lastVideo]: the video opened last from the Videos
- * tab; their cards are focused on return.
+ * others'. On return the focus goes to the card of the stream watched last or opened last ([focusedLogin]), of the channel
+ * opened last from the Channels tab ([lastChannel]) or of the video opened last from the Videos tab ([lastVideo]).
  */
 @Composable
 internal fun FollowingContent(
@@ -120,6 +122,7 @@ internal fun FollowingContent(
     onRetryTab: () -> Unit = {},
     lastVideo: String? = null,
     onVideo: (Video) -> Unit = {},
+    lastWatched: String? = null,
 ) {
     val space = XtraTheme.space
     // The Order panel's focus. Following's lists go by whether the panel is open (`choosing`), not by `listTakesFocus`.
@@ -152,7 +155,7 @@ internal fun FollowingContent(
             navigation = { TopNavigationBar(FollowingRoute) },
         ) {
             when (tabs.tab) {
-                FollowingTab.Live -> LiveTab(state, lastOpened, onOpen, onRetry)
+                FollowingTab.Live -> LiveTab(state, lastOpened, lastWatched, onOpen, onRetry)
                 FollowingTab.Videos -> VideosTab(tabs.videos, tabs.colors, tabs.watched, lastVideo, onVideo, onRetryTab, choices.selectedTab)
                 FollowingTab.Channels -> ChannelsTab(tabs.channels, tabs.order, lastChannel, choices.choosing, onChannel, onRetryTab)
             }
@@ -164,19 +167,19 @@ internal fun FollowingContent(
 
 /** Today's Following, one `grid-tabs` lower, under the tabs; its messages at `state-tabs`, as Browse's. */
 @Composable
-private fun LiveTab(state: FollowingState, lastOpened: String?, onOpen: (LiveStream, List<LiveStream>) -> Unit, onRetry: () -> Unit) {
+private fun LiveTab(state: FollowingState, lastOpened: String?, lastWatched: String?, onOpen: (LiveStream, List<LiveStream>) -> Unit, onRetry: () -> Unit) {
     val topNav = LocalTopNav.current
     val space = XtraTheme.space
     when (state) {
         FollowingState.Loading -> StreamGridSkeleton(top = space.gridTabs)
-        is FollowingState.Live -> StreamGrid(state.streams, lastOpened, top = space.gridTabs) { onOpen(it, state.streams) }
+        is FollowingState.Live -> StreamGrid(state.streams, focusedLogin(state.streams, lastWatched, lastOpened), top = space.gridTabs) { onOpen(it, state.streams) }
         is FollowingState.NobodyLive -> if (state.popular.isEmpty()) {
             FocusedMessage(
                 title = stringResource(R.string.following_none_title), icon = DesignR.drawable.ic_following, top = space.stateTabs,
                 body = stringResource(R.string.following_none_body), action = stringResource(R.string.following_search), onAction = { topNav.navigate(SearchRoute) },
             )
         } else {
-            PopularInstead(state.popular, lastOpened) { onOpen(it, state.popular) }
+            PopularInstead(state.popular, focusedLogin(state.popular, lastWatched, lastOpened)) { onOpen(it, state.popular) }
         }
         FollowingState.Unreachable -> Unreachable(onRetry)
         FollowingState.SignedOut -> Unit
@@ -221,7 +224,7 @@ private fun LiveCount(count: Int) {
 
 /** Mockup "Following — nobody live, who is popular instead": the page always has something to watch. */
 @Composable
-private fun PopularInstead(popular: List<LiveStream>, lastOpened: String?, onOpen: (LiveStream) -> Unit) {
+private fun PopularInstead(popular: List<LiveStream>, focusLogin: String?, onOpen: (LiveStream) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val space = XtraTheme.space
     Column(Modifier.fillMaxSize().padding(top = space.gridTabs)) {
@@ -244,7 +247,7 @@ private fun PopularInstead(popular: List<LiveStream>, lastOpened: String?, onOpe
                 modifier = Modifier.padding(top = space.stateActions),
             )
         }
-        Box(Modifier.weight(1f)) { StreamGrid(popular, lastOpened, top = space.stateActions, onOpen = onOpen) }
+        Box(Modifier.weight(1f)) { StreamGrid(popular, focusLogin, top = space.stateActions, onOpen = onOpen) }
     }
 }
 

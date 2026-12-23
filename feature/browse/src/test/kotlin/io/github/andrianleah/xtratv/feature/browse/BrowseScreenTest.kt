@@ -105,6 +105,23 @@ class BrowseScreenTest {
         compose.onNodeWithTag("card-a").assertIsFocused()
     }
 
+    /** Opened "b", then a raid led to a channel the list does not have: Back focuses "b", not the first card. */
+    @Test
+    fun aRaidedChannelOutsideTheListGivesTheFocusToTheOneOpened() {
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    BrowseContent(
+                        BrowseState(BrowseTab.Live, live("a", "b", "c")), lastStream = "b", lastCategory = null, onTab = {}, onStream = { _, _ -> },
+                        onCategory = {}, onRetry = {}, lastWatched = "raided",
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-b").assertIsFocused()
+    }
+
     @Test
     fun categoriesTabShowsTheGrid() {
         show(BrowseState(BrowseTab.Categories, live("a"), categories("Chess", "Art")))

@@ -347,6 +347,23 @@ class CategoryScreenTest {
         compose.onNodeWithTag("card-c").assertIsFocused()
     }
 
+    /** Opened "b", then a raid led to a channel the list does not have: Back focuses "b", not the first card. */
+    @Test
+    fun aRaidedChannelOutsideTheListGivesTheFocusToTheOneOpened() {
+        compose.setContent {
+            TvMode {
+                XtraTvTheme {
+                    CategoryContent(
+                        "Chess", CategoryState(info = chess, live = live("a", "b", "c")), lastOpened = "b", onTab = {}, onStream = { _, _ -> },
+                        onVideo = {}, onClip = {}, onRetry = {}, lastWatched = "raided",
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-b").assertIsFocused()
+    }
+
     /** A clip opens its channel's clip; its card says whose it is and how often it was watched. */
     @Test
     fun aClipOpensItsChannelsClip() {

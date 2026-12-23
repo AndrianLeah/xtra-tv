@@ -46,8 +46,5 @@ data class ZapList(val entries: List<ZapEntry>, val current: String) {
     }
 }
 
-/**
- * The key, on the list's back stack entry, of the stream the player shows: the list focuses its card on return, also
- * after zapping to another one.
- */
-const val LAST_WATCHED = "lastWatched"
+/** The player on [stream], with the [list] it is opened from for its arrows. */
+fun playerRoute(stream: LiveStream, list: List<LiveStream>): PlayerRoute = PlayerRoute(stream.login, zap = ZapList.of(list, stream.login).encode())
