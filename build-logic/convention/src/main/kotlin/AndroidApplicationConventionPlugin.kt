@@ -15,7 +15,6 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             defaultConfig {
                 minSdk = XtraTvBuild.MIN_SDK
                 targetSdk = XtraTvBuild.TARGET_SDK
-                testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
             }
             testOptions.unitTests.isIncludeAndroidResources = true
         }

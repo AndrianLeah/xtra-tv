@@ -5,5 +5,4 @@ plugins {
 dependencies {
     implementation(project(":core:twitch"))
     implementation(project(":core:settings"))
-    implementation(libs.coil.compose)
 }

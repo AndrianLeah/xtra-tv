@@ -69,7 +69,6 @@ dependencies {
     implementation(libs.emoji2)
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.media3.ui)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.robolectric)
