@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.settings
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import android.content.res.Resources
 import dagger.Module
 import dagger.Provides
@@ -21,6 +22,8 @@ fun languageSection(device: () -> Locale) = SettingsSection(
     title = SettingsR.string.language_title,
     icon = DesignR.drawable.ic_language,
     order = 20,
+    colour = 0,
+    shape = SectionShape.Sunny,
     items = listOf(SettingItem.Options(LanguageSettings.language) { if (it == AppLanguage.Device) deviceLanguage(device()).label else null }),
 )
 

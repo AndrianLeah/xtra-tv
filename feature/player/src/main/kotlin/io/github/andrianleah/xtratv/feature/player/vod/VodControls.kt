@@ -122,11 +122,11 @@ internal fun VodControls(
         val chat = stringResource(R.string.player_chat)
         val buttons = listOfNotNull(
             playPause(paused, onPlayPause),
-            GroupButton(DesignR.drawable.ic_chat, chat, chat) { onOpen(Panel.Chat) },
-            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality)) { onOpen(Panel.Quality) },
-            GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed)) { onOpen(Panel.Speed) },
-            if (hasChapters) stringResource(R.string.player_chapters).let { chapters -> GroupButton(DesignR.drawable.ic_chapters, chapters, chapters) { onOpen(Panel.Chapters) } } else null,
-            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info)) { onOpen(Panel.Info) },
+            GroupButton(DesignR.drawable.ic_chat, chat, chat, id = "chat") { onOpen(Panel.Chat) },
+            GroupButton(DesignR.drawable.ic_quality, qualityLabel, stringResource(R.string.player_quality), id = "quality") { onOpen(Panel.Quality) },
+            GroupButton(DesignR.drawable.ic_speed, speedLabel(speed, LocalConfiguration.current.locales[0]), stringResource(R.string.player_speed), id = "speed") { onOpen(Panel.Speed) },
+            if (hasChapters) stringResource(R.string.player_chapters).let { chapters -> GroupButton(DesignR.drawable.ic_chapters, chapters, chapters, id = "chapters") { onOpen(Panel.Chapters) } } else null,
+            GroupButton(DesignR.drawable.ic_info, null, stringResource(R.string.player_info), id = "info") { onOpen(Panel.Info) },
         )
         if (beside) {
             // The badge and the title above the video; the picture and the name, then the group, in the band under it.

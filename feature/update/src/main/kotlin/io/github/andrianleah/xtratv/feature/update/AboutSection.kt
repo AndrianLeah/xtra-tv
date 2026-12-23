@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
@@ -33,6 +34,8 @@ fun aboutSection(strings: AppStrings, checker: UpdateChecker, installed: Install
         title = R.string.about_title,
         icon = DesignR.drawable.ic_info,
         order = 90,
+        colour = 3,
+        shape = SectionShape.Cookie9,
         items = listOf(
             SettingItem.Action(R.string.about_version, detail = flowOf(installed.get().toString())) { },
             SettingItem.Action(R.string.about_check_now, detail = combine(checker.status, strings.locale) { status, _ -> status(status) }) {

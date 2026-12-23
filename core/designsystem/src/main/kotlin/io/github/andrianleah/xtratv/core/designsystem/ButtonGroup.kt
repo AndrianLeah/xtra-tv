@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.key
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,12 +35,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import kotlin.math.roundToInt
 
-/** Round outside, tight inside (docs, "Material 3 Expressive", rule 4). In px, as everywhere. */
-internal const val GROUP_INSIDE = 14f
-
 /**
  * One of a group's buttons. [highlighted]: drawn light while no member of its group has the
  * focus, because the remote's OK presses it from elsewhere (the raid card's Stay here with the controls hidden).
+ * [id] keeps it the same button when others come or go before it: give one to every member of a group whose members
+ * change; without one a button is known by its place.
  */
 class GroupButton(
     val icon: Int?,
@@ -45,6 +47,7 @@ class GroupButton(
     val description: String,
     val modifier: Modifier = Modifier,
     val highlighted: Boolean = false,
+    val id: Any? = null,
     val onClick: () -> Unit,
 )
 
@@ -55,19 +58,22 @@ class GroupButton(
  */
 @Composable
 fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
-    var focused by remember { mutableIntStateOf(-1) }
+    var focusedId by remember { mutableStateOf<Any?>(null) }
+    val ids = buttons.mapIndexed { index, button -> button.id ?: index }
+    val focused = ids.indexOf(focusedId)
     val density = LocalDensity.current
-    // md.sys.shape.corner.medium, in the px the shapes below are given in (two to a dp).
-    val inside = with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
-    val widen = buttons.indices.map { index ->
-        animateFloatAsState(
-            when {
-                focused == index -> 1f
-                focused >= 0 && buttons.size > 1 -> -1f / (buttons.size - 1)
-                else -> 0f
-            },
-            MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
-        ).value
+    val inside = groupInside()
+    val widen = ids.mapIndexed { index, id ->
+        key(id) {
+            animateFloatAsState(
+                when {
+                    focused == index -> 1f
+                    focused >= 0 && buttons.size > 1 -> -1f / (buttons.size - 1)
+                    else -> 0f
+                },
+                MaterialTheme.motionScheme.fastSpatialSpec(), label = "width",
+            ).value
+        }
     }
     // Each member's room beyond its rest, in whole px: `group-grow` for the one with focus, a share of it less for the
     // others. Rounded one by one they would not add up to nothing, so one member without the focus takes the remainder.
@@ -79,49 +85,53 @@ fun ButtonGroup(buttons: List<GroupButton>, modifier: Modifier = Modifier) {
     val rest = with(density) { XtraTheme.space.groupMember.roundToPx() }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.group), verticalAlignment = Alignment.CenterVertically) {
         buttons.forEachIndexed { index, button ->
-            val here = focused == index
-            // Highlighted, it looks focused but takes no room from the others: nothing has moved.
-            val lit = here || (focused < 0 && button.highlighted)
-            val round by animateFloatAsState(if (lit) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
-            val size = PillButtonSize.Regular
-            val content = pillContent(lit)
-            val sides = (rest * 2 + grown[index]).coerceAtLeast(0)
-            Row(
-                button.modifier
-                    .onFocusChanged { if (it.isFocused) focused = index else if (focused == index) focused = -1 }
-                    .height(size.height)
-                    .background(pillContainer(lit), groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
-                    .padding(start = with(density) { (sides / 2).toDp() }, end = with(density) { (sides - sides / 2).toDp() }),
-                horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (button.icon != null) {
-                    Icon(
-                        painterResource(button.icon), contentDescription = button.description, tint = content,
-                        modifier = Modifier.size(XtraTheme.size.iconMedium),
-                    )
+            key(ids[index]) {
+                val here = focused == index
+                // Highlighted, it looks focused but takes no room from the others: nothing has moved.
+                val lit = here || (focused < 0 && button.highlighted)
+                val round by animateFloatAsState(if (lit) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "shape")
+                val size = PillButtonSize.Regular
+                val content = pillContent(lit)
+                val sides = (rest * 2 + grown[index]).coerceAtLeast(0)
+                Row(
+                    button.modifier
+                        .onFocusChanged { if (it.isFocused) focusedId = ids[index] else if (focusedId == ids[index]) focusedId = null }
+                        .height(size.height)
+                        .background(pillContainer(lit), groupShape(index == 0, index == buttons.lastIndex, size.height.value, round, inside))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = button.onClick)
+                        .padding(start = with(density) { (sides / 2).toDp() }, end = with(density) { (sides - sides / 2).toDp() }),
+                    horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.iconLabel, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (button.icon != null) {
+                        Icon(
+                            painterResource(button.icon), contentDescription = button.description, tint = content,
+                            modifier = Modifier.size(XtraTheme.size.iconMedium),
+                        )
+                    }
+                    // A label that is the button's name is read once, as the icon's description.
+                    if (button.label != null) {
+                        val again = button.icon != null && button.label == button.description
+                        Text(button.label, if (again) Modifier.semantics { hideFromAccessibility() } else Modifier, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+                    }
                 }
-                if (button.label != null) Text(button.label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
             }
         }
     }
 }
 
 /** The corners of a button in a row of them: [outside] at the group's ends, tight between; all [outside] as [round] goes to 1. */
-internal fun groupShape(first: Boolean, last: Boolean, outside: Float, round: Float, inside: Float = GROUP_INSIDE): Shape {
+internal fun groupShape(first: Boolean, last: Boolean, outside: Float, round: Float, inside: Float): Shape {
     fun corner(end: Boolean) = (if (end) outside else inside + (outside - inside) * round).coerceIn(0f, outside).px
     return RoundedCornerShape(topStart = corner(first), bottomStart = corner(first), topEnd = corner(last), bottomEnd = corner(last))
 }
 
-/** The same for rows one under the other. */
-fun groupRowShape(first: Boolean, last: Boolean, outside: Float, round: Float): Shape {
-    fun corner(end: Boolean): Float = (if (end) ROW_OUTSIDE else ROW_INSIDE).let { it + (outside - it) * round }.coerceIn(0f, outside)
-    return RoundedCornerShape(topStart = corner(first).px, topEnd = corner(first).px, bottomStart = corner(last).px, bottomEnd = corner(last).px)
+/** A group's inner corners, md.sys.shape.corner.medium, in the px [groupShape] is given in (two to a dp). */
+@Composable
+internal fun groupInside(): Float {
+    val density = LocalDensity.current
+    return with(density) { MaterialTheme.shapes.medium.topStart.toPx(Size.Zero, density) / density.density * 2f }
 }
-
-private const val ROW_OUTSIDE = 36f
-private const val ROW_INSIDE = 10f
 
 /** The chosen one among a group's rows: a check in a shape. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

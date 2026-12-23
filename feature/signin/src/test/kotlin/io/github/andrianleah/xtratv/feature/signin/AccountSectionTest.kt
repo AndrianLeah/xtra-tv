@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.navigation.Route
@@ -44,6 +45,10 @@ class AccountSectionTest {
             return answer
         }
     }
+
+    /** The colour and the shape the design file gives this section (Settings — section focused). */
+    @Test
+    fun theSectionHasItsOwnColourAndShape() = assertEquals(1 to SectionShape.Clover4, section.colour to section.shape)
 
     @Test
     fun theRowsFollowTheLanguage() = runTest {

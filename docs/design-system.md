@@ -47,7 +47,7 @@ The app's primary and tertiary roles come from a key through `focusTones()` (con
 | `surface-container-lowest` | #000000 |  |
 | `surface-container-low` | #141416 | top bar, dialogs, panels, controls pill, preview placeholders, alternate chat rows |
 | `surface-container` | #1C1C20 | rows of a group, chips, poll and prediction cards, the neighbours at rest |
-| `surface-container-high` | #26262A | a streamer's picture before it loads |
+| `surface-container-high` | #26262A | kept for Material; no use of its own |
 | `surface-container-highest` | #2E2E33 | the grey large shapes (messages, offline), poll options, buttons on a card |
 | `surface-variant` | #1C1C20 | = surface-container (M3 needs it) |
 | `on-surface` | #EDEDF0 | text |

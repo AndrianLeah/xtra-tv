@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.signin
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.accounts.AtStart
 import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.accounts.Person
@@ -26,6 +27,8 @@ fun accountSection(people: People, strings: AppStrings) = SettingsSection(
     title = R.string.account_title,
     icon = DesignR.drawable.ic_account,
     order = 10,
+    colour = 1,
+    shape = SectionShape.Clover4,
     items = listOf(
         SettingItem.Action(R.string.account_signed_in_as, detail = people.current.map { it?.name() }) { },
         // The TV holds at most MAX_PEOPLE: with that many, there is no one more to add.

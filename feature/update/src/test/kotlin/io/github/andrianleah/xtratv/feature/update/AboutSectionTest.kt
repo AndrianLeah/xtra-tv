@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
@@ -44,6 +45,13 @@ class AboutSectionTest {
     }
 
     private fun action(section: io.github.andrianleah.xtratv.core.settings.SettingsSection, index: Int) = section.items[index] as SettingItem.Action
+
+    /** The colour and the shape the design file gives this section (Settings — section focused). */
+    @Test
+    fun theSectionHasItsOwnColourAndShape() {
+        val section = section { null }
+        assertEquals(3 to SectionShape.Cookie9, section.colour to section.shape)
+    }
 
     /** Mockup "Settings — About". */
     @Test

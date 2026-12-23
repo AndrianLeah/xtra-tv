@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.settings
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.AppLanguage
 import io.github.andrianleah.xtratv.core.settings.LanguageSettings
 import io.github.andrianleah.xtratv.core.settings.SettingItem
@@ -12,6 +13,13 @@ import java.util.Locale
 class LanguageSectionTest {
     @Suppress("UNCHECKED_CAST")
     private fun options(device: String) = languageSection { Locale.forLanguageTag(device) }.items.single() as SettingItem.Options<AppLanguage>
+
+    /** The colour and the shape the design file gives this section (Settings — section focused). */
+    @Test
+    fun theSectionHasItsOwnColourAndShape() {
+        val section = languageSection { Locale.ENGLISH }
+        assertEquals(0 to SectionShape.Sunny, section.colour to section.shape)
+    }
 
     @Test
     fun theDevicesLanguageFirstThenEachInItsOwnName() {

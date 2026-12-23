@@ -1,5 +1,9 @@
 package io.github.andrianleah.xtratv.feature.settings
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -145,7 +149,7 @@ private class Question(val title: String, val message: String, val action: Strin
 }
 
 /**
- * Mockup "Sections": 460×92, the icon in a shape and a colour of its own (the design file's: [sectionColour]); the open
+ * Mockup "Sections": 460×92, the icon in a shape and a colour of its own ([SettingsSection]'s); the open
  * section on `secondary-container`, focus on the light pill.
  */
 @Composable
@@ -172,6 +176,10 @@ private fun SectionRow(section: SettingsSection, open: Boolean, modifier: Modifi
                 },
                 CircleShape,
             )
+            .semantics {
+                selected = open
+                role = Role.Tab
+            }
             .clickable(interactionSource = interaction, indication = null) { }
             // The shape sits the same distance from the pill's top, bottom and start.
             .padding(start = (size.sectionHeight - size.pictureSmall) / 2, end = XtraTheme.space.sectionEnd),
@@ -179,30 +187,11 @@ private fun SectionRow(section: SettingsSection, open: Boolean, modifier: Modifi
         horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.sectionLabel),
     ) {
         Box(
-            Modifier.size(size.pictureSmall).clip(ownShape(sectionShape(section.id))).background(sectionColour(section.id, colors.primary, XtraTheme.colors.people)),
+            Modifier.size(size.pictureSmall).clip(ownShape(section.shape.ordinal)).background(section.colour?.let { XtraTheme.colors.people[it] } ?: colors.primary),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(section.icon), contentDescription = null, tint = colors.inverseOnSurface, modifier = Modifier.size(size.iconMedium))
         }
         Text(stringResource(section.title), style = MaterialTheme.typography.titleMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-}
-
-/**
- * The colour of each section's shape, as the design file binds them (Settings — section focused): Chat the accent,
- * Account `people/1`, Language `people/0`, About `people/3`. A section the file does not draw takes the accent.
- */
-internal fun sectionColour(id: String, primary: Color, people: List<Color>): Color = when (id) {
-    "account" -> people[1]
-    "language" -> people[0]
-    "about" -> people[3]
-    else -> primary
-}
-
-/** The shape of each section's icon, as the design file draws it: Chat Cookie4, Account Clover4, Language Sunny, About Cookie9. */
-private fun sectionShape(id: String): Int = when (id) {
-    "account" -> 1
-    "language" -> 2
-    "about" -> 0
-    else -> 3
 }

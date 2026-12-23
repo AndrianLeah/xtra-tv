@@ -16,7 +16,13 @@ data class SettingsSection(
     @DrawableRes val icon: Int,
     val order: Int,
     val items: List<SettingItem>,
+    /** Which of the people's colours the icon's shape takes, as the design file binds it; null is the accent. */
+    val colour: Int? = null,
+    val shape: SectionShape = SectionShape.Cookie4,
 )
+
+/** The shape behind a section's icon; in the order of the design system's own shapes. */
+enum class SectionShape { Cookie9, Clover4, Sunny, Cookie4 }
 
 /** A row of a section. */
 sealed interface SettingItem {

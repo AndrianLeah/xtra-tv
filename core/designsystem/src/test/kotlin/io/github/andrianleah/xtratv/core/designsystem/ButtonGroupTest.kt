@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.captureToImage
@@ -119,6 +121,61 @@ class ButtonGroupTest {
             }
             compose.mainClock.autoAdvance = true
         }
+    }
+
+    /** A button that comes in before the focused one (a video's chapters, known late) does not take its focus. */
+    @Test
+    fun aButtonThatComesInLeavesTheFocusWhereItWas() {
+        val chapters = mutableStateOf(false)
+        val info = FocusRequester()
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                ButtonGroup(
+                    listOfNotNull(
+                        GroupButton(null, "Chat", "Chat", id = "chat") {},
+                        GroupButton(null, "Chapters", "Chapters", id = "chapters") {}.takeIf { chapters.value },
+                        GroupButton(null, "Info", "Info", Modifier.focusRequester(info).testTag("info"), id = "info") {},
+                    ),
+                )
+            }
+        }
+        compose.runOnIdle { info.requestFocus() }
+        compose.waitForIdle()
+        val wide = width("info")
+        compose.runOnIdle { chapters.value = true }
+        compose.waitForIdle()
+        compose.onNodeWithTag("info").assertIsFocused()
+        assertEquals("still the wide one", wide, width("info"))
+    }
+
+    /** Pause becomes Play when pressed: the same button, which keeps the focus. */
+    @Test
+    fun aButtonThatChangesItsNameKeepsTheFocus() {
+        val paused = mutableStateOf(false)
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme {
+                val name = if (paused.value) "Play" else "Pause"
+                ButtonGroup(listOf(GroupButton(null, name, name, Modifier.focusRequester(first).testTag("p"), id = "pause") { paused.value = true }))
+            }
+        }
+        compose.runOnIdle { first.requestFocus() }
+        compose.onNodeWithTag("p").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Play", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("p").assertIsFocused()
+    }
+
+    /** A label that is the button's name is read once, not twice. */
+    @Test
+    fun aLabelThatIsTheNameIsReadOnce() {
+        show()
+        fun hidden(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility)
+        assertTrue("the name again", hidden("Chat"))
+        assertFalse("a label that says more than the name", hidden("1080p60"))
     }
 
     /** A member at rest is Regular (80 px) in `secondary-container`, its label in `on-secondary-container` (the old ChipText). */

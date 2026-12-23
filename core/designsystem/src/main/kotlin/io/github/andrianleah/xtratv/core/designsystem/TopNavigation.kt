@@ -1,5 +1,10 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -93,6 +98,10 @@ private fun TopNavButton(item: TopNavItem, selected: Boolean, modifier: Modifier
         modifier
             .height(size.navItem)
             .background(if (focused) colors.inverseSurface else Color.Transparent, CircleShape)
+            .semantics {
+                this.selected = selected
+                role = Role.Tab
+            }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             // The icon sits in the middle of a square item, and keeps its place when the label comes.
             .padding(start = (size.navItem - size.iconMedium) / 2, end = if (focused) XtraTheme.space.buttonCompact else (size.navItem - size.iconMedium) / 2),
@@ -105,7 +114,8 @@ private fun TopNavButton(item: TopNavItem, selected: Boolean, modifier: Modifier
             else -> XtraTheme.colors.onSurfaceMeta
         }
         Icon(painterResource(item.icon), contentDescription = label, tint = tint, modifier = Modifier.size(size.iconMedium))
-        if (focused) Text(label, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
+        // Read once: the icon already has this name.
+        if (focused) Text(label, Modifier.semantics { hideFromAccessibility() }, style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface, maxLines = 1)
     }
 }
 

@@ -31,6 +31,17 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavPerson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +70,22 @@ class TopNavigationTest {
 
         compose.onNodeWithTag("top-person").performClick()
         assertEquals(1, opened)
+    }
+
+    /** A screen reader is told which screen's item is selected, and hears the focused item's name once. */
+    @Test
+    fun theScreensItemIsSelectedAndItsNameIsReadOnce() {
+        compose.setContent {
+            val inputMode = LocalInputModeManager.current
+            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            XtraTvTheme { TopNavigation(items, SettingsRoute, {}) }
+        }
+        val own = compose.onNodeWithContentDescription("Cancel")
+        own.assertIsSelected().assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+        compose.onNodeWithContentDescription("LIVE").assertIsNotSelected()
+        own.requestFocus()
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel", useUnmergedTree = true).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility))
     }
 
     @Test

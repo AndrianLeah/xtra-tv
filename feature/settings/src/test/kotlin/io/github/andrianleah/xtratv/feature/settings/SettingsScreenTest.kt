@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.feature.settings
 
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.InputMode
@@ -9,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -97,6 +100,22 @@ class SettingsScreenTest {
         assertEquals("section-chat", focused())
         press(Key.DirectionRight)
         assertTrue("on ${focused()}", focused().orEmpty().startsWith("setting-"))
+    }
+
+    /** A section that says nothing of its look has the accent and Cookie4, as Chat does. */
+    @Test
+    fun aSectionsLookDefaultsToTheAccent() {
+        val plain = section("chat", 0)
+        assertEquals(null to SectionShape.Cookie4, plain.colour to plain.shape)
+    }
+
+    /** A screen reader is told which section is open, which only its colour shows. */
+    @Test
+    fun theOpenSectionSaysItIsSelected() {
+        show(listOf(section("chat", 0, "chat.emotes"), section("account", 10, "account.x")))
+        compose.waitForIdle()
+        compose.onNodeWithTag("section-chat").assertIsSelected()
+        compose.onNodeWithTag("section-account").assertIsNotSelected()
     }
 
     /** Spec, Verification → Modularity: a section nobody told the screen about shows up and opens. */

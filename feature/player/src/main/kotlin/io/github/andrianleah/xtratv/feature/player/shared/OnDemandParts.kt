@@ -216,5 +216,5 @@ internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> U
 @Composable
 internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
     if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), id = "play", onClick = onPlayPause,
 )
