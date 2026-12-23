@@ -40,12 +40,12 @@ class EveryQueryTest {
         val follows = FollowQueries(gql)
         val search = SearchQueries(gql)
         return mapOf(
-            "who is live of those followed" to { gql.followedLive() },
-            "a stream's details" to { gql.streamInfo("luna") },
-            "the chat badges" to { gql.badges("luna") },
-            "whose token it is" to { gql.identity(AuthToken("given", null, 0)) },
-            "a stream's playback token" to { gql.playbackToken("luna", "site") },
-            "a video's playback token" to { gql.vodPlaybackToken("1") },
+            "who is live of those followed" to { follows.followedLive() },
+            "a stream's details" to { channels.streamInfo("luna") },
+            "the chat badges" to { BadgeQueries(gql).badges("luna") },
+            "whose token it is" to { IdentityQueries(gql).identity(AuthToken("given", null, 0)) },
+            "a stream's playback token" to { PlaybackTokens(gql).stream("luna", "site", "d".repeat(32)) },
+            "a video's playback token" to { PlaybackTokens(gql).video("1") },
             "the live streams" to { browse.liveStreams(StreamOrder.MostViewers, emptySet(), null) },
             "the categories" to { browse.topCategories(null) },
             "a category" to { categories.info("Chess") },

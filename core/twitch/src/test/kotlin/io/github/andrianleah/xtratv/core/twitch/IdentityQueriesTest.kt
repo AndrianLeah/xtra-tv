@@ -13,14 +13,14 @@ import org.junit.Before
 import org.junit.Test
 
 /** Who an account is, asked with that account's own token (Plan 8: adding a person, the upgrade from 0.2). */
-class IdentityQueryTest {
+class IdentityQueriesTest {
     private val server = MockWebServer()
-    private lateinit var gql: GqlClient
+    private lateinit var identities: IdentityQueries
 
     @Before
     fun setUp() {
         server.start()
-        gql = GqlClient(OkHttpClient(), FakeTokens(), deviceId = "0123456789abcdef0123456789abcdef", endpoint = server.url("/gql"))
+        identities = IdentityQueries(GqlClient(OkHttpClient(), FakeTokens(), deviceId = "0123456789abcdef0123456789abcdef", endpoint = server.url("/gql")))
     }
 
     @After
@@ -30,7 +30,7 @@ class IdentityQueryTest {
     fun theGivenTokenIsAsked() = runTest {
         server.enqueue(MockResponse().setBody(fixture("identity.json")))
 
-        val identity = gql.identity(AuthToken("given", null, 0))
+        val identity = identities.identity(AuthToken("given", null, 0))
 
         assertEquals(TwitchIdentity("123", "andrian", "Andrian", "https://static-cdn.jtvnw.net/a.png"), identity)
         assertEquals("OAuth given", server.takeRequest().getHeader("Authorization"))
@@ -40,7 +40,7 @@ class IdentityQueryTest {
     fun aRefusedTokenHasNoIdentity() = runTest {
         server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
 
-        assertNull(gql.identity(AuthToken("old", null, 0)))
+        assertNull(identities.identity(AuthToken("old", null, 0)))
         // Not the app's own token: no refresh and no second try.
         assertEquals(1, server.requestCount)
     }

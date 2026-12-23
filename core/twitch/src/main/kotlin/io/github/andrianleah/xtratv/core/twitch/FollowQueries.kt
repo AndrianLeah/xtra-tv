@@ -2,6 +2,7 @@ package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
@@ -12,10 +13,10 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Following on Twitch: whether the person follows a channel, following and unfollowing it, every channel they follow and
- * those channels' latest videos. Every query is a named operation: Twitch answers "service error" to an anonymous one.
+ * Following on Twitch: whether the person follows a channel, following and unfollowing it, every channel they follow,
+ * those live now and their latest videos. Every query is a named operation: Twitch answers "service error" to an anonymous one.
  */
-class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannelsSource, FollowedVideosSource {
+class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedLiveSource, FollowedChannelsSource, FollowedVideosSource {
     override suspend fun followStatus(login: String): FollowStatus? =
         gql.query(STATUS_QUERY, buildJsonObject { put("login", login) }) { data: StatusData ->
             val me = data.currentUser?.id
@@ -38,18 +39,28 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
         return result?.present("error") == false
     }
 
-    override suspend fun followedChannels(): List<FollowedChannel> {
-        var channels = emptyList<FollowedChannel>()
+    override suspend fun followedLive(): List<LiveStream> = everyPage({ it.login }) { cursor ->
+        gql.query(FOLLOWED_LIVE_QUERY, buildJsonObject { put("cursor", cursor) }) { data: FollowsData ->
+            data.currentUser?.followedLiveUsers?.page(cursor) { it.toLiveStream() }
+        }
+    }
+
+    override suspend fun followedChannels(): List<FollowedChannel> = everyPage({ it.login }) { cursor ->
+        gql.query(FOLLOWED_CHANNELS_QUERY, buildJsonObject { put("cursor", cursor) }) { data: FollowsData ->
+            data.currentUser?.follows?.let { follows -> Page(follows.edges.mapNotNull { it.toChannel() }, follows.next(cursor)) }
+        }
+    }
+
+    /** Every page [ask] gives, one after the other, each [key] once; without a list Twitch did not know who asks, which is a failure. */
+    private suspend fun <T> everyPage(key: (T) -> String, ask: suspend (cursor: String?) -> Page<T>?): List<T> {
+        var items = emptyList<T>()
         var cursor: String? = null
         do {
-            val asked = cursor
-            val page = gql.query(FOLLOWED_CHANNELS_QUERY, buildJsonObject { put("cursor", asked) }) { data: FollowsData ->
-                data.currentUser?.follows?.let { follows -> Page(follows.edges.mapNotNull { it.toChannel() }, follows.next(asked)) }
-            } ?: throw TwitchGqlException("no followed channels in the answer")
-            channels = channels.plusNew(page.items) { it.login }
+            val page = ask(cursor) ?: throw TwitchGqlException("no followed channels in the answer")
+            items = items.plusNew(page.items, key)
             cursor = page.next
         } while (cursor != null)
-        return channels
+        return items
     }
 
     private fun FollowEdge.toChannel(): FollowedChannel? {
@@ -84,7 +95,7 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
     @Serializable private class FollowerJson(val followedAt: String? = null)
 
     @Serializable private class FollowsData(val currentUser: FollowsUser? = null)
-    @Serializable private class FollowsUser(val follows: FollowsJson? = null)
+    @Serializable private class FollowsUser(val follows: FollowsJson? = null, val followedLiveUsers: NodeEdgesJson<CasterJson>? = null)
     @Serializable private class FollowsJson(
         override val edges: List<FollowEdge> = emptyList(), override val pageInfo: PageInfoJson? = null,
     ) : EdgePage
@@ -97,6 +108,8 @@ class FollowQueries(private val gql: GqlClient) : FollowSource, FollowedChannels
 
     companion object {
         const val STATUS_QUERY = "query FollowStatus(\$login: String!) { currentUser { id } user(login: \$login) { id self { follower { followedAt } } } }"
+        const val FOLLOWED_LIVE_QUERY = "query FollowedLive(\$cursor: Cursor) { currentUser { followedLiveUsers(first: 100, " +
+            "after: \$cursor) { edges { cursor node { $LIVE_CHANNEL_FIELDS } } pageInfo { hasNextPage } } } }"
         const val FOLLOWED_CHANNELS_QUERY = "query FollowedChannels(\$cursor: Cursor) { currentUser { follows(first: 100, after: \$cursor) { " +
             "edges { cursor followedAt node { id login displayName profileImageURL(width: 150) primaryColorHex " +
             "lastBroadcast { startedAt } stream { viewersCount } } } pageInfo { hasNextPage } } } }"

@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.VideoOrder
@@ -124,6 +125,42 @@ class BrowseChannelQueriesTest {
     fun unknownChannelIsNull() = runTest {
         server.enqueue(ok("channel_unknown.json"))
         assertNull(channels.channel("nobody_here"))
+    }
+
+    @Test
+    fun streamInfoMapsFields() = runTest {
+        server.enqueue(ok("stream_info.json"))
+
+        val info = channels.streamInfo("strogo")
+
+        assertEquals(
+            LiveStream(
+                userId = "233741947", login = "strogo", displayName = "StRoGo", avatarUrl = "https://img.test/strogo.png",
+                title = "Major qualifier, day 2", category = "Counter-Strike", viewers = 68153,
+                startedAt = "2026-12-13T08:00:00Z", previewUrl = "https://img.test/strogo-640x360.jpg", colorHex = "00FF1F",
+                streamId = "318114209653", categoryId = "32399",
+            ),
+            info,
+        )
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"login\":\"strogo\""))
+    }
+
+    @Test
+    fun theStreamIdIsRead() = runTest {
+        server.enqueue(ok("stream_info.json"))
+        val stream = channels.streamInfo("strogo")!!
+        assertEquals("318114209653", stream.streamId)
+        assertEquals("32399", stream.categoryId)
+    }
+
+    @Test
+    fun streamInfoIsNullWhenOfflineOrUnknown() = runTest {
+        server.enqueue(ok("stream_info_offline.json"))
+        server.enqueue(ok("stream_info_unknown.json"))
+
+        assertEquals(null, channels.streamInfo("strogo"))
+        assertEquals(null, channels.streamInfo("nobody"))
     }
 
     @Test

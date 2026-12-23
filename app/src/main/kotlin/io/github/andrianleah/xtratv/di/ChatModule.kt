@@ -14,6 +14,7 @@ import io.github.andrianleah.xtratv.core.chat.EmoteProvider
 import io.github.andrianleah.xtratv.core.chat.FfzProvider
 import io.github.andrianleah.xtratv.core.chat.RecentMessages
 import io.github.andrianleah.xtratv.core.chat.SevenTvProvider
+import io.github.andrianleah.xtratv.core.twitch.BadgeQueries
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
 import okhttp3.OkHttpClient
@@ -46,5 +47,5 @@ object ChatModule {
     fun catalog(providers: Set<@JvmSuppressWildcards EmoteProvider>): EmoteCatalog = EmoteCatalog(providers)
 
     @Provides
-    fun badges(gql: GqlClient): BadgeSource = gql
+    fun badges(gql: GqlClient): BadgeSource = BadgeQueries(gql)
 }

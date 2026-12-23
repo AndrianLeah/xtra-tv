@@ -1,10 +1,8 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import io.github.andrianleah.xtratv.core.network.fetch
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import kotlin.random.Random
 
 sealed interface VodResult {
@@ -23,22 +21,23 @@ fun interface VodResolver {
  * no splicer is involved. Subscriber-only videos come back as [VodResult.SubscribersOnly].
  */
 class VodSource(
-    private val gql: GqlClient,
+    private val tokens: PlaybackTokens,
     private val http: OkHttpClient,
     private val codecs: String = "h264",
     private val usherBase: HttpUrl = UsherUrls.DEFAULT_BASE,
     private val random: () -> Int = { Random.nextInt(9_999_999) },
 ) : VodResolver {
     override suspend fun resolve(videoId: String): VodResult = try {
-        val token = gql.vodPlaybackToken(videoId)
+        val token = tokens.video(videoId)
         if (token.forbidden) {
             VodResult.SubscribersOnly
         } else {
             val url = UsherUrls.vod(videoId, token, random(), codecs, usherBase)
-            when (val code = http.fetch(Request.Builder().url(url).build()).code) {
-                in 200..299 -> VodResult.Ready(url)
-                403 -> VodResult.SubscribersOnly
-                else -> VodResult.Failed(TwitchHttpException(code, "usher refused VOD $videoId"))
+            val refusal = http.usherRefusal(url)
+            when {
+                refusal == null -> VodResult.Ready(url)
+                refusal.code == 403 -> VodResult.SubscribersOnly
+                else -> VodResult.Failed(refusal)
             }
         }
     } catch (e: CancellationException) {

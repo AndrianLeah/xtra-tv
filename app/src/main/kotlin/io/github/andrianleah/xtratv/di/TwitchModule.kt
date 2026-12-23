@@ -31,10 +31,12 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
 import io.github.andrianleah.xtratv.core.twitch.GqlClient
+import io.github.andrianleah.xtratv.core.twitch.IdentityQueries
 import io.github.andrianleah.xtratv.core.twitch.IdentitySource
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
+import io.github.andrianleah.xtratv.core.twitch.PlaybackTokens
 import io.github.andrianleah.xtratv.core.twitch.PointsQueries
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
@@ -100,12 +102,10 @@ object TwitchModule {
         return GqlClient(http, tokens, deviceId)
     }
 
-    @Provides fun followedLive(gql: GqlClient): FollowedLiveSource = gql
-    @Provides fun streamInfo(gql: GqlClient): StreamInfoSource = gql
     @Provides @Singleton fun searchQueries(gql: GqlClient): SearchQueries = SearchQueries(gql)
     @Provides fun search(q: SearchQueries): SearchSource = q
     @Provides fun searchGroups(q: SearchQueries): SearchGroupSource = q
-    @Provides fun identity(gql: GqlClient): IdentitySource = gql
+    @Provides fun identity(gql: GqlClient): IdentitySource = IdentityQueries(gql)
     @Provides @Singleton fun categoryQueries(gql: GqlClient): CategoryQueries = CategoryQueries(gql)
     @Provides fun categorySource(q: CategoryQueries): CategorySource = q
     @Provides @Singleton @ApplicationScope fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -116,17 +116,20 @@ object TwitchModule {
     @Provides @Singleton fun channelQueries(gql: GqlClient): ChannelQueries = ChannelQueries(gql)
     @Provides @Singleton fun followQueries(gql: GqlClient): FollowQueries = FollowQueries(gql)
     @Provides fun followSource(q: FollowQueries): FollowSource = q
+    @Provides fun followedLive(q: FollowQueries): FollowedLiveSource = q
     @Provides fun followedChannels(q: FollowQueries): FollowedChannelsSource = q
     @Provides fun followedVideos(q: FollowQueries): FollowedVideosSource = q
     @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
     @Provides fun liveStreams(q: BrowseQueries): LiveStreamsSource = q
     @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
     @Provides fun channel(q: ChannelQueries): ChannelSource = q
+    @Provides fun streamInfo(q: ChannelQueries): StreamInfoSource = q
     @Provides fun videos(q: ChannelQueries): VideosSource = q
     @Provides fun clips(q: ChannelQueries): ClipsSource = q
     @Provides fun schedule(q: ChannelQueries): ScheduleSource = q
+    @Provides @Singleton fun playbackTokens(gql: GqlClient): PlaybackTokens = PlaybackTokens(gql)
     @Provides @Singleton
-    fun vodSource(gql: GqlClient, http: OkHttpClient, @PlayableCodecs codecs: String): VodSource = VodSource(gql, http, codecs)
+    fun vodSource(tokens: PlaybackTokens, http: OkHttpClient, @PlayableCodecs codecs: String): VodSource = VodSource(tokens, http, codecs)
     @Provides fun vodResolver(source: VodSource): VodResolver = source
     @Provides fun recordingSource(q: ChannelQueries): RecordingSource = q
     @Provides fun recordingLookup(source: RecordingSource, vods: VodResolver): RecordingLookup = RecordingFinder(source, vods)
@@ -142,7 +145,7 @@ object TwitchModule {
     @Provides fun storyboards(q: VideoQueries): StoryboardSource = q
 
     @Provides @Singleton
-    fun streamSource(gql: GqlClient, http: OkHttpClient, @PlayableCodecs codecs: String): StreamSource = StreamSource(gql, http, codecs = codecs)
+    fun streamSource(tokens: PlaybackTokens, http: OkHttpClient, @PlayableCodecs codecs: String): StreamSource = StreamSource(tokens, http, codecs = codecs)
 
     @Provides fun masterResolver(source: StreamSource): MasterResolver = source
 }

@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.twitch
 import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Clip
 import io.github.andrianleah.xtratv.core.model.ClipPeriod
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.ScheduleSegment
 import io.github.andrianleah.xtratv.core.model.Video
@@ -15,8 +16,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** A channel's page, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
-class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
+/** A channel's page, stream, videos, clips and schedule (plain queries, checked against Twitch on 2026-12-13). */
+class ChannelQueries(private val gql: GqlClient) : ChannelSource, StreamInfoSource, VideosSource, ClipsSource, RecordingSource, ScheduleSource {
     override suspend fun channel(login: String): ChannelPage? =
         gql.query(CHANNEL_QUERY, buildJsonObject { put("login", login) }) { data: UserData<CasterJson> -> data.user?.toPage() }
 
@@ -29,6 +30,9 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
             lastLiveAt = lastBroadcast?.startedAt,
         )
     }
+
+    override suspend fun streamInfo(login: String): LiveStream? =
+        gql.query(STREAM_INFO_QUERY, buildJsonObject { put("login", login) }) { data: UserData<CasterJson> -> data.user?.toLiveStream() }
 
     override suspend fun videos(login: String, type: VideoType, order: VideoOrder, cursor: String?): Page<Video> {
         val variables = buildJsonObject {
@@ -89,6 +93,7 @@ class ChannelQueries(private val gql: GqlClient) : ChannelSource, VideosSource, 
     companion object {
         const val CHANNEL_QUERY = "query Channel(\$login: String!) { user(login: \$login) { id login displayName description profileImageURL(width: 150) " +
             "primaryColorHex followers { totalCount } lastBroadcast { startedAt } stream { title viewersCount createdAt previewImageURL(width: 640, height: 360) game { displayName } } } }"
+        const val STREAM_INFO_QUERY = "query StreamInfo(\$login: String!) { user(login: \$login) { $LIVE_CHANNEL_FIELDS } }"
         const val VIDEOS_QUERY = "query ChannelVideos(\$login: String!, \$types: [BroadcastType!], \$sort: VideoSort, \$cursor: Cursor) { " +
             "user(login: \$login) { login displayName " +
             "videos(first: 40, after: \$cursor, types: \$types, sort: \$sort) { edges { cursor node { $VIDEO_FIELDS } } pageInfo { hasNextPage } } } }"

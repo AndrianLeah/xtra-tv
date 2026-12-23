@@ -1,6 +1,7 @@
 package io.github.andrianleah.xtratv.core.twitch
 
 import io.github.andrianleah.xtratv.core.model.FollowStatus
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.VideoType
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -124,6 +125,91 @@ class FollowQueriesTest {
         answer("unfollow_empty.json")
         assertFalse(follows.unfollow("36029255"))
         server.takeRequest()
+    }
+
+    @Test
+    fun followedLiveMapsFields() = runTest {
+        answer("followed_single.json")
+
+        val streams = follows.followedLive()
+
+        assertEquals(
+            listOf(LiveStream(
+                userId = "1", login = "lunaplays", displayName = "lunaplays", avatarUrl = "https://img.test/luna.png",
+                title = "Cozy farm marathon", category = "Stardew Valley", viewers = 4200,
+                startedAt = "2026-12-12T09:00:00Z", previewUrl = "https://img.test/luna-{width}x{height}.jpg", colorHex = null,
+                streamId = "s1", categoryId = "g",
+            )),
+            streams,
+        )
+    }
+
+    @Test
+    fun followedLiveReadsChannelColour() = runTest {
+        answer("followed_colour.json")
+
+        val streams = follows.followedLive()
+
+        assertEquals(listOf("FF90B3", null), streams.map { it.colorHex })
+        assertEquals("https://img.test/luna-640x360.jpg", streams.first().previewUrl)
+        assertEquals(null, streams.last().category)
+    }
+
+    @Test
+    fun followedLiveSendsPlainQueryWithColour() = runTest {
+        answer("followed_single.json")
+
+        follows.followedLive()
+
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"query\"") && body.contains("followedLiveUsers") && body.contains("primaryColorHex"))
+        assertFalse(body, body.contains("persistedQuery"))
+    }
+
+    @Test
+    fun followsCursorAcrossPages() = runTest {
+        answer("followed_page1.json")
+        answer("followed_page2.json")
+
+        val streams = follows.followedLive()
+
+        assertEquals(103, streams.size)
+        assertEquals("chan103", streams.last().login)
+        server.takeRequest()
+        val second = server.takeRequest().body.readUtf8()
+        assertTrue(second, second.contains("\"cursor\":\"c100\""))
+    }
+
+    /** Twitch answering the same cursor twice (a list that would never end) ends the list, with each channel once. */
+    @Test
+    fun followedLiveStopsOnARepeatedCursor() = runTest {
+        repeat(5) { answer("followed_repeat_cursor.json") }
+
+        val streams = follows.followedLive()
+
+        assertEquals(2, server.requestCount)
+        assertEquals(listOf("lunaplays"), streams.map { it.login })
+    }
+
+    /** A channel on two pages (it moved while the list is sorted by viewers) shows once, as and where it came first. */
+    @Test
+    fun aChannelOnTwoPagesIsLiveOnce() = runTest {
+        answer("followed_repeat_cursor.json")
+        answer("followed_overlap.json")
+
+        val streams = follows.followedLive()
+
+        assertEquals(listOf("lunaplays", "novaplays"), streams.map { it.login })
+        assertEquals(4200, streams.first().viewers)
+    }
+
+    @Test
+    fun followedLiveStopsOnABlankCursor() = runTest {
+        repeat(5) { answer("followed_blank_cursor.json") }
+
+        assertEquals(1, follows.followedLive().size)
+
+        assertEquals(1, server.requestCount)
     }
 
     @Test

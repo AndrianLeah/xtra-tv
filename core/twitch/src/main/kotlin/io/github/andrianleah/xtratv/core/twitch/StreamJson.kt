@@ -176,6 +176,10 @@ internal fun GameNodeJson.toCategory(): Category? {
     return Category(gameName, displayName ?: gameName, boxArtURL, viewersCount ?: 0)
 }
 
+/** What a query for live channels asks of each, its stream included; an offline one has no stream. */
+internal const val LIVE_CHANNEL_FIELDS = "id login displayName profileImageURL(width: 70) primaryColorHex " +
+    "stream { id title viewersCount createdAt game { id displayName } previewImageURL(width: 640, height: 360) }"
+
 /** What every list of videos asks of a video; a list that asks for more (an `owner`) adds it after this. */
 internal const val VIDEO_FIELDS = "id title lengthSeconds createdAt viewCount broadcastType previewThumbnailURL(width: 640, height: 360)"
 
