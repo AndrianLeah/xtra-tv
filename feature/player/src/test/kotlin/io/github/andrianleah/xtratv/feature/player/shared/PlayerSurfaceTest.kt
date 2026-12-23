@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule

@@ -24,6 +24,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

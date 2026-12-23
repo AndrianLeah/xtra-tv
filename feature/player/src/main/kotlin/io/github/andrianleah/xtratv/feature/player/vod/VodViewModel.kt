@@ -24,10 +24,10 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetailsSource
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
-import io.github.andrianleah.xtratv.feature.player.OnDemandPlayback
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
-import io.github.andrianleah.xtratv.feature.player.untilAnswered
+import io.github.andrianleah.xtratv.feature.player.shared.OnDemandPlayback
+import io.github.andrianleah.xtratv.feature.player.shared.untilAnswered
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

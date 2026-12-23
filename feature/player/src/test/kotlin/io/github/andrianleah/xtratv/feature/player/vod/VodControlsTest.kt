@@ -21,13 +21,13 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
-import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.assertTheLineIsWhole
 import io.github.andrianleah.xtratv.feature.player.assertTheTopScrimIsNotShown
 import io.github.andrianleah.xtratv.feature.player.blockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +30,6 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.UnfollowDialog
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.core.designsystem.focusTones
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.player.AdState
@@ -47,8 +43,18 @@ import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.CollapsedCards
 import io.github.andrianleah.xtratv.feature.player.chat.LiveCards
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
-import androidx.compose.runtime.mutableLongStateOf
-import kotlinx.coroutines.delay
+import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.ChatOptionsPanel
+import io.github.andrianleah.xtratv.feature.player.shared.InfoPanel
+import io.github.andrianleah.xtratv.feature.player.shared.Opening
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerRoot
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerSurface
+import io.github.andrianleah.xtratv.feature.player.shared.QualityPanel
+import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
 
 /**
  * Full-size video (Plan 2 has no chat column: mockup "Player · chat over video, solid" without its chat). OK or a
@@ -225,13 +231,5 @@ fun PlayerScreen(
     // it starts after it and Stay here keeps the focus.
     LaunchedEffect(raidCard?.raid?.id, shell.ui.panel, covered) {
         if (raidCard != null && shell.ui.panel == Panel.None && shell.ui.controlsVisible && !covered) stay.requestFocus()
-    }
-}
-
-@kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-internal fun Opening() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(XtraTheme.size.loadingSmall))
     }
 }

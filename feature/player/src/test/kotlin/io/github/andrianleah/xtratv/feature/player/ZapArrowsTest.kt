@@ -20,6 +20,7 @@ import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import androidx.compose.ui.test.assertCountEquals
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

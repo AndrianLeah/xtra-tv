@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +38,7 @@ import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.SettingsList
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.Chapter
+import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols

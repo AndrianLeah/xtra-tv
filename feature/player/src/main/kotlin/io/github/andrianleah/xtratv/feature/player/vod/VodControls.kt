@@ -2,7 +2,6 @@ package io.github.andrianleah.xtratv.feature.player.vod
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -34,12 +33,17 @@ import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
-import io.github.andrianleah.xtratv.feature.player.BesideControls
-import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
-import io.github.andrianleah.xtratv.feature.player.speedLabel
+import io.github.andrianleah.xtratv.feature.player.shared.BesideControls
+import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.shared.OverInfo
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.ScrimUnderTheBar
+import io.github.andrianleah.xtratv.feature.player.shared.SeekRow
+import io.github.andrianleah.xtratv.feature.player.shared.playPause
+import io.github.andrianleah.xtratv.feature.player.shared.speedLabel
 import java.time.Instant
 
 /**
@@ -146,10 +150,3 @@ internal fun VodControls(
         LaunchedEffect(panel) { if (panel == Panel.None) barFocus.requestFocus() }
     }
 }
-
-/** ⏯: Play while paused, Pause while playing: the group's first, icon-only button. */
-@Composable
-internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
-    if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
-    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
-)

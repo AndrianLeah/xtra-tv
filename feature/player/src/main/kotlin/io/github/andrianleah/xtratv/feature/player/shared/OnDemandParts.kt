@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player.vod
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -33,8 +33,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
 import io.github.andrianleah.xtratv.core.designsystem.Avatar
+import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
+import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
+import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.SidePanel
 import io.github.andrianleah.xtratv.core.designsystem.StateIcon
 import io.github.andrianleah.xtratv.core.designsystem.StateMessage
@@ -43,7 +47,6 @@ import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.mockupPx
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
-import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 
@@ -193,3 +196,25 @@ internal fun OnDemandEnded(@DrawableRes icon: Int, title: String, body: String, 
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
+
+/**
+ * A video that cannot play: subscribers only, or it failed. Back is the way on, except when [onRetry] is given: then Try
+ * again, the design system's, takes the focus (Back still leaves).
+ */
+@Composable
+internal fun VodMessage(icon: Int, title: String, body: String, onLeave: () -> Unit, onRetry: (() -> Unit)? = null) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.Center) {
+        FocusedMessage(
+            title, icon, body = body,
+            action = stringResource(if (onRetry != null) DesignR.string.designsystem_more_retry else R.string.vod_back),
+            onAction = onRetry ?: onLeave, actionSize = PillButtonSize.Regular,
+        )
+    }
+}
+
+/** ⏯: Play while paused, Pause while playing: the group's first, icon-only button. */
+@Composable
+internal fun playPause(paused: Boolean, onPlayPause: () -> Unit) = GroupButton(
+    if (paused) DesignR.drawable.ic_play else DesignR.drawable.ic_pause, null,
+    stringResource(if (paused) R.string.player_play else R.string.player_pause), onClick = onPlayPause,
+)

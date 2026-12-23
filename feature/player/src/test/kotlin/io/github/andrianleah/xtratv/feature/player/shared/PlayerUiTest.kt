@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

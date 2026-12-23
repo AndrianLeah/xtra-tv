@@ -30,7 +30,8 @@ import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.feature.player.vod.SeekBar
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.SeekBar
 
 /** How far behind live, as on the bar: "−0:18", "−1:05:30" (U+2212 minus). */
 fun behindLabel(ms: Long): String = "−" + formatDuration(ms.coerceAtLeast(0) / 1_000)

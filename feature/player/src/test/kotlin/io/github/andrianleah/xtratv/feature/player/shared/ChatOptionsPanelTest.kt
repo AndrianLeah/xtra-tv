@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasScrollAction

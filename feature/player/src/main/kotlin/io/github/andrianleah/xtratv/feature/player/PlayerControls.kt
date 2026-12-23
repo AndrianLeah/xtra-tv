@@ -43,11 +43,14 @@ import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
-import io.github.andrianleah.xtratv.feature.player.vod.BottomScrim
-import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
-import io.github.andrianleah.xtratv.feature.player.vod.ScrimUnderTheBar
 import io.github.andrianleah.xtratv.core.designsystem.rememberTickingNow
 import io.github.andrianleah.xtratv.core.model.toInstantOrNull
+import io.github.andrianleah.xtratv.feature.player.shared.BesideControls
+import io.github.andrianleah.xtratv.feature.player.shared.BottomScrim
+import io.github.andrianleah.xtratv.feature.player.shared.OverInfo
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.ScrimUnderTheBar
 
 /** Where the stream info and the buttons go: in the black bars beside the chat, or over the video (mockup "Player · chat over video, solid"). */
 internal enum class ControlsLayout { Beside, OverWithChat, Full }

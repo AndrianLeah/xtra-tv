@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Constraints
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
-import io.github.andrianleah.xtratv.feature.player.vod.ScrimGradient
 
 /**
  * Beside the chat, live streams and past broadcasts alike (mockups "Player · chat beside video" and "Past broadcast —

@@ -22,6 +22,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

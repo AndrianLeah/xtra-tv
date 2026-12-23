@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import kotlinx.coroutines.flow.Flow

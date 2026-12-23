@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 enum class Panel { None, Quality, Speed, Chapters, Info, Chat, /** The question before an unfollow, over the player. */ Unfollow }
 

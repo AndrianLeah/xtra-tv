@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
@@ -41,7 +41,7 @@ class InfoPanelTest {
     /** A past broadcast's Info panel is the same panel: the same gaps. */
     @Test
     fun theOnDemandPanelHasTheSameGaps() {
-        compose.setContent { XtraTvTheme { io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel("Cozy farm", "Chess", "luna", {}, Modifier) } }
+        compose.setContent { XtraTvTheme { OnDemandInfoPanel("Cozy farm", "Chess", "luna", {}, Modifier) } }
         compose.waitForIdle()
         val header = compose.onNodeWithText("Info").getUnclippedBoundsInRoot()
         val title = compose.onNodeWithText("Cozy farm").getUnclippedBoundsInRoot()

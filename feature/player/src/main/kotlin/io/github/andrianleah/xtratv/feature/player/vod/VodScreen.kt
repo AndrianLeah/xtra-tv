@@ -12,31 +12,33 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.zIndex
-import io.github.andrianleah.xtratv.feature.player.CHAT_LAYER
-import io.github.andrianleah.xtratv.feature.player.COVER_LAYER
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.px
-import io.github.andrianleah.xtratv.feature.player.ChatOptionsPanel
-import io.github.andrianleah.xtratv.feature.player.ChaptersPanel
-import io.github.andrianleah.xtratv.feature.player.Opening
-import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.PlayerRoot
-import io.github.andrianleah.xtratv.feature.player.PlayerSurface
-import io.github.andrianleah.xtratv.feature.player.QualityPanel
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.SpeedPanel
-import io.github.andrianleah.xtratv.feature.player.UiEvent
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPanel
 import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
 import io.github.andrianleah.xtratv.feature.player.chat.videoFrame
-import io.github.andrianleah.xtratv.feature.player.rememberPlaybackTime
-import io.github.andrianleah.xtratv.feature.player.rememberPlayerShell
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.feature.player.shared.CHAT_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.COVER_LAYER
+import io.github.andrianleah.xtratv.feature.player.shared.ChaptersPanel
+import io.github.andrianleah.xtratv.feature.player.shared.ChatOptionsPanel
+import io.github.andrianleah.xtratv.feature.player.shared.OnDemandInfoPanel
+import io.github.andrianleah.xtratv.feature.player.shared.Opening
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerRoot
+import io.github.andrianleah.xtratv.feature.player.shared.PlayerSurface
+import io.github.andrianleah.xtratv.feature.player.shared.QualityPanel
+import io.github.andrianleah.xtratv.feature.player.shared.SpeedPanel
+import io.github.andrianleah.xtratv.feature.player.shared.UiEvent
+import io.github.andrianleah.xtratv.feature.player.shared.VodMessage
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlaybackTime
+import io.github.andrianleah.xtratv.feature.player.shared.rememberPlayerShell
 
 /**
  * A past broadcast, its chat replayed beside it by default (the live chat options apply). OK or a D-pad key shows the

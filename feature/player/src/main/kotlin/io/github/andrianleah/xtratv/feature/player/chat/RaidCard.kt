@@ -23,7 +23,6 @@ import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.R
-import io.github.andrianleah.xtratv.feature.player.categoryAndViewers
 
 /**
  * Mockup "Raid — the countdown in the chat column, Stay here focused": "Raid · 0:42 left" (or "going now"), where the
@@ -64,3 +63,6 @@ internal fun RaidCard(state: RaidState, nowMs: Long, focused: Boolean, onStay: (
         }
     }
 }
+
+/** A channel's [category] and its [viewers], as the caller writes them, as far as each is known: "Forza Horizon 5 · 1.1K viewers". */
+internal fun categoryAndViewers(category: String?, viewers: String?): String = listOfNotNull(category, viewers).joinToString(" · ")

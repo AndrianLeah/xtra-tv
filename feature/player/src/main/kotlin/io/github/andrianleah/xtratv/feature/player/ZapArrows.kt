@@ -38,6 +38,7 @@ import io.github.andrianleah.xtratv.core.designsystem.tileGlow
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
+import io.github.andrianleah.xtratv.feature.player.chat.categoryAndViewers
 
 /** The streams before and after this one in the list it was opened from, and what pressing an arrow does. */
 internal data class ZapArrowsState(val previous: ZapEntry? = null, val next: ZapEntry? = null, val onZap: (ZapDirection) -> Unit = {})
@@ -118,9 +119,6 @@ private fun streams(entry: ZapEntry): String {
     val locale = LocalConfiguration.current.locales[0]
     return categoryAndViewers(entry.category, entry.viewers?.let { formatViewers(it, locale) })
 }
-
-/** A channel's [category] and its [viewers], as the caller writes them, as far as each is known: "Forza Horizon 5 · 1.1K viewers". */
-internal fun categoryAndViewers(category: String?, viewers: String?): String = listOfNotNull(category, viewers).joinToString(" · ")
 
 /** A neighbour's look: [meta] under the name when there is one; [description], when given, says where it leads. */
 @Composable

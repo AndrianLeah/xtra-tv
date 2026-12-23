@@ -27,6 +27,8 @@ import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
 import io.github.andrianleah.xtratv.feature.player.chat.clearOfChat
+import io.github.andrianleah.xtratv.feature.player.shared.Panel
+import io.github.andrianleah.xtratv.feature.player.shared.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.vod.VodControls
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.platform.LocalInputModeManager

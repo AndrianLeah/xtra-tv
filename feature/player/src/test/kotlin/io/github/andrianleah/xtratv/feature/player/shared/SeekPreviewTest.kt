@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player.vod
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4

@@ -1,4 +1,4 @@
-package io.github.andrianleah.xtratv.feature.player.vod
+package io.github.andrianleah.xtratv.feature.player.shared
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,7 +25,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.designsystem.WavyBar
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
-import io.github.andrianleah.xtratv.feature.player.OkKeys
 
 /** 10 seconds a press; 30 once a key has been held for a second. */
 fun seekStep(heldMs: Long): Long = if (heldMs >= HOLD_MS) 30_000 else 10_000
