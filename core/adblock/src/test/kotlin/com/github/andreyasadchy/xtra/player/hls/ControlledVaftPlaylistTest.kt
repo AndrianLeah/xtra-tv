@@ -716,9 +716,6 @@ class ControlledVaftPlaylistTest {
         awaitPublication(clean) { it.segments.last().url == "https://primary.test/chunked/s25.ts" }
         awaitLog(clean) { probeFailed(loggedBefore, "frontpage") }
         network.delays.remove("front.m3u8")
-        Thread.sleep(100) // the cancelled probe's last steps
-
-        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_forgotten" })
         // The third break asks it first.
         clockOffsetMs += 61_000
         network.playlists["replacement.m3u8"] = media(22..29, ads = (26..29).toSet())
@@ -727,6 +724,7 @@ class ControlledVaftPlaylistTest {
         awaitPublication(media(22..29, ads = (26..29).toSet())) { it.segments.last().url == "https://cand.test/frontpage/s29.ts" }
         val third = waitOf("frontpage", from = opened)
         assertTrue("third break: $third ms; ${asks()}", third != null && third < 450)
+        assertTrue(logSoFar().toString(), logSoFar().none { it.first == "winner_forgotten" })
     }
 
     /** A break in mid-stream with an ad in every source: the window stops growing until something clean comes. */

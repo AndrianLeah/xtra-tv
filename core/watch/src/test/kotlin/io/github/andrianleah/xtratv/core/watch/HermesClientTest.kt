@@ -276,9 +276,11 @@ class HermesClientTest {
         server.shutdown()
         val logged = HermesClient(OkHttpClient(), clientId = "tvclient", url = url, delay = {}, log = { logs += it })
         scope.launch { logged.events("42", null, null, setOf(HermesTopic.Polls)).collect {} }
-        Thread.sleep(1_000)
+        fun logged() = logs.any { it.startsWith("closed") && it.contains("Exception") }
+        val until = System.currentTimeMillis() + 10_000
+        while (!logged() && System.currentTimeMillis() < until) Thread.sleep(10)
 
-        assertTrue(logs.toString(), logs.any { it.startsWith("closed") && it.contains("Exception") })
+        assertTrue(logs.toString(), logged())
     }
 
     @Test
