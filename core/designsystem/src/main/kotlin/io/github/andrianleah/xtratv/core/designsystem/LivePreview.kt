@@ -40,18 +40,22 @@ internal fun LivePreview(url: String, modifier: Modifier = Modifier, nowMs: () -
             }
         }
     }
+    // The last picture that loaded, held here too: while another app is in front, Android may have the image loader forget
+    // every picture. Not a state: only a request reads it.
+    val last = remember(url) { arrayOf(lastLoaded[url]?.let { SingletonImageLoader.get(context).memoryCache?.get(it)?.image }) }
     val request = remember(context, key) {
         ImageRequest.Builder(context)
             .data(url)
             .memoryCacheKey(key)
-            .placeholderMemoryCacheKey(lastLoaded[url])
-            .error { lastLoaded[url]?.let { last -> SingletonImageLoader.get(context).memoryCache?.get(last)?.image } }
+            .placeholder { last[0] }
+            .error { last[0] }
             .diskCachePolicy(CachePolicy.DISABLED)
             .build()
     }
     AsyncImage(
         request, contentDescription = null, modifier = modifier, contentScale = ContentScale.Crop,
         onSuccess = { loaded ->
+            last[0] = loaded.result.image
             val new = loaded.result.memoryCacheKey ?: return@AsyncImage
             // The picture before it is of no more use: the cache keeps one for each address.
             lastLoaded.put(url, new)?.takeIf { it != new }?.let { SingletonImageLoader.get(context).memoryCache?.remove(it) }
@@ -66,7 +70,7 @@ private const val PREVIEW_MS = 5 * 60_000L
 
 /**
  * What the last preview that loaded from each address is remembered by, for more addresses than the image loader has room
- * for. Only the names: the pictures are in its memory cache alone, which drops them when it needs the room. Kept here
+ * for. Only the names: the pictures stay in its memory cache, which drops them when it needs the room. Kept here
  * because that cache can only list all its names at once, those of a whole chat's emotes too, and every card would ask.
  */
 private val lastLoaded = LruCache<String, MemoryCache.Key>(300)

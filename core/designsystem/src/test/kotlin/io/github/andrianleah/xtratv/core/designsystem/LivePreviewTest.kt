@@ -1,5 +1,7 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.Context
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -94,6 +96,12 @@ class LivePreviewTest {
         compose.waitForIdle()
     }
 
+    /** Another app is in front, and Android asks this one for its memory: the image loader forgets every picture. */
+    private fun giveTheMemoryBack() {
+        compose.runOnIdle { ApplicationProvider.getApplicationContext<Application>().onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) }
+        assertEquals(0L, loader.memoryCache!!.size)
+    }
+
     @Test
     fun aPictureIsKeptForFiveMinutes() {
         val key = previewKey(url, 100 * minute)
@@ -170,6 +178,45 @@ class LivePreviewTest {
         next.complete(Color.Blue)
         compose.waitForIdle()
         assertEquals(Color.Blue, shown())
+    }
+
+    /** Home and back: the page and its pictures are still there, and none of them is left empty while the next one comes or when it does not. */
+    @Test
+    fun thePictureOnThePageStaysWhenTheMemoryWasGivenBack() {
+        compose.setContent { XtraTvTheme { LivePreview(url, tag) { now } } }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+        giveTheMemoryBack()
+
+        val next = CompletableDeferred<Color?>()
+        answer = { next.await() }
+        pass(5)
+        assertEquals(2, asked.size)
+        assertEquals("on its way", Color.Red, shown())
+        next.complete(null)
+        compose.waitForIdle()
+        assertEquals("failed", Color.Red, shown())
+    }
+
+    /** The same on a page made anew, where nothing has loaded yet and the picture is the one from before. */
+    @Test
+    fun thePictureFromBeforeStaysWhenTheMemoryWasGivenBack() {
+        var page by mutableStateOf(true)
+        compose.setContent { XtraTvTheme { if (page) LivePreview(url, tag) { now } } }
+        compose.waitForIdle()
+        compose.runOnIdle { page = false }
+        pass(5)
+
+        val next = CompletableDeferred<Color?>()
+        answer = { next.await() }
+        compose.runOnIdle { page = true }
+        compose.waitForIdle()
+        assertEquals(Color.Red, shown())
+        giveTheMemoryBack()
+        next.complete(null)
+        compose.waitForIdle()
+        assertEquals(2, asked.size)
+        assertEquals("failed", Color.Red, shown())
     }
 
     /** The TV slept with the page open, and its timers with it: the picture is asked for as soon as the page shows again, not minutes later. */
