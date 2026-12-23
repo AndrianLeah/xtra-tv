@@ -40,7 +40,6 @@ import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.PlaybackTokens
 import io.github.andrianleah.xtratv.core.twitch.PointsQueries
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.PredictionQueries
 import io.github.andrianleah.xtratv.core.twitch.RecordingFinder
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
@@ -121,7 +120,6 @@ object TwitchModule {
     @Provides fun followedLive(q: FollowQueries): FollowedLiveSource = q
     @Provides fun followedChannels(q: FollowQueries): FollowedChannelsSource = q
     @Provides fun followedVideos(q: FollowQueries): FollowedVideosSource = q
-    @Provides fun popularLive(q: BrowseQueries): PopularLiveSource = q
     @Provides fun liveStreams(q: BrowseQueries): LiveStreamsSource = q
     @Provides fun topCategories(q: BrowseQueries): TopCategoriesSource = q
     @Provides fun channel(q: ChannelQueries): ChannelSource = q

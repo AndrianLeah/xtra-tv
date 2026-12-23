@@ -28,14 +28,7 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
     val byName = compareBy(collator) { channel: FollowedChannel -> channel.displayName }.thenBy { it.login }
     return when (order) {
         FollowedOrder.Name -> sortedWith(byName)
-        FollowedOrder.LastLive -> map { it to it.lastLiveAt.toInstantOrNull() }
-            .sortedWith(
-                compareBy<Pair<FollowedChannel, Instant?>> { (channel, lastLive) -> if (channel.viewers != null) 0 else if (lastLive != null) 1 else 2 }
-                    .thenByDescending { (channel, _) -> channel.viewers }
-                    .thenByDescending { (_, lastLive) -> lastLive }
-                    .thenBy(byName) { (channel, _) -> channel },
-            )
-            .map { it.first }
+        FollowedOrder.LastLive -> withLastLive().sortedWith(lastLiveFirst(byName)).map { it.first }
         FollowedOrder.FollowedSince -> map { it to it.followedAt.toInstantOrNull() }
             .sortedWith(
                 compareBy<Pair<FollowedChannel, Instant?>> { (_, followed) -> followed == null }
@@ -51,13 +44,21 @@ fun List<FollowedChannel>.ordered(order: FollowedOrder, collator: Collator): Lis
  * were last live, newest first. A channel that never streamed has no videos to ask for, so it is left out.
  */
 fun recentlyLive(channels: List<FollowedChannel>, count: Int = 30): List<String> =
-    channels.map { it to it.lastLiveAt.toInstantOrNull() }
+    channels.withLastLive()
         .filter { (channel, lastLive) -> channel.viewers != null || lastLive != null }
-        .sortedWith(
-            compareBy<Pair<FollowedChannel, Instant?>> { (channel, _) -> channel.viewers == null }
-                .thenByDescending { (channel, _) -> channel.viewers }
-                .thenByDescending { (_, lastLive) -> lastLive }
-                .thenBy { (channel, _) -> channel.login },
-        )
+        .sortedWith(lastLiveFirst(compareBy { it.login }))
         .take(count)
         .map { (channel, _) -> channel.id }
+
+/** Each channel with when it was last live, read once and not at each comparison. */
+private fun List<FollowedChannel>.withLastLive(): List<Pair<FollowedChannel, Instant?>> = map { it to it.lastLiveAt.toInstantOrNull() }
+
+/**
+ * The live channels first, most watched first, then by when they were last live, newest first, and the ones that never
+ * streamed last; ties go by [ties].
+ */
+private fun lastLiveFirst(ties: Comparator<FollowedChannel>): Comparator<Pair<FollowedChannel, Instant?>> =
+    compareBy<Pair<FollowedChannel, Instant?>> { (channel, lastLive) -> if (channel.viewers != null) 0 else if (lastLive != null) 1 else 2 }
+        .thenByDescending { (channel, _) -> channel.viewers }
+        .thenByDescending { (_, lastLive) -> lastLive }
+        .thenBy(ties) { (channel, _) -> channel }

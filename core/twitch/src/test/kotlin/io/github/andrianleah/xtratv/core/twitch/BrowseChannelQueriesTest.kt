@@ -41,15 +41,6 @@ class BrowseChannelQueriesTest {
 
     private fun ok(name: String) = MockResponse().setBody(fixture(name))
 
-    @Test
-    fun popularLiveMapsAndKeepsOrder() = runTest {
-        server.enqueue(ok("popular_live.json"))
-        val streams = browse.popularLive()
-        assertEquals(listOf("squeezie", "eliasn97", "gothamchess"), streams.map { it.login })
-        assertEquals(140487, streams[0].viewers)
-        assertEquals("Rocket League", streams[0].category)
-    }
-
     private fun variables(): JsonObject =
         Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject.getValue("variables").jsonObject
 

@@ -12,10 +12,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /** Browse: live streams in an order and languages, the most watched categories, both in pages (checked against Twitch on 2026-12-17). */
-class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreamsSource, TopCategoriesSource {
-    override suspend fun popularLive(): List<LiveStream> =
-        gql.query(POPULAR_QUERY, buildJsonObject { }) { data: StreamsData -> data.streams?.page(null) { it.toLiveStream() } }.orEmpty().items
-
+class BrowseQueries(private val gql: GqlClient) : LiveStreamsSource, TopCategoriesSource {
     override suspend fun liveStreams(order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream> {
         val variables = buildJsonObject {
             put("sort", order.twitch)
@@ -38,7 +35,6 @@ class BrowseQueries(private val gql: GqlClient) : PopularLiveSource, LiveStreams
             "game { displayName } broadcaster { id login displayName profileImageURL(width: 70) primaryColorHex }"
 
         /** Twitch caps `streams(first:)` at 30. */
-        const val POPULAR_QUERY = "query { streams(first: 30) { edges { node { $STREAM } } } }"
         const val LIVE_QUERY = "query BrowseLive(\$sort: StreamSort, \$languages: [Language!], \$cursor: Cursor) { streams(first: 30, after: \$cursor, " +
             "options: { sort: \$sort, broadcasterLanguages: \$languages }) { edges { cursor node { $STREAM } } pageInfo { hasNextPage } } }"
         const val TOP_CATEGORIES_QUERY = "query TopCategories(\$cursor: Cursor) { games(first: 60, after: \$cursor) { edges { cursor node { name displayName " +

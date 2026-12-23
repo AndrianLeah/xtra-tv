@@ -76,4 +76,13 @@ class FollowedOrderTest {
         assertEquals(30, recentlyLive(channels).size)
         assertEquals(3, recentlyLive(channels, count = 3).size)
     }
+
+    /** The Videos tab asks about the channels at the head of Last live. */
+    @Test
+    fun recentlyLiveAreTheFirstOfLastLive() {
+        val channels = listOf(channel("never")) + (0 until 40).map {
+            channel("c%02d".format(it), viewers = if (it % 7 == 0) 100 + it else null, lastLiveAt = "2026-11-%02dT%02d:00:00Z".format(it % 28 + 1, it % 24))
+        }
+        assertEquals(channels.names(FollowedOrder.LastLive).take(30), recentlyLive(channels))
+    }
 }

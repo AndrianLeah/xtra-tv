@@ -95,8 +95,7 @@ class EveryQueryTest {
     /** Twitch answers "service error" to a query without a name sent with an account's token. */
     @Test
     fun everyQueryHasAName() {
-        // Popular live streams are asked without one until they come from Browse's own list.
-        val unnamed = written().filter { NAMED.matchAt(it, 0) == null }.filterNot { it.startsWith("query { streams(first: 30)") }
+        val unnamed = written().filter { NAMED.matchAt(it, 0) == null }
 
         assertEquals(emptyList<String>(), unnamed)
     }

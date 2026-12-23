@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.navigation.enumOrNull
@@ -17,8 +18,8 @@ import io.github.andrianleah.xtratv.core.twitch.ChannelFollows
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -63,7 +64,7 @@ data class FollowingTabs(
 @HiltViewModel
 class FollowingViewModel @Inject constructor(
     private val source: FollowedLiveSource,
-    private val popularLive: PopularLiveSource,
+    private val liveStreams: LiveStreamsSource,
     private val followedChannels: FollowedChannelsSource,
     private val followedVideos: FollowedVideosSource,
     positions: ResumePositions,
@@ -214,7 +215,7 @@ class FollowingViewModel @Inject constructor(
             throw e
         }
         // Before the answer shows, so that nobody live comes with who to watch instead; a failure keeps the last ones.
-        if (streams.isEmpty()) popular.value = quietly { popularLive.popularLive() } ?: popular.value
+        if (streams.isEmpty()) popular.value = quietly { liveStreams.liveStreams(StreamOrder.MostViewers, emptySet(), cursor = null).items } ?: popular.value
         return streams
     }
 

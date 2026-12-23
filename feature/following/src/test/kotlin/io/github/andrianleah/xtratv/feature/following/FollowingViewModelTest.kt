@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
@@ -13,8 +16,8 @@ import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedVideosSource
+import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
-import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
 import kotlinx.coroutines.CompletableDeferred
@@ -72,18 +75,26 @@ class FollowingViewModelTest {
         }
     }
 
+    /** Who is popular is the first page of Browse's Live, the most watched first, in every language. */
+    private class Popular(private val answer: suspend () -> List<LiveStream>) : LiveStreamsSource {
+        override suspend fun liveStreams(order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream> {
+            assertEquals(Triple(StreamOrder.MostViewers, emptySet<StreamLanguage>(), null), Triple(order, languages, cursor))
+            return Page(answer(), next = "more")
+        }
+    }
+
     private fun viewModel(
         source: FollowedLiveSource,
         account: SignedIn = Account(),
         state: SavedStateHandle = SavedStateHandle(),
-        popular: PopularLiveSource = PopularLiveSource { emptyList() },
+        popular: suspend () -> List<LiveStream> = { emptyList() },
         channels: FollowedChannelsSource = FakeChannels({ emptyList() }),
         settings: SettingsStore = MemorySettingsStore(),
         videos: FollowedVideosSource = FollowedVideosSource { _, _ -> emptyList() },
         positions: ResumePositions = NoPositions,
         pending: PendingFollows = PendingFollows(),
     ): FollowingViewModel =
-        FollowingViewModel(source, popular, channels, videos, positions, settings, account, state, pending).also { created += it }
+        FollowingViewModel(source, Popular(popular), channels, videos, positions, settings, account, state, pending).also { created += it }
 
     private object NoPositions : ResumePositions {
         override suspend fun get(videoId: String): Long? = null

@@ -33,6 +33,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
@@ -160,7 +161,7 @@ class FollowingScreenTest {
         // Opened "a" from the list, then zapped to "c" in the player: the list focuses "c" on return.
         val viewModel = FollowingViewModel(
             FollowedLiveSource { listOf(stream("a"), stream("b"), stream("c")) },
-            { emptyList() },
+            { _, _, _ -> Page(emptyList(), null) },
             FollowedChannelsSource { emptyList() },
             { _, _ -> emptyList() },
             NoPositions,
@@ -356,7 +357,7 @@ class FollowingScreenTest {
     fun theOpenedTileHasTheFocusOnReturn() {
         val viewModel = FollowingViewModel(
             FollowedLiveSource { emptyList() },
-            { emptyList() },
+            { _, _, _ -> Page(emptyList(), null) },
             FollowedChannelsSource { listOf(channel("a"), channel("b"), channel("c")) },
             { _, _ -> emptyList() },
             NoPositions,

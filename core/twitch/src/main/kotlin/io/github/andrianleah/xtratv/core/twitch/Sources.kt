@@ -104,11 +104,6 @@ fun interface IdentitySource {
     suspend fun identity(token: AuthToken): TwitchIdentity?
 }
 
-/** The most watched live streams right now (Browse → Live). */
-fun interface PopularLiveSource {
-    suspend fun popularLive(): List<LiveStream>
-}
-
 /** Browse → Live: live streams in an [order], of [languages] (none chosen: all), a page after [cursor] (null: the first). */
 fun interface LiveStreamsSource {
     suspend fun liveStreams(order: StreamOrder, languages: Set<StreamLanguage>, cursor: String?): Page<LiveStream>
