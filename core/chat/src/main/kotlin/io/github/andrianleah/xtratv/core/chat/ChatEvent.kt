@@ -3,8 +3,6 @@ package io.github.andrianleah.xtratv.core.chat
 /** A Twitch emote inside a message, by Unicode code point (as Twitch's `emotes` tag counts). */
 data class TwitchEmoteRange(val id: String, val start: Int, val endInclusive: Int)
 
-enum class NoticeKind { Sub, Resub, Gift, Raid, Announcement, Other }
-
 /** What the chat shows: messages, notices, and removals. */
 sealed interface ChatEvent {
     data class Message(
@@ -22,7 +20,6 @@ sealed interface ChatEvent {
 
     /** A sub, gift, raid or announcement: Twitch's own wording, plus what the user wrote (with its Twitch emotes). */
     data class Notice(
-        val kind: NoticeKind,
         val systemText: String,
         val userText: String?,
         val twitchEmotes: List<TwitchEmoteRange> = emptyList(),

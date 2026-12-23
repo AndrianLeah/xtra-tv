@@ -51,16 +51,9 @@ class IrcParserTest {
     }
 
     @Test
-    fun usernoticeKinds() {
-        fun kind(id: String) = (event("@msg-id=$id;system-msg=x :tmi.twitch.tv USERNOTICE #c") as ChatEvent.Notice).kind
-        assertEquals(NoticeKind.Sub, kind("sub"))
-        assertEquals(NoticeKind.Resub, kind("resub"))
-        assertEquals(NoticeKind.Gift, kind("subgift"))
-        assertEquals(NoticeKind.Gift, kind("submysterygift"))
-        assertEquals(NoticeKind.Raid, kind("raid"))
-        assertEquals(NoticeKind.Announcement, kind("announcement"))
-        assertEquals(NoticeKind.Other, kind("bitsbadgetier"))
+    fun usernoticeHasTwitchsTextAndThePersons() {
         val withText = event("@msg-id=resub;system-msg=Luna\\ssubscribed :tmi.twitch.tv USERNOTICE #c :love the stream") as ChatEvent.Notice
+        assertEquals("Luna subscribed", withText.systemText)
         assertEquals("love the stream", withText.userText)
     }
 

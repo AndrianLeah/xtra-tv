@@ -16,7 +16,7 @@ object PredictionParser {
         return event.toPrediction(fallback)
     }
 
-    fun fromGql(event: String): Prediction? = parseObject(event)?.toPrediction(fallback = null)
+    fun fromGql(event: JsonObject): Prediction? = event.toPrediction(fallback = null)
 
     private fun JsonObject.toPrediction(fallback: PredictionStatus?): Prediction? {
         val id = text("id") ?: return null

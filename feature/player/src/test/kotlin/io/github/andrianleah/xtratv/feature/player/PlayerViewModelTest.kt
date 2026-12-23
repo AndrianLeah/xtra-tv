@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.chat.EmoteSource
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.LiveStream
@@ -85,6 +84,7 @@ class PlayerViewModelTest {
         arrivedFrom: ZapDirection? = null,
         follows: FollowSource = FakeFollows(),
         details: StreamInfoSource = StreamInfoSource { info },
+        chat: ChatEventSource = ChatEventSource { emptyFlow() },
     ) = PlayerViewModel(
         SavedStateHandle(
             mapOf(
@@ -92,7 +92,7 @@ class PlayerViewModelTest {
                 "zap" to zap?.encode(), "arrivedFrom" to arrivedFrom?.name,
             ),
         ), resolver, details, player,
-        store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
+        store, chat, ChatHistorySource { emptyList() }, noEmotes(), BadgeSource { emptyList() }, recordings, log, sessions, follows, CoroutineScope(SupervisorJob() + dispatcher),
     )
 
     private val ready = MasterResult.Ready("https://usher/luna.m3u8")
@@ -166,7 +166,7 @@ class PlayerViewModelTest {
         store.set(ChatSettings.position, ChatPosition.OverSolid)
         val vm = viewModel(FakeResolver(ready), FakePlayer(), store = store)
         runCurrent()
-        assertEquals(ChatPosition.OverSolid, vm.chatPosition.value)
+        assertEquals(ChatPosition.OverSolid, vm.chatStyle.value.position)
     }
 
     @Test
@@ -1305,5 +1305,40 @@ class PlayerViewModelTest {
         assertEquals(true, vm.canRewind.value)
         vm.rewind(10_000)
         assertEquals(listOf("rec:rec@10000", "rec:rec@10000"), player.recordings)
+    }
+
+    /** The stream is over: nothing shows the chat, and nothing listens to it any more. */
+    @Test
+    fun theChatClosesWhenTheStreamEnds() = runTest(dispatcher) {
+        val chat = QuietChat()
+        val player = FakePlayer()
+        val vm = viewModel(FakeResolver(ready, MasterResult.Offline), player, chat = chat)
+        runCurrent()
+        assertEquals(1, chat.listening)
+
+        player.ended.tryEmit(Unit)
+        advanceTimeBy(60_000); runCurrent()
+        assertEquals(PlayerState.Offline("luna"), vm.state.value)
+        assertEquals(0, chat.listening)
+    }
+
+    /** Kept hidden, the chat costs nothing; shown once, it goes on, so that hiding and showing it loses no line. */
+    @Test
+    fun aHiddenChatOpensWhenItIsShown() = runTest(dispatcher) {
+        val chat = QuietChat()
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val _ = viewModel(FakeResolver(ready), FakePlayer(), store = store, chat = chat)
+        runCurrent()
+        assertEquals(emptyList<String>(), chat.opened)
+
+        store.set(ChatSettings.shown, true)
+        runCurrent()
+        assertEquals(listOf("luna"), chat.opened)
+        store.set(ChatSettings.shown, false)
+        runCurrent()
+        store.set(ChatSettings.shown, true)
+        runCurrent()
+        assertEquals(1, chat.listening)
+        assertEquals(listOf("luna"), chat.opened)
     }
 }

@@ -4,7 +4,6 @@ import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.quietly
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
-import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.TokenProvider
 import io.github.andrianleah.xtratv.core.watch.HermesEvent
 import io.github.andrianleah.xtratv.core.watch.HermesEvents
@@ -14,7 +13,7 @@ import io.github.andrianleah.xtratv.core.watch.MinuteWatched
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
-import io.github.andrianleah.xtratv.core.watch.PredictionParser
+import io.github.andrianleah.xtratv.core.watch.PredictionSource
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
@@ -185,7 +184,8 @@ open class WatchSession(
             is HermesEvent.ClaimAvailable -> {
                 if ((event.channelId ?: stream.userId) != stream.userId) return
                 if (event.userId != null && event.userId != userId) return
-                claim(event.claimId)
+                // On its own: it holds no other event up, and goes on if the topics change meanwhile.
+                val _ = session?.launch { claim(event.claimId) }
             }
             is HermesEvent.PollUpdate -> if (chat && (event.poll.channelId ?: stream.userId) == stream.userId) show(event.poll)
             is HermesEvent.PredictionUpdate ->
@@ -228,8 +228,11 @@ open class WatchSession(
     private suspend fun claim(claimId: String) {
         if (!signedIn || claimId in pending || claimId in recent) return
         pending += claimId
-        val earned = quietly { points.claim(stream.userId, claimId) }
-        pending -= claimId
+        val earned = try {
+            quietly { points.claim(stream.userId, claimId) }
+        } finally {
+            pending -= claimId
+        }
         log(if (earned != null) "bonus claimed on ${stream.login}: +$earned" else "bonus refused on ${stream.login}")
         earned ?: return
         recent += claimId
@@ -239,16 +242,28 @@ open class WatchSession(
         chipTimer = session?.launch { delay(CHIP_MS); _claimed.value = null }
     }
 
+    /** The prediction as it is now: one whose end the socket missed goes. A failure says nothing, and leaves the card. */
     private suspend fun snapshot() {
-        val json = quietly { predictions.current(stream.login) } ?: return
-        val found = PredictionParser.fromGql(json) ?: return
-        if (chat) show(found.copy(channelId = stream.userId))
+        val before = _prediction.value
+        val answer = quietly { listOfNotNull(predictions.current(stream.login)) } ?: return
+        if (!chat) return
+        val found = answer.firstOrNull()
+        when {
+            found != null -> show(found.copy(channelId = stream.userId))
+            // Not one that Hermes brought while Twitch was asked; one decided goes by its own timer.
+            before == _prediction.value && before?.status != PredictionStatus.Resolved -> _prediction.value = null
+        }
     }
 
     private fun show(poll: Poll) {
         pollTimer?.cancel()
         when (poll.status) {
-            PollStatus.Active -> _poll.value = poll
+            PollStatus.Active -> {
+                _poll.value = poll
+                // Hermes says when it ends; if the socket was down then, nothing else would take the card away.
+                val left = (poll.endsAtMs ?: return) - now()
+                pollTimer = later(left.coerceAtLeast(0) + MISSED_END_MS) { if (_poll.value?.id == poll.id) _poll.value = null }
+            }
             PollStatus.Completed, PollStatus.Terminated -> {
                 _poll.value = poll
                 pollTimer = later { if (_poll.value?.id == poll.id) _poll.value = null }
@@ -269,14 +284,15 @@ open class WatchSession(
         }
     }
 
-    /** [block] once a finished card has stayed long enough. */
-    private fun later(block: () -> Unit): Job? = session?.launch { delay(FINISHED_CARD_MS); block() }
+    /** [block] once a finished card has stayed long enough, or after [ms]. */
+    private fun later(ms: Long = FINISHED_CARD_MS, block: () -> Unit): Job? = session?.launch { delay(ms); block() }
 
     private companion object {
         const val TICK_MS = 1_000L
         const val CHECK_MS = 60_000L
         const val CHIP_MS = 5_000L
         const val FINISHED_CARD_MS = 10_000L
+        const val MISSED_END_MS = 30_000L
         const val MAX_RECENT = 64
     }
 }

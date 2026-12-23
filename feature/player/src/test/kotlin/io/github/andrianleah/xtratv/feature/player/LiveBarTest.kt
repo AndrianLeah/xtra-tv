@@ -44,7 +44,7 @@ class LiveBarTest {
         val inputMode = LocalInputModeManager.current
         SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
         LiveBar(
-            position = position, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs, uptimeMs = 11_560_000,
+            position = position, playback = PlaybackTime(positionMs, durationMs, behindMs), uptimeMs = 11_560_000,
             canRewind = canRewind, onRewind = { rewinds += it }, onSeek = { seeks += it }, onBackToLive = { backToLive++ },
             barFocus = remember { FocusRequester() }, modifier = Modifier.width(1328.px),
         )

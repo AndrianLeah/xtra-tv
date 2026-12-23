@@ -296,17 +296,19 @@ class HermesClientTest {
     /** The wait before each new attempt, as the client asks for it (the test's delay answers at once: virtual time). */
     private fun waitsOf(failures: Int, thenOpens: Boolean): Pair<List<Long>, Job> {
         repeat(failures) { server.enqueue(MockResponse().setResponseCode(500)) }
-        if (thenOpens) {
-            server.enqueue(
-                MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
-                    override fun onOpen(webSocket: WebSocket, response: Response) { webSocket.close(1000, null) }
-                }),
-            )
-        }
+        if (thenOpens) server.enqueue(closesAfter { it.send("""{"id":"w-1","type":"welcome","welcome":{"keepaliveSec":10}}""") })
+        return waitsUntil(failures + if (thenOpens) 1 else 0)
+    }
+
+    /** A connection that opens, does [first] and closes. */
+    private fun closesAfter(first: (WebSocket) -> Unit) = MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) { first(webSocket); webSocket.close(1000, null) }
+    })
+
+    private fun waitsUntil(wanted: Int): Pair<List<Long>, Job> {
         val waits = java.util.concurrent.CopyOnWriteArrayList<Long>()
         val patient = HermesClient(OkHttpClient(), clientId = "tvclient", url = server.url("/v1").toString(), delay = { waits += it })
         val job = scope.launch { patient.events("42", null, null, setOf(HermesTopic.Polls)).collect {} }
-        val wanted = failures + if (thenOpens) 1 else 0
         val until = System.currentTimeMillis() + 10_000
         while (waits.size < wanted && System.currentTimeMillis() < until) Thread.sleep(10)
         return waits to job
@@ -326,5 +328,15 @@ class HermesClientTest {
 
         assertTrue(job.isActive)
         assertEquals(List(19) { 1_000L } + List(3) { 60_000L } + 1_000L, waits.take(23))
+    }
+
+    /** A server that takes the socket and closes it without its welcome refuses, as one that answers 500: not once a second for ever. */
+    @Test
+    fun aSocketWithoutAWelcomeIsAFailure() {
+        repeat(22) { server.enqueue(closesAfter { }) }
+        val (waits, job) = waitsUntil(22)
+
+        assertTrue(job.isActive)
+        assertEquals(List(19) { 1_000L } + List(3) { 60_000L }, waits.take(22))
     }
 }

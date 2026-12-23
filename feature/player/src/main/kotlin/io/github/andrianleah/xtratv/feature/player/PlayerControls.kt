@@ -105,7 +105,7 @@ internal fun Controls(
         val full = layout == ControlsLayout.Full
         ZapArrows(zap, start = if (full) space.zapMarginStart else barLeft, end = if (full) space.zapMarginEnd else chatEdge.px + margin)
         LiveBar(
-            position = live.position, behindMs = live.behindMs, positionMs = live.positionMs, durationMs = live.durationMs,
+            position = live.position, playback = live.time,
             uptimeMs = startedAt?.let { java.time.Duration.between(it, now).toMillis().coerceAtLeast(0) },
             canRewind = live.canRewind, onRewind = live.onRewind, onSeek = live.onSeek, onBackToLive = live.onBackToLive,
             barFocus = barFocus, beside = beside, playing = live.playing,
@@ -158,9 +158,7 @@ internal fun Controls(
 /** What the live bar shows and does; the default is a stream that is live with no recording to rewind into. */
 internal data class LiveBarState(
     val position: LivePosition = LivePosition.Live,
-    val behindMs: Long = 0,
-    val positionMs: Long = 0,
-    val durationMs: Long = 0,
+    val time: PlaybackTime = PlaybackTime(),
     val canRewind: Boolean = false,
     val playing: Boolean = true,
     val onRewind: (Long) -> Unit = {},

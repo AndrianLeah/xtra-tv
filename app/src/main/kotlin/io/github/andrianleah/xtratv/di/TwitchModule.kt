@@ -41,7 +41,6 @@ import io.github.andrianleah.xtratv.core.twitch.PointsQueries
 import io.github.andrianleah.xtratv.core.twitch.PointsSource
 import io.github.andrianleah.xtratv.core.twitch.PopularLiveSource
 import io.github.andrianleah.xtratv.core.twitch.PredictionQueries
-import io.github.andrianleah.xtratv.core.twitch.PredictionSource
 import io.github.andrianleah.xtratv.core.twitch.RecordingFinder
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.RecordingSource
@@ -64,6 +63,8 @@ import io.github.andrianleah.xtratv.core.twitch.VodCommentsQueries
 import io.github.andrianleah.xtratv.core.twitch.VodCommentsSource
 import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodSource
+import io.github.andrianleah.xtratv.core.watch.PredictionSource
+import io.github.andrianleah.xtratv.core.watch.TwitchPredictions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -132,7 +133,7 @@ object TwitchModule {
     @Provides fun clipPlayback(gql: GqlClient): ClipPlaybackSource = ClipPlaybackQueries(gql)
     @Provides fun vodComments(gql: GqlClient): VodCommentsSource = VodCommentsQueries(gql)
     @Provides fun points(gql: GqlClient): PointsSource = PointsQueries(gql)
-    @Provides fun predictions(gql: GqlClient): PredictionSource = PredictionQueries(gql)
+    @Provides fun predictions(gql: GqlClient): PredictionSource = TwitchPredictions(PredictionQueries(gql))
     @Provides @Singleton fun videoQueries(gql: GqlClient, http: OkHttpClient): VideoQueries = VideoQueries(gql, http)
     @Provides fun videoDetails(q: VideoQueries): VideoDetailsSource = q
     @Provides @Singleton fun chapterQueries(gql: GqlClient): ChapterQueries = ChapterQueries(gql)

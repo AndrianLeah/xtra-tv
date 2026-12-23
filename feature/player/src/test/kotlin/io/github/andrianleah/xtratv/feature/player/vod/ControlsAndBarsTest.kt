@@ -24,6 +24,7 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
+import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import org.junit.Assert.assertEquals
@@ -53,7 +54,7 @@ class ControlsAndBarsTest {
         XtraTvTheme {
             VodControls(
                 details = details, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
-                positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                 paused = paused, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                 panel = Panel.None, onOpen = {}, moving = !paused, hasChapters = hasChapters,
             )
@@ -114,7 +115,7 @@ class ControlsAndBarsTest {
         compose.setContent {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
-                    null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
+                    null, "lirik", "Clip", time = PlaybackTime(10_000, 30_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {}, moving = true,
                 )
             }
@@ -129,7 +130,7 @@ class ControlsAndBarsTest {
         compose.setContent {
             XtraTvTheme {
                 io.github.andrianleah.xtratv.feature.player.clip.ClipControls(
-                    null, "lirik", "Clip", positionMs = 10_000, durationMs = 30_000, target = null, onTarget = {}, onSeek = {},
+                    null, "lirik", "Clip", time = PlaybackTime(10_000, 30_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, speed = 1f, panel = Panel.None, onOpen = {}, moving = true,
                 )
             }
@@ -196,7 +197,7 @@ class ControlsAndBarsTest {
     private fun Bars(beside: Boolean, paused: Boolean, target: Long?) {
         Box(Modifier.size(1920.px, 1080.px).background(Color.Black)) {
             SeekRow(
-                left = 0, right = if (beside) 1440 else 1920, beside = beside, positionMs = 9_000_000, durationMs = 18_000_000, target = target,
+                left = 0, right = if (beside) 1440 else 1920, beside = beside, time = PlaybackTime(9_000_000, 18_000_000), target = target,
                 onTarget = {}, onSeek = {}, onPlayPause = {}, storyboard = null, barFocus = FocusRequester(), playing = !paused,
             )
         }

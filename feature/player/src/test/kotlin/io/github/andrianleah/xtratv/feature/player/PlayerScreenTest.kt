@@ -28,7 +28,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.github.andreyasadchy.xtra.player.hls.AdLog
 import io.github.andrianleah.xtratv.core.chat.ChatEventSource
 import io.github.andrianleah.xtratv.core.chat.ChatHistorySource
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.Waving
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -99,7 +98,7 @@ class PlayerScreenTest {
         val shown = mutableStateOf(true)
         val viewModel = PlayerViewModel(
             SavedStateHandle(mapOf("login" to "luna", "zap" to list.encode())), answers,
-            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, EmoteCatalog(emptySet()),
+            StreamInfoSource { watchedStream }, player, store, ChatEventSource { emptyFlow() }, ChatHistorySource { emptyList() }, noEmotes(),
             BadgeSource { emptyList() }, recordings, AdLog { _, _ -> }, sessions, follows, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         ).also { this.viewModel = it }
         compose.setContent {
@@ -762,5 +761,21 @@ class PlayerScreenTest {
             .fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
         val cover = tags.indexOf("ad-cover")
         assertTrue("$tags", cover >= 0 && cover < tags.indexOf("controls-layer"))
+    }
+
+    /** The bar's time and the wait before the controls hide move at every tick: the bar draws the first, nothing the second. */
+    @Test
+    fun aTickDrawsTheBarAndNotTheWholeScreen() {
+        compose.mainClock.autoAdvance = true
+        show()
+        press(Key.DirectionCenter)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        val before = player.composed
+        repeat(4) {
+            player.position += 1_000
+            compose.mainClock.advanceTimeBy(1_000)
+        }
+        assertEquals("the screen was drawn again", before, player.composed)
     }
 }

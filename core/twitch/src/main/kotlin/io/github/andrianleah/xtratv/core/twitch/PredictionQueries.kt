@@ -8,14 +8,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /** The prediction running on a channel, through Twitch's ChannelPointsPredictionContext, as the original Xtra asks for it. */
-class PredictionQueries(private val gql: GqlClient) : PredictionSource {
-    override suspend fun current(login: String): String? {
+class PredictionQueries(private val gql: GqlClient) : PredictionEventSource {
+    override suspend fun current(login: String): JsonObject? {
         val text = gql.persistedQuery("ChannelPointsPredictionContext", HASH, buildJsonObject {
             put("count", 1)
             put("channelLogin", login)
         })
-        val channel = gqlJson.parseToJsonElement(text).obj("data")?.obj("community")?.obj("channel") ?: return null
-        return (channel.events("activePredictionEvents") + channel.events("lockedPredictionEvents")).firstOrNull()?.toString()
+        val channel = gqlJson.parseToJsonElement(text).obj("data")?.obj("community")?.obj("channel")
+            ?: throw TwitchHttpException(200, "no channel in the answer: $text")
+        return (channel.events("activePredictionEvents") + channel.events("lockedPredictionEvents")).firstOrNull()
     }
 
     private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject

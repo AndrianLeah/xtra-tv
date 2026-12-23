@@ -4,11 +4,11 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,6 +43,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatDuration
 import io.github.andrianleah.xtratv.core.designsystem.mockupPx
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Storyboard
+import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 
@@ -99,8 +100,7 @@ internal fun SeekRow(
     left: Int,
     right: Int,
     beside: Boolean,
-    positionMs: Long,
-    durationMs: Long,
+    time: PlaybackTime,
     target: Long?,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
@@ -112,6 +112,8 @@ internal fun SeekRow(
     val space = XtraTheme.space
     val size = XtraTheme.size
     val typography = MaterialTheme.typography
+    val positionMs = time.positionMs
+    val durationMs = time.durationMs
     val width = right - left
     val margin = if (beside) space.playerMargin else space.page
     val slot = if (beside) size.barTimeBeside else size.barTimeOver

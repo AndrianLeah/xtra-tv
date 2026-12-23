@@ -3,11 +3,11 @@ package io.github.andrianleah.xtratv.feature.player.vod
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import io.github.andrianleah.xtratv.core.accounts.People
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.Chapter
 import io.github.andrianleah.xtratv.core.twitch.ChapterSource
@@ -23,6 +23,8 @@ import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.FakeHistory
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
+import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
+import io.github.andrianleah.xtratv.feature.player.noEmotes
 import io.github.andrianleah.xtratv.feature.player.signedInPerson
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +42,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -70,9 +73,10 @@ class VodViewModelTest {
         people: People = WatchPeople(null),
         detailsSource: VideoDetailsSource = VideoDetailsSource { found },
         storyboards: StoryboardSource = StoryboardSource { null },
+        store: SettingsStore = MemorySettingsStore(),
     ) = VodViewModel(
         SavedStateHandle(mapOf("videoId" to id, "login" to "luna")), vods, detailsSource, storyboards,
-        PositionSync(positions, history, people), player, MemorySettingsStore(), comments, EmoteCatalog(emptySet()),
+        PositionSync(positions, history, people), player, store, comments, noEmotes(),
         BadgeSource { emptyList() }, chapters, CoroutineScope(SupervisorJob() + dispatcher),
     ).also { created += it }
 
@@ -560,5 +564,19 @@ class VodViewModelTest {
         runCurrent()
         assertEquals(VodState.Playing, vm.state.value)
         assertEquals("its address has expired", listOf("vod:$url?0@0", "vod:$url?1@0"), player.vods)
+    }
+
+    /** As in a live stream: a chat kept hidden asks Twitch for no comments. */
+    @Test
+    fun aHiddenReplayOpensWhenItIsShown() = vodTest {
+        var asked = 0
+        val store = MemorySettingsStore().apply { set(ChatSettings.shown, false) }
+        val _ = viewModel(FakePlayer(), found = details.copy(channelId = "52130765"), store = store, comments = { _, _ -> asked++; VodCommentPage(emptyList(), null) })
+        advanceTimeBy(30_000)
+        assertEquals(0, asked)
+
+        store.set(ChatSettings.shown, true)
+        advanceTimeBy(1_100)
+        assertTrue("$asked", asked > 0)
     }
 }

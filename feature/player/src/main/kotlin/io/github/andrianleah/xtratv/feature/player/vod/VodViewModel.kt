@@ -26,7 +26,6 @@ import io.github.andrianleah.xtratv.core.twitch.VodResolver
 import io.github.andrianleah.xtratv.core.twitch.VodResult
 import io.github.andrianleah.xtratv.feature.player.OnDemandPlayback
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import io.github.andrianleah.xtratv.feature.player.untilAnswered
 import kotlinx.coroutines.CoroutineScope
@@ -85,7 +84,6 @@ class VodViewModel @Inject constructor(
     private val chat = ChatSession(ReplayChatSource(videoId, comments, { player.positionMs() }), emoteCatalog, badges, viewModelScope)
     private val options = ChatOptions(settings, viewModelScope)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
-    val chatPosition: StateFlow<ChatPosition> get() = options.position
     val chatShown: StateFlow<Boolean> get() = options.shown
     val chatStyle: StateFlow<ChatStyle> get() = options.style
     val settingsStore: SettingsStore get() = settings
@@ -117,12 +115,12 @@ class VodViewModel @Inject constructor(
     private var job: Job? = null
     private var beside: Job? = null
     private var saver: Job? = null
-    private var chatOpen = false
     private var stoppedAtMs: Long? = null
     private val video = OnDemandPlayback(player, END_SLACK_MS, ::listedLengthMs)
 
     init {
         viewModelScope.launch { options.emoteSources.collect { chat.setEmoteSources(it) } }
+        viewModelScope.launch { options.shown.collect { openChat() } }
         viewModelScope.launch { video.ends.collect { finished -> if (_state.value == VodState.Playing) onEnded(finished) } }
         open(askToResume = true, startAtMs = null)
     }
@@ -176,7 +174,7 @@ class VodViewModel @Inject constructor(
             save(at)
         }
         url = null
-        closeChat()
+        chat.close()
     }
 
     private fun open(askToResume: Boolean, startAtMs: Long?) {
@@ -239,26 +237,23 @@ class VodViewModel @Inject constructor(
         }
     }
 
-    /** The emote services and badges know the channel by id, which the video's details carry. */
+    /**
+     * Once it is shown while the video plays, as in a live stream. The emote services and badges know the channel by id,
+     * which the video's details carry.
+     */
     private fun openChat() {
-        if (chatOpen || _state.value != VodState.Playing) return
+        if (chat.isOpen || !options.shown.value || _state.value != VodState.Playing) return
         val channelId = _details.value?.channelId?.takeIf { it.isNotBlank() } ?: return
         chat.open(login, channelId)
-        chatOpen = true
-    }
-
-    private fun closeChat() {
-        chat.close()
-        chatOpen = false
     }
 
     /** At the end: the end screen, and the position forgotten (nothing to resume). Earlier: it failed. */
     private fun onEnded(finished: Boolean) {
         saver?.cancel()
+        chat.close()
         if (finished) {
             _state.value = VodState.Ended
             save(video.lengthMs())
-            closeChat()
         } else {
             _state.value = VodState.Failed
             // As [stop] does: Try again offers where it stopped, not up to a minute before.

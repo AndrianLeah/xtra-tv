@@ -1,5 +1,8 @@
 package io.github.andrianleah.xtratv.core.chat
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -12,6 +15,9 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.IOException
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 class EmoteCatalogTest {
     private fun emote(name: String, source: EmoteSource, url: String = "$source/$name") = Emote(name, url, false, false, source)
@@ -21,9 +27,10 @@ class EmoteCatalogTest {
         override val priority: Int,
         private val global: List<Emote> = emptyList(),
         private val channel: List<Emote> = emptyList(),
-        private val fails: Boolean = false,
+        var fails: Boolean = false,
     ) : EmoteProvider {
-        override suspend fun global() = if (fails) throw IOException("down") else global
+        var asked = 0
+        override suspend fun global(): List<Emote> { asked++; return if (fails) throw IOException("down") else global }
         override suspend fun channel(channelId: String) = if (fails) throw IOException("down") else channel
     }
 
@@ -77,5 +84,45 @@ class EmoteCatalogTest {
         val emotes = withTimeout(3_000) { catalog.load("1") }
         assertEquals(EmoteSource.Bttv, emotes.find("SourPls")?.source)
         server.shutdown()
+    }
+
+    /** Thousands of emotes to decode and sort: never on the thread that asks, which is the screen's. */
+    @Test
+    fun theEmotesAreLoadedInTheBackground() = runTest {
+        val threads = mutableListOf<CoroutineContext>()
+        val background = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+        }
+        val provider = object : EmoteProvider {
+            override val source = EmoteSource.Bttv
+            override val priority = 1
+            override suspend fun global(): List<Emote> { threads += currentCoroutineContext()[ContinuationInterceptor]!!; return emptyList() }
+            override suspend fun channel(channelId: String): List<Emote> { threads += currentCoroutineContext()[ContinuationInterceptor]!!; return emptyList() }
+        }
+        EmoteCatalog(setOf(provider), background = background).load("1")
+        assertEquals(listOf<CoroutineContext>(background, background), threads)
+    }
+
+    /** The same for every channel: from one stream to the next only the channel's own are asked for. */
+    @Test
+    fun theGlobalEmotesAreKeptForTwoHours() = runTest {
+        val bttv = FakeProvider(EmoteSource.Bttv, 1, global = listOf(emote("SourPls", EmoteSource.Bttv)))
+        var passed = 0L
+        val catalog = EmoteCatalog(setOf(bttv), background = EmptyCoroutineContext, elapsedMs = { passed })
+        repeat(3) { assertEquals(EmoteSource.Bttv, catalog.load("$it").find("SourPls")?.source) }
+        assertEquals(1, bttv.asked)
+
+        passed = 2 * 3_600_000L
+        val _ = catalog.load("1")
+        assertEquals(2, bttv.asked)
+    }
+
+    @Test
+    fun aServiceThatWasDownIsAskedAgain() = runTest {
+        val bttv = FakeProvider(EmoteSource.Bttv, 1, global = listOf(emote("SourPls", EmoteSource.Bttv)), fails = true)
+        val catalog = EmoteCatalog(setOf(bttv), background = EmptyCoroutineContext)
+        assertEquals(null, catalog.load("1").find("SourPls"))
+        bttv.fails = false
+        assertEquals(EmoteSource.Bttv, catalog.load("2").find("SourPls")?.source)
     }
 }

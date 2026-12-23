@@ -47,11 +47,16 @@ internal const val PLAYER_TICK_MS = 500L
 /** What shows over the video ([ui]); [send] moves it on, and leaves the screen through [onLeave] when it says so. */
 @Stable
 internal class PlayerShell(private val onLeave: () -> Unit) {
-    var ui by mutableStateOf(PlayerUi())
+    /** [ui] with the time gone by without a key, which nothing draws: kept apart, or each tick would draw the screen again. */
+    private var now = PlayerUi()
+
+    var ui by mutableStateOf(now)
+        private set
 
     fun send(event: UiEvent) {
-        val (next, leave) = ui.on(event)
-        ui = next
+        val (next, leave) = now.on(event)
+        now = next
+        ui = next.copy(idleMs = 0)
         if (leave) onLeave()
     }
 }
@@ -121,7 +126,7 @@ internal fun PlayerRoot(
                 when {
                     hidden && event.key in OkKeys -> true.also { answerOr(UiEvent.Ok) }
                     hidden && event.key in DPad -> true.also { shell.send(UiEvent.Key) }
-                    else -> false.also { if (event.key in DPad || event.key in OkKeys) shell.ui = shell.ui.copy(idleMs = 0) }
+                    else -> false.also { if (event.key in DPad || event.key in OkKeys) shell.send(UiEvent.Key) }
                 }
             }
             .then(modifier)
@@ -146,27 +151,39 @@ internal fun PlayerSurface(player: Player?, modifier: Modifier = Modifier) {
     )
 }
 
-/** Where a past broadcast or a clip is, and how long it is, for its seek row; a seek sets [positionMs] at once. */
+/**
+ * Where the video is, how long it is and, for a live stream's recording, how far behind live; a seek sets [positionMs] at
+ * once. It changes at every tick: the screens hand it down whole, and only the bar that draws it reads it.
+ */
 @Stable
-internal class PlaybackTime {
-    var positionMs by mutableLongStateOf(0L)
-    var durationMs by mutableLongStateOf(0L)
+internal class PlaybackTime(positionMs: Long = 0, durationMs: Long = 0, behindMs: Long = 0) {
+    var positionMs by mutableLongStateOf(positionMs)
+    var durationMs by mutableLongStateOf(durationMs)
+    var behindMs by mutableLongStateOf(behindMs)
 }
 
 /**
- * The video's [PlaybackTime], read from [position] and [duration] at once and then every [PLAYER_TICK_MS] while
- * [active]; when [active] changes, the reading stops or starts again.
+ * The video's [PlaybackTime], read from [position], [duration] and [behind] at once and then every [PLAYER_TICK_MS] while
+ * [active]; when [active] or the [source] (live, or a recording) changes, the reading stops or starts again.
  */
 @Composable
-internal fun rememberPlaybackTime(active: Boolean, position: () -> Long, duration: () -> Long): PlaybackTime {
+internal fun rememberPlaybackTime(
+    active: Boolean,
+    position: () -> Long,
+    duration: () -> Long,
+    behind: () -> Long = { 0L },
+    source: Any? = null,
+): PlaybackTime {
     val time = remember { PlaybackTime() }
     val readPosition by rememberUpdatedState(position)
     val readDuration by rememberUpdatedState(duration)
-    LaunchedEffect(active) {
+    val readBehind by rememberUpdatedState(behind)
+    LaunchedEffect(active, source) {
         if (!active) return@LaunchedEffect
         while (true) {
             time.positionMs = readPosition()
             time.durationMs = readDuration()
+            time.behindMs = readBehind()
             delay(PLAYER_TICK_MS)
         }
     }

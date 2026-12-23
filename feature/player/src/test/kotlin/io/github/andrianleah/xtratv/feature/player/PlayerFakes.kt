@@ -1,9 +1,13 @@
 package io.github.andrianleah.xtratv.feature.player
 
+import androidx.media3.common.Player
+import io.github.andrianleah.xtratv.core.chat.ChatEvent
+import io.github.andrianleah.xtratv.core.chat.ChatEventSource
+import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
+import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.player.LiveStreamPlayer
 import io.github.andrianleah.xtratv.core.player.Quality
-import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResolver
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
@@ -11,8 +15,12 @@ import io.github.andrianleah.xtratv.core.twitch.Recording
 import io.github.andrianleah.xtratv.core.twitch.RecordingLookup
 import io.github.andrianleah.xtratv.core.twitch.TwitchPosition
 import io.github.andrianleah.xtratv.core.twitch.ViewingHistorySource
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** [recordsQuality] off keeps [selectQuality] out of [calls], for a test that asserts the whole list of calls on a screen that always selects Auto. */
 internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStreamPlayer {
@@ -24,7 +32,9 @@ internal class FakePlayer(private val recordsQuality: Boolean = true) : LiveStre
     override val adState = MutableStateFlow<AdState>(AdState.Clean)
     override val qualities = MutableStateFlow<List<Quality>>(emptyList())
     override val ended = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    override val mediaPlayer = null
+    /** Read once each time a screen is composed: how often it is drawn again. */
+    var composed = 0
+    override val mediaPlayer: Player? get() = null.also { composed++ }
     override val playingQuality = MutableStateFlow<Quality?>(null)
 
     /** As the real player: a new source has no tracks yet, no ad known, and plays at normal speed; [renditions] are the ones it then finds. */
@@ -118,5 +128,23 @@ internal class FakeHistory(var position: TwitchPosition? = null, var fails: Bool
         if (fails) error("Twitch said no")
         saves += Triple(userId, videoId, seconds)
         return true
+    }
+}
+
+/** No emote service; on the test's own thread, in its virtual time. */
+internal fun noEmotes() = EmoteCatalog(emptySet(), background = EmptyCoroutineContext)
+
+/** A channel's chat that says nothing and counts who listens. */
+internal class QuietChat : ChatEventSource {
+    val opened = mutableListOf<String>()
+    var listening = 0
+    override fun events(channelLogin: String): Flow<ChatEvent> = flow {
+        opened += channelLogin
+        listening++
+        try {
+            awaitCancellation()
+        } finally {
+            listening--
+        }
     }
 }

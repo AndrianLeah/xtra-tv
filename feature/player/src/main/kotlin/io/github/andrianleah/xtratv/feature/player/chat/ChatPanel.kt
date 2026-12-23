@@ -1,13 +1,6 @@
 package io.github.andrianleah.xtratv.feature.player.chat
 
-import java.time.format.DateTimeFormatter
-import java.time.ZoneId
-import java.time.Instant
-import io.github.andrianleah.xtratv.feature.player.R
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.res.stringResource
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.MaterialTheme
@@ -28,18 +21,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import coil3.decode.BitmapFactoryDecoder
 import coil3.request.ImageRequest
@@ -51,6 +48,10 @@ import io.github.andrianleah.xtratv.core.designsystem.EmoteEffects
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.pxSp
+import io.github.andrianleah.xtratv.feature.player.R
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Only the newest lines play animated emotes; older ones show the first frame (2 GB RAM). */
 private const val ANIMATED_LINES = 25
@@ -63,11 +64,12 @@ internal fun emoteAnimates(switchedOn: Boolean, lineFromNewest: Int) = switchedO
 
 /**
  * The chat column (mockups "Player · chat beside video", "… over video, see-through", "… over video, solid"),
- * newest line at the bottom, drawn as the chat options say ([style]). [taken]: the height a poll or prediction takes at
+ * newest line at the bottom, drawn as the chat options say ([style]). [lines] is read here: a busy chat has new ones seven
+ * times a second, and only this column is drawn again. [taken]: the height a poll or prediction takes at
  * the top; the lines stay below it.
  */
 @Composable
-fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp? = null) {
+fun ChatPanel(lines: () -> List<ChatLine>, style: ChatStyle, modifier: Modifier = Modifier, taken: Dp? = null) {
     val colors = MaterialTheme.colorScheme
     val background = when (style.position) {
         ChatPosition.Beside -> colors.background
@@ -76,7 +78,8 @@ fun ChatPanel(lines: List<ChatLine>, style: ChatStyle, modifier: Modifier = Modi
     }
     val vertical = if (style.position == ChatPosition.Beside) XtraTheme.space.chatY else XtraTheme.space.chatYOver
     val half = style.lineSpacing.px.px / 2
-    val shown = remember(lines, style) { lines.filter(style::shows) }
+    val all = lines()
+    val shown = remember(all, style) { all.filter(style::shows) }
     val list = rememberLazyListState()
     // New lines go in before the first item of this reversed, keyed list, and a keyed list keeps its old first item
     // in view: without this the chat stops moving until that line is trimmed. Nobody scrolls chat, so always pin.
@@ -203,14 +206,17 @@ private fun emoteContent(key: String, parts: List<Part>, animate: Boolean, sizeP
     }
 }
 
+/**
+ * The emote's picture. Older lines decode only the first frame of an animated one ([animate] off); that still picture has
+ * its own place in the memory cache, or it would answer for the moving one too.
+ */
+internal fun emoteRequest(context: Context, emote: Emote, animate: Boolean): ImageRequest = ImageRequest.Builder(context).data(emote.url).apply {
+    if (!animate && emote.animated) decoderFactory(BitmapFactoryDecoder.Factory()).memoryCacheKeyExtra("frames", "first")
+}.build()
+
 @Composable
 private fun EmoteImage(emote: Emote, animate: Boolean, fill: Boolean, filter: ColorFilter?) {
     val context = LocalContext.current
-    val request = remember(emote.url, animate) {
-        ImageRequest.Builder(context).data(emote.url).apply {
-            // Older lines decode only the first frame of an animated emote.
-            if (!animate && emote.animated) decoderFactory(BitmapFactoryDecoder.Factory())
-        }.build()
-    }
+    val request = remember(emote.url, animate) { emoteRequest(context, emote, animate) }
     AsyncImage(request, contentDescription = emote.name, contentScale = if (fill) ContentScale.FillBounds else ContentScale.Fit, colorFilter = filter, modifier = Modifier.fillMaxSize())
 }

@@ -7,8 +7,9 @@ import okhttp3.Request
 import java.io.IOException
 
 /**
- * One emote service. A new service is a new provider in the Hilt set: nothing else changes. Lower [priority] wins
- * when two services have an emote with the same name in the same scope.
+ * One emote service. A new service is its [EmoteSource], a provider in the Hilt set (`ChatModule`) and its switch in the
+ * player's `ChatSettings.emoteServices`: the row and what the chat draws come from there. Lower [priority] wins when two
+ * services have an emote with the same name in the same scope.
  */
 interface EmoteProvider {
     val source: EmoteSource

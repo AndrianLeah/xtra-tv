@@ -76,10 +76,6 @@ class ChatSession(
 
     fun open(channelLogin: String, channelId: String) {
         close()
-        emotes = Emotes.None
-        badgeUrls = emptyMap()
-        current = emptyList()
-        events.clear()
         job = scope.launch {
             val emotesLoaded = launch { emotes = catalog.load(channelId) }
             val badgesLoaded = launch {
@@ -186,9 +182,17 @@ class ChatSession(
 
     private fun noticeParts(notice: ChatEvent.Notice) = notice.userText?.let { buildParts(it, notice.twitchEmotes, emotes, sources) }.orEmpty()
 
+    /** From [open] to [close]. */
+    val isOpen: Boolean get() = job != null
+
     fun close() {
         job?.cancel()
         job = null
+        emotes = Emotes.None
+        badgeUrls = emptyMap()
+        // Or a change of the emote switches, which rebuilds the lines, would bring them back.
+        current = emptyList()
+        events.clear()
         _lines.value = emptyList()
     }
 

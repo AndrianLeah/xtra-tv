@@ -9,24 +9,25 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.Panel
-import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
+import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.assertTheLineIsWhole
 import io.github.andrianleah.xtratv.feature.player.assertTheTopScrimIsNotShown
 import io.github.andrianleah.xtratv.feature.player.blockIsAboveTheTitle
+import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
 import io.github.andrianleah.xtratv.feature.player.widestName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,7 +53,7 @@ class VodControlsTest {
             XtraTvTheme {
                 VodControls(
                     details = null, login = "lirik", beside = true, clear = VideoFrame(0, 135, 1440, 810),
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {}, moving = true,
                 )
@@ -70,7 +71,7 @@ class VodControlsTest {
             XtraTvTheme {
                 VodControls(
                     details = null, login = "lirik", beside = true, clear = video.value,
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {}, moving = true,
                 )
@@ -91,7 +92,7 @@ class VodControlsTest {
             XtraTvTheme {
                 VodControls(
                     details = details, login = "lirik", beside = true, clear = VideoFrame(0, 135, 1440, 810),
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {}, moving = true,
                 )
@@ -109,7 +110,7 @@ class VodControlsTest {
         XtraTvTheme {
             VodControls(
                 details = null, login = "lirik", beside = beside, clear = if (beside) VideoFrame(0, 135, 1440, 810) else VideoFrame(0, 0, 1920, 1080),
-                positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                 paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                 panel = Panel.None, onOpen = {}, moving = true,
             )
@@ -167,7 +168,7 @@ class VodControlsTest {
         XtraTvTheme {
             VodControls(
                 details = details, login = details.video.channelLogin, beside = true, clear = video,
-                positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                 paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
                 panel = Panel.None, onOpen = {}, moving = true, hasChapters = hasChapters,
             )
@@ -328,7 +329,7 @@ class VodControlsTest {
             XtraTvTheme {
                 VodControls(
                     details = details, login = "lunaplays", beside = beside.value, clear = if (beside.value) wide else VideoFrame(0, 0, 1920, 1080),
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = emptyList(), selected = null, speed = 1f,
                     panel = Panel.None, onOpen = {}, moving = true,
                 )
@@ -368,7 +369,7 @@ class VodControlsTest {
             XtraTvTheme {
                 VodControls(
                     details = pastBroadcast(), login = "lunaplays", beside = true, clear = VideoFrame(0, 162, width.intValue, 756),
-                    positionMs = 40_000, durationMs = 18_000_000, target = null, onTarget = {}, onSeek = {},
+                    time = PlaybackTime(40_000, 18_000_000), target = null, onTarget = {}, onSeek = {},
                     paused = false, onPlayPause = {}, storyboard = null, qualities = qualities, selected = qualities.first(), speed = 1.5f,
                     panel = Panel.None, onOpen = {}, moving = true, hasChapters = chapters.value,
                 )

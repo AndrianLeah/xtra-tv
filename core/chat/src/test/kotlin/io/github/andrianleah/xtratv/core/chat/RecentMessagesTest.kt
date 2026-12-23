@@ -2,7 +2,6 @@ package io.github.andrianleah.xtratv.core.chat
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.coroutines.CoroutineContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -15,6 +14,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 class RecentMessagesTest {
     private val server = MockWebServer().apply { start() }
@@ -69,7 +69,7 @@ class RecentMessagesTest {
             ChatEvent.Message("m1", "luna", "Luna", "#FF4500", listOf("subscriber" to "0"), "hello Kappa", listOf(TwitchEmoteRange("25", 6, 10)), false, 1765900000100),
             events[0],
         )
-        assertEquals(ChatEvent.Notice(NoticeKind.Sub, "Leo subscribed at Tier 1.", null, emptyList(), 1765900001100), events[1])
+        assertEquals(ChatEvent.Notice("Leo subscribed at Tier 1.", null, emptyList(), 1765900001100), events[1])
     }
 
     @Test

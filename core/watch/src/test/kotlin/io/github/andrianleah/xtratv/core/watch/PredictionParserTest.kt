@@ -1,8 +1,14 @@
 package io.github.andrianleah.xtratv.core.watch
 
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 import java.time.Instant
 
 /** Messages in the shapes Twitch sends on `predictions-channel-v1.<channel>` and in ChannelPointsPredictionContext. */
@@ -56,15 +62,25 @@ class PredictionParserTest {
                 outcomes = listOf(PredictionOutcome("o-blue", "Vitality", 250_000, 310, "BLUE"), PredictionOutcome("o-pink", "G2", 125_000, 190, "PINK")),
                 status = PredictionStatus.Locked, locksAtMs = created + 120_000, winningOutcomeId = null,
             ),
-            PredictionParser.fromGql(event),
+            fromGql(event),
         )
-        assertEquals("o-pink", PredictionParser.fromGql(event.replace("\"status\":\"LOCKED\"", "\"status\":\"RESOLVED\"").replace("\"winningOutcome\":null", "\"winningOutcome\":{\"id\":\"o-pink\"}"))?.winningOutcomeId)
+        assertEquals("o-pink", fromGql(event.replace("\"status\":\"LOCKED\"", "\"status\":\"RESOLVED\"").replace("\"winningOutcome\":null", "\"winningOutcome\":{\"id\":\"o-pink\"}"))?.winningOutcomeId)
     }
 
     @Test
     fun garbageIsNull() {
         assertNull(PredictionParser.fromHermes("not json"))
         assertNull(PredictionParser.fromHermes("""{"type":"event-created","data":{}}"""))
-        assertNull(PredictionParser.fromGql("[]"))
+        assertNull(fromGql("{}"))
+    }
+
+    private fun fromGql(event: String) = PredictionParser.fromGql(Json.parseToJsonElement(event).jsonObject)
+
+    /** None running is an answer; one that cannot be read is not "none", or the card on the screen would go. */
+    @Test
+    fun noneIsNotTheSameAsOneThatCannotBeRead() = runTest {
+        assertNull(TwitchPredictions { null }.current("luna"))
+        val failure = runCatching { TwitchPredictions { JsonObject(emptyMap()) }.current("luna") }.exceptionOrNull()
+        assertTrue("$failure", failure is IOException)
     }
 }

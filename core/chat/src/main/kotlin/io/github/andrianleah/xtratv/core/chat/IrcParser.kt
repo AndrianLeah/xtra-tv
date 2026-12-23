@@ -28,14 +28,6 @@ object IrcParser {
     fun event(line: IrcLine): ChatEvent? = when (line.command) {
         "PRIVMSG" -> message(line)
         "USERNOTICE" -> ChatEvent.Notice(
-            kind = when (line.tags["msg-id"]) {
-                "sub" -> NoticeKind.Sub
-                "resub" -> NoticeKind.Resub
-                "subgift", "submysterygift" -> NoticeKind.Gift
-                "raid" -> NoticeKind.Raid
-                "announcement" -> NoticeKind.Announcement
-                else -> NoticeKind.Other
-            },
             systemText = line.tags["system-msg"].orEmpty(),
             userText = line.trailing?.takeIf { it.isNotBlank() },
             twitchEmotes = emoteRanges(line.tags["emotes"].orEmpty()),

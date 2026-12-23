@@ -65,8 +65,7 @@ fun PlayerScreen(
     val ad by viewModel.adState.collectAsStateWithLifecycle()
     val qualities by viewModel.qualities.collectAsStateWithLifecycle()
     val selected by viewModel.selectedQuality.collectAsStateWithLifecycle()
-    val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
-    val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
+    val chatLines = viewModel.chatLines.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val livePosition by viewModel.position.collectAsStateWithLifecycle()
@@ -85,8 +84,8 @@ fun PlayerScreen(
     val playing = state is PlayerState.Playing
     // The end screens have their own buttons: they keep the focus and take the remote's keys themselves.
     val ended = state is PlayerState.Offline || state == PlayerState.Failed
-    val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
-    val beside = chatShown && playing && chatPosition == ChatPosition.Beside
+    val frame = videoFrame(chatStyle.position, chatShown && playing, chatStyle.side, chatStyle.width)
+    val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
     // What the chat leaves of the video: the points and the chips keep to it.
     val clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px)
     val shell = rememberPlayerShell(onLeave, awake = !ended && !paused)
@@ -101,19 +100,8 @@ fun PlayerScreen(
     }
     LaunchedEffect(viewModel) { viewModel.autoZap.collect { onZap(it) } }
 
-    // The live bar follows the video only while the controls show, as on past broadcasts; it also reads how far behind
-    // live the video is, so it keeps its own poll instead of PlaybackTime.
-    var behindMs by remember { mutableLongStateOf(0L) }
-    var positionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(playing, shell.ui.controlsVisible, livePosition) {
-        while (playing && shell.ui.controlsVisible) {
-            behindMs = viewModel.behindMs()
-            positionMs = viewModel.positionMs()
-            durationMs = viewModel.durationMs()
-            delay(PLAYER_TICK_MS)
-        }
-    }
+    // The live bar follows the video only while the controls show, as on past broadcasts.
+    val time = rememberPlaybackTime(playing && shell.ui.controlsVisible, viewModel::positionMs, viewModel::durationMs, viewModel::behindMs, source = livePosition)
 
     val zap = ZapArrowsState(viewModel.neighbours.first, viewModel.neighbours.second) { direction -> viewModel.zap(direction)?.let(onZap) }
 
@@ -144,7 +132,7 @@ fun PlayerScreen(
         val withChat = chatShown && playing
         val density = LocalDensity.current
         var cardsHeight by remember { mutableStateOf<Dp?>(null) }
-        if (withChat) ChatPanel(chatLines, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
+        if (withChat) ChatPanel({ chatLines.value }, chatStyle, column, taken = if (raidCard != null || poll != null || prediction != null) cardsHeight else null)
         LiveCards(
             raidCard, poll.takeIf { withChat }, prediction.takeIf { withChat }, collapsedCards, buttons, raidFocused = !shell.ui.controlsVisible,
             stayFocus = stay, onStay = viewModel::stayHere, onClosePoll = viewModel::closePoll, onClosePrediction = viewModel::closePrediction,
@@ -170,13 +158,13 @@ fun PlayerScreen(
                         chatWidth = chatStyle.width.px,
                         onOpen = { shell.send(UiEvent.Open(it)) },
                         live = LiveBarState(
-                            position = livePosition, behindMs = behindMs, positionMs = positionMs, durationMs = durationMs,
+                            position = livePosition, time = time,
                             canRewind = canRewind, playing = moving,
                             onRewind = { viewModel.rewind(it) },
                             onSeek = { to ->
-                                val delta = to - positionMs
+                                val delta = to - time.positionMs
                                 if (delta < 0) viewModel.rewind(-delta) else viewModel.forward(delta)
-                                positionMs = to
+                                time.positionMs = to
                             },
                             onBackToLive = { viewModel.backToLive() },
                         ),

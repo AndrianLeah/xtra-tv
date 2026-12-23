@@ -50,9 +50,7 @@ private const val END_SLACK_MS = 1_000L
 @Composable
 internal fun LiveBar(
     position: LivePosition,
-    behindMs: Long,
-    positionMs: Long,
-    durationMs: Long,
+    playback: PlaybackTime,
     uptimeMs: Long?,
     canRewind: Boolean,
     onRewind: (Long) -> Unit,
@@ -68,6 +66,8 @@ internal fun LiveBar(
     val size = XtraTheme.size
     val timeSlot = if (beside) size.barTimeBeside else size.barTimeOver
     val behind = position is LivePosition.Behind
+    val positionMs = playback.positionMs
+    val durationMs = playback.durationMs
     // Behind, the focused thumb at the bar's end needs room before "−0:18" (mockup 2: 20 px).
     val gap = if (beside && !behind) space.barGapTight else space.barGap
     val endSlot = if (beside) size.barTimeBeside else size.barEndOver
@@ -109,7 +109,7 @@ internal fun LiveBar(
         }
         Spacer(Modifier.width(gap))
         if (behind) {
-            Text(behindLabel(behindMs), style = timeStyle, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1)
+            Text(behindLabel(playback.behindMs), style = timeStyle, color = XtraTheme.colors.onSurfaceMeta, maxLines = 1)
             Spacer(Modifier.width(space.barGap))
             PillButton(
                 stringResource(R.string.live_back_to_live), onBackToLive, Modifier.focusRequester(backFocus),

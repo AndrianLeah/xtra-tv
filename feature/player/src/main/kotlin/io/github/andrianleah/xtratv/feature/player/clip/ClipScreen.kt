@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
@@ -27,6 +28,7 @@ import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.feature.player.Opening
 import io.github.andrianleah.xtratv.feature.player.Panel
+import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.PlayerRoot
 import io.github.andrianleah.xtratv.feature.player.PlayerSurface
 import io.github.andrianleah.xtratv.feature.player.R
@@ -41,9 +43,8 @@ import io.github.andrianleah.xtratv.feature.player.vod.OnDemandInfoPanel
 import io.github.andrianleah.xtratv.feature.player.vod.OverInfo
 import io.github.andrianleah.xtratv.feature.player.vod.SeekRow
 import io.github.andrianleah.xtratv.feature.player.vod.VodMessage
-import java.time.Instant
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.feature.player.vod.playPause
+import java.time.Instant
 
 /**
  * A clip, full screen (mockups "Clip — playing, controls" and "Clip — ended"): OK or a D-pad key shows the channel,
@@ -73,7 +74,7 @@ fun ClipScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewMode
             ClipState.Opening -> Opening()
             ClipState.Playing -> if (shell.ui.controlsVisible) {
                 ClipControls(
-                    playback, viewModel.login, meta, time.positionMs, time.durationMs, target,
+                    playback, viewModel.login, meta, time, target,
                     onTarget = { target = it },
                     onSeek = {
                         viewModel.seekTo(it)
@@ -116,8 +117,7 @@ internal fun ClipControls(
     playback: ClipPlayback?,
     login: String,
     meta: String,
-    positionMs: Long,
-    durationMs: Long,
+    time: PlaybackTime,
     target: Long?,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
@@ -134,7 +134,7 @@ internal fun ClipControls(
     Box(Modifier.fillMaxSize()) {
         BottomScrim()
         OverInfo(0, 1920, clip?.channelName ?: login, playback?.avatarUrl, brandColor(playback?.colorHex), clip?.title, meta, key = clip?.channelLogin ?: login)
-        SeekRow(0, 1920, beside = false, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
+        SeekRow(0, 1920, beside = false, time, target, onTarget, onSeek, onPlayPause, storyboard = null, barFocus = barFocus, playing = moving)
         Box(Modifier.absoluteOffset(y = XtraTheme.space.playerButtonsOver).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             ButtonGroup(
                 listOf(

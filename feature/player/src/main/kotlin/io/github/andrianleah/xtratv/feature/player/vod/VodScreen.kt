@@ -55,13 +55,12 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val speed by viewModel.speed.collectAsStateWithLifecycle()
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
-    val chatLines by viewModel.chatLines.collectAsStateWithLifecycle()
-    val chatPosition by viewModel.chatPosition.collectAsStateWithLifecycle()
+    val chatLines = viewModel.chatLines.collectAsStateWithLifecycle()
     val chatShown by viewModel.chatShown.collectAsStateWithLifecycle()
     val chatStyle by viewModel.chatStyle.collectAsStateWithLifecycle()
     val playing = state == VodState.Playing
-    val frame = videoFrame(chatPosition, chatShown && playing, chatStyle.side, chatStyle.width)
-    val beside = chatShown && playing && chatPosition == ChatPosition.Beside
+    val frame = videoFrame(chatStyle.position, chatShown && playing, chatStyle.side, chatStyle.width)
+    val beside = chatShown && playing && chatStyle.position == ChatPosition.Beside
     val shell = rememberPlayerShell(onLeave, awake = state == VodState.Opening || playing && !paused)
     val now = remember { java.time.Instant.now() }
     var target by remember { mutableStateOf<Long?>(null) }
@@ -78,7 +77,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
     PlayerRoot(shell, keysTaken = !playing, tickPaused = { paused || target != null }) {
         Box(Modifier.absoluteOffset(frame.x.px, frame.y.px).size(frame.width.px, frame.height.px).testTag("player-video")) { PlayerSurface(viewModel.mediaPlayer) }
         // Above the controls' bottom scrim; the panels stay above the chat.
-        if (chatShown && playing) ChatPanel(chatLines, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
+        if (chatShown && playing) ChatPanel({ chatLines.value }, chatStyle, Modifier.align(if (chatStyle.side == ChatSide.Left) Alignment.TopStart else Alignment.TopEnd).zIndex(CHAT_LAYER))
         when (val current = state) {
             VodState.Opening -> Opening()
             is VodState.Resume -> ResumePrompt(current.savedMs, details, viewModel::resume, viewModel::startOver)
@@ -86,7 +85,7 @@ fun VodScreen(onLeave: () -> Unit, onChannel: (login: String) -> Unit, viewModel
                 VodControls(
                     details = details, login = viewModel.login, beside = beside,
                     clear = clearOfChat(beside, chatShown && playing, chatStyle.side, chatStyle.width.px),
-                    positionMs = time.positionMs, durationMs = time.durationMs, target = target,
+                    time = time, target = target,
                     onTarget = { target = it },
                     onSeek = {
                         viewModel.seekTo(it)

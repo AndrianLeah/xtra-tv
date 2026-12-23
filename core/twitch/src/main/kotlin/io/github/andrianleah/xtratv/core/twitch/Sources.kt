@@ -1,26 +1,27 @@
 package io.github.andrianleah.xtratv.core.twitch
 
-import io.github.andrianleah.xtratv.core.model.TwitchIdentity
 import io.github.andrianleah.xtratv.core.model.AuthToken
-import io.github.andrianleah.xtratv.core.model.Video
-import io.github.andrianleah.xtratv.core.model.SearchGroup
-import io.github.andrianleah.xtratv.core.model.Page
-import io.github.andrianleah.xtratv.core.model.StreamLanguage
-import io.github.andrianleah.xtratv.core.model.StreamOrder
-import io.github.andrianleah.xtratv.core.model.ClipPeriod
-import io.github.andrianleah.xtratv.core.model.Clip
-import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.Badge
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.CategoryInfo
-import io.github.andrianleah.xtratv.core.model.VideoOrder
-import io.github.andrianleah.xtratv.core.model.VideoType
-import io.github.andrianleah.xtratv.core.model.ScheduleSegment
+import io.github.andrianleah.xtratv.core.model.ChannelPage
 import io.github.andrianleah.xtratv.core.model.ChannelResult
+import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.model.ClipPeriod
 import io.github.andrianleah.xtratv.core.model.DeviceCode
-import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.FollowStatus
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.ScheduleSegment
+import io.github.andrianleah.xtratv.core.model.SearchGroup
+import io.github.andrianleah.xtratv.core.model.StreamLanguage
+import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.model.TwitchIdentity
+import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.model.VideoOrder
+import io.github.andrianleah.xtratv.core.model.VideoType
+import kotlinx.serialization.json.JsonObject
 
 /** Every followed channel that is live now. */
 fun interface FollowedLiveSource {
@@ -36,9 +37,12 @@ interface PointsSource {
     suspend fun claim(channelId: String, claimId: String): Int?
 }
 
-/** The prediction running on [login]'s channel now (open or locked), as Twitch's JSON for one event, or null. */
-fun interface PredictionSource {
-    suspend fun current(login: String): String?
+/**
+ * The prediction running on [login]'s channel now (open or locked), as Twitch's JSON; null when none runs. `core/watch`,
+ * which reads the same event from Hermes, makes a prediction of it.
+ */
+fun interface PredictionEventSource {
+    suspend fun current(login: String): JsonObject?
 }
 
 /** One channel's stream details; null when it is offline or does not exist. */

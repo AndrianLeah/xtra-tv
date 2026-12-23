@@ -20,8 +20,8 @@ import okhttp3.OkHttpClient
 import javax.inject.Singleton
 
 /**
- * Chat: the anonymous IRC connection, the last messages from recent-messages, and the emote services. A new emote
- * service is one more `@IntoSet` here.
+ * Chat: the anonymous IRC connection, the last messages from recent-messages, and the emote services. A new one is one
+ * more `@IntoSet` here, and the rest `EmoteProvider` says.
  */
 @Module
 @InstallIn(SingletonComponent::class)

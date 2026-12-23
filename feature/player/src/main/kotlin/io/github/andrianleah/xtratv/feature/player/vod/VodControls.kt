@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +24,7 @@ import io.github.andrianleah.xtratv.core.designsystem.Avatar
 import io.github.andrianleah.xtratv.core.designsystem.ButtonGroup
 import io.github.andrianleah.xtratv.core.designsystem.GroupButton
 import io.github.andrianleah.xtratv.core.designsystem.PlayerInfo
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.ageText
 import io.github.andrianleah.xtratv.core.designsystem.brandColor
@@ -33,13 +34,13 @@ import io.github.andrianleah.xtratv.core.model.Storyboard
 import io.github.andrianleah.xtratv.core.player.Quality
 import io.github.andrianleah.xtratv.core.player.qualityLabel
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
+import io.github.andrianleah.xtratv.feature.player.BesideControls
 import io.github.andrianleah.xtratv.feature.player.Panel
+import io.github.andrianleah.xtratv.feature.player.PlaybackTime
 import io.github.andrianleah.xtratv.feature.player.R
 import io.github.andrianleah.xtratv.feature.player.chat.VideoFrame
-import java.time.Instant
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
-import io.github.andrianleah.xtratv.feature.player.BesideControls
 import io.github.andrianleah.xtratv.feature.player.speedLabel
+import java.time.Instant
 
 /**
  * "2 days ago · 18K views"; [withKind], "Past broadcast · 2 days ago · 18K views": the Info panel says what the video
@@ -77,8 +78,7 @@ internal fun VodControls(
     login: String,
     beside: Boolean,
     clear: VideoFrame,
-    positionMs: Long,
-    durationMs: Long,
+    time: PlaybackTime,
     target: Long?,
     onTarget: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
@@ -112,7 +112,7 @@ internal fun VodControls(
             PastBroadcastBadge(Modifier.absoluteOffset(left.px + space.page, space.playerBadgeTop))
             OverInfo(left, right, name, details?.avatarUrl, brand, video?.title, meta, key = video?.channelLogin ?: login)
         }
-        SeekRow(left, right, beside, positionMs, durationMs, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
+        SeekRow(left, right, beside, time, target, onTarget, onSeek, onPlayPause, storyboard, barFocus, playing = moving)
 
         val qualityLabel = selected?.let { qualityLabel(it, qualities) } ?: stringResource(R.string.player_quality_auto)
         val chat = stringResource(R.string.player_chat)

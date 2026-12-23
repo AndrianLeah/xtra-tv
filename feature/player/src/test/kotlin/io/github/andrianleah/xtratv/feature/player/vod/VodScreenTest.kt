@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
-import io.github.andrianleah.xtratv.core.chat.EmoteCatalog
 import io.github.andrianleah.xtratv.core.designsystem.Waving
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
@@ -40,6 +39,7 @@ import io.github.andrianleah.xtratv.feature.player.FakePlayer
 import io.github.andrianleah.xtratv.feature.player.WatchPeople
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSettings
 import io.github.andrianleah.xtratv.feature.player.chat.ChatWidth
+import io.github.andrianleah.xtratv.feature.player.noEmotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -78,7 +78,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -114,7 +114,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, store, VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, store, VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { chapters }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         compose.setContent {
             val inputMode = LocalInputModeManager.current
@@ -292,7 +292,7 @@ class VodScreenTest {
                 },
                 FakeHistory(), WatchPeople(null),
             ),
-            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, EmoteCatalog(emptySet()), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            player, MemorySettingsStore(), VodCommentsSource { _, _ -> VodCommentPage(emptyList(), null) }, noEmotes(), BadgeSource { emptyList() }, ChapterSource { emptyList() }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )
         val shown = mutableStateOf(true)
         compose.setContent {

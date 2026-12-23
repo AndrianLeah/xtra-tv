@@ -35,7 +35,6 @@ import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.Raid
 import io.github.andrianleah.xtratv.core.watch.RaidState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatOptions
-import io.github.andrianleah.xtratv.feature.player.chat.ChatPosition
 import io.github.andrianleah.xtratv.feature.player.chat.ChatStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -86,7 +85,6 @@ class PlayerViewModel @Inject constructor(
     private val chat = ChatSession(chatSource, emoteCatalog, badges, viewModelScope, history = chatHistory)
     val chatLines: StateFlow<List<ChatLine>> get() = chat.lines
     private val options = ChatOptions(settings, viewModelScope)
-    val chatPosition: StateFlow<ChatPosition> get() = options.position
     val chatShown: StateFlow<Boolean> get() = options.shown
     val chatStyle: StateFlow<ChatStyle> get() = options.style
 
@@ -262,7 +260,7 @@ class PlayerViewModel @Inject constructor(
                 recoveries = 0
             }
         }
-        viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it) } }
+        viewModelScope.launch { chatShown.collect { watch.value?.chatShown(it); openChat() } }
         viewModelScope.launch { watch.flatMapLatest { it?.raidFollow ?: emptyFlow() }.collect { followRaid(it) } }
         // Ended or failed: nothing plays, so nothing is reported. Ended under a raid card: the raid first, while the session knows it.
         viewModelScope.launch {
@@ -271,6 +269,7 @@ class PlayerViewModel @Inject constructor(
                 if (it is PlayerState.Offline || it is PlayerState.Failed) {
                     details?.cancel()
                     stopWatching()
+                    chat.close()
                 }
             }
         }
@@ -288,6 +287,12 @@ class PlayerViewModel @Inject constructor(
     private fun startWatching(stream: LiveStream) {
         stopWatching()
         watch.value = sessions.create(stream, ::playing, viewModelScope).also { it.start(chatShown.value) }
+    }
+
+    /** Once it is shown, and the details say whose chat it is. Hidden later, it goes on, so showing it again shows it at once. */
+    private fun openChat() {
+        val channelId = (_state.value as? PlayerState.Playing)?.info?.userId ?: return
+        if (!chat.isOpen && chatShown.value && channelId.isNotBlank()) chat.open(login, channelId)
     }
 
     private fun stopWatching() {
@@ -351,8 +356,8 @@ class PlayerViewModel @Inject constructor(
                 info.streamId?.let(session::broadcastRestarted)
             } else {
                 startWatching(info)
-                if (info.userId.isNotBlank()) chat.open(login, info.userId)
             }
+            openChat()
         }
     }
 
