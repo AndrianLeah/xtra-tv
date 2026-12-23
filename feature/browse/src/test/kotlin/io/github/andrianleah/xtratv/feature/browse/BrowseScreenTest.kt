@@ -26,12 +26,15 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
-import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.category
+import io.github.andrianleah.xtratv.core.testing.press
+import io.github.andrianleah.xtratv.core.testing.stream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,12 +46,9 @@ import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class BrowseScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
-    private fun category(name: String) = Category(name, name, null, 1_000)
     private fun live(vararg logins: String, more: More = More.End) = Paged.Ready(logins.map(::stream), more)
     private fun categories(vararg names: String, more: More = More.End) = Paged.Ready(names.map(::category), more)
 
@@ -84,11 +84,6 @@ class BrowseScreenTest {
         onLanguage: (StreamLanguage?) -> Unit = {},
         onMoreLive: () -> Unit = {},
     ): MutableState<BrowseState> = mutableStateOf(state).also { show(it, onTab = onTab, onRetry = onRetry, onStream = onStream, onLanguage = onLanguage, onMoreLive = onMoreLive) }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
 
     @Test
     fun openingALiveStreamGivesTheList() {
@@ -136,7 +131,7 @@ class BrowseScreenTest {
         show(BrowseState(BrowseTab.Live, live("a", "b", "c", "d")))
         // The first card sits under both chips and Categories is nearer to its middle: Up must still land on Live, the tab in use.
         compose.onNodeWithTag("card-a").assertIsFocused()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("tab-1").assertIsNotFocused()
         compose.onNodeWithTag("tab-0").assertIsFocused()
     }
@@ -268,7 +263,7 @@ class BrowseScreenTest {
         compose.onNode(isFocused()).assertTextEquals("Categories")
         compose.onNodeWithTag("tab-1").assertIsNotFocused()
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
 
         assertEquals(BrowseTab.Categories, picked)
     }
@@ -282,7 +277,7 @@ class BrowseScreenTest {
         compose.onNodeWithText("Someone may be live in another language.").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(null, picked)
 
         compose.runOnIdle { state.value = state.value.copy(languages = setOf(StreamLanguage.IT, StreamLanguage.DE)) }
@@ -341,8 +336,8 @@ class BrowseScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-order-MostViewers").assertIsFocused()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
         compose.runOnIdle { state.value = state.value.copy(live = live("c", "d")) }
         compose.waitForIdle()
 
@@ -350,17 +345,17 @@ class BrowseScreenTest {
         compose.onNodeWithTag("card-c").assertIsNotFocused()
 
         // All languages, then English, the app's: nobody is live in it, and All languages behind the panel takes no focus either.
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
         compose.runOnIdle { state.value = state.value.copy(live = Paged.Empty) }
         compose.waitForIdle()
 
         compose.onNodeWithTag("choice-lang-EN").assertIsFocused().assertIsSelected()
         compose.onNodeWithTag("choice-pill").assertTextEquals("Recently started · English")
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-lang-EN").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -374,7 +369,7 @@ class BrowseScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-order-MostViewers").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
 
         compose.onNodeWithTag("choice-order-MostViewers").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
@@ -387,10 +382,10 @@ class BrowseScreenTest {
         compose.onNodeWithTag("choice-pill").assertIsFocused()
 
         // OK on the Live tab enters the list again.
-        press(Key.DirectionLeft)
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithTag("tab-0").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("card-c").assertIsFocused()
     }
 
@@ -409,9 +404,9 @@ class BrowseScreenTest {
         var retried = 0
         val state = show(BrowseState(BrowseTab.Live, live("a", "b", more = More.Failed)), onRetry = { retried++ })
         compose.onNodeWithTag("more-failed").assertTextEquals("Couldn’t load more channels")
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("more-retry").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, retried)
 
         compose.runOnIdle { state.value = state.value.copy(tab = BrowseTab.Categories, categories = categories("Chess", more = More.Failed)) }

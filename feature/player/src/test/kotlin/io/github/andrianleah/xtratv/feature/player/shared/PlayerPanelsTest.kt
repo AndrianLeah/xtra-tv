@@ -1,31 +1,27 @@
 package io.github.andrianleah.xtratv.feature.player.shared
 
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.input.InputMode
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.player.Quality
-import androidx.compose.runtime.Composable
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import io.github.andrianleah.xtratv.core.twitch.Chapter
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Mockup "Player — quality, 720p60 focused, Source chosen". */
 @OptIn(ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PlayerPanelsTest {
     @get:Rule val compose = createComposeRule()
 
@@ -34,8 +30,7 @@ class PlayerPanelsTest {
 
     private fun show(selected: Quality?, playing: Quality? = null) {
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { QualityPanel(listOf(source, hd), selected, playing, Modifier) {} }
         }
         compose.waitForIdle()

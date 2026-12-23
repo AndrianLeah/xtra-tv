@@ -16,11 +16,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Where Sign in and "Who's watching?" lead, on a real back stack: a person who comes or goes leaves nothing of the last one behind. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class SignInEntryTest {
     private val controller = NavHostController(ApplicationProvider.getApplicationContext<Context>()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

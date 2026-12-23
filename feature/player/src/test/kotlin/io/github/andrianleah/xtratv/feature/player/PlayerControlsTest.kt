@@ -1,28 +1,26 @@
 package io.github.andrianleah.xtratv.feature.player
 
-import io.github.andrianleah.xtratv.core.player.Quality
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
-import io.github.andrianleah.xtratv.core.twitch.FollowState
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.twitch.FollowState
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
 import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import org.junit.Assert.assertEquals
@@ -36,7 +34,6 @@ import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Texts as wide as on a TV; otherwise every letter is a pixel.
 class PlayerControlsTest {
     @get:Rule val compose = createComposeRule()
@@ -126,8 +123,7 @@ class PlayerControlsTest {
     }
 
     private fun showWithHeart(follow: FollowState, layout: ControlsLayout = ControlsLayout.Beside, stream: LiveStream = watchedStream, chatWidth: Int = 480) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme {
             Controls(stream, "luna", emptyList(), null, Panel.None, layout, ChatSide.Right, chatWidth = chatWidth, onOpen = {}, follow = follow)
         }

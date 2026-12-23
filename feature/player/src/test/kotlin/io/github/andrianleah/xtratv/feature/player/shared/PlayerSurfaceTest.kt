@@ -12,11 +12,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The app's one player outlives every screen that shows it. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PlayerSurfaceTest {
     @get:Rule val compose = createComposeRule()
 

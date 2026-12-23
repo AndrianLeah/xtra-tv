@@ -2,13 +2,10 @@ package io.github.andrianleah.xtratv.feature.player.chat
 
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -21,6 +18,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollChoice
 import io.github.andrianleah.xtratv.core.watch.PollStatus
@@ -40,7 +38,6 @@ import org.robolectric.annotation.GraphicsMode
 /** Mockups "Player — bonus claimed chip", "… poll in the chat", "… prediction in the chat" and the collapsed ones. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class LiveCardsTest {
     @get:Rule val compose = createComposeRule()
 
@@ -57,8 +54,7 @@ class LiveCardsTest {
 
     private fun show(content: @Composable () -> Unit) {
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { content() }
         }
         compose.waitForIdle()

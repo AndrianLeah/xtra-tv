@@ -9,14 +9,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
 /** A schedule row's day and time, in the TV's time zone and language (mockup "Channel — Schedule, the next streams"). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class ScheduleTextTest {
     @get:Rule val compose = createComposeRule()
 

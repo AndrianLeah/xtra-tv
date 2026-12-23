@@ -1,7 +1,7 @@
 # Xtra TV
 
 - **Modules:** `app` wires the screens; `feature/*` are screens, `core/*` are what they share. A feature depends on `core`, never on another feature; `core/model` depends on nothing.
-- **Tests first,** and the full suite (`.\gradlew test :app:assembleDebug`) before every commit.
+- **Tests first,** and the full suite (`.\gradlew test :app:assembleDebug`) before every commit. What tests share (key input, `press`, the main dispatcher's rule, sample models, the TV's screen for Robolectric) is in `core/testing`: use it, don't copy it.
 - **No warnings:** a Kotlin warning fails the build (`configureKotlin` in `build-logic`), so a Kotlin or library update that brings one is fixed in the same pull request. Fix the cause rather than suppress it; `val _ =` drops a result on purpose.
 - **Every text in all 15 languages:** a string added to `values/strings.xml` goes to every `values-*` folder in the same commit (`TranslationsTest`).
 - **Design system:** nothing outside `core/designsystem` writes a colour, length, radius or text style by hand: use `MaterialTheme` and `XtraTheme`. Add a missing token to `docs/design-system.md` and `core/designsystem` first (`DesignSystemTest`).

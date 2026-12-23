@@ -6,23 +6,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import io.github.andrianleah.xtratv.core.testing.TvMode
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** A list of rows in one group, as the channel's schedule: the first takes the focus, the rows know their place. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class RowGroupListTest {
     @get:Rule val compose = createComposeRule()
     private val told = mutableListOf<String>()
@@ -31,7 +28,7 @@ class RowGroupListTest {
     private fun show(takeFocus: Boolean = true) {
         this.takeFocus = takeFocus
         compose.setContent {
-            TvKeys {
+            TvMode {
                 XtraTvTheme {
                     RowGroupList(listOf("a", "b", "c"), key = { "r-$it" }, takeFocus = this.takeFocus, top = 0.px, tag = "rows") { item, first, last, modifier ->
                         told += "$item first=$first last=$last"

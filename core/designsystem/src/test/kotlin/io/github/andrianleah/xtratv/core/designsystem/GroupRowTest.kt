@@ -1,9 +1,9 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,13 +27,14 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.height
+import io.github.andrianleah.xtratv.core.testing.TvMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -42,13 +43,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** One row for the settings and the panels (docs, `xtra.size.row`): 88 or 80 high, in a group round at its ends and tight inside. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class GroupRowTest {
     @get:Rule val compose = createComposeRule()
 
@@ -199,7 +198,7 @@ class GroupRowTest {
     fun aRowShowsItsIcon() {
         val focus = FocusRequester()
         compose.setContent {
-            TvKeys {
+            TvMode {
                 XtraTvTheme {
                     RowGroup(null, Modifier.width(XtraTheme.size.panelWidth)) {
                         GroupRow("minecraft", {}, Modifier.testTag("with").focusRequester(focus), icon = R.drawable.ic_search, last = false)

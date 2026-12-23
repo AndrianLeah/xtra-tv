@@ -18,11 +18,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The player's Chat panel is the same list of chat options as Settings, so a slower TV can change them while watching. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChatOptionsPanelTest {
     @get:Rule val compose = createComposeRule()
 

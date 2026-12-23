@@ -71,10 +71,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
 
+    testImplementation(project(":core:testing"))
     testImplementation(libs.robolectric)
-    testImplementation(platform(libs.compose.bom))
-    testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.androidx.test.core)
-    testImplementation(libs.coroutines.test)
 }

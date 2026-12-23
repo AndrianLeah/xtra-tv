@@ -7,9 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
@@ -19,17 +16,16 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class StreamCardTest {
     @get:Rule val compose = createComposeRule()
 
@@ -42,9 +38,8 @@ class StreamCardTest {
     @Test
     fun showsNameTitleAndCategory() {
         val focus = FocusRequester()
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
+            KeyInput()
             XtraTvTheme {
                 StreamCard(stream, viewers = "4.2K", uptime = { "1:12:03" }, onClick = {}, modifier = Modifier.testTag("card").focusRequester(focus))
             }
@@ -55,7 +50,6 @@ class StreamCardTest {
         compose.onNodeWithText("Stardew Valley").assertExists()
         // On a TV the D-pad puts Compose in keyboard mode, where clickable items take focus.
         compose.runOnIdle {
-            inputMode.requestInputMode(InputMode.Keyboard)
             focus.requestFocus()
         }
         compose.onNodeWithTag("card").assertIsFocused()
@@ -64,8 +58,7 @@ class StreamCardTest {
     /** On the TV the category was cut at the card's bottom (2026-12-15); real text sizes need the native graphics. */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
-    fun theCategoryIsWholeInsideTheCard() {
+        fun theCategoryIsWholeInsideTheCard() {
         compose.setContent { XtraTvTheme { StreamCard(stream, viewers = "4.2K", uptime = { "1:12:03" }, onClick = {}, modifier = Modifier.testTag("card")) } }
         val card = compose.onNodeWithTag("card").getUnclippedBoundsInRoot()
         val category = compose.onNodeWithText("Stardew Valley", useUnmergedTree = true)
@@ -76,8 +69,7 @@ class StreamCardTest {
 
     /** The card is 398 × 344 px: room for a Japanese title (and the lines of the roles, 32 + 26 + 26 under a 224 preview). */
     @Test
-    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
-    fun theCardIs398By344() {
+        fun theCardIs398By344() {
         compose.setContent { XtraTvTheme { StreamCard(stream, viewers = "4.2K", uptime = { "1:12:03" }, onClick = {}, modifier = Modifier.testTag("card")) } }
         compose.onNodeWithTag("card").assertWidthIsEqualTo(398.px).assertHeightIsEqualTo(344.px)
     }
@@ -90,8 +82,7 @@ class StreamCardTest {
      */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    @Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
-    fun japaneseTitleKeepsTheCategoryWhole() {
+        fun japaneseTitleKeepsTheCategoryWhole() {
         val japanese = "配信者と一緒に遊ぼう！今日は新しいダンジョンに挑戦します"
         var title by mutableStateOf(japanese)
         compose.setContent {
@@ -142,18 +133,16 @@ class StreamCardTest {
     @Test
     fun theFocusGrowsWithoutComposingTheCard() {
         val focus = FocusRequester()
-        lateinit var inputMode: InputModeManager
         var composed = 0
         val modifier = Modifier.countingCompositions { composed++ }.focusRequester(focus)
         compose.setContent {
-            inputMode = LocalInputModeManager.current
+            KeyInput()
             XtraTvTheme { StreamCard(stream, viewers = "4.2K", uptime = { "1:12:03" }, onClick = {}, modifier = modifier) }
         }
         compose.waitForIdle()
         val before = composed
 
         compose.runOnIdle {
-            inputMode.requestInputMode(InputMode.Keyboard)
             focus.requestFocus()
         }
         compose.waitForIdle()

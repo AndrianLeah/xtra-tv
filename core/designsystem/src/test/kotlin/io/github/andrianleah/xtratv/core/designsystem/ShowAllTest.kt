@@ -9,22 +9,19 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntSize
 import io.github.andrianleah.xtratv.core.model.Category
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
@@ -33,7 +30,6 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ShowAllTest {
     @get:Rule val compose = createComposeRule()
 
@@ -42,9 +38,8 @@ class ShowAllTest {
 
     /** The [cardContent] and its Show all in a row, tagged "card" and "all". */
     private fun show(cardContent: @Composable (Modifier) -> Unit, allContent: @Composable (Modifier) -> Unit) {
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
+            KeyInput()
             XtraTvTheme {
                 // Far apart: a focused card's container and glow reach past its edges.
                 Row(horizontalArrangement = Arrangement.spacedBy(400.px)) {
@@ -53,7 +48,6 @@ class ShowAllTest {
                 }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
     }
 
     private fun size(tag: String): IntSize = compose.onNodeWithTag(tag).fetchSemanticsNode().size

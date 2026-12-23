@@ -7,23 +7,20 @@ import io.github.andrianleah.xtratv.core.accounts.AddResult
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.model.AuthToken
 import io.github.andrianleah.xtratv.core.model.DeviceCode
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.twitch.DeviceSignIn
 import io.github.andrianleah.xtratv.core.twitch.PollResult
 import io.github.andrianleah.xtratv.core.twitch.TwitchHttpException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
@@ -59,8 +56,7 @@ class SignInViewModelTest {
     /** Polling goes on while a code is shown; in virtual time it would never let the test end. */
     private fun stopPolling() = created.forEach { it.viewModelScope.cancel() }
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     @Test
     fun aFinishedSignInAddsThePerson() = runTest(dispatcher) {

@@ -1,10 +1,7 @@
 package io.github.andrianleah.xtratv.feature.player.vod
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,6 +17,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.player.Quality
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import io.github.andrianleah.xtratv.core.twitch.VideoDetails
 import io.github.andrianleah.xtratv.feature.player.assertTheBlockIsAboveTheTitle
 import io.github.andrianleah.xtratv.feature.player.assertTheLineIsWhole
@@ -42,7 +40,7 @@ import java.time.Duration
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "it-w960dp-h540dp-xhdpi")
+@Config(qualifiers = "it-w960dp-h540dp-xhdpi")
 class VodControlsTest {
     @get:Rule val compose = createComposeRule()
 
@@ -163,8 +161,7 @@ class VodControlsTest {
 
     /** [details] beside the chat, the video at [video]; with [hasChapters] the group has its six buttons. Keys, as on a TV. */
     private fun showBeside(details: VideoDetails, video: VideoFrame = wide, hasChapters: Boolean = true) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme {
             VodControls(
                 details = details, login = details.video.channelLogin, beside = true, clear = video,
@@ -364,8 +361,7 @@ class VodControlsTest {
         val width = mutableIntStateOf(1344)
         val chapters = mutableStateOf(true)
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 VodControls(
                     details = pastBroadcast(), login = "lunaplays", beside = true, clear = VideoFrame(0, 162, width.intValue, 756),

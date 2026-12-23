@@ -1,39 +1,37 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,21 +39,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Rule 4: the button with focus widens and the others give it room, so the group stays where it is. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ButtonGroupTest {
     @get:Rule val compose = createComposeRule()
     private val first = FocusRequester()
     private var pressed = ""
 
     private fun show() = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme {
             ButtonGroup(
                 listOf(
@@ -92,8 +87,7 @@ class ButtonGroupTest {
         val requests = List(6) { FocusRequester() }
         val outside = FocusRequester()
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 Column {
                     // Somewhere for the focus to be that is not the group.
@@ -129,8 +123,7 @@ class ButtonGroupTest {
         val chapters = mutableStateOf(false)
         val info = FocusRequester()
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 ButtonGroup(
                     listOfNotNull(
@@ -155,8 +148,7 @@ class ButtonGroupTest {
     fun aButtonThatChangesItsNameKeepsTheFocus() {
         val paused = mutableStateOf(false)
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 val name = if (paused.value) "Play" else "Pause"
                 ButtonGroup(listOf(GroupButton(null, name, name, Modifier.focusRequester(first).testTag("p"), id = "pause") { paused.value = true }))
@@ -210,8 +202,7 @@ class ButtonGroupTest {
     fun aLongPolishLabelDoesNotOverlap() {
         val requests = List(3) { FocusRequester() }
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 Box(Modifier.width(1232.px)) {
                     ButtonGroup(

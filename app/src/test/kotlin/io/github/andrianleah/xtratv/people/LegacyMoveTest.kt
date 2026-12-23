@@ -16,12 +16,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.File
 
 /** Upgrading from 0.2.x: today's sign-in, settings and resume points become the first person's. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class LegacyMoveTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val legacy = context.getSharedPreferences("xtratv_auth", Context.MODE_PRIVATE)

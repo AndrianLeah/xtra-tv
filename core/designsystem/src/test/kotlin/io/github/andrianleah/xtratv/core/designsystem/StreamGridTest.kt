@@ -1,13 +1,9 @@
 package io.github.andrianleah.xtratv.core.designsystem
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -21,21 +17,18 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Mockups "Browse — Live, the next channels loading below" and "… didn't load, Try again focused": a grid that keeps loading. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class StreamGridTest {
     @get:Rule val compose = createComposeRule()
     private var asks = 0
@@ -45,7 +38,7 @@ class StreamGridTest {
     private val streams = (1..8).map { LiveStream("$it", "s$it", "S$it", null, "title", "Art", 1_000, null, null) }
 
     private fun show(more: More = More.Idle, takeFocus: Boolean = true, failed: String = "Couldn't load more channels") = compose.setContent {
-        TvKeys {
+        TvMode {
             XtraTvTheme {
                 StreamGrid(streams, null, takeFocus = takeFocus, more = more, onMore = { asks++ }, moreFailed = failed, onRetryMore = { retries++ }) {}
             }
@@ -102,7 +95,7 @@ class StreamGridTest {
     fun tryAgainGivesTheFocusBack() {
         var more by mutableStateOf(More.Failed)
         compose.setContent {
-            TvKeys { XtraTvTheme { StreamGrid(streams, null, more = more, onRetryMore = { more = More.Loading }) {} } }
+            TvMode { XtraTvTheme { StreamGrid(streams, null, more = more, onRetryMore = { more = More.Loading }) {} } }
         }
         compose.press(Key.DirectionDown)
         compose.press(Key.DirectionRight, times = 2)
@@ -119,7 +112,7 @@ class StreamGridTest {
     fun stillOnTheLastRowAsksAgain() {
         var more by mutableStateOf(More.Idle)
         compose.setContent {
-            TvKeys { XtraTvTheme { StreamGrid(streams, null, more = more, onMore = { asks++; more = More.Loading }) {} } }
+            TvMode { XtraTvTheme { StreamGrid(streams, null, more = more, onMore = { asks++; more = More.Loading }) {} } }
         }
         compose.press(Key.DirectionDown)
         assertEquals(1, asks)
@@ -152,7 +145,7 @@ class StreamGridTest {
     @Test
     fun takingFocusLaterFocusesTheFirstCard() {
         var take by mutableStateOf(false)
-        compose.setContent { TvKeys { XtraTvTheme { StreamGrid(streams, null, takeFocus = take) {} } } }
+        compose.setContent { TvMode { XtraTvTheme { StreamGrid(streams, null, takeFocus = take) {} } } }
         compose.waitForIdle()
         compose.onAllNodes(isFocused()).assertCountEquals(0)
         compose.runOnIdle { take = true }
@@ -176,23 +169,6 @@ internal fun ComposeContentTestRule.assertFailedRowUnder(card: String) {
     val button = onNodeWithTag("more-retry").getUnclippedBoundsInRoot()
     assertEquals("the last row to the message", 60.px.value, (text.top - cards.bottom).value, 0.5f)
     assertEquals("the message to Try again", 24.px.value, (button.top - text.bottom).value, 0.5f)
-}
-
-/** Key input from the first frame, as on a TV remote: in touch mode, cards cannot take the focus. */
-@Composable
-internal fun TvKeys(content: @Composable () -> Unit) {
-    val inputMode = LocalInputModeManager.current
-    SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
-    content()
-}
-
-/** Presses [key] on the remote [times] times. */
-internal fun ComposeContentTestRule.press(key: Key, times: Int = 1) {
-    waitForIdle()
-    repeat(times) {
-        onRoot().performKeyInput { pressKey(key) }
-        waitForIdle()
-    }
 }
 
 /** A node the focus can never land on: it has no focus state at all. */

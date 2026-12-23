@@ -18,11 +18,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Where the player's screens lead, on a real back stack: the app's own destinations over a list and a channel's page. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PlayerEntryTest {
     private val controller = NavHostController(ApplicationProvider.getApplicationContext<Context>()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

@@ -18,6 +18,9 @@ import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
+import io.github.andrianleah.xtratv.core.testing.HandClock
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
@@ -25,7 +28,6 @@ import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -33,26 +35,19 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CategoryViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val chess = CategoryInfo("Chess", "Chess", "https://box/chess.jpg", 18_100, 1_200)
 
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
     private fun video(id: String) = Video(id, "title $id", 3_600, null, 9_100, null, "rookplays", "rookplays")
     private fun clip(slug: String) = Clip(slug, "title $slug", 30, 41_000, null, null, null, "rookplays", "rookplays")
 
@@ -118,16 +113,7 @@ class CategoryViewModelTest {
         clock: Clock = Clock.systemUTC(),
     ) = CategoryViewModel(SavedStateHandle(mapOf("name" to "Chess", "displayName" to "Chess")), categories, follows, settings, positions, PendingFollows(), CoroutineScope(SupervisorJob() + dispatcher), clock)
 
-    /** The wall clock, moved by hand. */
-    private class HandClock(var ms: Long = 0) : Clock() {
-        override fun millis() = ms
-        override fun instant(): Instant = Instant.ofEpochMilli(ms)
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId): Clock = this
-    }
-
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     /** The page opens with the route's name as its title; the header (box art, viewers, channels) comes from Twitch. */
     @Test

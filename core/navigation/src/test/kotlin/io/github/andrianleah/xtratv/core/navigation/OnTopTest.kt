@@ -10,11 +10,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** A screen that is leaving still has the focus for a moment: a second press must not reach the one under it. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class OnTopTest {
     private val controller = NavHostController(ApplicationProvider.getApplicationContext<Context>()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

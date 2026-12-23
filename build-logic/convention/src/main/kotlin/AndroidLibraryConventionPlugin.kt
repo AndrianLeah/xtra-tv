@@ -23,6 +23,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             add("testImplementation", libs.findLibrary("junit").get())
             add("testImplementation", libs.findLibrary("robolectric").get())
             add("testImplementation", libs.findLibrary("androidx-test-core").get())
+            if (path != TESTING) add("testImplementation", project(TESTING))
         }
     }
 }

@@ -13,9 +13,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Category
@@ -23,18 +20,18 @@ import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Mockup "Search — Show all: channels for “minecraft”" and its videos' page: one group, a grid that keeps loading. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class SearchAllScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -71,11 +68,6 @@ class SearchAllScreenTest {
 
     private fun MutableState<SearchAllState>.becomes(state: SearchAllState) {
         compose.runOnIdle { value = state }
-        compose.waitForIdle()
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
         compose.waitForIdle()
     }
 
@@ -136,9 +128,9 @@ class SearchAllScreenTest {
     fun aFailedNextPageOffersTryAgain() {
         val state = show(SearchAllState.Channels(channels(3, More.Failed)))
         compose.onNodeWithTag("more-failed").assertTextEquals("Couldn’t load more channels")
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("more-retry").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("retry"), calls)
 
         state.becomes(SearchAllState.Categories(categories("a", more = More.Failed)))
@@ -168,11 +160,11 @@ class SearchAllScreenTest {
     @Test
     fun okOpensTheFocusedItem() {
         val state = show(SearchAllState.Channels(channels(3)))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         state.becomes(SearchAllState.Categories(categories("Chess")))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         state.becomes(SearchAllState.Videos(videos("7")))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("channel c0", "category Chess", "video 7"), calls)
     }
 
@@ -197,7 +189,7 @@ class SearchAllScreenTest {
         compose.onNodeWithText("Can’t reach Twitch").assertIsDisplayed()
         compose.onNodeWithText("Check the TV’s network connection.").assertIsDisplayed()
         compose.onNodeWithText("Try again").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("retry"), calls)
     }
 }

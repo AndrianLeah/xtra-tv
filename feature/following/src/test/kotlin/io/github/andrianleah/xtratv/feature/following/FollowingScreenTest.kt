@@ -31,7 +31,6 @@ import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
-import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Paged
@@ -42,6 +41,9 @@ import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
@@ -52,16 +54,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class FollowingScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", "cat", 10, null, null)
     private fun channel(login: String, viewers: Int? = null, lastLiveAt: String? = null) =
         FollowedChannel(login, login, login, null, null, null, lastLiveAt, viewers)
 
@@ -101,11 +100,6 @@ class FollowingScreenTest {
             }
         }
     }.also { compose.waitForIdle() }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
 
     /**
      * Key input from the first frame, as on the TV (and as Browse's test): a window that turns to key input only later
@@ -296,14 +290,14 @@ class FollowingScreenTest {
 
         // Up from the grid reaches the tab in use, Right from the last tab the Order pill, Left goes back along the tabs.
         compose.onNodeWithTag("channel-a").assertIsFocused()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("tab-2").assertIsFocused()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithTag("choice-pill").assertIsFocused()
-        press(Key.DirectionLeft)
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithTag("tab-1").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(FollowingTab.Videos, picked)
     }
 
@@ -319,9 +313,9 @@ class FollowingScreenTest {
     fun theOrderPanelOpensOnTheChosenOrder() {
         showTabs(FollowingTabs(FollowingTab.Channels, ready(listOf(channel("a"))), order = FollowedOrder.Name))
         compose.onNodeWithTag("choice-pill").assertTextEquals("Name")
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Order").assertIsDisplayed()
         compose.onNodeWithTag("choice-Name").assertIsFocused().assertIsSelected()
         compose.onNodeWithTag("choice-LastLive").assertTextEquals("Last live").assertIsNotSelected()
@@ -335,9 +329,9 @@ class FollowingScreenTest {
         compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("choice-Name").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(FollowedOrder.Name, picked)
         compose.onNodeWithTag("choice-Name").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
@@ -350,7 +344,7 @@ class FollowingScreenTest {
         compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals("Back chooses nothing", null, picked)
@@ -364,8 +358,8 @@ class FollowingScreenTest {
         compose.onNodeWithText("Live · 48.1K").assertIsDisplayed()
         compose.onNodeWithText("No broadcasts yet").assertIsDisplayed()
         compose.onNodeWithTag("channel-a").assertIsFocused()
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
         assertEquals("b", opened)
     }
 
@@ -424,7 +418,7 @@ class FollowingScreenTest {
         compose.onNodeWithText("Follow a channel from its page, and it shows here with when it was last live.").assertIsDisplayed()
         compose.onNodeWithTag("choice-pill").assertDoesNotExist()
         compose.onNodeWithText("Search").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(SearchRoute, went)
     }
 
@@ -435,7 +429,7 @@ class FollowingScreenTest {
         compose.onNodeWithText("Can’t reach Twitch").assertIsDisplayed()
         assertEquals(280.px.value, compose.onNodeWithTag("state-message").getUnclippedBoundsInRoot().top.value, 1f)
         compose.onNodeWithText("Try again").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertTrue(retried)
     }
 
@@ -448,7 +442,7 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         compose.onNodeWithText("Try again").assertIsNotFocused()
@@ -468,7 +462,7 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -488,7 +482,7 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-pill").assertDoesNotExist()
         compose.onNodeWithText("Search").assertIsFocused()
     }
@@ -511,8 +505,8 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
 
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
@@ -536,7 +530,7 @@ class FollowingScreenTest {
         compose.waitForIdle()
         compose.onNodeWithTag("choice-LastLive").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-LastLive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
         assertEquals(300.px.value, compose.onNodeWithTag("channel-c39").getUnclippedBoundsInRoot().top.value, 1f)
@@ -580,8 +574,8 @@ class FollowingScreenTest {
     fun aCardOpensTheVideo() {
         var opened: Video? = null
         showTabs(FollowingTabs(FollowingTab.Videos, videos = ready(listOf(video("a"), video("b")))), onVideo = { opened = it })
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
         assertEquals(video("b"), opened)
     }
 

@@ -6,12 +6,11 @@ import android.content.pm.PackageManager
 import androidx.emoji2.text.EmojiCompatInitializer
 import androidx.startup.InitializationProvider
 import androidx.test.core.app.ApplicationProvider
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Emoji newer than the device's own font draw through EmojiCompat with the downloadable font: emoji2's start-up configures
@@ -20,7 +19,6 @@ import org.robolectric.annotation.Config
  * fails to load the font (and shows □ for new emoji) is emoji2's own behaviour, seen on the emulator.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class EmojiStartupTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 

@@ -1,51 +1,48 @@
 package io.github.andrianleah.xtratv.feature.search
 
-import io.github.andrianleah.xtratv.core.model.Category
-import androidx.compose.ui.test.onNodeWithText
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import io.github.andrianleah.xtratv.core.designsystem.px
-import androidx.compose.ui.test.assertWidthIsEqualTo
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
-import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performImeAction
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
+import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
-import androidx.compose.ui.test.assertTextContains
 import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNav
 import io.github.andrianleah.xtratv.core.navigation.TopNavItem
+import io.github.andrianleah.xtratv.core.testing.TvMode
 import io.github.andrianleah.xtratv.core.twitch.SearchResults
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /**
  * Keys from a remote's D-pad must leave the search field: Compose keeps arrow keys inside a text field unless they
@@ -53,7 +50,6 @@ import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class SearchScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -74,9 +70,7 @@ class SearchScreenTest {
         onShowAll: (String, SearchGroup) -> Unit = { _, _ -> },
         onRemember: (String) -> Unit = {},
     ) {
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav) {
                 TvMode {
                     XtraTvTheme {
@@ -88,7 +82,6 @@ class SearchScreenTest {
                 }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
         if (focusField) compose.onNodeWithTag("search-field").requestFocus()
         compose.waitForIdle()
     }
@@ -132,14 +125,11 @@ class SearchScreenTest {
             override fun show() = Unit
             override fun hide() { hidden++ }
         }
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav, LocalSoftwareKeyboardController provides keyboard) {
                 TvMode { XtraTvTheme { SearchContent(results, typed, null, {}, {}, {}, {}) } }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
         compose.onNodeWithTag("search-field").requestFocus()
         compose.waitForIdle()
 
@@ -178,14 +168,11 @@ class SearchScreenTest {
     }
 
     private fun pressSearchKeyOver(state: () -> SearchState, text: () -> String, searched: MutableList<String>) {
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
             CompositionLocalProvider(LocalTopNav provides nav) {
                 TvMode { XtraTvTheme { SearchContent(state(), text(), null, {}, {}, {}, {}, onSearch = { searched += it }) } }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
         compose.onNodeWithTag("search-field").requestFocus()
         compose.waitForIdle()
         compose.onNodeWithTag("search-field").performImeAction()
@@ -373,9 +360,7 @@ class SearchScreenTest {
 
     /** The page as the screen drives it: [text] is the field's, a recent search or a clear changes what the page is shown. */
     private fun showRecent(initial: List<String>, typed: MutableList<String> = mutableListOf()) {
-        lateinit var inputMode: InputModeManager
         compose.setContent {
-            inputMode = LocalInputModeManager.current
             var searches by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(initial) }
             var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
             CompositionLocalProvider(LocalTopNav provides nav) {
@@ -389,7 +374,6 @@ class SearchScreenTest {
                 }
             }
         }
-        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
         compose.onNodeWithTag("search-field").requestFocus()
         compose.waitForIdle()
     }

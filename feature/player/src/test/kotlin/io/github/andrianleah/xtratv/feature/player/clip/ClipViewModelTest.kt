@@ -2,19 +2,16 @@ package io.github.andrianleah.xtratv.feature.player.clip
 
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.model.Clip
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.twitch.ClipPlayback
 import io.github.andrianleah.xtratv.core.twitch.ClipPlaybackSource
 import io.github.andrianleah.xtratv.feature.player.FakePlayer
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -26,8 +23,7 @@ class ClipViewModelTest {
     private fun viewModel(player: FakePlayer, clips: ClipPlaybackSource = ClipPlaybackSource { playback }) =
         ClipViewModel(SavedStateHandle(mapOf("slug" to "a", "login" to "luna")), clips, player)
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     @Test
     fun playsTheSignedUrl() = runTest(dispatcher) {

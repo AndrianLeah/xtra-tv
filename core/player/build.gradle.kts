@@ -13,5 +13,4 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.datastore.preferences)
     testImplementation(project(":core:settings"))
-    testImplementation(libs.coroutines.test)
 }

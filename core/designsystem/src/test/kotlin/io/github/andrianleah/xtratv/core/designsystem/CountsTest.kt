@@ -9,11 +9,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.annotation.Config
 
 /** A count takes the form its language has for it: "1 viewer", and for a count written short the form of that. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class CountsTest {
     @get:Rule val compose = createComposeRule()
 

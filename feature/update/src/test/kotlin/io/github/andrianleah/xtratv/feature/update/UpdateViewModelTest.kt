@@ -1,21 +1,18 @@
 package io.github.andrianleah.xtratv.feature.update
 
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
 import io.github.andrianleah.xtratv.core.update.Download
 import io.github.andrianleah.xtratv.core.update.InstallOutcome
 import io.github.andrianleah.xtratv.core.update.InstallResult
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -24,8 +21,7 @@ class UpdateViewModelTest {
     private val installed = Version(0, 3, 2)
     private val checker = UpdateChecker({ newer }, { installed }, clock = { 0L })
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     private suspend fun viewModel(downloader: FakeDownloader = FakeDownloader(), installer: FakeInstaller = FakeInstaller()): UpdateViewModel {
         checker.check()

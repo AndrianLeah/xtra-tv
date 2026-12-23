@@ -1,11 +1,7 @@
 package io.github.andrianleah.xtratv.feature.settings
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -16,18 +12,18 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
 import io.github.andrianleah.xtratv.core.settings.SwitchSetting
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,11 +31,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -50,8 +44,7 @@ class SettingsScreenTest {
 
     /** Key input from the first frame, as on a TV remote. */
     private fun show(sections: List<SettingsSection>) = compose.setContent {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme { SettingsContent(sections, MemorySettingsStore(), noActions) }
     }
 
@@ -73,18 +66,13 @@ class SettingsScreenTest {
         compose.onNodeWithTag("setting-account.x").assertDoesNotExist()
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     private fun focused() = compose.onNode(isFocused()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.TestTag)
 
     @Test
     fun rightEntersTheRowsOnTheFirst() {
         show(listOf(section("chat", 0, "chat.0", "chat.1")))
         compose.waitForIdle()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         assertEquals("setting-chat.0", focused())
     }
 
@@ -93,12 +81,12 @@ class SettingsScreenTest {
     fun rightEntersTheRowsAgainAfterScrolling() {
         show(listOf(section("chat", 0, *Array(24) { "chat.$it" })))
         compose.waitForIdle()
-        press(Key.DirectionRight)
-        repeat(20) { press(Key.DirectionDown) }
+        compose.press(Key.DirectionRight)
+        repeat(20) { compose.press(Key.DirectionDown) }
         assertEquals("setting-chat.20", focused())
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         assertEquals("section-chat", focused())
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         assertTrue("on ${focused()}", focused().orEmpty().startsWith("setting-"))
     }
 
@@ -134,13 +122,13 @@ class SettingsScreenTest {
         val rows = listOf("chat.0", "chat.1").map { SettingItem.Switch(SwitchSetting(it, android.R.string.ok, true)) }
         show(listOf(SettingsSection("chat", android.R.string.copy, DesignR.drawable.ic_settings, 0, rows + ask + rows.map { SettingItem.Switch(SwitchSetting(it.setting.key + "b", android.R.string.ok, true)) })))
         compose.waitForIdle()
-        press(Key.DirectionRight)
-        repeat(2) { press(Key.DirectionDown) }
+        compose.press(Key.DirectionRight)
+        repeat(2) { compose.press(Key.DirectionDown) }
         assertEquals("action-3", focused())
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Sign out Andrian?").assertExists()
         compose.onNodeWithText("Cancel").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Sign out Andrian?").assertDoesNotExist()
         assertEquals("action-3", focused())
     }

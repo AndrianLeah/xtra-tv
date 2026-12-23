@@ -4,14 +4,17 @@ import org.gradle.api.artifacts.ProjectDependency
 
 /**
  * The module rules, checked on every build: dependencies point downwards only (`app` → `feature:*` → `core:*`),
- * features never depend on each other, and `core:model` depends on no other module. A feature that needs another's
- * screen navigates to a route in `core:navigation`.
+ * features never depend on each other, `core:model` depends on no other module, and `core:testing` is for tests alone. A
+ * feature that needs another's screen navigates to a route in `core:navigation`.
  */
 internal fun Project.enforceModuleRules() {
     afterEvaluate {
-        val targets = configurations.flatMap { configuration ->
-            configuration.dependencies.withType(ProjectDependency::class.java).map { it.path }
-        }.distinct()
+        val byConfiguration = configurations.associate { configuration ->
+            configuration.name to configuration.dependencies.withType(ProjectDependency::class.java).map { it.path }
+        }
+        val shipping = configurationsShippingTests(byConfiguration)
+        if (shipping.isNotEmpty()) throw GradleException("$path has $TESTING in ${shipping.joinToString()}: only a test configuration may.")
+        val targets = byConfiguration.values.flatten().distinct()
         val forbidden = forbiddenDependencies(path, targets)
         if (forbidden.isNotEmpty()) {
             throw GradleException(
@@ -21,6 +24,13 @@ internal fun Project.enforceModuleRules() {
         }
     }
 }
+
+/** What the tests of the Android modules share. */
+internal const val TESTING = ":core:testing"
+
+/** The configurations, among the module's with the modules each depends on, that would ship [TESTING] in the app. */
+internal fun configurationsShippingTests(byConfiguration: Map<String, List<String>>): List<String> =
+    byConfiguration.filter { (name, targets) -> TESTING in targets && !name.startsWith("test") && "Test" !in name }.keys.toList()
 
 /** The modules among [targets] that [module] must not depend on. */
 internal fun forbiddenDependencies(module: String, targets: List<String>): List<String> = targets.filter { target ->

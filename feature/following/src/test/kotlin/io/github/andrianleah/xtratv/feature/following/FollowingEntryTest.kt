@@ -14,11 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Following's way out when Twitch refuses the sign-in, on a real back stack. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class FollowingEntryTest {
     private val controller = NavHostController(ApplicationProvider.getApplicationContext<Context>()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

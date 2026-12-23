@@ -21,17 +21,17 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.requestFocus
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** A channel's or a category's videos and clips: video cards in four columns that keep loading. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class CardGridTest {
     @get:Rule val compose = createComposeRule()
     private var asks = 0
@@ -41,7 +41,7 @@ class CardGridTest {
     private val videos = (1..8).map { "v$it" }
 
     private fun show(more: More = More.Idle, takeFocus: Boolean = true, focusKey: String? = null) = compose.setContent {
-        TvKeys {
+        TvMode {
             XtraTvTheme {
                 CardGrid(
                     videos, key = { it }, focusKey = focusKey, takeFocus = takeFocus, top = 0.px,
@@ -99,7 +99,7 @@ class CardGridTest {
     fun takingFocusLaterMovesIntoTheGrid() {
         var take by mutableStateOf(false)
         compose.setContent {
-            TvKeys { XtraTvTheme { CardGrid(videos, key = { it }, focusKey = "v6", takeFocus = take, top = 0.px) { video, modifier -> Card(video, modifier) } } }
+            TvMode { XtraTvTheme { CardGrid(videos, key = { it }, focusKey = "v6", takeFocus = take, top = 0.px) { video, modifier -> Card(video, modifier) } } }
         }
         compose.waitForIdle()
         compose.onAllNodes(isFocused()).assertCountEquals(0)
@@ -129,7 +129,7 @@ class CardGridTest {
         val many = (0 until 40).map { "v$it" }
         var cards by mutableStateOf(many)
         compose.setContent {
-            TvKeys {
+            TvMode {
                 XtraTvTheme {
                     Box(Modifier.fillMaxSize()) {
                         CardGrid(cards, key = { it }, focusKey = "v30", takeFocus = true, top = 120.px, resetKey = Unit) { video, modifier -> Card(video, modifier) }
@@ -153,7 +153,7 @@ class CardGridTest {
     /** Before the first page: two rows of card placeholders where the cards go, from [top], that never take the focus. */
     @Test
     fun skeletonStandsWhereTheCardsGo() {
-        compose.setContent { TvKeys { XtraTvTheme { CardGridSkeleton(top = 40.px) } } }
+        compose.setContent { TvMode { XtraTvTheme { CardGridSkeleton(top = 40.px) } } }
         val placeholders = compose.onAllNodesWithTag("grid-placeholder")
         placeholders.assertCountEquals(8)
         (0 until 8).forEach { placeholders[it].assert(notFocusable) }

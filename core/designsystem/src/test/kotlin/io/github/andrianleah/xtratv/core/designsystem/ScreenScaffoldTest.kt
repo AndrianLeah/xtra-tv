@@ -13,11 +13,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The page every screen shares: a title at the page margin, the navigation at the top end, the content under both. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ScreenScaffoldTest {
     @get:Rule val compose = createComposeRule()
 

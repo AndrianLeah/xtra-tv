@@ -33,7 +33,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "en-w960dp-h540dp-xhdpi")
+@Config(qualifiers = "en-w960dp-h540dp-xhdpi")
 class WithLanguageTest {
     @get:Rule val compose = createComposeRule()
 

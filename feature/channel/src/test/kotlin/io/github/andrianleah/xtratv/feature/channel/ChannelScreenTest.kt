@@ -23,8 +23,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.height
@@ -45,6 +43,8 @@ import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.core.twitch.ChannelSource
 import io.github.andrianleah.xtratv.core.twitch.ClipsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowSource
@@ -68,7 +68,6 @@ import java.time.Instant
 import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ChannelScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -479,11 +478,6 @@ class ChannelScreenTest {
 
     private fun top(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().top.value
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     private val offline get() = ChannelState("luna", HeaderState.Ready(page(null)), videos = Paged.Ready(listOf(video("1")), More.End))
 
     @Test
@@ -532,8 +526,8 @@ class ChannelScreenTest {
         compose.onNodeWithText("Period").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertDoesNotExist()
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
     }
 
@@ -551,7 +545,7 @@ class ChannelScreenTest {
         compose.onNodeWithTag("choice-pill").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -635,17 +629,17 @@ class ChannelScreenTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-1").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("another row", 0, watched)
 
         compose.onNodeWithTag("schedule-0").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("the row under way", 1, watched)
 
         compose.runOnIdle { state.value = state.value.copy(header = HeaderState.Ready(page(null))) }
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-0").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("offline, Now opens nothing", 1, watched)
     }
 
@@ -699,12 +693,12 @@ class ChannelScreenTest {
         show(schedule)
         compose.waitForIdle()
         compose.onNodeWithTag("schedule-1").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("schedule-2").assertIsFocused()
-        press(Key.DirectionUp)
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("tab-2").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("schedule-1").assertIsFocused()
     }
 
@@ -739,9 +733,9 @@ class ChannelScreenTest {
         compose.onNodeWithTag("video-1").assertIsFocused()
         val columns = videos.indexOfFirst { compose.onNodeWithTag("video-${it.id}").getUnclippedBoundsInRoot().top.value > compose.onNodeWithTag("video-1").getUnclippedBoundsInRoot().top.value + 1f }
         assertTrue("several columns", columns > 1)
-        repeat(columns - 1) { press(Key.DirectionRight) }
+        repeat(columns - 1) { compose.press(Key.DirectionRight) }
         compose.onNodeWithTag("video-$columns").assertIsFocused()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
 
@@ -781,12 +775,12 @@ class ChannelScreenTest {
             compose.runOnIdle { state.value = state.value.copy(tab = tab) }
             compose.waitForIdle()
             compose.onNodeWithTag(first).requestFocus()
-            press(Key.DirectionUp)
+            compose.press(Key.DirectionUp)
             compose.onNodeWithTag("tab-${tab.ordinal}").assertIsFocused()
-            press(Key.DirectionDown)
+            compose.press(Key.DirectionDown)
             compose.onNodeWithTag(first).assertIsFocused()
             compose.onNodeWithTag("choice-pill").requestFocus()
-            press(Key.DirectionDown)
+            compose.press(Key.DirectionDown)
             compose.onNodeWithTag(first).assertIsFocused()
         }
     }
@@ -803,11 +797,11 @@ class ChannelScreenTest {
         showFollow(FollowState.Shown("1", followed = false), videos = (1..6).map { video("$it") })
         compose.waitForIdle()
         compose.onNodeWithText("Watch live").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("tab-0").assertIsFocused()
 
         compose.onNodeWithText("Follow").requestFocus()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("tab-0").assertIsFocused()
     }
 
@@ -817,7 +811,7 @@ class ChannelScreenTest {
         showFollow(FollowState.Shown("1", followed = false), live = null)
         compose.waitForIdle()
         compose.onNodeWithTag("tab-0").requestFocus()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithText("Follow").assertIsFocused()
     }
 
@@ -834,7 +828,7 @@ class ChannelScreenTest {
         compose.onNodeWithText("Try again").assertExists().assertIsNotFocused()
         compose.onNodeWithTag("choice-type-Archive").assertIsFocused()
 
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -860,7 +854,7 @@ class ChannelScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("Watch live").assertDoesNotExist()
         compose.onNodeWithTag("tab-0").assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("video-1").assertIsFocused()
     }
 

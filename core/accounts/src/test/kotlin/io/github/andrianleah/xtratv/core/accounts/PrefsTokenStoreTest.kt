@@ -17,12 +17,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PrefsTokenStoreTest {
     private val now = 1_800_000_000L
     private val prefs = ApplicationProvider.getApplicationContext<Context>()

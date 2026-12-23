@@ -13,16 +13,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Browse's categories keep loading as the streams do, a row of box art at a time. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class CategoryGridTest {
     @get:Rule val compose = createComposeRule()
     private var asks = 0
@@ -32,7 +32,7 @@ class CategoryGridTest {
     private val categories = (1..16).map { Category("c$it", "C$it", null, 1_000) }
 
     private fun show(more: More = More.Idle, takeFocus: Boolean = true) = compose.setContent {
-        TvKeys {
+        TvMode {
             XtraTvTheme {
                 CategoryGrid(
                     categories, null, {}, top = 0.px, takeFocus = takeFocus,
@@ -82,7 +82,7 @@ class CategoryGridTest {
     @Test
     fun aRemovedFocusedCardHandsTheFocusOn() {
         val shown = mutableStateOf(listOf("a", "b", "c").map { Category(it, it, null, 1_000) })
-        compose.setContent { TvKeys { XtraTvTheme { CategoryGrid(shown.value, null, {}, top = 0.px) } } }
+        compose.setContent { TvMode { XtraTvTheme { CategoryGrid(shown.value, null, {}, top = 0.px) } } }
         compose.waitForIdle()
         compose.press(Key.DirectionRight)
         compose.onNodeWithTag("category-b").assertIsFocused()
@@ -106,7 +106,7 @@ class CategoryGridTest {
     /** Before the first page: two rows of box-art placeholders where the cards go, from [top], that never take the focus. */
     @Test
     fun skeletonStandsWhereTheCardsGo() {
-        compose.setContent { TvKeys { XtraTvTheme { CategoryGridSkeleton(top = 40.px) } } }
+        compose.setContent { TvMode { XtraTvTheme { CategoryGridSkeleton(top = 40.px) } } }
         val placeholders = compose.onAllNodesWithTag("grid-placeholder")
         placeholders.assertCountEquals(16)
         (0 until 16).forEach { placeholders[it].assert(notFocusable) }

@@ -2,31 +2,28 @@ package io.github.andrianleah.xtratv.feature.player.shared
 
 import android.content.Context
 import android.provider.Settings
-import androidx.test.core.app.ApplicationProvider
-import java.time.LocalDateTime
-import java.time.ZoneId
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import io.github.andrianleah.xtratv.core.designsystem.px
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.LiveStream
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class InfoPanelTest {
     @get:Rule val compose = createComposeRule()
 
@@ -35,8 +32,7 @@ class InfoPanelTest {
         var opened: String? = null
         val info = LiveStream("1", "luna", "Luna", null, "title", "Chess", 10, null, null)
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { InfoPanel(info, onChannel = { opened = it }, modifier = Modifier) }
         }
         compose.waitForIdle()

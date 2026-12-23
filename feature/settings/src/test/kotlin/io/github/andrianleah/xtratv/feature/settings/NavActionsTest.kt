@@ -14,11 +14,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** Where a settings action goes: from Settings only, and at a sign-out with nothing left behind. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class NavActionsTest {
     private val controller = NavHostController(ApplicationProvider.getApplicationContext<Context>()).apply {
         navigatorProvider.addNavigator(ComposeNavigator())

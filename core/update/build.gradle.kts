@@ -10,5 +10,4 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
     testImplementation(libs.okhttp.mockwebserver)
-    testImplementation(libs.coroutines.test)
 }

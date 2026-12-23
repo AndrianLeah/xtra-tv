@@ -10,36 +10,31 @@ import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.ChannelResult
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.SearchGroup
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.navigation.SearchAllRoute
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
-import io.github.andrianleah.xtratv.core.model.Paged
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
+import io.github.andrianleah.xtratv.core.testing.category
 import io.github.andrianleah.xtratv.core.twitch.SearchGroupSource
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class SearchAllViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     private fun channel(login: String, viewers: Int? = null) = ChannelResult(login, login, null, null, viewers, null)
-    private fun category(name: String, viewers: Int = 10) = Category(name, name, null, viewers)
     private fun video(id: String, title: String = "title $id") = Video(id, title, 3_600, null, 10, null, "mara", "Mara")
 
     /** Twitch's answers, one line per request in [asked]: `<group> <query> <cursor>`. */
@@ -90,8 +85,7 @@ class SearchAllViewModelTest {
             is SearchAllState.Videos -> shown.list
         }
 
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     /** Each group asks only for itself, from its first page (Show all starts over, the row's items included). */
     @Test

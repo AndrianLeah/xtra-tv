@@ -23,10 +23,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.lifecycle.SavedStateHandle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
@@ -45,6 +42,9 @@ import io.github.andrianleah.xtratv.core.model.VideoOrder
 import io.github.andrianleah.xtratv.core.model.VideoType
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.CategoryFollowSource
 import io.github.andrianleah.xtratv.core.twitch.CategorySource
 import io.github.andrianleah.xtratv.core.twitch.FollowState
@@ -58,18 +58,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class CategoryScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val chess = CategoryInfo("Chess", "Chess", null, 18_100, 1_200)
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", null, 10, null, null)
     private fun video(id: String) = Video(id, "Blitz $id", 3_600, null, 9_100, null, "rookplays", "rookplays")
     private fun clip(slug: String) = Clip(slug, "Mate in one", 28, 41_000, "kairo_tv", null, null, "rookplays", "rookplays")
     private fun live(vararg logins: String, more: More = More.End) = Paged.Ready(logins.map(::stream), more)
@@ -115,11 +112,6 @@ class CategoryScreenTest {
 
     private fun show(state: CategoryState, follow: FollowState = FollowState.Hidden): MutableState<CategoryState> =
         mutableStateOf(state).also { show(it, mutableStateOf(follow)) }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
 
     private fun hasTextMatching(pattern: Regex) =
         SemanticsMatcher("text matches $pattern") { node -> node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { pattern.matches(it.text) } }
@@ -238,14 +230,14 @@ class CategoryScreenTest {
         compose.onNodeWithText("Type").assertIsDisplayed()
         compose.onNodeWithText("Order").assertIsDisplayed()
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("choice-video-order-MostViewed").performClick()
         compose.waitForIdle()
         assertEquals(listOf("type Highlight", "video order MostViewed"), calls)
 
         // Back closes it, onto the pill.
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-type-Archive").assertDoesNotExist()
         compose.onNodeWithTag("choice-pill").assertIsFocused()
     }
@@ -266,8 +258,8 @@ class CategoryScreenTest {
         compose.onNodeWithTag("choice-lang-all").assertIsNotSelected()
         compose.onNodeWithText("Period").assertIsDisplayed()
 
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("period ${ClipPeriod.LastDay}"), calls)
     }
 
@@ -280,7 +272,7 @@ class CategoryScreenTest {
         compose.onNodeWithTag("choice-pill").assertTextEquals("Most viewers · Italiano")
         compose.onNodeWithText("All languages").assertIsFocused()
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(languages = setOf(StreamLanguage.IT, StreamLanguage.DE)) }
@@ -305,13 +297,13 @@ class CategoryScreenTest {
         compose.onNodeWithText("Unfollow Chess?").assertIsDisplayed()
         compose.onNodeWithText("It leaves your followed categories in Browse.").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
 
         compose.onNodeWithText("Unfollow Chess?").assertDoesNotExist()
         compose.onNodeWithText("Following").assertIsFocused()
         assertEquals(emptyList<String>(), calls)
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow").performClick()
         compose.waitForIdle()
         assertEquals(listOf("unfollow"), calls)
@@ -336,7 +328,7 @@ class CategoryScreenTest {
         var opened: Pair<String, List<String>>? = null
         show(mutableStateOf(CategoryState(info = chess, live = live("a", "b", "c", more = More.Idle))), onStream = { stream, list -> opened = stream.login to list.map { it.login } })
         compose.onNodeWithTag("card-a").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("a" to listOf("a", "b", "c"), opened)
     }
 
@@ -371,7 +363,7 @@ class CategoryScreenTest {
         show(mutableStateOf(CategoryState(CategoryTab.Clips, chess, clips = Paged.Ready(listOf(clip("mate-1")), More.End))), onClip = { opened = it })
         compose.onNodeWithText("rookplays · 41K views").assertIsDisplayed()
         compose.onNodeWithTag("clip-mate-1").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals("mate-1", opened?.slug)
         assertEquals("rookplays", opened?.channelLogin)
     }
@@ -381,7 +373,7 @@ class CategoryScreenTest {
         show(CategoryState(CategoryTab.Videos, chess, videos = Paged.Ready(listOf(video("1")), More.End)))
         compose.onNodeWithText("rookplays · 9.1K views").assertIsDisplayed()
         compose.onNodeWithTag("video-1").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("video 1"), calls)
     }
 
@@ -390,9 +382,9 @@ class CategoryScreenTest {
     fun aNextPageThatFailedSaysWhichAndOffersTryAgain() {
         val state = show(CategoryState(info = chess, live = live("a", "b", more = More.Failed)))
         compose.onNodeWithTag("more-failed").assertTextEquals("Couldn’t load more channels")
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithTag("more-retry").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("retry"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Videos, videos = Paged.Ready(listOf(video("1")), More.Failed)) }
@@ -430,14 +422,14 @@ class CategoryScreenTest {
         val state = show(CategoryState(CategoryTab.Videos, chess, videos = Paged.Empty, languages = setOf(StreamLanguage.IT)))
         compose.onNodeWithText("No videos in Italiano yet").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null"), calls)
 
         compose.runOnIdle { state.value = state.value.copy(tab = CategoryTab.Clips, clips = Paged.Empty) }
         compose.waitForIdle()
         compose.onNodeWithText("No clips in Italiano in this period").assertIsDisplayed()
         compose.onNodeWithText("All languages").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("language null", "language null"), calls)
 
         // Nothing in any language: no button.

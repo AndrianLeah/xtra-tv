@@ -15,11 +15,9 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class PrefsPersonTokensTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val people = PrefsPeople(context.getSharedPreferences("people_test", Context.MODE_PRIVATE)) {}

@@ -16,11 +16,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /** The header of a channel's and a category's page, in the title's place: the picture, the lines, then the buttons. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PageHeaderTest {
     @get:Rule val compose = createComposeRule()
 

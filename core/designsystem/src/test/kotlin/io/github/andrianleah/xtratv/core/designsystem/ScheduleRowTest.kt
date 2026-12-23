@@ -27,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.width
+import io.github.andrianleah.xtratv.core.testing.TvMode
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,13 +36,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** Mockup "Channel — Schedule, the next streams, the first focused": a channel's coming streams, one row each, in a group. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // Texts as wide as on a TV.
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ScheduleRowTest {
     @get:Rule val compose = createComposeRule()
     private val focus = FocusRequester()
@@ -48,7 +48,7 @@ class ScheduleRowTest {
 
     /** Three rows as the page puts them: at the page margin, across the page, `group` apart. */
     private fun show() = compose.setContent {
-        TvKeys {
+        TvMode {
             XtraTvTheme {
                 Column(Modifier.fillMaxWidth().padding(horizontal = XtraTheme.space.page), verticalArrangement = Arrangement.spacedBy(XtraTheme.space.group)) {
                     ScheduleRow(

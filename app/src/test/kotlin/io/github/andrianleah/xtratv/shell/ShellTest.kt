@@ -8,7 +8,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -18,9 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -52,17 +49,17 @@ import io.github.andrianleah.xtratv.core.navigation.TopNavItem
 import io.github.andrianleah.xtratv.core.navigation.WhoRoute
 import io.github.andrianleah.xtratv.core.navigation.startOver
 import io.github.andrianleah.xtratv.core.settings.R as SettingsR
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ShellTest {
     @get:Rule val compose = createComposeRule()
 
@@ -129,20 +126,15 @@ class ShellTest {
     fun theStartScreenAfterASwitchHasNothingBehind() {
         compose.setContent {
             // A remote's presses keep the app in keyboard mode, where a button holds the focus.
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             Shell(setOf(Following, Browse, Who), start = FollowingRoute)
         }
         compose.waitForIdle()
-        fun press(key: Key) {
-            compose.onRoot().performKeyInput { pressKey(key) }
-            compose.waitForIdle()
-        }
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithText("following: to browse").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("browse 0").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("browse 1").assertExists()
         // Back on Following, Browse's state is saved for its tab.
         compose.onNodeWithText("browse: to following").performClick()
@@ -276,8 +268,7 @@ class ShellTest {
         val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
         compose.setContent {
             // A remote's presses keep the app in keyboard mode, where a button holds the focus.
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
         }
         compose.waitForIdle()
@@ -294,25 +285,20 @@ class ShellTest {
         val following = BarScreen(FollowingRoute, DesignR.string.designsystem_live, "following below")
         val settings = BarScreen(SettingsRoute, DesignR.string.designsystem_cancel, "settings below")
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             Shell(setOf(following.entry, settings.entry), start = SettingsRoute)
         }
         compose.waitForIdle()
         val own = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_cancel)
         val other = ApplicationProvider.getApplicationContext<Context>().getString(DesignR.string.designsystem_live)
-        fun press(key: Key) {
-            compose.onRoot().performKeyInput { pressKey(key) }
-            compose.waitForIdle()
-        }
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithContentDescription(own).assertIsFocused()
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithContentDescription(other).assertIsFocused()
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithText("settings below").assertIsFocused()
 
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
 
         compose.onNodeWithContentDescription(own).assertIsFocused()
     }

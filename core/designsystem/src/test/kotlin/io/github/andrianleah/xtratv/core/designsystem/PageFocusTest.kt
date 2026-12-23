@@ -3,7 +3,6 @@ package io.github.andrianleah.xtratv.core.designsystem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,9 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -22,10 +19,9 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -34,14 +30,12 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * The focus of a page with tabs and a pill, as Browse, a category's and a channel's page hold it: the pill's panel, the
  * list under the tabs taking the focus or not, and Follow taking the focus back after its question.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PageFocusTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var choices: ChoicesFocus
@@ -55,8 +49,7 @@ class PageFocusTest {
      */
     private fun show() {
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 choices = rememberChoicesFocus()
                 Box(Modifier.fillMaxSize()) {
@@ -79,14 +72,9 @@ class PageFocusTest {
         compose.waitForIdle()
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     private fun openThePanel() {
         compose.onNodeWithTag("choice-pill").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("choice-viewers").assertIsFocused()
     }
 
@@ -99,8 +87,8 @@ class PageFocusTest {
         assertTrue(choices.choosing)
         assertFalse(choices.listTakesFocus)
 
-        press(Key.DirectionDown)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionDown)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, shown)
         compose.onNodeWithTag("choice-recent").assertIsFocused()
     }
@@ -110,7 +98,7 @@ class PageFocusTest {
     fun closePanelFocusesThePill() {
         show()
         openThePanel()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-viewers").assertDoesNotExist()
         assertFalse(choices.choosing)
         compose.onNodeWithTag("choice-pill").assertIsFocused()
@@ -122,7 +110,7 @@ class PageFocusTest {
     fun startOverLetsTheListTakeTheFocusThenRunsTheAction() {
         show()
         openThePanel()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("choice-pill").assertIsFocused()
 
         var takesFocus: Boolean? = null
@@ -137,8 +125,7 @@ class PageFocusTest {
     fun afterTheQuestionFollowTakesTheFocus() {
         lateinit var question: FollowQuestion
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme {
                 question = rememberFollowQuestion()
                 Box(Modifier.fillMaxSize()) {
@@ -158,7 +145,7 @@ class PageFocusTest {
         compose.runOnIdle { question.asking = true }
         compose.waitForIdle()
         compose.onNodeWithText("Cancel").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertFalse(question.asking)
         compose.onNodeWithTag("follow").assertIsFocused()
 
@@ -166,7 +153,7 @@ class PageFocusTest {
         compose.runOnIdle { question.asking = true }
         compose.waitForIdle()
         compose.onNodeWithText("Unfollow").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("follow").assertIsFocused()
     }
 

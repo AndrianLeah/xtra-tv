@@ -1,25 +1,21 @@
 package io.github.andrianleah.xtratv.feature.player
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.navigation.ZapDirection
 import io.github.andrianleah.xtratv.core.navigation.ZapEntry
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.feature.player.chat.ChatSide
-import androidx.compose.ui.test.assertCountEquals
 import io.github.andrianleah.xtratv.feature.player.shared.Panel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,7 +28,6 @@ import org.robolectric.annotation.Config
 /** Mockups "Player — arrows with the controls" and "Player — stream ended, arrows". */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class ZapArrowsTest {
     @get:Rule val compose = createComposeRule()
 
@@ -42,8 +37,7 @@ class ZapArrowsTest {
 
     @Composable
     private fun Keys(content: @Composable () -> Unit) {
-        val inputMode = LocalInputModeManager.current
-        SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+        KeyInput()
         XtraTvTheme { content() }
     }
 
@@ -54,11 +48,6 @@ class ZapArrowsTest {
                 zap = ZapArrowsState(previous, next) { zaps += it },
             )
         }
-    }
-
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
     }
 
     @Test
@@ -83,14 +72,14 @@ class ZapArrowsTest {
         controls(anna, zoe)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
-        press(Key.DirectionCenter)
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf(ZapDirection.Next, ZapDirection.Previous), zaps)
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
     }
 
@@ -98,7 +87,7 @@ class ZapArrowsTest {
     fun aLonePreviousArrowIsReachedToo() {
         controls(anna, null, ControlsLayout.Full)
         compose.waitForIdle()
-        press(Key.DirectionUp)
+        compose.press(Key.DirectionUp)
         compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
     }
 
@@ -109,13 +98,13 @@ class ZapArrowsTest {
         compose.setContent { Keys { Ended("Luna is offline", "The stream has ended.", { left++ }, ZapArrowsState(anna, zoe) { zaps += it }, login = "luna") } }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Next stream: Zoe").assertIsFocused()
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithContentDescription("Previous stream: Anna").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf(ZapDirection.Previous), zaps)
-        press(Key.DirectionDown)
+        compose.press(Key.DirectionDown)
         compose.onNodeWithText("Back").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, left)
     }
 

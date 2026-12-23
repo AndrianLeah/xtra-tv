@@ -16,10 +16,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class LastWatchedTest {
     private fun streams(vararg logins: String) = logins.map { LiveStream(it, it, it, null, "title", "cat", 10, null, null) }
 

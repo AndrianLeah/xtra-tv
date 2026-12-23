@@ -1,9 +1,6 @@
 package io.github.andrianleah.xtratv.feature.signin
 
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -11,17 +8,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import io.github.andrianleah.xtratv.core.accounts.Person
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
+import io.github.andrianleah.xtratv.core.testing.KeyInput
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class WhoGlowTest {
     @get:Rule val compose = createComposeRule()
 
@@ -30,8 +26,7 @@ class WhoGlowTest {
     fun theFocusedTileGlowsAllAround() {
         val people = listOf(Person("a", "1", "andrian", "Andrian", null), Person("b", "2", "mia", "Mia", null))
         compose.setContent {
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             XtraTvTheme { WhoContent(people, "a", canAdd = false, onChoose = {}, onAdd = {}) }
         }
         compose.waitForIdle()

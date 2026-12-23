@@ -4,12 +4,9 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,9 +17,6 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.lifecycle.SavedStateHandle
 import com.github.andreyasadchy.xtra.player.hls.AdLog
@@ -37,6 +31,8 @@ import io.github.andrianleah.xtratv.core.navigation.ZapEntry
 import io.github.andrianleah.xtratv.core.navigation.ZapList
 import io.github.andrianleah.xtratv.core.player.AdState
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
+import io.github.andrianleah.xtratv.core.testing.KeyInput
+import io.github.andrianleah.xtratv.core.testing.press
 import io.github.andrianleah.xtratv.core.twitch.BadgeSource
 import io.github.andrianleah.xtratv.core.twitch.MasterResult
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
@@ -67,13 +63,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The whole player screen with a fake player: what the remote's keys do. */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w960dp-h540dp-xhdpi")
 class PlayerScreenTest {
     @get:Rule val compose = createComposeRule()
 
@@ -104,8 +98,7 @@ class PlayerScreenTest {
         ).also { this.viewModel = it }
         compose.setContent {
             back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            val inputMode = LocalInputModeManager.current
-            SideEffect { inputMode.requestInputMode(InputMode.Keyboard) }
+            KeyInput()
             beside()
             XtraTvTheme {
                 if (shown.value) PlayerScreen(onLeave = { leaves++ }, onChannel = {}, onZap = { zaps += it }, viewModel = viewModel)
@@ -128,36 +121,31 @@ class PlayerScreenTest {
         assertEquals(2, player.played.size)
     }
 
-    private fun press(key: Key) {
-        compose.onRoot().performKeyInput { pressKey(key) }
-        compose.waitForIdle()
-    }
-
     /** Andrian: "sennò si rischia di cambiare stream per sbaglio". */
     @Test
     fun hiddenControlsLeftAndRightDoNotZap() {
         show()
         compose.onNodeWithContentDescription("Next stream: zoe").assertDoesNotExist()
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithContentDescription("Next stream: zoe").assertExists()
-        press(Key.DirectionRight)
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionLeft)
         assertTrue("only the controls were shown", zaps.isEmpty())
     }
 
     @Test
     fun anArrowOpensItsStream() {
         show()
-        press(Key.DirectionCenter)
-        press(Key.DirectionUp)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("zoe"), zaps.map { it.login })
     }
 
     @Test
     fun backLeavesThePlayer() {
         show()
-        press(Key.Back)
+        compose.press(Key.Back)
         assertEquals(1, leaves)
     }
 
@@ -165,7 +153,7 @@ class PlayerScreenTest {
     fun okOnHiddenControlsShowsThem() {
         show()
         compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chat").assertExists()
     }
 
@@ -173,9 +161,9 @@ class PlayerScreenTest {
     @Test
     fun aKeyWhileTheControlsShowKeepsThemUp() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Chat").assertExists()
@@ -185,14 +173,14 @@ class PlayerScreenTest {
     @Test
     fun theControlsHideOnTheirOwn() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Chat").assertExists()
         compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chat").assertExists()
     }
 
@@ -201,9 +189,9 @@ class PlayerScreenTest {
     fun keysGoToTheEndScreen() {
         show(answers = FakeResolver(MasterResult.Offline))
         compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
-        press(Key.DirectionLeft)
+        compose.press(Key.DirectionLeft)
         compose.onNodeWithContentDescription("Previous stream: anna").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("anna"), zaps.map { it.login })
     }
 
@@ -212,7 +200,7 @@ class PlayerScreenTest {
     fun okOnAnEndedStreamOpensTheNextAtOnce() {
         show(answers = FakeResolver(MasterResult.Offline))
         compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(listOf("zoe"), zaps.map { it.login })
     }
 
@@ -220,7 +208,7 @@ class PlayerScreenTest {
     @Test
     fun theEndedScreenKeepsTheFocus() {
         show(answers = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8"), MasterResult.Offline))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.runOnIdle { player.ended.tryEmit(Unit) }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Next stream: zoe").assertIsFocused()
@@ -274,15 +262,15 @@ class PlayerScreenTest {
         show(sessions = watching)
         says(poll("p1"))
         compose.onNodeWithContentDescription("Poll: collapse").assertDoesNotExist()
-        press(Key.DirectionCenter)
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Question p1").assertDoesNotExist()
         compose.onNodeWithContentDescription("Poll: expand").assertIsFocused()
-        press(Key.DirectionRight)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Chess 100%").assertDoesNotExist()
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
 
@@ -296,9 +284,9 @@ class PlayerScreenTest {
     fun aCardThatGoesWhileFocusedGivesTheFocusBack() {
         show(sessions = watching)
         says(poll("p1"))
-        press(Key.DirectionCenter)
-        press(Key.DirectionUp)
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionUp)
+        compose.press(Key.DirectionRight)
         says(poll("p1", PollStatus.Archived))
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
     }
@@ -317,7 +305,7 @@ class PlayerScreenTest {
 
     /** The controls show, and the heart (described as [label]) has the focus. */
     private fun onTheHeart(label: String) {
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription(label).requestFocus()
         compose.waitForIdle()
     }
@@ -330,9 +318,9 @@ class PlayerScreenTest {
         val follows = FakeFollows(answer = { awaitCancellation() })
         show(follows = follows)
         onTheHeart("Follow")
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Following").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         assertEquals(listOf("follow 42"), follows.asked.filterNot { it.startsWith("status") })
     }
@@ -343,13 +331,13 @@ class PlayerScreenTest {
         val follows = FakeFollows(followed)
         show(follows = follows)
         onTheHeart("Following")
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertExists()
         compose.onNodeWithText("Cancel").assertIsFocused()
         assertEquals(emptyList<String>(), follows.asked.filterNot { it.startsWith("status") })
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("Unfollow").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         assertEquals(listOf("unfollow 42"), follows.asked.filterNot { it.startsWith("status") })
         assertEquals(0, leaves)
@@ -361,9 +349,9 @@ class PlayerScreenTest {
         val follows = FakeFollows(followed)
         show(follows = follows)
         onTheHeart("Following")
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         compose.onNodeWithContentDescription("Following").assertExists()
         assertEquals(emptyList<String>(), follows.asked.filterNot { it.startsWith("status") })
@@ -375,8 +363,8 @@ class PlayerScreenTest {
     fun rightFromThePillReachesTheCard() {
         show(sessions = watching)
         says(poll("p1"))
-        press(Key.DirectionCenter)
-        repeat(4) { press(Key.DirectionRight) }
+        compose.press(Key.DirectionCenter)
+        repeat(4) { compose.press(Key.DirectionRight) }
         compose.onNodeWithContentDescription("Poll: collapse").assertIsFocused()
     }
 
@@ -418,7 +406,7 @@ class PlayerScreenTest {
     fun okOnHiddenControlsStaysHere() {
         show(sessions = watching)
         says(raid)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         compose.onNodeWithContentDescription("Chat").assertDoesNotExist()
         assertTrue(zaps.isEmpty())
@@ -430,17 +418,17 @@ class PlayerScreenTest {
     fun backWhileTheRaidCardShowsStaysAndDoesNotLeave() {
         show(sessions = watching)
         says(raid)
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertEquals(0, leaves)
 
         says(raid.copy(raid = raid.raid.copy(id = "r2")))
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithContentDescription("Chat").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertEquals(0, leaves)
-        press(Key.Back)
+        compose.press(Key.Back)
         assertEquals("with no card, Back leaves again", 1, leaves)
     }
 
@@ -465,10 +453,10 @@ class PlayerScreenTest {
         compose.runOnIdle { player.adState.value = AdState.Waiting }
         compose.waitForIdle()
         compose.onNodeWithText("Skipping an ad").assertExists()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithContentDescription("Chat").assertExists()
         compose.onNodeWithTag("raid-card").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("raid-card").assertExists()
         assertEquals(1, leaves)
     }
@@ -482,7 +470,7 @@ class PlayerScreenTest {
         says(raid)
         compose.runOnIdle { player.adState.value = AdState.Waiting }
         compose.waitForIdle()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-stay").requestFocus()
         compose.waitForIdle()
         compose.onNodeWithTag("raid-stay").assertIsNotFocused()
@@ -493,18 +481,18 @@ class PlayerScreenTest {
     fun aPanelKeepsTheKeysWhileARaidCounts() {
         val store = MemorySettingsStore()
         show(store, watching)
-        press(Key.DirectionCenter)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("setting-chat.shown").assertExists()
         says(raid)
         compose.onNodeWithTag("raid-card").assertExists()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(false, runBlocking { store.flow(ChatSettings.shown).first() })
         compose.onNodeWithTag("raid-card").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("setting-chat.shown").assertDoesNotExist()
         compose.onNodeWithTag("raid-card").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertEquals(0, leaves)
     }
@@ -514,10 +502,10 @@ class PlayerScreenTest {
     fun rightFromThePillReachesStayHere() {
         show(sessions = watching)
         says(raid)
-        press(Key.DirectionRight)
-        repeat(4) { press(Key.DirectionRight) }
+        compose.press(Key.DirectionRight)
+        repeat(4) { compose.press(Key.DirectionRight) }
         compose.onNodeWithTag("raid-stay").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertEquals(0, leaves)
     }
@@ -534,7 +522,7 @@ class PlayerScreenTest {
     @Test
     fun aRaidThatComesWithTheControlsShownTakesTheFocus() {
         show(sessions = slowRaids)
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
         says(raid)
         compose.onNodeWithTag("raid-stay").assertIsFocused()
@@ -546,7 +534,7 @@ class PlayerScreenTest {
         compose.onNodeWithContentDescription("Chat").assertIsFocused()
 
         compose.onNodeWithTag("raid-stay").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertTrue(zaps.isEmpty())
         assertEquals(0, leaves)
@@ -578,7 +566,7 @@ class PlayerScreenTest {
     @Test
     fun theBarIsStraightWhileTheVideoWaits() {
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertTrue("playing: a wave", barWaves())
         compose.runOnIdle { player.moving.value = false }
         compose.waitForIdle()
@@ -590,7 +578,7 @@ class PlayerScreenTest {
     fun besideTheChatTheVideoIsCentred() {
         val store = MemorySettingsStore()
         show(store)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         for (width in ChatWidth.entries) {
             runBlocking { store.set(ChatSettings.width, width) }
             compose.waitForIdle()
@@ -605,7 +593,7 @@ class PlayerScreenTest {
     fun besideTheChatTheTitleRowLeavesTheVideosFirstRows() {
         val store = MemorySettingsStore()
         show(store)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         for (width in ChatWidth.entries) {
             runBlocking { store.set(ChatSettings.width, width) }
             compose.waitForIdle()
@@ -620,7 +608,7 @@ class PlayerScreenTest {
     fun theAdChipsStandAt44BesideEveryChat() {
         val store = MemorySettingsStore()
         show(store)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.runOnIdle { player.adState.value = AdState.AlternateSource("embed", 720) }
         for (width in ChatWidth.entries) {
             runBlocking { store.set(ChatSettings.width, width) }
@@ -634,11 +622,11 @@ class PlayerScreenTest {
     fun theScreenSaysWhenBackToLiveFails() {
         val ready = MasterResult.Ready("https://usher/luna.m3u8")
         show(answers = FakeResolver(ready, MasterResult.Failed(RuntimeException("usher"))), recordings = FakeRecordings(Recording.Readable("2958400574", "rec")))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.runOnIdle { viewModel.rewind(10_000) }
         compose.waitForIdle()
         compose.onNodeWithText("Back to live").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Can’t go back to live right now").assertExists()
         compose.onNodeWithText("Back to live").assertExists()
     }
@@ -648,22 +636,22 @@ class PlayerScreenTest {
     fun afterTheUnfollowQuestionTheFocusGoesBackToTheHeart() {
         show(follows = FakeFollows(followed))
         onTheHeart("Following")
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Cancel").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         compose.onNodeWithContentDescription("Following").assertIsFocused()
 
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertExists()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         compose.onNodeWithContentDescription("Following").assertIsFocused()
 
-        press(Key.DirectionCenter)
-        press(Key.DirectionRight)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionRight)
         compose.onNodeWithText("Unfollow").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Unfollow Luna?").assertDoesNotExist()
         compose.onNodeWithContentDescription("Follow").assertIsFocused()
     }
@@ -672,15 +660,15 @@ class PlayerScreenTest {
     @Test
     fun closingAPanelGivesStayHereTheFocus() {
         show(sessions = slowRaids)
-        press(Key.DirectionCenter)
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("setting-chat.shown").assertExists()
         says(raid)
         compose.onNodeWithTag("raid-stay").assertIsNotFocused()
-        press(Key.Back)
+        compose.press(Key.Back)
         compose.onNodeWithTag("setting-chat.shown").assertDoesNotExist()
         compose.onNodeWithTag("raid-stay").assertIsFocused()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithTag("raid-card").assertDoesNotExist()
         assertTrue(zaps.isEmpty())
         assertEquals(0, leaves)
@@ -707,13 +695,13 @@ class PlayerScreenTest {
     @Test
     fun backLeavesTheEndScreenEvenWithAPanelLeftOpen() {
         show(answers = FakeResolver(MasterResult.Ready("https://usher/luna.m3u8"), MasterResult.Offline))
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Chat").requestFocus()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.onNodeWithText("Position").assertExists()
         compose.runOnIdle { player.ended.tryEmit(Unit) }
         compose.waitForIdle()
-        press(Key.Back)
+        compose.press(Key.Back)
         assertEquals(1, leaves)
     }
 
@@ -742,7 +730,7 @@ class PlayerScreenTest {
     fun okOnTheErrorScreenTriesAgain() {
         show(answers = FakeResolver(MasterResult.Failed(RuntimeException("no network")), MasterResult.Ready("https://usher/luna.m3u8")))
         compose.onNodeWithText("Can’t open this stream").assertExists()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         assertEquals(1, player.played.size)
         compose.onNodeWithText("Can’t open this stream").assertDoesNotExist()
         assertTrue("no arrow pressed", zaps.isEmpty())
@@ -756,7 +744,7 @@ class PlayerScreenTest {
         show(store)
         compose.runOnIdle { player.adState.value = AdState.Waiting }
         compose.waitForIdle()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         // Compose lists the nodes in the order it draws them.
         val tags = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.TestTag), useUnmergedTree = true)
             .fetchSemanticsNodes().map { it.config[SemanticsProperties.TestTag] }
@@ -769,7 +757,7 @@ class PlayerScreenTest {
     fun aTickDrawsTheBarAndNotTheWholeScreen() {
         compose.mainClock.autoAdvance = true
         show()
-        press(Key.DirectionCenter)
+        compose.press(Key.DirectionCenter)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         val before = player.composed

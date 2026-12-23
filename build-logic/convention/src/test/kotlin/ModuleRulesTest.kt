@@ -22,4 +22,13 @@ class ModuleRulesTest {
         // A module can name itself: Android's test configurations do.
         assertEquals(listOf(":app", ":feature:search"), forbiddenDependencies(":feature:player", targets))
     }
+
+    @Test
+    fun theSharedTestHelpersNeverShip() {
+        val byConfiguration = mapOf(
+            "implementation" to listOf(":core:model", ":core:testing"), "api" to listOf(":core:model"),
+            "testImplementation" to listOf(":core:testing"), "testDebugImplementation" to listOf(":core:testing"), "debugAndroidTestImplementation" to listOf(":core:testing"),
+        )
+        assertEquals(listOf("implementation"), configurationsShippingTests(byConfiguration))
+    }
 }

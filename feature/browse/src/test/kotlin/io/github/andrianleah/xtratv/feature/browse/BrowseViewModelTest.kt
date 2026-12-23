@@ -11,13 +11,16 @@ import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.core.settings.StreamLanguagesSetting
+import io.github.andrianleah.xtratv.core.testing.HandClock
+import io.github.andrianleah.xtratv.core.testing.MainDispatcherRule
+import io.github.andrianleah.xtratv.core.testing.category
+import io.github.andrianleah.xtratv.core.testing.stream
 import io.github.andrianleah.xtratv.core.twitch.FollowedCategoriesSource
 import io.github.andrianleah.xtratv.core.twitch.LIVE_LIST_AGE_MS
 import io.github.andrianleah.xtratv.core.twitch.LiveStreamsSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
 import io.github.andrianleah.xtratv.core.twitch.TopCategoriesSource
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -26,25 +29,17 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 import java.time.Clock
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BrowseViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private fun stream(login: String) = LiveStream(login, login, login, null, "title", "Chess", 10, null, null)
-    private fun category(name: String, viewers: Int = 1_000) = Category(name, name, null, viewers)
 
     private class Account(var signedIn: Boolean = true) : SignedIn {
         override fun signedIn() = signedIn
@@ -71,16 +66,7 @@ class BrowseViewModelTest {
         clock: Clock = Clock.systemUTC(),
     ) = BrowseViewModel(live, top, followed, settings, account, saved, pending, clock)
 
-    /** The wall clock, moved by hand. */
-    private class HandClock(var ms: Long = 0) : Clock() {
-        override fun millis() = ms
-        override fun instant(): Instant = Instant.ofEpochMilli(ms)
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-        override fun withZone(zone: ZoneId): Clock = this
-    }
-
-    @Before fun setUp() = Dispatchers.setMain(dispatcher)
-    @After fun tearDown() = Dispatchers.resetMain()
+    @get:Rule val main = MainDispatcherRule(dispatcher)
 
     /** The order and the languages chosen last time are the first request's: nothing is asked before they are known. */
     @Test

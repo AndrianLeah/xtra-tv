@@ -1,11 +1,11 @@
 package io.github.andrianleah.xtratv.feature.update
 
-import io.github.andrianleah.xtratv.core.settings.SectionShape
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.navigation.Route
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.LocaleStrings
+import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
@@ -23,14 +23,12 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class AboutSectionTest {
     private val at = Instant.parse("2026-12-14T17:02:00Z").toEpochMilli()
 
