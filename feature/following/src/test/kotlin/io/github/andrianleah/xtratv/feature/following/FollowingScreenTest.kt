@@ -27,18 +27,30 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
+import androidx.navigation.compose.rememberNavController
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.FollowedChannel
+import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
 import io.github.andrianleah.xtratv.core.model.Page
 import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.Video
 import io.github.andrianleah.xtratv.core.model.VideoType
+import io.github.andrianleah.xtratv.core.navigation.FollowingRoute
 import io.github.andrianleah.xtratv.core.navigation.LocalTopNav
+import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.navigation.SearchRoute
+import io.github.andrianleah.xtratv.core.navigation.SignInRoute
 import io.github.andrianleah.xtratv.core.navigation.TopNav
+import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
+import io.github.andrianleah.xtratv.core.navigation.startOver
 import io.github.andrianleah.xtratv.core.player.ResumePositions
 import io.github.andrianleah.xtratv.core.settings.MemorySettingsStore
 import io.github.andrianleah.xtratv.core.testing.TvMode
@@ -48,6 +60,8 @@ import io.github.andrianleah.xtratv.core.twitch.FollowedChannelsSource
 import io.github.andrianleah.xtratv.core.twitch.FollowedLiveSource
 import io.github.andrianleah.xtratv.core.twitch.PendingFollows
 import io.github.andrianleah.xtratv.core.twitch.SignedIn
+import io.github.andrianleah.xtratv.core.twitch.TwitchGqlException
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,7 +88,53 @@ class FollowingScreenTest {
     private fun video(id: String, type: VideoType = VideoType.Archive) =
         Video(id, "Title $id", 3_725, "2026-12-16T20:00:00Z", 21_400, null, "luna", "Luna", type)
 
-    private val account = SignedIn { true }
+    private var signedIn = true
+    private val account = SignedIn { signedIn }
+
+    private fun following(source: FollowedLiveSource) = FollowingViewModel(
+        source, { _, _, _ -> Page(emptyList(), null) }, FollowedChannelsSource { emptyList() }, { _, _ -> emptyList() },
+        NoPositions, MemorySettingsStore(), account, SavedStateHandle(), PendingFollows(),
+    )
+
+    private lateinit var controller: NavHostController
+
+    /** Every screen the back stack has led to, by its route's name. */
+    private val shown = mutableListOf<String?>()
+
+    /** Following on a real back stack, where each list of who is live comes from [source]. */
+    private fun showOnABackStack(source: FollowedLiveSource) {
+        compose.setContent {
+            controller = rememberNavController()
+            TvMode {
+                XtraTvTheme {
+                    NavHost(controller, FollowingRoute) {
+                        composable<FollowingRoute> { entry ->
+                            FollowingScreen({ _, _ -> }, onSignedOut = { controller.signInAgain(entry) }, onChannel = {}, viewModel = viewModel { following(source) })
+                        }
+                        composable<PlayerRoute> {}
+                        composable<SignInRoute> {}
+                        dialog<UpdateRoute> {}
+                    }
+                }
+            }
+        }
+        compose.runOnIdle {
+            controller.addOnDestinationChangedListener { _, to, _ -> shown += to.route?.substringBefore('/')?.substringBefore('?')?.substringAfterLast('.') }
+        }
+    }
+
+    /** Twitch refuses the sign-in: the account has none left, and the request waiting for [this] fails. */
+    private fun CompletableDeferred<List<LiveStream>>.refuse() {
+        signedIn = false
+        completeExceptionally(TwitchGqlException("no followed channels in the answer"))
+    }
+
+    private fun assertSignInCameOnce() {
+        compose.waitForIdle()
+        assertEquals("$shown", listOf("SignInRoute"), shown.filter { it == "SignInRoute" })
+        assertEquals("$shown", "SignInRoute", shown.last())
+        assertEquals(null, controller.previousBackStackEntry)
+    }
 
     /** Following on [tabs], nobody live on the Live tab. */
     private fun showTabs(
@@ -153,23 +213,62 @@ class FollowingScreenTest {
     @Test
     fun theWatchedStreamHasTheFocusOnReturn() {
         // Opened "a" from the list, then zapped to "c" in the player: the list focuses "c" on return.
-        val viewModel = FollowingViewModel(
-            FollowedLiveSource { listOf(stream("a"), stream("b"), stream("c")) },
-            { _, _, _ -> Page(emptyList(), null) },
-            FollowedChannelsSource { emptyList() },
-            { _, _ -> emptyList() },
-            NoPositions,
-            MemorySettingsStore(),
-            account,
-            SavedStateHandle(),
-            PendingFollows(),
-        ).also { it.opened("a") }
+        val viewModel = following { listOf(stream("a"), stream("b"), stream("c")) }.also { it.opened("a") }
         compose.setContent {
             TvMode { XtraTvTheme { FollowingScreen(onOpen = { _, _ -> }, onSignedOut = {}, onChannel = {}, lastWatched = "c", viewModel = viewModel) } }
         }
         compose.waitForIdle()
 
         compose.onNodeWithTag("card-c").assertIsFocused()
+    }
+
+    @Test
+    fun aRefusedSignInLeadsToSignIn() {
+        val live = CompletableDeferred<List<LiveStream>>()
+        showOnABackStack { live.await() }
+
+        compose.runOnIdle { live.refuse() }
+
+        assertSignInCameOnce()
+    }
+
+    /** The dialog is not closed for it, and nothing asks Twitch again when it closes: Following is still on screen under it. */
+    @Test
+    fun aSignInRefusedUnderTheUpdateDialogLeadsToSignInOnceItCloses() {
+        val live = CompletableDeferred<List<LiveStream>>()
+        showOnABackStack { live.await() }
+        compose.runOnIdle { controller.navigate(UpdateRoute) }
+
+        compose.runOnIdle { live.refuse() }
+        compose.waitForIdle()
+        assertEquals("UpdateRoute", shown.last())
+
+        compose.runOnIdle { controller.popBackStack() }
+        assertSignInCameOnce()
+    }
+
+    /** A stream opened as Twitch refuses the sign-in plays on; Sign in comes after it, and not again once someone has signed in. */
+    @Test
+    fun aSignInRefusedAsAStreamOpensLeadsToSignInAfterIt() {
+        val live = CompletableDeferred<List<LiveStream>>()
+        showOnABackStack { if (signedIn && live.isCompleted) listOf(stream("a")) else live.await() }
+        compose.runOnIdle {
+            controller.navigate(PlayerRoute("luna"))
+            live.refuse()
+        }
+        compose.waitForIdle()
+        assertEquals("PlayerRoute", shown.last())
+
+        compose.runOnIdle { controller.popBackStack() }
+        assertSignInCameOnce()
+
+        compose.runOnIdle {
+            signedIn = true
+            controller.startOver(FollowingRoute, listOf(FollowingRoute))
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-a").assertIsFocused()
+        assertEquals("$shown", 1, shown.count { it == "SignInRoute" })
     }
 
     /** Opened "b", then a raid led to a channel the list does not have: Back focuses "b", not the first card. */

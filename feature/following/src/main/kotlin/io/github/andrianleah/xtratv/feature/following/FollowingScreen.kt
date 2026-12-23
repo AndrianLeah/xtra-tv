@@ -21,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
@@ -75,7 +75,11 @@ fun FollowingScreen(
         viewModel.start()
         onStopOrDispose { viewModel.stop() }
     }
-    LaunchedEffect(state) { if (state == FollowingState.SignedOut) onSignedOut() }
+    // Only the screen on top opens another: a sign-in refused under the update dialog leads to Sign in once that has closed.
+    LifecycleResumeEffect(state) {
+        if (state == FollowingState.SignedOut) onSignedOut()
+        onPauseOrDispose { }
+    }
     FollowingContent(
         state = state,
         lastOpened = viewModel.lastOpened,
