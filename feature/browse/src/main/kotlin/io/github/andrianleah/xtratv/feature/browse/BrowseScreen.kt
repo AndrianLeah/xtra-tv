@@ -16,9 +16,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.CategoryGrid
+import io.github.andrianleah.xtratv.core.designsystem.CategoryGridSkeleton
 import io.github.andrianleah.xtratv.core.designsystem.ChoicePanel
 import io.github.andrianleah.xtratv.core.designsystem.FocusedMessage
 import io.github.andrianleah.xtratv.core.designsystem.PagedContent
+import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 import io.github.andrianleah.xtratv.core.designsystem.ScreenScaffold
 import io.github.andrianleah.xtratv.core.designsystem.StreamGrid
 import io.github.andrianleah.xtratv.core.designsystem.StreamGridSkeleton
@@ -37,7 +39,6 @@ import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
 import io.github.andrianleah.xtratv.core.navigation.BrowseRoute
-import io.github.andrianleah.xtratv.core.designsystem.R as DesignR
 
 /** [onStream]: a live stream and the list it was opened from. [lastWatched]: as in Following, the stream the player showed last. */
 @Composable
@@ -120,6 +121,7 @@ internal fun BrowseContent(
             when (tab) {
                 BrowseTab.Live -> TabContent(
                     state.live, choices.listTakesFocus, retry,
+                    loading = { StreamGridSkeleton(top = space.gridTabs) },
                     empty = {
                         if (state.languages.isEmpty()) {
                             Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus)
@@ -140,6 +142,7 @@ internal fun BrowseContent(
                 }
                 BrowseTab.Categories -> TabContent(
                     state.categories, choices.listTakesFocus, retry,
+                    loading = { CategoryGridSkeleton(top = space.gridTabs) },
                     empty = { Message(stringResource(R.string.browse_empty), DesignR.drawable.ic_browse, choices.listTakesFocus) },
                 ) { categories, more ->
                     CategoryGrid(
@@ -149,6 +152,7 @@ internal fun BrowseContent(
                 }
                 BrowseTab.Followed -> TabContent(
                     state.followed ?: Paged.Loading, choices.listTakesFocus, retry,
+                    loading = { CategoryGridSkeleton(top = space.gridTabs) },
                     empty = {
                         Message(
                             stringResource(R.string.browse_followed_none_title), DesignR.drawable.ic_browse, choices.listTakesFocus,
@@ -166,18 +170,19 @@ internal fun BrowseContent(
     }
 }
 
-/** A tab's list: placeholders while it loads, then its items and what follows them, or a message. */
+/** A tab's list: [loading]'s placeholders while it loads, then its items and what follows them, or a message. */
 @Composable
 private fun <T> TabContent(
     state: Paged<T>,
     takeFocus: Boolean,
     onRetry: () -> Unit,
+    loading: @Composable () -> Unit,
     empty: @Composable () -> Unit,
     ready: @Composable (List<T>, More) -> Unit,
 ) {
     PagedContent(
         state,
-        loading = { StreamGridSkeleton(top = XtraTheme.space.gridTabs) },
+        loading = loading,
         empty = empty,
         unreachable = {
             Message(

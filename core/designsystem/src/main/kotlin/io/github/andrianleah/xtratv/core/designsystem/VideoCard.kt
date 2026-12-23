@@ -114,11 +114,11 @@ private fun VideoCardFrame(
     val tones = remember(brand) { XtraTheme.focus(brand) }
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val progress by animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
+    val progress = animateFloatAsState(if (focused) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "focus")
     Column(
         modifier
             .size(XtraTheme.size.cardWidth, XtraTheme.size.cardVideo)
-            .focusGlow(progress, tones, brand)
+            .focusGlow({ progress.value }, tones, brand)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(XtraTheme.space.cardText),
     ) {

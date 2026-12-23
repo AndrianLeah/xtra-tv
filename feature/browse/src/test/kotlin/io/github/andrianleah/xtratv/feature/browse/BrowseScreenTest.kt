@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -27,9 +29,9 @@ import io.github.andrianleah.xtratv.core.designsystem.px
 import io.github.andrianleah.xtratv.core.model.Category
 import io.github.andrianleah.xtratv.core.model.LiveStream
 import io.github.andrianleah.xtratv.core.model.More
+import io.github.andrianleah.xtratv.core.model.Paged
 import io.github.andrianleah.xtratv.core.model.StreamLanguage
 import io.github.andrianleah.xtratv.core.model.StreamOrder
-import io.github.andrianleah.xtratv.core.model.Paged
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -398,5 +400,17 @@ class BrowseScreenTest {
         compose.runOnIdle { state.value = state.value.copy(tab = BrowseTab.Categories, categories = categories("Chess", more = More.Failed)) }
         compose.waitForIdle()
         compose.onNodeWithTag("more-failed").assertTextEquals("Couldn’t load more categories")
+    }
+
+    /** While they load, the categories show the places of box art (sixteen, as in Show all), not of streams. */
+    @Test
+    fun categoriesLoadWithTheirOwnPlaceholders() {
+        val state = mutableStateOf(BrowseState(tab = BrowseTab.Categories))
+        show(state)
+        compose.onAllNodesWithTag("grid-placeholder").assertCountEquals(16)
+        compose.runOnIdle { state.value = BrowseState(tab = BrowseTab.Followed, followed = Paged.Loading) }
+        compose.onAllNodesWithTag("grid-placeholder").assertCountEquals(16)
+        compose.runOnIdle { state.value = BrowseState(tab = BrowseTab.Live) }
+        compose.onAllNodesWithTag("grid-placeholder").assertCountEquals(8)
     }
 }

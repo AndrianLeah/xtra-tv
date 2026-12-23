@@ -17,6 +17,10 @@ data class SavedPosition(val ms: Long, val savedAtMs: Long)
 interface ResumePositions {
     suspend fun get(videoId: String): Long?
 
+    /** The position of each of [videoIds] that has one: a store reads them all at once. */
+    suspend fun all(videoIds: Collection<String>): Map<String, Long> =
+        videoIds.mapNotNull { id -> get(id)?.let { id to it } }.toMap()
+
     /** [get]'s position with the time it was saved, to weigh it against Twitch's; a store that keeps no time says 0. */
     suspend fun entry(videoId: String): SavedPosition? = get(videoId)?.let { SavedPosition(it, savedAtMs = 0) }
 
@@ -27,15 +31,14 @@ interface ResumePositions {
     suspend fun set(videoId: String, ms: Long, durationMs: Long)
 }
 
-/** How much of a [lengthSeconds] video was watched, 0 to 1, from where it was left; null when no position is saved or the length is unknown. */
-suspend fun ResumePositions.share(videoId: String, lengthSeconds: Int): Float? {
-    val ms = get(videoId) ?: return null
-    return if (lengthSeconds <= 0) null else (ms / (lengthSeconds * 1_000f)).coerceIn(0f, 1f)
-}
+/** How much of a [lengthSeconds] video was watched, 0 to 1, when it was left at [ms]; null when the length is unknown. */
+internal fun watchedShare(ms: Long, lengthSeconds: Int): Float? =
+    if (lengthSeconds <= 0) null else (ms / (lengthSeconds * 1_000f)).coerceIn(0f, 1f)
 
 /** Each of [videos]' watched share by id, skipping the videos with none; empty if the positions cannot be read. */
 suspend fun ResumePositions.shares(videos: List<Video>): Map<String, Float> = quietly {
-    videos.mapNotNull { video -> share(video.id, video.lengthSeconds)?.let { video.id to it } }.toMap()
+    val saved = all(videos.map { it.id })
+    videos.mapNotNull { video -> saved[video.id]?.let { watchedShare(it, video.lengthSeconds) }?.let { video.id to it } }.toMap()
 }.orEmpty()
 
 /** Worth offering to resume: past the first minute, and before the last 5 % (the credits, the raid) when the length is known (not 0). */
@@ -51,6 +54,11 @@ class DataStoreResumePositions(
     private val nowMs: () -> Long = System::currentTimeMillis,
 ) : ResumePositions {
     override suspend fun get(videoId: String): Long? = store.data.first()[key(videoId)]
+
+    override suspend fun all(videoIds: Collection<String>): Map<String, Long> {
+        val prefs = store.data.first()
+        return videoIds.mapNotNull { id -> prefs[key(id)]?.let { id to it } }.toMap()
+    }
 
     override suspend fun entry(videoId: String): SavedPosition? {
         val prefs = store.data.first()

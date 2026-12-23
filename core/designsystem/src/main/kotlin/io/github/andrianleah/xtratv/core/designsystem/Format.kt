@@ -11,7 +11,8 @@ import java.util.Locale
 fun formatViewers(count: Int, locale: Locale): String {
     if (count < 1_000) return count.toString()
     val format = DecimalFormat("0.#", DecimalFormatSymbols.getInstance(locale)).apply { roundingMode = RoundingMode.HALF_UP }
-    return if (count < 1_000_000) format.format(count / 1_000.0) + "K" else format.format(count / 1_000_000.0) + "M"
+    // From here on thousands would round to 1000K.
+    return if (count < 999_950) format.format(count / 1_000.0) + "K" else format.format(count / 1_000_000.0) + "M"
 }
 
 /** How long the stream has been live: 1:12:03, or 12:03 under an hour; empty when unknown. */
