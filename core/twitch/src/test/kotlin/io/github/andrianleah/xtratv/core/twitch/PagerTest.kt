@@ -310,6 +310,28 @@ class PagerTest {
         assertEquals(Paged.Ready(listOf("a", "b"), More.End), pager.state.value)
     }
 
+    /** Try again under the list may have the focus: a refresh would take it away, so the list waits for the press, however old. */
+    @Test
+    fun noRefreshWhileTryAgainIsOffered() = runTest {
+        val (pager, fake) = pager(page("a", next = "c1"), { error("down") }, page("b", next = "c2"), page("z"))
+        pager.load()
+        runCurrent()
+        pager.more()
+        runCurrent()
+        now = 1_001
+        pager.refresh(ageMs = 1_000)
+        runCurrent()
+        assertEquals(listOf(null, "c1"), fake.cursors)
+        assertEquals(Paged.Ready(listOf("a"), More.Failed), pager.state.value)
+
+        pager.retry()
+        runCurrent()
+        assertEquals(Paged.Ready(listOf("a", "b"), More.Idle), pager.state.value)
+        pager.refresh(ageMs = 1_000)
+        runCurrent()
+        assertEquals("once the page is there the list is as old as it was", Paged.Ready(listOf("z"), More.End), pager.state.value)
+    }
+
     /** The next page the person asks for comes first: the refresh on its way is dropped, and never lands over it. */
     @Test
     fun theNextPageComesBeforeARefresh() = runTest {

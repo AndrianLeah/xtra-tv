@@ -64,10 +64,13 @@ class Pager<T>(
      * Asks again, quietly, a list that started more than [ageMs] ago, as far as it was loaded, so whoever was down in it
      * keeps their place. What shows stays until the whole answer is there, and for good when a page of it fails. Nothing
      * while a page loads; a next page asked for meanwhile ([more]) comes first, and the list stays as old as it was.
+     * Nothing after a next page that failed, either: Try again may have the focus, and a new list would take it away, so
+     * the list waits for [retry].
      */
     fun refresh(ageMs: Long) {
         val shown = mutableState.value
-        if (job?.isActive == true || shown !is Paged.Ready && shown != Paged.Empty || nowMs() - startedMs <= ageMs) return
+        val whole = shown == Paged.Empty || shown is Paged.Ready && shown.more != More.Failed
+        if (job?.isActive == true || !whole || nowMs() - startedMs <= ageMs) return
         job = scope.launch {
             var fresh = emptyList<T>()
             var next: String? = null
