@@ -44,8 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.Poll
 import io.github.andrianleah.xtratv.core.watch.PollStatus
 import io.github.andrianleah.xtratv.core.watch.Prediction
@@ -271,5 +271,5 @@ internal fun share(part: Long, total: Long): Float = if (total > 0) (part.toFloa
 /** Rounded to the nearest, as Twitch shows shares. */
 internal fun percent(part: Long, total: Long, locale: Locale): String = formatPercent((share(part, total) * 100).roundToInt(), locale)
 
-/** As the quantity of a plural, and for [formatViewers]. */
+/** As the quantity of a plural, and for [countText]. */
 internal fun Long.quantity(): Int = coerceIn(0, Int.MAX_VALUE.toLong()).toInt()

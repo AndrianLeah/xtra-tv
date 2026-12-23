@@ -18,8 +18,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
+import io.github.andrianleah.xtratv.core.designsystem.countText
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
-import io.github.andrianleah.xtratv.core.designsystem.formatViewers
 import io.github.andrianleah.xtratv.core.watch.Prediction
 import io.github.andrianleah.xtratv.core.watch.PredictionOutcome
 import io.github.andrianleah.xtratv.core.watch.PredictionStatus
@@ -74,7 +74,7 @@ internal fun PredictionCard(
                                 Icon(painterResource(DesignR.drawable.ic_check), stringResource(R.string.prediction_winner), tint = color, modifier = Modifier.size(XtraTheme.size.iconSmall))
                             }
                         }
-                        val points = pluralStringResource(R.plurals.prediction_points, outcome.points.quantity(), formatViewers(outcome.points.quantity(), locale))
+                        val points = countText(R.plurals.prediction_points, outcome.points.quantity())
                         val people = pluralStringResource(R.plurals.prediction_people, outcome.users, NumberFormat.getIntegerInstance(locale).format(outcome.users))
                         Text("$points · $people", style = MaterialTheme.typography.bodySmall, color = colors.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

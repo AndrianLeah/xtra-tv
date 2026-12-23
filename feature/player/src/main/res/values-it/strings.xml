@@ -108,6 +108,7 @@
     <string name="prediction_winner">Vincitore</string>
     <plurals name="prediction_points">
         <item quantity="one">%1$s punto</item>
+        <item quantity="many">%1$s di punti</item>
         <item quantity="other">%1$s punti</item>
     </plurals>
     <plurals name="prediction_people">

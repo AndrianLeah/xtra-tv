@@ -68,6 +68,8 @@ class LiveCardsTest {
         PredictionCard(prediction, nowMs = 0, Modifier, collapsed, buttons = false, onCollapse = {}, onClose = {})
     }
 
+    private fun showPoints(points: Long) = showPrediction(prediction.copy(outcomes = listOf(PredictionOutcome("y", "Yes", points, 318, "BLUE"))))
+
     private fun seen(text: String) = compose.onNodeWithText(text).assertExists()
     private fun notSeen(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
 
@@ -112,6 +114,21 @@ class LiveCardsTest {
     fun anOpenPredictionSaysWhenItCloses() {
         showPrediction()
         listOf("Prediction ·", "closes in 1:12", "Yes", "71%", "412K points · 318 people", "No", "29%", "168K points · 1 person").forEach(::seen)
+    }
+
+    /** The points take the form of what is read, 4,2K, and not of the 4 201 behind it. */
+    @Test
+    @Config(qualifiers = "ru-w960dp-h540dp-xhdpi")
+    fun pointsWrittenShortTakeTheFormOfWhatIsRead() {
+        showPoints(4_201)
+        seen("4,2K баллов · 318 человек")
+    }
+
+    @Test
+    @Config(qualifiers = "fr-w960dp-h540dp-xhdpi")
+    fun aMillionPointsInFrenchTakeTheirOwnForm() {
+        showPoints(1_250_000)
+        seen("1,3M de points · 318 personnes")
     }
 
     @Test

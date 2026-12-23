@@ -108,6 +108,7 @@
     <string name="prediction_winner">Gagnant</string>
     <plurals name="prediction_points">
         <item quantity="one">%1$s point</item>
+        <item quantity="many">%1$s de points</item>
         <item quantity="other">%1$s points</item>
     </plurals>
     <plurals name="prediction_people">
