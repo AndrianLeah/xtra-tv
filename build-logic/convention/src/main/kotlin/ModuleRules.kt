@@ -34,5 +34,5 @@ internal fun configurationsShippingTests(byConfiguration: Map<String, List<Strin
 
 /** The modules among [targets] that [module] must not depend on. */
 internal fun forbiddenDependencies(module: String, targets: List<String>): List<String> = targets.filter { target ->
-    target != module && (module == ":core:model" || target == ":app" || target.startsWith(":feature:"))
+    target != module && (module == ":core:model" || target == ":app" || (module != ":app" && target.startsWith(":feature:")))
 }

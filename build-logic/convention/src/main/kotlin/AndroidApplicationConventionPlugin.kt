@@ -19,6 +19,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             testOptions.unitTests.isIncludeAndroidResources = true
         }
         configureKotlin()
+        enforceModuleRules()
         dependencies {
             add("testImplementation", libs.findLibrary("junit").get())
         }

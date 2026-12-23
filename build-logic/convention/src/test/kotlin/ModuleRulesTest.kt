@@ -24,6 +24,11 @@ class ModuleRulesTest {
     }
 
     @Test
+    fun theAppDependsOnTheFeaturesToo() {
+        assertEquals(emptyList<String>(), forbiddenDependencies(":app", targets))
+    }
+
+    @Test
     fun theSharedTestHelpersNeverShip() {
         val byConfiguration = mapOf(
             "implementation" to listOf(":core:model", ":core:testing"), "api" to listOf(":core:model"),
