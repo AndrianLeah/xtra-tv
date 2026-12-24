@@ -12,18 +12,18 @@
   <a href="https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk">Download APK</a>
 </p>
 
-![Following: nine channels live, in a grid of previews four across, with lunaplays in focus](docs/images/following.webp)
+![Following: nine channels live, in a grid of previews four across, with lunaplays in focus, under the tabs Live, Videos and Channels](docs/images/following.webp)
 
 ## Watch, don't wait
 
-- **No ads, and no breaks.** When Twitch starts an ad break, the stream keeps playing from the channel's recording, about 15 seconds behind, and the chat stays live. Back to live is one press away. When the channel raids another, the player goes along at the end of Twitch's countdown, unless you choose Stay here.
+- **No ads, and no breaks.** When Twitch starts an ad break, the stream keeps playing from the channel's recording, about 15 seconds behind, and the chat stays live. Back to live is there when you want it. When the channel raids another, the player goes along at the end of Twitch's countdown, unless you choose Stay here.
 - **The people you follow, first.** Xtra TV opens on who is live now, four across. When nobody is, it shows who is popular. Their latest videos, and every channel you follow, offline too, are one tab away; the heart on a channel's page or in the player follows a new one. Browse, Search, channels, past broadcasts and clips are a press away.
 - **The chat where you want it.** Beside the video, or over it, see-through or solid, on the side and at the size you choose. BTTV, 7TV and FFZ emotes, animated too. Polls and predictions show in it live; past broadcasts replay their chat.
 - **Points while you watch.** Channel points are claimed by themselves.
 - **Past broadcasts at your pace.** Past broadcasts and clips play at 1×, 1.25×, 1.5× or 2×. A past broadcast's chapters list the categories it went through; pressing one goes to where it starts.
 - **One TV, the whole house.** Up to five people, each with their own sign-in, settings and place in every past broadcast, kept on Twitch too.
 
-<img src="docs/images/player.webp" alt="The player: a live stream beside its chat, with the controls as a group of buttons" width="49%"> <img src="docs/images/whos-watching.webp" alt="Who's watching?: a shape and a colour for each person on the TV" width="49%">
+<img src="docs/images/player.webp" alt="The player: a live stream beside its chat, with the controls as a group of buttons and the heart that follows the channel" width="49%"> <img src="docs/images/whos-watching.webp" alt="Who's watching?: a shape and a colour for each person on the TV" width="49%">
 
 ## Install
 

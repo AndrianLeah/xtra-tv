@@ -1,7 +1,6 @@
 // The light on the GPU: light.js's renderLight as a fragment shader, one pixel per step, for every frame of the motion.
-// It reads the same noise tables as the CPU and sums the same light in linear light; light.js gives it each scene
-// (shaderScene) and keeps the CPU's render as the reference and the fallback.
-import { dust22, dust6, rays21, rays5 } from "./light-noise.js";
+// It sums the same light as the CPU, in linear light; light.js gives it each scene (shaderScene), with the noise tables
+// in it, and keeps the CPU's render as the reference and the fallback.
 
 const SHADES = 4;
 
@@ -27,7 +26,6 @@ uniform vec3 colour[2];    // linear
 uniform vec3 white;
 uniform float light;
 uniform float flare;
-uniform vec3 fadeTop;      // from, to, on
 uniform vec3 fadeBottom;   // from, to, on
 uniform vec4 shade[${SHADES}];    // cx, cy, rx, ry
 uniform float depth[${SHADES}];
@@ -98,7 +96,6 @@ void main() {
   float e0 = beam(p, source[0], along[0], shape[0], decay[0]);
   float e1 = beam(p, source[1], along[1], shape[1], decay[1]);
   float k = 1.0;
-  if (fadeTop.z > 0.5) k *= smoothstep(fadeTop.x, fadeTop.y, y);
   if (fadeBottom.z > 0.5) k *= 1.0 - smoothstep(fadeBottom.x, fadeBottom.y, y);
   for (int n = 0; n < ${SHADES}; n++) {
     vec4 s = shade[n];
@@ -118,7 +115,7 @@ void main() {
 }`;
 
 /** The noise tables as a 64 x 66 RGBA texture, each value in 16 bits (red the high byte, green the low). */
-function noiseTexels() {
+function noiseTexels(noise) {
   const texels = new Uint8Array(64 * 66 * 4);
   const put = (column, row, value) => {
     const n = Math.round(value * 65535);
@@ -127,8 +124,10 @@ function noiseTexels() {
     texels[at + 1] = n & 255;
     texels[at + 3] = 255;
   };
-  [dust6, dust22].forEach((dust, which) => dust.forEach((v, n) => put(which * 32 + (n & 31), n >> 5, v)));
-  [rays5, rays21].forEach((rays, which) => rays.forEach((v, n) => put(n, 64 + which, v)));
+  noise.forEach(({ rays, dust }, which) => {
+    dust.forEach((v, n) => put(which * 32 + (n & 31), n >> 5, v));
+    rays.forEach((v, n) => put(n, 64 + which, v));
+  });
   return texels;
 }
 
@@ -169,14 +168,13 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true, onRestored
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 66, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTexels());
   for (const [name, value] of [["TEXTURE_MIN_FILTER", "NEAREST"], ["TEXTURE_MAG_FILTER", "NEAREST"], ["TEXTURE_WRAP_S", "CLAMP_TO_EDGE"], ["TEXTURE_WRAP_T", "CLAMP_TO_EDGE"]]) {
     gl.texParameteri(gl.TEXTURE_2D, gl[name], gl[value]);
   }
 
   const at = (name) => gl.getUniformLocation(program, name);
   const u = Object.fromEntries(
-    ["tables", "pitch", "top", "rows", "source", "along", "shape", "decay", "colour", "white", "light", "flare", "fadeTop", "fadeBottom", "shade", "depth", "dither"]
+    ["tables", "pitch", "top", "rows", "source", "along", "shape", "decay", "colour", "white", "light", "flare", "fadeBottom", "shade", "depth", "dither"]
       .map((name) => [name, at(name)]),
   );
   gl.uniform1i(u.tables, 0);
@@ -184,6 +182,7 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true, onRestored
   gl.blendFunc(gl.ONE, gl.ONE); // two lights on screen at once add up
 
   let lost = false;
+  let uploaded = null; // the noise the texture holds
   // preventDefault: the browser may then restore the context, and the page hears of it.
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
@@ -210,6 +209,10 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true, onRestored
       gl.uniform1f(u.rows, canvas.height);
       gl.uniform1f(u.dither, dither ? 1 : 0);
       for (const scene of scenes) {
+        if (scene.noise !== uploaded) {
+          uploaded = scene.noise;
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 66, 0, gl.RGBA, gl.UNSIGNED_BYTE, noiseTexels(uploaded));
+        }
         gl.uniform1f(u.pitch, scene.step);
         gl.uniform1f(u.top, scene.top);
         gl.uniform2fv(u.source, scene.beams.flatMap((b) => b.a));
@@ -220,7 +223,6 @@ export function glPainter(canvas, onLost = () => {}, { webgl2 = true, onRestored
         gl.uniform3fv(u.white, scene.white);
         gl.uniform1f(u.light, scene.light);
         gl.uniform1f(u.flare, scene.flare);
-        gl.uniform3fv(u.fadeTop, scene.fadeTop ? [...scene.fadeTop, 1] : [0, 1, 0]);
         gl.uniform3fv(u.fadeBottom, scene.fadeBottom ? [...scene.fadeBottom, 1] : [0, 1, 0]);
         const shades = [];
         const depths = [];

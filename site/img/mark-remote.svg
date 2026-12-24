@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72">
+  <defs>
+    <clipPath id="tile"><rect x="18" y="18" width="72" height="72" rx="20"/></clipPath>
+    <linearGradient id="steep" gradientUnits="userSpaceOnUse" x1="36" y1="18" x2="77" y2="90">
+      <stop offset="0" stop-color="#C4A8FF"/><stop offset="0.4" stop-color="#7A3CFA"/><stop offset="1" stop-color="#4323B4"/>
+    </linearGradient>
+    <linearGradient id="flat" gradientUnits="userSpaceOnUse" x1="90" y1="30" x2="18" y2="69">
+      <stop offset="0" stop-color="#FFA6EC"/><stop offset="0.42" stop-color="#E637B6"/><stop offset="1" stop-color="#7A1784"/>
+    </linearGradient>
+    <linearGradient id="cross" gradientUnits="userSpaceOnUse" x1="58.21" y1="39.79" x2="48.71" y2="61.97">
+      <stop offset="0" stop-color="#FFF3FE"/><stop offset="1" stop-color="#DC8CFF"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path d="M24.12,-3.46 L122.64,121.55 L80.85,145.35 L23.6,-3.16 Z" fill="url(#steep)"/>
+    <path d="M113.16,18.17 L-18.09,107.36 L-33.84,78.27 L112.56,17.06 Z" fill="url(#flat)"/>
+    <path d="M66.28,50.03 L58.21,39.79 L42.66,46.29 L48.71,61.97 Z" fill="url(#cross)"/>
+  </g>
+</svg>

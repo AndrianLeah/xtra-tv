@@ -1,0 +1,1357 @@
+/* The hero that works: a TV, the remote beside it and the light that crosses on its OK.
+   Three layouts, that hero.js reads from --herotv-mode: `wide`, the remote beside the TV, that opens out over the page's
+   words; `stack`, the pad under the TV; `zoom`, the same on a phone, whose TV is a window on what has the focus.
+   Lengths are steps of tokens.css's spacing (--step, 4 px), as in style.css; inside the remote, --herotv-pad-unit is
+   a 180th of its pad, and over the TV --herotv-app-px is one px of the app. Times are shares of the springs'. */
+
+@property --herotv-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000000;
+}
+
+.herotv {
+  --herotv-mode: stack;
+  --herotv-fold: 100vh;
+  --herotv-pad-full: calc(var(--step) * 45);
+  --herotv-pad: calc(var(--step) * 50);
+  --herotv-button: calc(var(--step) * 11);
+  /* The height of a key under the open TV, and of Download in a window lying down. */
+  --herotv-pill-side: calc(var(--step) * 13);
+  /* One step up from what it lies on. */
+  --herotv-pad-colour: var(--md-sys-color-surface-container-high);
+  --herotv-corner: var(--md-sys-shape-corner-large);
+  /* How long what comes back waits for what leaves. */
+  --herotv-back-wait: calc(var(--md-sys-motion-spring-fast-effects-duration) * 0.85);
+}
+
+@supports (height: 100svh) {
+  .herotv {
+    --herotv-fold: 100svh;
+  }
+}
+
+/* The index stays over the page: over the TV that scrolls under it, and over every other part's own layers. */
+.js .herotv .index {
+  z-index: 3;
+}
+
+/* ---------------------------------------------------------------- the words */
+
+.herotv-stage {
+  width: 100%;
+  max-width: var(--content-max);
+}
+
+/* The headline's column decides its size: the largest of the scale that stays on its lines. How wide its words are makes
+   three groups of languages: German, those as long as the Italian, and the others. */
+.herotv-head {
+  container: herotv-head / inline-size;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) {
+  /* As high as the largest, so that the TV stands in the same place in every language. */
+  .herotv-head {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: var(--herotv-head-high);
+  }
+}
+
+.herotv .herotv-title {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+.herotv-lead,
+.herotv-note {
+  text-wrap: balance;
+}
+
+.herotv-note {
+  margin-top: var(--xtra-space-step-2);
+}
+
+.herotv-short,
+.herotv-hint {
+  display: none;
+}
+
+/* Above the TV's light, which would tint it. */
+.herotv .herotv-download {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------- the TV */
+
+.herotv-cell {
+  position: relative;
+  width: 100%;
+}
+
+.herotv-frame {
+  position: relative;
+  z-index: 1;
+  container-type: inline-size;
+  border-radius: var(--herotv-corner);
+  transform-origin: 0 0;
+}
+
+/* Its line is drawn over the screen, and over the window on a phone. */
+.herotv-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.herotv-window {
+  position: relative;
+  border-radius: inherit;
+}
+
+.herotv-pan {
+  border-radius: inherit;
+  transform-origin: 0 0;
+}
+
+.herotv .herotv-tv {
+  margin: 0;
+  border-radius: inherit;
+}
+
+.herotv-tv::after {
+  content: none;
+}
+
+.herotv-now {
+  display: none;
+}
+
+/* The light it gives off: the colour of what has the focus, brightest beside it, gone a quarter of the TV's width
+   away. hero.js draws the rim's mask once, with a dither; only the spot moves. */
+.herotv-glow {
+  position: absolute;
+  inset: calc(var(--herotv-glow-y, 44.4444%) * -1) -25%;
+  overflow: hidden;
+  -webkit-mask: var(--herotv-rim, linear-gradient(transparent, transparent)) center / 100% 100% no-repeat;
+  mask: var(--herotv-rim, linear-gradient(transparent, transparent)) center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition:
+    --herotv-light var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration),
+    opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.herotv-glow.is-lit {
+  opacity: 1;
+}
+
+.herotv-spot,
+.herotv-rim {
+  position: absolute;
+  background: var(--herotv-light);
+}
+
+.herotv-rim {
+  inset: 0;
+  opacity: 0.08;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+/* A Gauss curve, as wide as a card's light is on the wall behind. */
+.herotv-spot {
+  left: 50%;
+  top: 50%;
+  width: 90%;
+  aspect-ratio: 1;
+  margin: -45% 0 0 -45%;
+  opacity: 0.58;
+  -webkit-mask: radial-gradient(closest-side, rgb(0 0 0 / 1), rgb(0 0 0 / 0.956) 10%, rgb(0 0 0 / 0.835) 20%, rgb(0 0 0 / 0.667) 30%, rgb(0 0 0 / 0.487) 40%, rgb(0 0 0 / 0.325) 50%, rgb(0 0 0 / 0.198) 60%, rgb(0 0 0 / 0.11) 70%, rgb(0 0 0 / 0.056) 80%, rgb(0 0 0 / 0.02) 90%, transparent);
+  mask: radial-gradient(closest-side, rgb(0 0 0 / 1), rgb(0 0 0 / 0.956) 10%, rgb(0 0 0 / 0.835) 20%, rgb(0 0 0 / 0.667) 30%, rgb(0 0 0 / 0.487) 40%, rgb(0 0 0 / 0.325) 50%, rgb(0 0 0 / 0.198) 60%, rgb(0 0 0 / 0.11) 70%, rgb(0 0 0 / 0.056) 80%, rgb(0 0 0 / 0.02) 90%, transparent);
+  transition:
+    transform var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration),
+    opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.herotv.is-watching .herotv-spot {
+  opacity: 0.5;
+}
+
+/* ---------------------------------------------------------------- the follow heart, in the app: its place on the TV */
+
+.herotv-heart {
+  --herotv-app-px: calc(100cqw / 1920);
+  --herotv-heart-side: calc(80 * var(--herotv-app-px));
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: var(--herotv-heart-side);
+  height: var(--herotv-heart-side);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    visibility 0s var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.herotv-heart.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) var(--herotv-after, 0ms);
+}
+
+.herotv-heart:hover .follow-heart-shape {
+  fill: var(--md-sys-color-surface-bright);
+}
+
+.herotv-heart[aria-pressed="true"] .follow-heart-shape {
+  fill: var(--xtra-color-follow);
+}
+
+.herotv-heart::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--herotv-reach, 0px) * -1);
+}
+
+/* ---------------------------------------------------------------- the remote */
+
+.herotv-remote {
+  --herotv-pad-unit: calc(var(--herotv-pad) / 180);
+  position: relative;
+}
+
+.herotv-body {
+  position: relative;
+}
+
+.herotv-pad {
+  position: relative;
+  width: var(--herotv-pad);
+  height: var(--herotv-pad);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--herotv-pad-colour);
+}
+
+.herotv :is(.herotv-arrow, .herotv-ok, .herotv-key) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  color: var(--md-sys-color-on-surface);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.herotv :is(.herotv-arrow, .herotv-ok, .herotv-key) > * {
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+
+.herotv-arrow {
+  --herotv-arrow-x: 90;
+  --herotv-arrow-y: 90;
+  --herotv-arrow-side: max(var(--herotv-button), calc(44 * var(--herotv-pad-unit)));
+  position: absolute;
+  left: calc(var(--herotv-arrow-x) * var(--herotv-pad-unit) - var(--herotv-arrow-side) / 2);
+  top: calc(var(--herotv-arrow-y) * var(--herotv-pad-unit) - var(--herotv-arrow-side) / 2);
+  width: var(--herotv-arrow-side);
+  height: var(--herotv-arrow-side);
+}
+
+/* The whole quarter of the pad presses its arrow. */
+.herotv-arrow::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--herotv-arrow-side) / 2 - var(--herotv-arrow-x) * var(--herotv-pad-unit));
+  top: calc(var(--herotv-arrow-side) / 2 - var(--herotv-arrow-y) * var(--herotv-pad-unit));
+  width: var(--herotv-pad);
+  height: var(--herotv-pad);
+  border-radius: var(--md-sys-shape-corner-full);
+  clip-path: polygon(var(--herotv-quarter));
+}
+
+.herotv-arrow.is-up {
+  --herotv-arrow-y: 25;
+  --herotv-quarter: 0 0, 100% 0, 50% 50%;
+}
+
+.herotv-arrow.is-down {
+  --herotv-arrow-y: 155;
+  --herotv-quarter: 0 100%, 100% 100%, 50% 50%;
+}
+
+.herotv-arrow.is-left {
+  --herotv-arrow-x: 25;
+  --herotv-quarter: 0 0, 0 100%, 50% 50%;
+}
+
+.herotv-arrow.is-right {
+  --herotv-arrow-x: 155;
+  --herotv-quarter: 100% 0, 100% 100%, 50% 50%;
+}
+
+.herotv-arrow svg {
+  z-index: 1;
+  width: calc(31.2 * var(--herotv-pad-unit));
+  height: calc(31.2 * var(--herotv-pad-unit));
+  fill: currentColor;
+  transition: fill var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.herotv-disc {
+  width: calc(44 * var(--herotv-pad-unit));
+  height: calc(44 * var(--herotv-pad-unit));
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-inverse-surface);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration),
+    transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration);
+}
+
+@media (hover: hover) {
+  .herotv-arrow:hover .herotv-disc {
+    opacity: 0.14;
+    transform: none;
+  }
+}
+
+.herotv-arrow.is-pressed .herotv-disc {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration);
+}
+
+.herotv-arrow.is-pressed svg {
+  fill: var(--md-sys-color-inverse-on-surface);
+}
+
+.herotv-ok {
+  position: absolute;
+  inset: calc(50 * var(--herotv-pad-unit));
+  z-index: 1;
+}
+
+.herotv-ok svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--md-sys-color-primary);
+}
+
+.herotv-ok span {
+  z-index: 1;
+  color: var(--md-sys-color-on-primary);
+}
+
+.herotv-key {
+  position: absolute;
+  background: var(--herotv-pad-colour);
+  transition: scale var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration);
+}
+
+.herotv-key.is-pressed {
+  scale: 0.88;
+}
+
+.herotv-key::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--md-sys-color-on-surface);
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+@media (hover: hover) {
+  .herotv-key:hover::before {
+    opacity: 0.08;
+  }
+}
+
+.herotv-key.is-pressed::before {
+  opacity: 0.18;
+}
+
+.herotv-key svg {
+  width: 46.875%;
+  height: 46.875%;
+  fill: currentColor;
+}
+
+/* Followed: the empty heart fills with red from its middle. */
+.herotv-key .herotv-heart-full {
+  fill: var(--xtra-color-follow);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration);
+}
+
+.herotv-key[aria-pressed="true"] .herotv-heart-full {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.herotv-key .herotv-heart-empty {
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.herotv-key[aria-pressed="true"] .herotv-heart-empty {
+  opacity: 0;
+}
+
+.herotv-mark {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the keys under the open TV */
+
+/* Until hero.js has put them in their place: they would jump there. */
+.herotv:not(.is-placed) > .herotv-keys {
+  visibility: hidden;
+}
+
+.herotv > .herotv-keys {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--herotv-keys-y, 0);
+  z-index: 1;
+  display: none;
+}
+
+
+/* ================================================================ wide: the remote beside the TV */
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) {
+  .herotv {
+    --herotv-mode: wide;
+    /* What a window that has the TV at its largest leaves of its gaps. */
+    --herotv-air: clamp(0px, var(--herotv-fold) - calc(var(--step) * 231), calc(var(--step) * 9));
+    --herotv-around: calc(var(--step) * 84.75);
+    --herotv-head-high: var(--xtra-typescale-section-line-height);
+    --herotv-title-gap: var(--xtra-space-step-8);
+    --herotv-row-gap: var(--xtra-space-step-4);
+    --herotv-tv-gap: calc(var(--xtra-space-step-7) + var(--herotv-air) * 0.44);
+    --herotv-remote-least: calc(var(--step) * 57);
+    --herotv-between: calc(var(--step) * 15);
+    --herotv-hint-gap: var(--xtra-space-step-7);
+    --herotv-pad-colour: var(--md-sys-color-surface-container);
+    /* The TV takes the height that is left, down to where its text is no longer worth it. */
+    --herotv-tv-width: clamp(calc(var(--step) * 150), (var(--herotv-fold) - var(--herotv-around)) * 16 / 9, calc(var(--step) * 260));
+    /* The page's margins hold at every size. What a low window leaves beside its smaller TV goes to the space between the
+       two, where the light passes, and some of it to the remote. */
+    --herotv-spare: clamp(0px, min(100vw - 2 * var(--xtra-space-gutter), var(--content-max)) - var(--herotv-tv-width) - var(--herotv-between) - var(--herotv-remote-least), calc(var(--step) * 40));
+    --herotv-column: calc(var(--herotv-remote-least) + var(--herotv-spare) * 0.25);
+    --herotv-pad: calc(var(--herotv-pad-full) + var(--herotv-spare) * 0.08);
+    min-height: min(var(--herotv-fold), calc(var(--step) * 240));
+    padding-bottom: calc(var(--step) * 6 + var(--herotv-air) * 0.5);
+    text-align: left;
+  }
+
+  .herotv-head {
+    margin-top: var(--herotv-title-gap);
+  }
+
+  .herotv .herotv-title {
+    font-size: var(--md-sys-typescale-display-small-size);
+    line-height: var(--md-sys-typescale-display-small-line-height);
+    letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 48 / 68);
+  }
+
+  .herotv-row {
+    display: flex;
+    align-items: center;
+    gap: var(--herotv-between);
+    min-height: var(--action-height);
+    margin-top: var(--herotv-row-gap);
+  }
+
+  .herotv-words {
+    container: herotv-words / inline-size;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .herotv .herotv-download {
+    width: var(--herotv-column);
+    padding-inline: var(--xtra-space-step-3);
+  }
+
+  .herotv-show {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--herotv-between);
+    margin-top: var(--herotv-tv-gap);
+  }
+
+  .herotv-cell {
+    flex: 0 1 var(--herotv-tv-width);
+    align-self: flex-start;
+    min-width: 0;
+  }
+
+  /* 32 on a TV 1328 wide, and as round on every other. */
+  .herotv-frame {
+    border-radius: 2.41% / 4.284%;
+  }
+
+  .herotv-remote {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: var(--herotv-column);
+  }
+
+  .herotv-body {
+    flex: 1;
+    container: herotv-body / size;
+    width: 100%;
+    min-height: calc(var(--step) * 80);
+    max-height: calc(var(--step) * 128);
+    border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-extra-large);
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  /* The pad and the keys in a remote 512 high, closer together in a shorter one. */
+  .herotv-body > * {
+    --herotv-pad-top: clamp(var(--xtra-space-step-5), 18.75cqh - var(--xtra-space-step-10), var(--xtra-space-step-14));
+    --herotv-apart: clamp(var(--xtra-space-step-6), 8.33cqh - var(--xtra-space-step-1) / 2, var(--xtra-space-step-10));
+  }
+
+  .herotv-pad {
+    margin: var(--herotv-pad-top) auto 0;
+  }
+
+  .herotv-key {
+    --herotv-key-side: var(--xtra-space-step-16);
+    top: calc(var(--herotv-pad-top) + var(--herotv-pad) + var(--herotv-apart));
+    width: var(--herotv-key-side);
+    height: var(--herotv-key-side);
+  }
+
+  .herotv-key.is-back {
+    left: calc(50% - var(--herotv-key-side) - var(--xtra-space-step-5) / 2);
+  }
+
+  .herotv-key.is-follow {
+    right: calc(50% - var(--herotv-key-side) - var(--xtra-space-step-5) / 2);
+  }
+
+  @container herotv-body (min-height: 430px) {
+    .herotv-mark {
+      position: absolute;
+      left: calc(50% - var(--xtra-space-step-5));
+      bottom: clamp(var(--xtra-space-step-8), 9.375cqh, var(--xtra-space-step-12));
+      display: block;
+    }
+  }
+
+  .herotv-hint {
+    margin-top: var(--herotv-hint-gap);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* What leaves when a stream opens, and comes back. */
+  .herotv-head,
+  .herotv-row,
+  .herotv-remote {
+    transition:
+      transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration),
+      opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) var(--herotv-back-wait),
+      visibility 0s;
+  }
+
+  .herotv.is-watching :is(.herotv-head, .herotv-row, .herotv-remote) {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration),
+      opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration),
+      visibility 0s var(--md-sys-motion-spring-default-effects-duration);
+  }
+
+  .herotv.is-watching .herotv-head {
+    transform: translateY(calc(var(--xtra-space-step-16) * -1));
+  }
+
+  .herotv.is-watching .herotv-row {
+    transform: translateY(calc(var(--xtra-space-step-10) * -1));
+  }
+
+  .herotv.is-watching .herotv-remote {
+    transform: translateX(var(--xtra-space-step-30));
+  }
+
+  .herotv > .herotv-keys {
+    display: flex;
+    justify-content: center;
+    gap: var(--xtra-space-step-4);
+    padding-inline: var(--xtra-space-gutter);
+    pointer-events: none;
+  }
+
+  .herotv .herotv-pill {
+    min-height: var(--herotv-pill-side);
+    padding: 0 var(--xtra-space-step-5) 0 var(--xtra-space-step-4);
+    gap: var(--xtra-space-step-3);
+    background-color: var(--md-sys-color-surface-container-low);
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(var(--xtra-space-step-8));
+    transition:
+      transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration),
+      opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+      visibility 0s var(--md-sys-motion-spring-fast-effects-duration);
+  }
+
+  .herotv .herotv-pill svg {
+    width: calc(var(--step) * 6.5);
+    height: calc(var(--step) * 6.5);
+    fill: currentColor;
+  }
+
+  .herotv.is-watching .herotv-pill {
+    /* One after the other, once the words have begun to leave. */
+    --herotv-wait: calc(var(--md-sys-motion-spring-fast-effects-duration) * (1 + var(--herotv-nth, 0) * 0.29));
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration) var(--herotv-wait),
+      opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) var(--herotv-wait),
+      visibility 0s;
+  }
+
+  .herotv-pill:nth-child(2) { --herotv-nth: 1; }
+  .herotv-pill:nth-child(3) { --herotv-nth: 2; }
+  .herotv-pill:nth-child(4) { --herotv-nth: 3; }
+
+  .pieces-buttons .herotv .herotv-pill::before {
+    background: var(--md-sys-color-surface-container-low);
+  }
+
+  .pieces-buttons .herotv .herotv-pill:not([aria-disabled=true]):hover::before {
+    background: var(--md-sys-color-surface-container-high);
+  }
+
+  /* No stream that way: the list ends here. */
+  .herotv .herotv-pill[aria-disabled=true] {
+    color: var(--md-sys-color-outline);
+    cursor: default;
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) and (any-hover: hover) {
+  .herotv-hint {
+    display: block;
+  }
+}
+
+/* The headline in one line, at the largest size of the scale that fits; German's goes on two where none does. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) {
+  @container herotv-head (max-width: 865px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-headline-large-size);
+      line-height: var(--md-sys-typescale-headline-large-line-height);
+    }
+  }
+
+  @container herotv-head (min-width: 745px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(de)) {
+      font-size: var(--md-sys-typescale-display-medium-size);
+      line-height: var(--md-sys-typescale-display-medium-line-height);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 56 / 68);
+    }
+  }
+
+  @container herotv-head (min-width: 825px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr)) {
+      font-size: var(--md-sys-typescale-display-medium-size);
+      line-height: var(--md-sys-typescale-display-medium-line-height);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 56 / 68);
+    }
+  }
+
+  @container herotv-head (min-width: 1025px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-display-medium-size);
+      line-height: var(--md-sys-typescale-display-medium-line-height);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 56 / 68);
+    }
+  }
+
+  @container herotv-head (min-width: 905px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(de)) {
+      font-size: var(--md-sys-typescale-display-large-size);
+      line-height: var(--md-sys-typescale-display-large-line-height);
+      letter-spacing: var(--md-sys-typescale-display-large-tracking);
+    }
+  }
+
+  @container herotv-head (min-width: 1000px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr)) {
+      font-size: var(--md-sys-typescale-display-large-size);
+      line-height: var(--md-sys-typescale-display-large-line-height);
+      letter-spacing: var(--md-sys-typescale-display-large-tracking);
+    }
+  }
+
+  @container herotv-head (min-width: 1235px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-display-large-size);
+      line-height: var(--md-sys-typescale-display-large-line-height);
+      letter-spacing: var(--md-sys-typescale-display-large-tracking);
+    }
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 720px) {
+  @container herotv-head (min-width: 1100px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(de)) {
+      font-size: var(--xtra-typescale-social-size);
+      line-height: var(--xtra-typescale-social-line-height);
+      letter-spacing: var(--xtra-typescale-social-tracking);
+    }
+  }
+
+  @container herotv-head (min-width: 1210px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr)) {
+      font-size: var(--xtra-typescale-social-size);
+      line-height: var(--xtra-typescale-social-line-height);
+      letter-spacing: var(--xtra-typescale-social-tracking);
+    }
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 860px) {
+  @container herotv-head (min-width: 1310px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(de)) {
+      font-size: var(--xtra-typescale-section-size);
+      line-height: var(--xtra-typescale-section-line-height);
+      letter-spacing: var(--xtra-typescale-section-tracking);
+    }
+  }
+}
+
+/* The lead stays on one line: its short words where the long ones don't fit, and the large size only where they do. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) {
+  .herotv-lead {
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+  }
+
+  @container herotv-words (max-width: 724px) {
+    .herotv-long {
+      display: none;
+    }
+
+    .herotv-short {
+      display: inline;
+    }
+  }
+
+  @container herotv-words (max-width: 861px) {
+    :is(:lang(es), :lang(pt), :lang(de), :lang(pl), :lang(tr), :lang(uk)) > .herotv-long {
+      display: none;
+    }
+
+    :is(:lang(es), :lang(pt), :lang(de), :lang(pl), :lang(tr), :lang(uk)) > .herotv-short {
+      display: inline;
+    }
+  }
+
+  @container herotv-words (max-width: 941px) {
+    :is(:lang(it), :lang(fr), :lang(nl), :lang(ru), :lang(ja)) > .herotv-long {
+      display: none;
+    }
+
+    :is(:lang(it), :lang(fr), :lang(nl), :lang(ru), :lang(ja)) > .herotv-short {
+      display: inline;
+    }
+  }
+
+  @container herotv-words (max-width: 820px) {
+    .herotv-lead:is(:lang(es), :lang(pt), :lang(fr), :lang(nl), :lang(ru), :lang(uk), :lang(ja)) {
+      font-size: var(--md-sys-typescale-body-small-size);
+      line-height: var(--md-sys-typescale-body-small-line-height);
+    }
+  }
+
+  @container herotv-words (max-width: 635px) {
+    .herotv-lead {
+      font-size: var(--md-sys-typescale-body-small-size);
+      line-height: var(--md-sys-typescale-body-small-line-height);
+    }
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 860px) {
+  @container herotv-words (min-width: 912px) {
+    .herotv-lead:is(:lang(en), :lang(ko), :lang(zh)) {
+      font-size: var(--md-sys-typescale-body-large-size);
+      line-height: var(--md-sys-typescale-body-large-line-height);
+    }
+  }
+}
+
+/* Narrower: a smaller remote, and the key back without its name. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-width: 1319.98px) and (min-height: 520px) {
+  .herotv {
+    --herotv-around: calc(var(--step) * 92);
+    --herotv-head-high: var(--md-sys-typescale-display-large-line-height);
+    --herotv-title-gap: var(--xtra-space-step-12);
+    --herotv-row-gap: var(--xtra-space-step-6);
+    --herotv-tv-gap: calc(var(--step) * 15);
+    --herotv-remote-least: calc(var(--step) * 53);
+    --herotv-between: var(--xtra-space-step-8);
+    --herotv-hint-gap: var(--xtra-space-step-3);
+    min-height: min(var(--herotv-fold), calc(var(--step) * 195));
+    padding-bottom: clamp(var(--xtra-space-step-6), var(--herotv-fold) - calc(var(--step) * 225), calc(var(--step) * 15));
+  }
+
+  .herotv > .herotv-keys {
+    gap: var(--xtra-space-step-3);
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-width: 1099.98px) and (min-height: 520px) {
+  .herotv .herotv-pill.is-back {
+    width: var(--herotv-pill-side);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .herotv-pill.is-back span {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+}
+
+/* A lower window: less of everything but the TV. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) and (max-height: 859.98px) {
+  .herotv {
+    --herotv-around: calc(var(--step) * 74);
+    --herotv-head-high: var(--xtra-typescale-social-line-height);
+    --herotv-title-gap: var(--xtra-space-step-6);
+    --herotv-row-gap: var(--xtra-space-step-4);
+    --herotv-tv-gap: var(--xtra-space-step-6);
+    --herotv-hint-gap: var(--xtra-space-step-4);
+    --action-height: var(--xtra-space-step-16);
+    padding-bottom: var(--xtra-space-step-5);
+  }
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) and (max-height: 719.98px) {
+  .herotv {
+    --herotv-around: calc(var(--step) * 66);
+    --herotv-head-high: var(--md-sys-typescale-display-large-line-height);
+    --herotv-title-gap: var(--xtra-space-step-4);
+    --herotv-row-gap: var(--xtra-space-step-3);
+    --herotv-tv-gap: var(--xtra-space-step-5);
+    padding-bottom: var(--xtra-space-step-4);
+  }
+
+  .herotv-note {
+    margin-top: var(--xtra-space-step-1);
+  }
+}
+
+/* As low as a small laptop's window can be: the TV and the remote both give, and the hint goes. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 520px) and (max-height: 607.98px) {
+  .herotv {
+    --herotv-tv-width: calc((var(--herotv-fold) - var(--herotv-around)) * 16 / 9);
+    --herotv-pad: min(var(--herotv-pad-full), var(--herotv-fold) - calc(var(--step) * 94));
+  }
+
+  .herotv-body {
+    min-height: 0;
+  }
+
+  .herotv-body > * {
+    --herotv-apart: clamp(var(--xtra-space-step-3), 15cqh - var(--step) * 6.5, var(--xtra-space-step-6));
+  }
+
+  .herotv-key {
+    --herotv-key-side: clamp(var(--xtra-space-step-12), 20cqh - var(--step), var(--xtra-space-step-16));
+  }
+
+  .herotv-hint {
+    display: none;
+  }
+}
+
+/* ================================================================ stack: the pad under the TV */
+
+@media (max-width: 899.98px), (max-height: 519.98px), (max-aspect-ratio: 9999/10000) {
+  .herotv {
+    /* What a window between 568 and 844 high gives to each piece. */
+    --herotv-room: clamp(0px, var(--herotv-fold) - calc(var(--step) * 142), calc(var(--step) * 69));
+    --herotv-key-side: calc(var(--xtra-space-step-12) + var(--herotv-room) * 0.029);
+    --herotv-pad: calc(var(--step) * 38 + var(--herotv-room) * 0.174);
+    --action-height: calc(var(--xtra-space-step-12) + var(--herotv-room) * 0.058);
+    padding-top: calc(var(--xtra-space-step-3) + var(--herotv-room) * 0.0435);
+    padding-bottom: calc(var(--xtra-space-step-2) + var(--herotv-room) * 0.13);
+  }
+
+  .herotv-long,
+  .herotv-note {
+    display: none;
+  }
+
+  .herotv-short {
+    display: inline;
+  }
+
+  /* A finger across it moves the focus (hero.js); up and down it is the page's. */
+  .herotv-window {
+    touch-action: pan-y;
+  }
+
+  .herotv-head {
+    margin-top: calc(var(--xtra-space-step-1) + var(--herotv-room) * 0.087);
+  }
+
+  .herotv .herotv-title {
+    font-size: var(--md-sys-typescale-headline-large-size);
+    line-height: calc(var(--md-sys-typescale-headline-large-size) * 0.95);
+    letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 28 / 44);
+  }
+
+  .herotv-lead {
+    margin-top: calc(var(--step) * 1.5 + var(--herotv-room) * 0.036);
+  }
+
+  .herotv .herotv-download {
+    margin-top: calc(var(--step) * 2.5 + var(--herotv-room) * 0.036);
+  }
+
+  .herotv-cell {
+    margin: calc(var(--xtra-space-step-3) + var(--herotv-room) * 0.0435) auto 0;
+  }
+
+  .herotv-remote {
+    width: 100%;
+    margin-top: calc(var(--step) * 2.5 + var(--herotv-room) * 0.065);
+  }
+
+  .herotv-pad {
+    margin-inline: auto;
+  }
+
+  .herotv-key {
+    bottom: 0;
+    width: var(--herotv-key-side);
+    height: var(--herotv-key-side);
+  }
+
+  .herotv-key.is-back {
+    left: 0;
+  }
+
+  .herotv-key.is-follow {
+    right: 0;
+  }
+}
+
+/* The whole TV, as wide as the height allows. */
+@media (min-width: 600px) and (max-width: 899.98px) and (max-aspect-ratio: 6/5) and (min-height: 520px), (min-width: 900px) and (max-aspect-ratio: 9999/10000) {
+  .herotv {
+    --herotv-around: calc(var(--step) * 150);
+  }
+
+  .herotv-cell {
+    width: min(100%, (var(--herotv-fold) - var(--herotv-around)) * 16 / 9);
+    min-width: calc(var(--step) * 87.5);
+  }
+
+  .herotv-key.is-back {
+    left: calc(50% - var(--herotv-pad));
+  }
+
+  .herotv-key.is-follow {
+    right: calc(50% - var(--herotv-pad));
+  }
+
+  .herotv .herotv-title {
+    font-size: var(--xtra-typescale-hero-size);
+    line-height: var(--xtra-typescale-hero-line-height);
+    letter-spacing: var(--xtra-typescale-hero-tracking);
+  }
+}
+
+/* A large tablet standing: the page's desktop sizes, on the same layout. */
+@media (min-width: 900px) and (max-aspect-ratio: 9999/10000) {
+  .herotv {
+    --herotv-around: calc(var(--step) * 165);
+    --herotv-pad: calc(var(--step) * 55);
+    --herotv-key-side: var(--xtra-space-step-16);
+    padding-bottom: var(--xtra-space-step-16);
+  }
+
+  .herotv-head {
+    margin-top: var(--xtra-space-step-12);
+  }
+
+  .herotv .herotv-title {
+    font-size: var(--md-sys-typescale-display-medium-size);
+    line-height: var(--md-sys-typescale-display-medium-line-height);
+    letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 56 / 68);
+  }
+
+  .herotv-lead {
+    margin-top: var(--xtra-space-step-4);
+  }
+
+  .herotv .herotv-download {
+    margin-top: var(--xtra-space-step-7);
+  }
+
+  .herotv-cell,
+  .herotv-remote {
+    margin-top: var(--xtra-space-step-10);
+  }
+
+  /* One line here too, at the sizes the wide layout has for these widths. */
+  @container herotv-head (max-width: 1024.98px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-display-small-size);
+      line-height: var(--md-sys-typescale-display-small-line-height);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 48 / 68);
+    }
+  }
+
+  @container herotv-head (max-width: 865px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-headline-large-size);
+      line-height: var(--md-sys-typescale-headline-large-line-height);
+    }
+  }
+
+  @container herotv-head (max-width: 824.98px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr)) {
+      font-size: var(--md-sys-typescale-display-small-size);
+      line-height: var(--md-sys-typescale-display-small-line-height);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 48 / 68);
+    }
+  }
+}
+
+/* A phone, or a window as low as one lying down: the window on what has the focus. */
+@media (max-width: 599.98px), (max-height: 519.98px), (max-width: 899.98px) and (min-aspect-ratio: 6/5) {
+  .herotv {
+    --herotv-mode: zoom;
+  }
+
+  .herotv-window {
+    container-type: size;
+    height: min(var(--step) * 37 + var(--herotv-room) * 0.232, (100vw - 2 * var(--xtra-space-gutter)) * 0.6057);
+    overflow: clip;
+    background: var(--md-sys-color-background);
+  }
+
+  .herotv-pan {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  /* The focused card is 61% of the window's width, or what its height holds with 6 px to spare on both sides. */
+  .herotv .herotv-tv {
+    width: min(274.29cqw, (100cqh - var(--xtra-space-step-3)) * 5.1064);
+  }
+
+  .herotv-now {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    justify-items: start;
+    padding: var(--xtra-space-step-3);
+    border-radius: inherit;
+    background: linear-gradient(transparent 55%, var(--md-sys-color-scrim));
+    color: var(--md-sys-color-on-surface);
+    text-align: left;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+  }
+
+  .herotv-now.is-on {
+    opacity: 1;
+    transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) var(--herotv-back-wait);
+  }
+
+  .herotv-now-live {
+    padding: calc(var(--step) * 0.5) var(--xtra-space-step-2);
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background: var(--xtra-color-live);
+    color: var(--xtra-color-on-video);
+  }
+
+  .herotv-now-name {
+    grid-row: 3;
+  }
+
+  .herotv-now-category {
+    grid-row: 4;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+}
+
+/* Standing: the headline on two lines, the largest that keeps to them. */
+@media (max-width: 599.98px) {
+  .herotv-lead {
+    margin-inline: auto;
+    max-width: calc(var(--step) * 82.5);
+  }
+
+  @container herotv-head (min-width: 268px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl), :lang(de)) {
+      font-size: var(--md-sys-typescale-display-medium-size);
+      line-height: calc(var(--md-sys-typescale-display-medium-size) * 0.9);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 40 / 44);
+    }
+  }
+
+  @container herotv-head (min-width: 309px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl)) {
+      font-size: var(--md-sys-typescale-display-small-size);
+      line-height: calc(var(--md-sys-typescale-display-small-size) * 0.92);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 36 / 44);
+    }
+  }
+
+  @container herotv-head (min-width: 324px) {
+    .herotv .herotv-title:lang(de) {
+      font-size: var(--md-sys-typescale-display-small-size);
+      line-height: calc(var(--md-sys-typescale-display-small-size) * 0.92);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 36 / 44);
+    }
+  }
+}
+
+/* In a higher window it is larger. The height is the one with the browser's bar showing (--herotv-fold), which a media query
+   doesn't give: the headline would change its size as the bar goes. */
+@media (max-width: 599.98px) {
+  .herotv {
+    /* Under 0 in a window lower than 640, or 740, and past any size in one as high. */
+    --herotv-from-640: calc((var(--herotv-fold) - var(--step) * 159.75) * 1000);
+    --herotv-from-740: calc((var(--herotv-fold) - var(--step) * 184.75) * 1000);
+  }
+
+  @container herotv-head (min-width: 294px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl), :lang(de)) {
+      --herotv-title-size: clamp(var(--md-sys-typescale-display-medium-size), var(--herotv-from-640), var(--md-sys-typescale-display-large-size));
+      --herotv-title-line: clamp(var(--md-sys-typescale-display-medium-size) * 0.9, var(--herotv-from-640), var(--xtra-typescale-section-line-height));
+      --herotv-title-tracking: clamp(var(--xtra-typescale-section-tracking), var(--herotv-from-640) * -1, var(--md-sys-typescale-display-large-tracking) * 40 / 44);
+      font-size: var(--herotv-title-size);
+      line-height: var(--herotv-title-line);
+      letter-spacing: var(--herotv-title-tracking);
+    }
+  }
+
+  @container herotv-head (min-width: 334px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl), :lang(de)) {
+      font-size: clamp(var(--herotv-title-size), var(--herotv-from-740), var(--xtra-typescale-hero-size));
+      line-height: clamp(var(--herotv-title-line), var(--herotv-from-740), var(--xtra-typescale-hero-line-height));
+      letter-spacing: clamp(var(--xtra-typescale-hero-tracking), var(--herotv-from-740) * -1, var(--herotv-title-tracking));
+    }
+  }
+
+  @container herotv-head (min-width: 345px) {
+    .herotv .herotv-title:is(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl)) {
+      font-size: clamp(var(--md-sys-typescale-display-small-size), var(--herotv-from-640), var(--md-sys-typescale-display-medium-size));
+      line-height: clamp(var(--md-sys-typescale-display-small-size) * 0.92, var(--herotv-from-640), var(--md-sys-typescale-display-medium-size) * 0.9);
+      letter-spacing: clamp(var(--md-sys-typescale-display-large-tracking) * 40 / 44, var(--herotv-from-640) * -1, var(--md-sys-typescale-display-large-tracking) * 36 / 44);
+    }
+  }
+}
+
+@media (max-width: 599.98px) {
+  .herotv-lead:is(:lang(it), :lang(de)) {
+    font-size: var(--md-sys-typescale-body-small-size);
+    line-height: var(--md-sys-typescale-body-small-line-height);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .herotv-lead:not(:lang(it), :lang(de)) {
+    font-size: clamp(var(--md-sys-typescale-body-small-size), var(--herotv-from-740), var(--md-sys-typescale-body-large-size));
+    line-height: clamp(var(--md-sys-typescale-body-small-line-height), var(--herotv-from-740), var(--md-sys-typescale-body-large-line-height));
+  }
+}
+
+/* Lying down: the words, the window and the pad side by side. */
+@media (max-height: 519.98px) and (min-width: 560px), (min-width: 600px) and (max-width: 899.98px) and (min-aspect-ratio: 6/5) {
+  .herotv {
+    --herotv-pad: clamp(var(--step) * 37, var(--herotv-fold) - var(--step) * 42, var(--herotv-pad-full));
+    --herotv-key-side: var(--xtra-space-step-12);
+    --herotv-window-high: clamp(var(--step) * 36, (var(--herotv-fold) - var(--step) * 24), var(--step) * 53);
+    --action-height: var(--herotv-pill-side);
+    padding-top: var(--xtra-space-step-3);
+    padding-bottom: var(--xtra-space-step-3);
+    min-height: min(var(--herotv-fold), calc(var(--step) * 130));
+    text-align: left;
+  }
+
+  .herotv-stage {
+    flex: 1;
+    display: grid;
+    grid-template: 1fr auto auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1.25fr) auto;
+    column-gap: clamp(var(--xtra-space-step-4), 3vw, var(--xtra-space-step-8));
+  }
+
+  .herotv-row,
+  .herotv-show {
+    display: contents;
+  }
+
+  .herotv-head {
+    grid-area: 2 / 1;
+    margin-top: 0;
+  }
+
+  .herotv-words {
+    grid-area: 3 / 1;
+  }
+
+  .herotv-lead {
+    max-width: none;
+    margin-top: var(--xtra-space-step-3);
+    font-size: var(--md-sys-typescale-body-small-size);
+    line-height: var(--md-sys-typescale-body-small-line-height);
+  }
+
+  .herotv .herotv-download {
+    grid-area: 4 / 1;
+    justify-self: start;
+    margin-top: var(--xtra-space-step-4);
+    padding-inline: var(--xtra-space-step-6);
+  }
+
+  .herotv-cell {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: center;
+    margin: 0;
+  }
+
+  .herotv-window {
+    height: auto;
+    aspect-ratio: 350 / 212;
+    max-height: var(--herotv-window-high);
+  }
+
+  .herotv-remote {
+    grid-area: 1 / 3 / -1 / 4;
+    align-self: center;
+    width: auto;
+    margin: 0;
+  }
+
+  .herotv-body {
+    padding-bottom: calc(var(--herotv-key-side) + var(--xtra-space-step-2));
+  }
+
+  .herotv-key.is-back {
+    left: var(--xtra-space-step-3);
+  }
+
+  .herotv-key.is-follow {
+    right: var(--xtra-space-step-3);
+  }
+
+  @container herotv-head (min-width: 252px) {
+    .herotv .herotv-title:not(:lang(it), :lang(fr), :lang(pt), :lang(tr), :lang(pl), :lang(de)) {
+      font-size: var(--md-sys-typescale-display-small-size);
+      line-height: calc(var(--md-sys-typescale-display-small-size) * 0.94);
+      letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 36 / 44);
+    }
+  }
+}
+
+/* ================================================================ without JavaScript: the words and a picture */
+
+.no-js .herotv :is(.herotv-remote, .herotv-keys, .herotv-try) {
+  display: none;
+}
+
+.no-js .herotv .herotv-window {
+  container-type: normal;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.no-js .herotv .herotv-pan {
+  position: static;
+}
+
+.no-js .herotv .herotv-tv {
+  width: 100%;
+}
+
+/* A small phone lying down: more of it to the words. */
+@media (max-height: 519.98px) and (min-width: 560px) and (max-width: 759.98px) {
+  .herotv-stage {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  }
+
+  .herotv .herotv-title {
+    font-size: var(--md-sys-typescale-headline-small-size);
+    line-height: var(--md-sys-typescale-headline-small-size);
+    letter-spacing: calc(var(--md-sys-typescale-display-large-tracking) * 22 / 68);
+  }
+
+  .herotv .herotv-download {
+    padding-inline: var(--xtra-space-step-4);
+  }
+}
+
+@media (max-height: 519.98px) and (min-width: 560px) and (max-width: 639.98px) {
+  .herotv .herotv-download {
+    font-size: var(--md-sys-typescale-label-small-size);
+    white-space: nowrap;
+  }
+}
+
+/* With less motion a stream comes and goes where things are: they fade, and don't leave their places. */
+@media (prefers-reduced-motion: reduce) {
+  .herotv.is-watching :is(.herotv-head, .herotv-row, .herotv-remote),
+  .herotv .herotv-pill {
+    transform: none;
+  }
+
+  .herotv-spot {
+    transition-duration: 0s, var(--md-sys-motion-spring-slow-effects-duration);
+  }
+}

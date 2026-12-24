@@ -1,0 +1,515 @@
+/* "And for the TV.": the six pieces. Colours, corners, type, space and springs are tokens.css's; a scene's own measures
+   are its drawing's, px of a 421 wide cell times --p, the cell's own scale. */
+
+/* ---------------------------------------------------------------- "And for the TV.": the cells */
+
+/* The drawings and their words start at the text's edge, on a phone too, and so does their title. */
+.pieces > .heading {
+  align-items: flex-start;
+  text-align: start;
+}
+
+/* No last line of a single word, and a short word stays whole. */
+.pieces .t-section,
+.pieces-title {
+  text-wrap: balance;
+}
+
+.pieces .t-section {
+  hyphenate-limit-chars: 12 4 4;
+}
+
+.pieces-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--xtra-space-step-8);
+}
+
+/* The scene, the title and the text of a row share their lines, however long one of them is. */
+.pieces-item {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-content: start;
+}
+
+.pieces-item:nth-child(n + 4) {
+  margin-top: var(--xtra-space-step-24);
+}
+
+/* What it stacks stays in it: the chosen speed never goes over the page's own index. */
+.pieces-stage {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+.pieces-scene {
+  --p: min(var(--xtra-space-step-1) / 4, 100cqw / 421);
+  position: relative;
+  width: calc(421 * var(--p));
+  height: calc(256 * var(--p));
+}
+
+.pieces-title {
+  margin-top: calc(var(--step) * 9);
+}
+
+.pieces-text {
+  margin-top: var(--xtra-space-step-3);
+  text-wrap: pretty;
+}
+
+/* A scene that is not a control itself plays again from this: the whole of it. */
+.pieces-again {
+  position: absolute;
+  inset: calc(var(--from, 0) * var(--p)) 0 0;
+  width: 100%;
+  border-radius: var(--md-sys-shape-corner-large);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pieces-bar {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.pieces-bar path {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pieces-bar .pieces-bar-left {
+  stroke: var(--md-sys-color-surface-container-highest);
+  stroke-width: 6;
+}
+
+.pieces-bar-thumb {
+  fill: var(--md-sys-color-on-surface);
+}
+
+/* The light that the app gives to what has the focus, in the piece's own colour and behind its drawing (--at): it comes on
+   when the piece plays and goes out when it leaves the window, stronger under the pointer and the focus. */
+@property --pieces-light {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.pieces-scene::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc((var(--at) - 250) * var(--p));
+  top: calc(-72 * var(--p));
+  width: calc(500 * var(--p));
+  height: calc(400 * var(--p));
+  background: radial-gradient(closest-side, var(--pieces-light), color-mix(in srgb, var(--pieces-light) 62%, transparent) 28%, color-mix(in srgb, var(--pieces-light) 25%, transparent) 55%, color-mix(in srgb, var(--pieces-light) 6%, transparent) 80%, transparent);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    --pieces-light var(--md-sys-motion-spring-slow-effects-duration) var(--md-sys-motion-spring-slow-effects),
+    left var(--md-sys-motion-spring-default-spatial-duration) var(--md-sys-motion-spring-default-spatial),
+    opacity calc(var(--md-sys-motion-spring-slow-effects-duration) * 2) var(--md-sys-motion-spring-slow-effects),
+    scale var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial);
+  pointer-events: none;
+}
+
+.is-lit .pieces-scene::before,
+.no-js .pieces-scene::before {
+  opacity: var(--pieces-lit, 0.3);
+  scale: 1;
+}
+
+.is-lit:is(:hover, :focus-within) .pieces-scene::before {
+  opacity: calc(var(--pieces-lit, 0.3) * 1.4);
+}
+
+.pieces-heart { --pieces-light: var(--xtra-color-follow); --at: 68; }
+.pieces-pace { --pieces-light: var(--md-sys-color-primary); --pieces-lit: 0.5; --at: 206; }
+.pieces-people { --pieces-light: var(--xtra-color-people-0); --at: 74; }
+.pieces-phone { --pieces-light: var(--xtra-color-people-1); --pieces-lit: 0.36; --at: 200; }
+.pieces-languages { --pieces-light: var(--xtra-color-people-3); --at: 150; }
+.pieces-update { --pieces-light: var(--md-sys-color-primary); --pieces-lit: 0.5; --at: 100; }
+
+/* ---------------------------------------------------------------- 1 Follow with a heart */
+
+.pieces-heart-button {
+  position: absolute;
+  top: calc(60 * var(--p));
+  left: 0;
+  width: calc(136 * var(--p));
+  height: calc(136 * var(--p));
+}
+
+/* Not followed, it turns light under the pointer and the focus, as the app's buttons do. */
+.pieces-heart-button[aria-pressed="false"]:not(.pieces-heart-left):is(:hover, :focus-visible) .follow-heart-shape {
+  fill: var(--md-sys-color-inverse-surface);
+}
+
+.pieces-heart-button[aria-pressed="false"]:not(.pieces-heart-left):is(:hover, :focus-visible) .follow-heart-icon svg {
+  fill: var(--md-sys-color-inverse-on-surface);
+}
+
+/* ---------------------------------------------------------------- 2 At your pace */
+
+.pieces-pace .pieces-bar {
+  position: absolute;
+  top: calc(58 * var(--p));
+  left: 0;
+  height: calc(52 * var(--p));
+}
+
+.pieces-speeds {
+  position: absolute;
+  top: calc(164 * var(--p));
+  left: 0;
+  width: calc(412 * var(--p));
+  height: calc(64 * var(--p));
+}
+
+/* Its box stands still; ::before is the button one sees, cut to its width and corners by the script's springs. */
+.pieces-speed {
+  /* Where the focus ring goes: scenes.js sets it to where the button is going. */
+  --ring-from: 0;
+  --ring-to: 7;
+  --ring-start: 16;
+  --ring-end: 16;
+  position: absolute;
+  top: 0;
+  width: calc(103 * var(--p));
+  height: 100%;
+  padding: 0;
+  color: var(--md-sys-color-on-surface);
+  font-size: min(var(--md-sys-typescale-label-large-size), 5.226cqw); /* 22 of the drawing's 421 */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
+}
+
+.pieces-speed:nth-child(2) { left: calc(103 * var(--p)); }
+.pieces-speed:nth-child(3) { left: calc(206 * var(--p)); }
+.pieces-speed:nth-child(4) { left: calc(309 * var(--p)); }
+
+/* As drawn, with 1.5× chosen, until the script moves them (scenes.js, group). */
+.pieces-speed:nth-child(1) { --from: 0; --start: 32; }
+.pieces-speed:nth-child(2) { --from: -3; --to: 10; }
+.pieces-speed:nth-child(3) { --from: -6; --to: -3; --start: 32; --end: 32; }
+.pieces-speed:nth-child(4) { --from: 7; --to: 0; --end: 32; }
+
+.pieces-speed::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-60 * var(--p));
+  background: var(--md-sys-color-surface-container-high);
+  clip-path: inset(
+    0 calc((60 + var(--to, 7)) * var(--p)) 0 calc((60 + var(--from, 0)) * var(--p))
+    round calc(var(--start, 16) * var(--p)) calc(var(--end, 16) * var(--p)) calc(var(--end, 16) * var(--p)) calc(var(--start, 16) * var(--p))
+  );
+  transition: background-color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
+  pointer-events: none;
+}
+
+.pieces-speed span {
+  position: relative;
+  display: block;
+  transform: translateX(calc((var(--from, 0) - var(--to, 7)) / 2 * var(--p)));
+}
+
+.pieces-speed[aria-pressed="true"] {
+  z-index: 1;
+  color: var(--md-sys-color-inverse-on-surface);
+}
+
+.pieces-speed[aria-pressed="true"]::before {
+  background: var(--md-sys-color-inverse-surface);
+}
+
+@media (hover: hover) {
+  .pieces-speed[aria-pressed="false"]:hover::before {
+    background: var(--md-sys-color-surface-bright);
+  }
+}
+
+.pieces-speed:focus-visible {
+  z-index: 2;
+  box-shadow: none;
+}
+
+.pieces-speed:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--ring-to) * var(--p)) 0 calc(var(--ring-from) * var(--p));
+  border-radius: calc(var(--ring-start) * var(--p)) calc(var(--ring-end) * var(--p)) calc(var(--ring-end) * var(--p)) calc(var(--ring-start) * var(--p));
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--md-sys-color-background),
+    0 0 0 var(--ring) var(--md-sys-color-primary);
+}
+
+/* Forced colours drop the backgrounds: the chosen one is the system's own selection there. */
+@media (forced-colors: active) {
+  .pieces-speed[aria-pressed="true"] {
+    forced-color-adjust: none; /* or the system puts its black behind the text again */
+    color: HighlightText;
+  }
+
+  .pieces-speed[aria-pressed="true"]::before {
+    background: Highlight;
+  }
+}
+
+/* ---------------------------------------------------------------- 3 Up to five people */
+
+.pieces-person {
+  position: absolute;
+  top: calc(54 * var(--p));
+  left: 0;
+  width: calc(148 * var(--p));
+  height: calc(148 * var(--p));
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.pieces-person .shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: color-mix(in srgb, var(--pieces-person), white 25%);
+}
+
+.pieces-person span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--pieces-person), black 82%);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-size: calc(52 * var(--p));
+  line-height: 1;
+}
+
+.pieces-person:nth-child(1) { --pieces-person: var(--xtra-color-people-0); }
+.pieces-person:nth-child(2) { --pieces-person: var(--xtra-color-people-1); transform: translateX(calc(148 * var(--p))) scale(0.8378); }
+.pieces-person:nth-child(3) { --pieces-person: var(--xtra-color-people-2); transform: translateX(calc(284 * var(--p))) scale(0.8378); }
+.pieces-person:nth-child(4) { --pieces-person: var(--xtra-color-people-3); }
+.pieces-person:nth-child(5) { --pieces-person: var(--xtra-color-people-4); }
+
+/* Gone once it has shrunk away; there at once when it comes. */
+.pieces-person.pieces-gone {
+  visibility: hidden;
+  transition: visibility 0s var(--md-sys-motion-spring-default-spatial-duration);
+}
+
+/* ---------------------------------------------------------------- 4 Sign in with your phone */
+
+.pieces-code {
+  position: absolute;
+  top: calc(88 * var(--p));
+  left: 0;
+  display: flex;
+  gap: calc(4 * var(--p));
+  height: calc(76 * var(--p));
+}
+
+.pieces-code-box {
+  position: relative;
+  overflow: clip;
+  width: calc(46 * var(--p));
+  border-radius: min(var(--md-sys-shape-corner-small), 2.85cqw); /* 12 of the drawing's 421 */
+  background: var(--xtra-color-notice-container);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-size: calc(34 * var(--p));
+  line-height: 1;
+}
+
+.pieces-code-box:nth-child(4) {
+  margin-right: calc(16 * var(--p));
+}
+
+.pieces-code-box span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pieces-done {
+  position: absolute;
+  top: calc(-24 * var(--p));
+  right: calc(-20 * var(--p));
+  display: grid;
+  width: calc(44 * var(--p));
+  height: calc(44 * var(--p));
+}
+
+.pieces-done > * {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+}
+
+.pieces-done .shape {
+  overflow: visible;
+}
+
+.pieces-done-check {
+  position: relative;
+  padding: 21%;
+  fill: var(--md-sys-color-on-primary);
+}
+
+/* ---------------------------------------------------------------- 5 Speaks 15 languages */
+
+.pieces-words li {
+  position: absolute;
+  top: calc(98 * var(--p));
+  left: 0;
+  width: max-content;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-size: calc(68 * var(--p));
+  line-height: calc(62.56 * var(--p));
+  letter-spacing: calc(-2.18 * var(--p));
+  white-space: nowrap;
+  transform-origin: left center;
+}
+
+.no-js .pieces-words li:not(.pieces-word-here) {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- 6 Updates itself */
+
+.pieces-update-shape {
+  position: absolute;
+  top: calc(28 * var(--p));
+  left: 0;
+  width: calc(200 * var(--p));
+  height: calc(200 * var(--p));
+  overflow: visible;
+}
+
+.pieces-version {
+  position: absolute;
+  top: calc(104 * var(--p));
+  left: 0;
+  display: flex;
+  justify-content: center;
+  width: calc(200 * var(--p));
+  color: var(--md-sys-color-on-primary);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-size: calc(48 * var(--p));
+  line-height: calc(48 * var(--p));
+}
+
+.pieces-digit {
+  height: calc(48 * var(--p));
+  overflow: clip;
+}
+
+.pieces-digit-strip {
+  display: grid;
+  transform: translateY(-50%);
+}
+
+.pieces-news {
+  position: absolute;
+  top: calc(72 * var(--p));
+  left: calc(224 * var(--p));
+  display: grid;
+  justify-items: start;
+  gap: calc(12 * var(--p));
+  width: calc(197 * var(--p));
+}
+
+.pieces-news-line {
+  width: 100%;
+  height: calc(12 * var(--p));
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.pieces-news-line:nth-child(2) { width: calc(160 * var(--p)); }
+.pieces-news-line:nth-child(3) { width: calc(120 * var(--p)); }
+
+.pieces-news-update {
+  padding: calc(10 * var(--p)) calc(20 * var(--p));
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font-size: calc(18 * var(--p));
+  line-height: calc(21.6 * var(--p));
+  white-space: nowrap;
+  transform-origin: left center;
+}
+
+
+
+/* ---------------------------------------------------------------- the cells, narrower */
+
+/* The tokens are smaller here, and so is their share of the drawing. */
+@media (max-width: 899.98px) {
+  .pieces-speed {
+    font-size: min(var(--md-sys-typescale-label-large-size), 4.751cqw); /* 20 of 421 */
+  }
+
+  .pieces-code-box {
+    border-radius: min(var(--md-sys-shape-corner-small), 2.375cqw); /* 10 of 421 */
+  }
+}
+
+/* Two in a row: a small laptop, a tablet. */
+@media (max-width: 1199.98px) {
+  .pieces-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pieces-item:nth-child(n + 3) {
+    margin-top: var(--xtra-space-step-18);
+  }
+}
+
+/* One under the other: each scene as high as what it draws, from --from on in the drawing's own measures. */
+@media (max-width: 639.98px) {
+  .pieces-scene {
+    height: calc((var(--from) + var(--tall)) * var(--p));
+    margin-top: calc(-1 * var(--from) * var(--p));
+  }
+
+  .pieces-heart { --from: 42; --tall: 172; }
+  .pieces-pace { --from: 58; --tall: 170; }
+  .pieces-people { --from: 54; --tall: 148; }
+  .pieces-phone { --from: 64; --tall: 100; }
+  .pieces-languages { --from: 26; --tall: 212; }
+  .pieces-update { --from: 28; --tall: 200; }
+
+  .pieces-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pieces-item:nth-child(n + 2) {
+    margin-top: var(--xtra-space-step-14);
+  }
+
+  .pieces-title {
+    margin-top: var(--xtra-space-step-6);
+  }
+
+  .pieces-text {
+    margin-top: var(--xtra-space-step-2);
+  }
+}

@@ -15,16 +15,16 @@ APK_URL = "https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-
 PAGE_BUDGET = 2_000_000
 FIRST_SCREEN_BUDGET = 500_000
 
-LINK_ATTRIBUTES = ("src", "href", "poster")
+LINK_ATTRIBUTES = ("src", "href", "poster", "data-src", "data-src-later")
 LOADED_LINK_RELS = {"stylesheet", "icon", "apple-touch-icon", "preload", "modulepreload", "manifest"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
 CSS_URL = re.compile(r"""url\(\s*["']?([^)"']+)["']?\s*\)""")
-JS_SPECIFIER = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}/[^"']+)["']""")
+JS_SPECIFIER = re.compile(r"""(?:\bfrom\s*|\bimport\s*(\()?\s*)["'](\.{1,2}/[^"']+)["']""")
 
 
 class Reference:
-    """A file a page points to, and whether the browser loads it at once."""
+    """A file a page points to, whether the browser loads it, and whether it does so after the first screen (`lazy`)."""
 
     def __init__(self, url: str, loaded: bool, lazy: bool = False, hidden: bool = False):
         self.url, self.loaded, self.lazy, self.hidden = url, loaded, lazy, hidden
@@ -74,8 +74,10 @@ class PageParser(HTMLParser):
             self.problems.append(f"img {src[:60]!r} has an empty alt without aria-hidden=\"true\"")
 
     def collect(self, tag, attrs, hidden):
-        """Records every link and, for what the page loads, a reference the budget counts."""
+        """Records every link and, for what the page loads, a reference the budget counts. After the first screen come lazy
+        pictures, a `data-later` stylesheet (it stands before its section), and what only a page without scripts loads."""
         lazy = attrs.get("loading") == "lazy"
+        waits = "data-later" in attrs or any(name == "noscript" for name, _ in self._open)
         rels = set((attrs.get("rel") or "").split())
         for name in LINK_ATTRIBUTES:
             value = attrs.get(name)
@@ -85,7 +87,10 @@ class PageParser(HTMLParser):
                 loaded = False
             else:
                 loaded = True
-            self.references.append(Reference(value, loaded, lazy, hidden))
+            if waits or name == "data-src-later":
+                self.references.append(Reference(value, loaded, True))
+            else:
+                self.references.append(Reference(value, loaded, lazy, hidden))
         if attrs.get("srcset"):
             candidates = [c.strip().split()[0] for c in attrs["srcset"].split(",") if c.strip()]
             for position, url in enumerate(candidates):
@@ -118,17 +123,17 @@ def find_file(out: Path, target: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def dependencies(path: Path, target: str) -> list[str]:
-    """Site-relative paths of the files a CSS or JS file loads."""
+def dependencies(path: Path, target: str) -> list[tuple[str, bool]]:
+    """Site-relative paths of the files a CSS or JS file loads, each with whether it waits (a dynamic import)."""
     text = path.read_text(encoding="utf-8", errors="replace")
     if path.suffix == ".css":
-        urls = CSS_URL.findall(text)
+        urls = [(url, False) for url in CSS_URL.findall(text)]
     elif path.suffix in (".js", ".mjs"):
-        urls = JS_SPECIFIER.findall(text)
+        urls = [(url, bool(dynamic)) for dynamic, url in JS_SPECIFIER.findall(text)]
     else:
         return []
-    found = [resolve(url, target) for url in urls]
-    return [p for p in found if p]
+    found = [(resolve(url, target), waits) for url, waits in urls]
+    return [(path, waits) for path, waits in found if path]
 
 
 def page_files(out: Path, page: str, references: list[Reference], count_lazy: bool, missing: list[str] | None = None) -> dict[str, Path]:
@@ -154,7 +159,7 @@ def page_files(out: Path, page: str, references: list[Reference], count_lazy: bo
         if target in files:
             continue
         files[target] = path
-        queue.extend((dep, target) for dep in dependencies(path, target))
+        queue.extend((dep, target) for dep, waits in dependencies(path, target) if count_lazy or not waits)
     return files
 
 

@@ -1,6 +1,6 @@
 /* Xtra TV's landing page, as design/landing.figcraft draws it.
    Every value comes from tokens.css, exported from the design file. The few sizes of the file's frames that have
-   no token (the beams' height, where Download APK sits under the crossing) are written below as steps of its
+   no token (the beams' height, where Install's Download APK sits under the crossing) are written below as steps of its
    spacing scale; Desktop and Mobile switch at 900 px, as the tokens do, and the index at 1320 px. */
 
 @font-face {
@@ -35,20 +35,44 @@
   font-display: swap;
 }
 
+/* Until the page's fonts are there, Arial stands in for them at their width and height, so that no line breaks elsewhere
+   and nothing moves when they come (measured on the page's own headlines and texts). */
+@font-face {
+  font-family: "Bricolage Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  size-adjust: 103%;
+  ascent-override: 90.3%;
+  descent-override: 26.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Rethink Stand-in";
+  font-weight: 500;
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  size-adjust: 101.2%;
+  ascent-override: 98%;
+  descent-override: 30.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Rethink Stand-in";
+  font-weight: 600 700;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  size-adjust: 94%;
+  ascent-override: 105.5%;
+  descent-override: 33%;
+  line-gap-override: 0%;
+}
+
 :root {
+  --md-ref-typeface-brand: "Bricolage Grotesque", "Bricolage Stand-in";
+  --md-ref-typeface-plain: "Rethink Sans", "Rethink Stand-in";
   --step: var(--xtra-space-step-1);
   --content-max: var(--xtra-size-content);
-  --page-max: calc(var(--xtra-size-content) + 2 * var(--xtra-space-gutter));
   --measure: calc(var(--step) * 160);
-  --measure-hero: calc(var(--step) * 155);
-  --tabs-max: calc(var(--step) * 321);
-  --tv-hero: calc(var(--step) * 240);
 
-  /* The hero: Download APK sits at 472, where the beams cross. */
-  --hero-title-gap: var(--xtra-space-step-12);
-  --hero-text: calc(var(--step) * 80);
-  --hero-lead-gap: var(--xtra-space-step-5);
-  --hero-tv-gap: calc(var(--step) * 17.5);
   --hero-bottom: calc(var(--step) * 15);
 
   /* Install: 900 high; its steps, its note, then Download APK at 594, where the beams cross again. */
@@ -56,40 +80,30 @@
   --install-top: calc(var(--step) * 37.5);
   --install-text: calc(var(--step) * 93);
   --install-steps-gap: calc(var(--step) * 15);
+  --install-note-gap: var(--xtra-space-step-5);
 
   --action-height: calc(var(--step) * 19);
   --action-padding: var(--xtra-space-step-10);
-  --control-height: calc(var(--step) * 13);
+  --index-name-height: calc(var(--step) * 13);
   --index-button-height: calc(var(--step) * 15);
   --index-now-shape: calc(var(--step) * 7.5);
   --index-shape-narrow: calc(var(--step) * 5.5);
   --fact-size: var(--xtra-space-step-12);
   --fact-gap: var(--xtra-space-step-5);
-  --detail-shape: var(--xtra-space-step-6);
 
   /* The focus, as on the TV: a violet ring 3 wide, 4 away from the control. */
   --ring-gap: var(--xtra-space-step-1);
   --ring: calc(var(--step) * 1.75);
 
   /* A TV keeps the Lit TV's corner, scaled with it from its 1328 frame. */
-  --tv-corner-hero: calc(var(--md-sys-shape-corner-large-increased) * 960 / 1328);
   --tv-corner-full: var(--md-sys-shape-corner-extra-large);
-  --tv-corner-side: calc(var(--md-sys-shape-corner-large-increased) * 836 / 1328);
-  --tv-corner-small: calc(var(--md-sys-shape-corner-medium) * 421 / 1328);
 }
 
 @media (max-width: 899.98px) {
   :root {
     --content-max: none;
-    --page-max: none;
     --measure: none;
-    --measure-hero: calc(100% - var(--xtra-space-step-5));
 
-    /* The hero: Download APK sits at 372, where the beams cross. */
-    --hero-title-gap: calc(var(--step) * 11.5);
-    --hero-text: calc(var(--step) * 55.5);
-    --hero-lead-gap: var(--xtra-space-step-6);
-    --hero-tv-gap: calc(var(--step) * 12.5);
     --hero-bottom: calc(var(--step) * 14.25);
 
     /* Install: 920 high; its steps, its note, then Download APK at 644. */
@@ -97,17 +111,13 @@
     --install-top: var(--xtra-space-step-24);
     --install-text: calc(var(--step) * 118);
     --install-steps-gap: calc(var(--step) * 19.5);
+    --install-note-gap: var(--xtra-space-step-6);
 
     --action-height: var(--xtra-space-step-16);
     --action-padding: var(--xtra-space-step-8);
     --fact-size: var(--xtra-space-step-10);
     --fact-gap: var(--xtra-space-step-4);
-    --detail-shape: calc(var(--step) * 5.5);
-
-    --tv-corner-hero: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
     --tv-corner-full: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
-    --tv-corner-side: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
-    --tv-corner-small: calc(var(--md-sys-shape-corner-extra-large) * 350 / 1328);
   }
 }
 
@@ -191,10 +201,6 @@ main {
   overflow-x: clip;
 }
 
-.symbols {
-  display: none;
-}
-
 /* Text for screen readers only: out of the layout, still in the accessibility tree. */
 .visually-hidden {
   position: absolute;
@@ -209,15 +215,9 @@ main {
   fill: var(--md-sys-color-primary);
 }
 
-.short {
-  display: none;
-}
-
 /* ---------------------------------------------------------------- type roles */
 
-.t-hero,
 .t-section,
-.t-display-large,
 .t-headline-large,
 .t-numeral {
   font-family: var(--md-ref-typeface-brand), sans-serif;
@@ -239,22 +239,10 @@ main {
   font-weight: var(--md-ref-typeface-weight-plain);
 }
 
-.t-hero {
-  font-size: var(--xtra-typescale-hero-size);
-  line-height: var(--xtra-typescale-hero-line-height);
-  letter-spacing: var(--xtra-typescale-hero-tracking);
-}
-
 .t-section {
   font-size: var(--xtra-typescale-section-size);
   line-height: var(--xtra-typescale-section-line-height);
   letter-spacing: var(--xtra-typescale-section-tracking);
-}
-
-.t-display-large {
-  font-size: var(--md-sys-typescale-display-large-size);
-  line-height: var(--md-sys-typescale-display-large-line-height);
-  letter-spacing: var(--md-sys-typescale-display-large-tracking);
 }
 
 .t-headline-large {
@@ -321,7 +309,7 @@ main {
 /* ---------------------------------------------------------------- controls */
 
 :focus-visible {
-  outline: thin solid transparent;
+  outline: var(--xtra-size-hairline) solid transparent;
   box-shadow:
     0 0 0 var(--ring-gap) var(--md-sys-color-background),
     0 0 0 var(--ring) var(--md-sys-color-primary);
@@ -347,7 +335,7 @@ main {
   align-items: center;
   min-height: var(--xtra-space-step-12);
   padding: 0 var(--xtra-space-step-6);
-  border: thin solid var(--md-sys-color-outline-variant);
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-full);
   color: var(--md-sys-color-on-surface);
 }
@@ -356,41 +344,52 @@ main {
   background: var(--md-sys-color-surface-container-low);
 }
 
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--xtra-space-step-2);
+/* Once buttons.js is there, a button gives: its box keeps its size and its label, and the background under it is what
+   grows, narrows and changes corners. */
+.pieces-buttons :is(.action, .edge-button) {
+  position: relative;
+  isolation: isolate;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
 }
 
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--xtra-space-step-3);
-  min-height: var(--control-height);
-  padding: 0 var(--xtra-space-step-6);
-  border: thin solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-sys-shape-corner-full);
-  color: var(--md-sys-color-on-surface-variant);
+.pieces-buttons .edge-button {
+  border-color: transparent;
 }
 
-.pill .shape {
-  display: none;
-  width: var(--xtra-space-step-5);
-  height: var(--xtra-space-step-5);
+.pieces-buttons :is(.action, .edge-button)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--face-radius, var(--md-sys-shape-corner-full));
+  background: var(--md-sys-color-primary);
+  scale: var(--face-scale, 1);
 }
 
-.pill:hover,
-.pill[aria-selected="true"] {
+/* Its line is where the border was, a hairline outside the padding box. */
+.pieces-buttons .edge-button::before {
+  inset: calc(var(--xtra-size-hairline) * -1);
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  transition: background-color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
+}
+
+.pieces-buttons .edge-button:hover::before {
   background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
 }
 
-.pill[aria-selected="true"] {
-  padding-left: var(--xtra-space-step-4);
+.pieces-buttons :is(.action, .edge-button):focus-visible {
+  box-shadow: none;
 }
 
-.pill[aria-selected="true"] .shape {
-  display: block;
+.pieces-buttons :is(.action, .edge-button):focus-visible::before {
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--md-sys-color-background),
+    0 0 0 var(--ring) var(--md-sys-color-primary);
 }
 
 /* ---------------------------------------------------------------- the TV: a screen and the light it gives */
@@ -406,7 +405,7 @@ main {
   content: "";
   position: absolute;
   inset: 0;
-  border: thin solid var(--md-sys-color-outline-variant);
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
   border-radius: inherit;
   pointer-events: none;
 }
@@ -420,38 +419,91 @@ main {
   background: var(--md-sys-color-background);
 }
 
-/* The glow reaches 200 past a 1328 × 747 TV on every side, and adds its light to what is behind. */
-.tv-glow {
+/* The light a TV gives (--tv-light) to the black around it, painted once: what moves is its opacity and its place. A faint
+   edge all around, and the light itself, that comes out from behind the TV where the picture is bright. */
+.tv-light {
   position: absolute;
-  left: -15.0602%;
-  top: -26.7738%;
-  width: 130.1205%;
-  height: 153.5475%;
-  max-width: none;
-  mix-blend-mode: screen;
+  inset: 0;
+  border-radius: var(--tv-light-corner);
+  box-shadow: 0 0 calc(var(--step) * 20) color-mix(in srgb, var(--tv-light, transparent) 20%, transparent);
   pointer-events: none;
-  user-select: none;
 }
 
-.tv-hero {
-  width: min(100%, var(--tv-hero));
-  border-radius: var(--tv-corner-hero);
+.tv-light::before {
+  content: "";
+  position: absolute;
+  inset: -16% -10%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tv-light, transparent) 50%, transparent) 30%,
+    color-mix(in srgb, var(--tv-light, transparent) 39%, transparent) 48%,
+    color-mix(in srgb, var(--tv-light, transparent) 24%, transparent) 64%,
+    color-mix(in srgb, var(--tv-light, transparent) 11%, transparent) 79%,
+    color-mix(in srgb, var(--tv-light, transparent) 3%, transparent) 91%,
+    transparent
+  );
+  transform: translate(var(--tv-light-x, 0%), var(--tv-light-y, 0%));
 }
 
-.tv-side {
-  border-radius: var(--tv-corner-side);
+/* ---------------------------------------------------------------- the app's Follow heart (shared/heart.js) */
+
+.follow-heart {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-.tv-small {
-  border-radius: var(--tv-corner-small);
+.follow-heart > * {
+  grid-area: 1 / 1;
+  overflow: visible;
 }
 
-.tv-wide {
-  border-radius: var(--md-sys-shape-corner-none);
+.follow-heart-shape {
+  width: 100%;
+  height: 100%;
+  fill: var(--md-sys-color-secondary-container);
+  transition: fill var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
 }
 
-.tv-wide::after {
-  content: none;
+/* icon/medium in control/regular. */
+.follow-heart-icon {
+  position: relative;
+  display: grid;
+  width: 37.5%;
+  height: 37.5%;
+}
+
+.follow-heart-icon svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  fill: var(--md-sys-color-on-secondary-container);
+  transition: opacity var(--md-sys-motion-spring-fast-effects-duration) var(--md-sys-motion-spring-fast-effects);
+}
+
+.follow-heart[aria-pressed="true"] .follow-heart-shape {
+  fill: var(--xtra-color-follow);
+}
+
+.follow-heart[aria-pressed="true"] .follow-heart-icon svg {
+  fill: var(--xtra-color-on-follow);
+}
+
+.follow-heart[aria-pressed="false"] .follow-heart-full,
+.follow-heart[aria-pressed="true"] .follow-heart-empty {
+  opacity: 0;
+}
+
+/* Behind the button, which they leave: icon/small in control/regular. */
+.follow-heart-little {
+  width: 30%;
+  height: 30%;
+  fill: var(--xtra-color-follow);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------------- the hero */
@@ -516,19 +568,6 @@ main {
   height: var(--xtra-space-step-7);
 }
 
-.hero-text {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: var(--hero-text);
-  margin-top: var(--hero-title-gap);
-}
-
-.hero-lead {
-  max-width: var(--measure-hero);
-  margin-top: var(--hero-lead-gap);
-}
-
 .note {
   margin-top: var(--xtra-space-step-3);
 }
@@ -537,23 +576,27 @@ main {
   margin-top: var(--xtra-space-step-8);
 }
 
-.hero .tv-hero {
-  margin-top: var(--hero-tv-gap);
-}
-
 /* ---------------------------------------------------------------- the index */
 
+/* A row of names with one marker that travels from name to name (index-nav.js). */
 .index-list {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--xtra-space-step-1);
   padding: var(--xtra-space-step-1);
-  border: thin solid var(--md-sys-color-outline-variant);
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-background);
 }
 
+.index :is(a, button) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 .index-list a {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--xtra-space-step-2);
@@ -561,26 +604,40 @@ main {
   padding: 0 var(--xtra-space-step-4);
   border-radius: var(--md-sys-shape-corner-full);
   color: var(--md-sys-color-on-surface-variant);
+  transition: color var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects);
 }
 
-.index-list .shape {
-  display: none;
-  width: var(--xtra-space-step-4);
-  height: var(--xtra-space-step-4);
-}
-
-.index-list a:hover,
-.index-list a[aria-current="true"] {
+.index-list a:hover {
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
 }
 
 .index-list a[aria-current="true"] {
-  padding-left: var(--xtra-space-step-3);
+  color: var(--md-sys-color-on-surface);
 }
 
-.index-list a[aria-current="true"] .shape {
-  display: block;
+.index-marker,
+.index-marker-pill {
+  position: absolute;
+  pointer-events: none;
+}
+
+.no-js :is(.index-marker, .index-marker-pill) {
+  display: none;
+}
+
+.index-marker {
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.index-marker .shape {
+  position: absolute;
+  width: var(--xtra-space-step-4);
+  height: var(--xtra-space-step-4);
+  overflow: visible;
 }
 
 .index-languages,
@@ -595,24 +652,35 @@ main {
   gap: var(--xtra-space-step-1) var(--xtra-space-step-3);
 }
 
+/* The narrow window's button: its face is drawn under it, and so is its edge. */
 .index-button {
+  position: relative;
+  isolation: isolate;
+  order: 1; /* before the list it opens, for the keyboard; under it, for the eye */
   align-items: center;
   gap: var(--xtra-space-step-3);
   min-height: var(--index-button-height);
   padding: var(--xtra-space-step-2) var(--xtra-space-step-6) var(--xtra-space-step-2) var(--xtra-space-step-4);
-  border: thin solid var(--md-sys-color-outline-variant);
+  border: var(--xtra-size-hairline) solid transparent;
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface);
+}
+
+/* The edge forced colours draw goes with the face's corners. */
+.index-button[aria-expanded="true"] {
+  border-radius: var(--md-sys-shape-corner-large);
 }
 
 .index-button .shape {
   width: var(--index-now-shape);
   height: var(--index-now-shape);
+  overflow: visible;
 }
 
-.index-button[aria-expanded="true"] {
-  border-radius: var(--md-sys-shape-corner-large);
+.index-now-old {
+  position: absolute;
+  right: var(--xtra-space-step-6);
+  white-space: nowrap;
 }
 
 /* Wide: fixed at the top of the window, over the hero's top bar. */
@@ -638,10 +706,72 @@ main {
   .js .index-list {
     pointer-events: auto;
   }
+
+  /* The list's own pill opens to make room for the marker: on ::before, so that nothing is laid out again. */
+  .js .index .index-list {
+    border-color: transparent;
+    background: none;
+    isolation: isolate;
+  }
+
+  .js .index .index-list::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--xtra-size-hairline) * -1);
+    z-index: -2;
+    border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+    border-radius: var(--face-radius, var(--md-sys-shape-corner-full));
+    background: var(--md-sys-color-background);
+    scale: var(--face-scale, 1);
+  }
+
+  .js .index .index-list a[aria-current="true"] {
+    background: none;
+  }
+
+  .js .index-marker-pill {
+    inset: 0 calc(var(--xtra-space-step-5) * -1);
+    z-index: -1;
+    background: var(--md-sys-color-surface-container-low);
+    opacity: 0;
+  }
+
+  .js .index-marker {
+    z-index: -1;
+    transform: scale(0);
+  }
+
+  .index-marker .shape {
+    top: calc(var(--xtra-space-step-4) / -2);
+    left: calc(var(--xtra-space-step-4) / -2);
+  }
+
+  /* The ring goes around the marker too. */
+  .js .index .index-list a:focus-visible {
+    box-shadow: none;
+  }
+
+  .js .index .index-list a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .js .index .index-list a[aria-current="true"]::after {
+    left: calc(var(--xtra-space-step-5) * -1);
+  }
+
+  .js .index .index-list a:focus-visible::after {
+    box-shadow:
+      0 0 0 var(--ring-gap) var(--md-sys-color-background),
+      0 0 0 var(--ring) var(--md-sys-color-primary);
+  }
 }
 
 /* Narrow: a button at the bottom right that opens the list above it. */
 @media (max-width: 1319.98px) {
+  /* Its box is as large as the button also while that is away, over what the page has there: the remote, Download. */
   .js .index {
     position: fixed;
     right: var(--xtra-space-gutter);
@@ -651,12 +781,18 @@ main {
     flex-direction: column;
     align-items: flex-end;
     gap: var(--xtra-space-step-3);
+    pointer-events: none;
+  }
+
+  .js .index :is(.index-button, .index-list) {
+    pointer-events: auto;
   }
 
   .js .index-list {
     display: none;
     flex-direction: column;
     align-items: flex-end;
+    gap: var(--xtra-space-step-2);
     padding: 0;
     border: 0;
     background: none;
@@ -665,17 +801,29 @@ main {
     line-height: var(--md-sys-typescale-title-medium-line-height);
   }
 
-  .js .index-list a {
+  /* Each name's pill, drawn under it, opens to the left when the marker comes to it. */
+  .js .index .index-list a {
+    isolation: isolate;
     gap: var(--xtra-space-step-3);
-    min-height: var(--control-height);
+    min-height: var(--index-name-height);
     padding: 0 var(--xtra-space-step-6) 0 var(--xtra-space-step-4);
-    border: thin solid var(--md-sys-color-outline-variant);
-    background: var(--md-sys-color-surface-container-low);
+    border: var(--xtra-size-hairline) solid transparent;
+    background: none;
   }
 
-  .js .index-list .shape {
+  .js .index-marker .shape {
     width: var(--index-shape-narrow);
     height: var(--index-shape-narrow);
+    top: calc(var(--index-shape-narrow) / -2);
+    left: calc(var(--index-shape-narrow) / -2);
+  }
+
+  .js .index-marker {
+    z-index: 1;
+  }
+
+  .js .index-marker-pill {
+    display: none;
   }
 
   /* The open list shows the picker itself, so the link to the footer's picker is the wide index's only. */
@@ -688,13 +836,77 @@ main {
     display: flex;
   }
 
-  .js .index-button {
-    display: flex;
+  /* Fifteen languages take rows: a surface of their own, as the names have, and a finger's height each. */
+  .js .index-languages {
+    max-width: calc(100vw - 2 * var(--xtra-space-gutter));
+    padding: var(--xtra-space-step-1) var(--xtra-space-step-4);
+    border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-large);
+    background: var(--md-sys-color-surface-container-low);
   }
 
-  /* While the hero is in view the button waits. */
-  .js .index-button[hidden] {
+  .js .index-languages ul {
+    row-gap: 0;
+  }
+
+  .js .index-languages a {
+    display: flex;
+    align-items: center;
+    min-height: var(--xtra-space-step-12);
+  }
+
+  /* The list comes out of the button on a spring, the nearest name first, and goes back at once. */
+  .js .index:has([aria-expanded="true"]) .index-list {
+    animation: index-list-in var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial) both;
+    transform-origin: right bottom;
+  }
+
+  .js .index .index-button {
+    display: flex;
+    transition:
+      transform var(--md-sys-motion-spring-fast-spatial-duration) var(--md-sys-motion-spring-fast-spatial),
+      opacity var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-default-effects),
+      visibility 0s;
+  }
+
+  /* While the hero is in view the button waits, and until the script is there to open the list there is none. */
+  .js .index .index-button[hidden],
+  .js .index:not(.is-ready) .index-button {
     display: none;
+  }
+
+  .js .index .index-button.is-away {
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.6);
+    transition-delay: 0s, 0s, var(--md-sys-motion-spring-default-effects-duration);
+  }
+
+  .js .index :is(.index-list a, .index-button)::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--xtra-size-hairline) * -1);
+    z-index: -1;
+    border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+    border-radius: var(--face-radius, var(--md-sys-shape-corner-full));
+    background: var(--md-sys-color-surface-container-low);
+    scale: var(--face-scale, 1);
+    transform-origin: right center;
+  }
+
+  .js .index .index-list a:is(:hover, :focus-visible)::before {
+    background: var(--md-sys-color-surface-container-high);
+  }
+
+  .js .index .index-button:focus-visible,
+  .js .index .index-list a:focus-visible {
+    box-shadow: none;
+  }
+
+  .js .index :is(.index-list a, .index-button):focus-visible::before {
+    box-shadow:
+      0 0 0 var(--ring-gap) var(--md-sys-color-background),
+      0 0 0 var(--ring) var(--md-sys-color-primary);
   }
 
   /* Without JavaScript the index is a plain list of links under the top bar. */
@@ -710,6 +922,31 @@ main {
     justify-content: center;
     border: 0;
     background: none;
+  }
+}
+
+/* A low window, a phone on its side: the names go two by two, to leave the languages their rows. */
+@media (max-width: 1319.98px) and (max-height: 560px) {
+  .js .index:has([aria-expanded="true"]) .index-list {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-items: end;
+    column-gap: var(--xtra-space-step-12);
+  }
+}
+
+@keyframes index-list-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--xtra-space-step-6)) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .index .index-list,
+  .js .index .index-button {
+    animation: none;
+    transition: none;
   }
 }
 
@@ -753,260 +990,33 @@ main {
   max-width: var(--measure);
 }
 
-.heading-side {
-  gap: var(--xtra-space-step-6);
-}
-
 .caption-centre {
   text-align: center;
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--xtra-space-step-12);
-}
-
-.facts-install {
-  gap: var(--xtra-space-step-16);
-}
-
-.fact {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--fact-gap);
-}
-
-.fact-number {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--fact-size);
-  height: var(--fact-size);
-  color: var(--md-sys-color-on-primary);
-}
-
-.fact-number .shape {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.fact-number span {
-  position: relative;
-}
-
-/* Following and People: the text beside the TV. */
-.split {
-  display: grid;
-  grid-template-columns: minmax(min-content, 420fr) minmax(0, 836fr);
-  column-gap: var(--xtra-space-step-18);
-}
-
-.split-following {
-  grid-template-rows: auto auto auto;
-}
-
-.split-following > .heading {
-  grid-area: 1 / 1;
-}
-
-.split-following > .pills {
-  grid-area: 2 / 1;
-  margin-top: var(--xtra-space-step-10);
-}
-
-.split-following > .panel {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-template-rows: subgrid;
-  grid-column: 1 / -1;
-  grid-row: 1 / -1;
-  pointer-events: none;
-}
-
-.split-following .panel > * {
-  pointer-events: auto;
-}
-
-.split-following .panel > .tv {
-  grid-column: 2;
-  grid-row: 1 / -1;
-  align-self: center;
-}
-
-.split-following .panel > .caption {
-  grid-column: 1;
-  grid-row: 3;
-  margin-top: var(--xtra-space-step-10);
-}
-
-.split-people {
-  grid-template-columns: minmax(0, 836fr) minmax(min-content, 420fr);
-  grid-template-rows: 1fr auto auto 1fr;
-}
-
-.split-people > .tv {
-  grid-column: 1;
-  grid-row: 1 / -1;
-  align-self: center;
-}
-
-.split-people > .heading {
-  grid-area: 2 / 2;
-}
-
-.split-people > .caption {
-  grid-area: 3 / 2;
-  margin-top: var(--xtra-space-step-7);
-}
-
-/* The chat: one large screen, and four small ones that pick it. */
-.chat-switch {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--xtra-space-section-gap);
-}
-
-.section-full > .chat-switch {
-  max-width: var(--page-max);
-}
-
-.chat-switch > .panel {
-  width: 100%;
-}
-
-.screen-tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--xtra-space-step-6) var(--xtra-space-step-7);
-  width: calc(100% - 2 * var(--xtra-space-gutter));
-  max-width: var(--tabs-max);
-}
-
-.screen-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--xtra-space-step-4);
-  padding: 0;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.screen-tab:focus-visible {
+/* A section or the picker that a jump from the index gave the focus to (index-nav.js): no ring around all of it. */
+:is(main > section, .footer-languages)[tabindex="-1"]:focus-visible {
   box-shadow: none;
 }
 
-.screen-tab-thumb {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--md-sys-shape-corner-small);
-  background: var(--md-sys-color-background);
+/* Where the index is a button at the bottom right, what takes the focus comes up from behind it (not in the evening,
+   whose links stand still while the page scrolls). */
+@media (max-width: 1319.98px) {
+  .js main > .section :is(a, button) {
+    scroll-margin-bottom: calc(var(--xtra-space-step-6) + var(--index-button-height) + var(--xtra-space-step-3));
+  }
 }
 
-.screen-tab-thumb::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: thin solid var(--md-sys-color-outline-variant);
-  border-radius: inherit;
+@media (max-width: 899.98px) {
+  .heading {
+    align-items: center;
+    gap: var(--xtra-space-step-5);
+    text-align: center;
+  }
 }
 
-.screen-tab-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
+/* ---------------------------------------------------------------- Install: the beams come back and cross on Download APK */
 
-.screen-tab:focus-visible .screen-tab-thumb {
-  box-shadow:
-    0 0 0 var(--ring-gap) var(--md-sys-color-background),
-    0 0 0 var(--ring) var(--md-sys-color-primary);
-}
-
-.screen-tab-name {
-  display: flex;
-  align-items: center;
-  gap: var(--xtra-space-step-2);
-}
-
-.screen-tab .shape {
-  display: none;
-  width: var(--xtra-space-step-4);
-  height: var(--xtra-space-step-4);
-}
-
-.screen-tab[aria-selected="true"] {
-  color: var(--md-sys-color-on-surface);
-}
-
-.screen-tab[aria-selected="true"] .shape {
-  display: block;
-}
-
-/* Points: three screens in a row. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--xtra-space-step-8);
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xtra-space-step-4);
-}
-
-/* And for the TV: the facts as a quiet list. */
-.details {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--xtra-space-step-14) var(--xtra-space-step-8);
-  align-items: start;
-}
-
-.detail {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--xtra-space-step-3);
-  padding: var(--xtra-space-step-7) 0 var(--xtra-space-step-2);
-  border-top: thin solid var(--md-sys-color-outline-variant);
-}
-
-.detail-title {
-  display: flex;
-  align-items: center;
-  gap: var(--xtra-space-step-4);
-}
-
-.detail-title .shape {
-  width: var(--detail-shape);
-  height: var(--detail-shape);
-}
-
-.languages ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--xtra-space-step-1) var(--xtra-space-step-3);
-}
-
-.detail-link {
-  color: var(--md-sys-color-on-surface);
-}
-
-.detail-link:hover,
-.footer a:hover {
-  text-decoration: underline;
-}
-
-/* Install: the beams come back and cross on Download APK. */
 .install {
   position: relative;
   overflow: clip;
@@ -1032,18 +1042,97 @@ main {
   min-height: var(--install-text);
 }
 
-.install .facts {
+/* No headline, note or step ends on a single word; a short one stays whole: "Fernseher" goes to the next line. */
+.install :is(.t-section, .note) {
+  text-wrap: balance;
+}
+
+.install .t-section {
+  hyphenate-limit-chars: 12 4 4;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xtra-space-step-16);
   width: 100%;
   text-align: start;
 }
 
-/* Then the hero's order and spacing (R21): the note, then Download APK, where the beams cross again. */
+.fact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fact-gap);
+  text-wrap: pretty;
+}
+
+.fact-number {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--fact-size);
+  height: var(--fact-size);
+  color: var(--md-sys-color-on-primary);
+}
+
+/* The number's shape turns in as it comes (install.js). */
+.fact-number .shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fact-number span {
+  position: relative;
+}
+
+/* Then the note, then Download APK, where the beams cross again. */
 .install .note {
-  margin-top: var(--hero-lead-gap);
+  margin-top: var(--install-note-gap);
 }
 
 .install .action {
   margin-top: var(--xtra-space-step-8);
+}
+
+/* Three columns in a small laptop's window or a tablet's are too narrow for `pretty` to find a better break. */
+@media (min-width: 900px) and (max-width: 1319.98px) {
+  .fact {
+    text-wrap: balance;
+  }
+}
+
+/* At the page's end the footer is under Install and the index over it: Install is as high as the window has room for
+   between the two, so that its headline is clear of the index there. The steps and Download keep their places; what
+   goes is the light under Download, and in a low window the room between the parts. The footer's height is measured
+   (install.js), since its languages wrap as they need; until then it is a footer of two rows. */
+@media (min-width: 1320px) and (min-height: 650px) {
+  .js .install {
+    /* The index: what is over it, itself, a gap. */
+    --install-under-index: calc(var(--xtra-space-step-6) + var(--xtra-space-step-12) + var(--xtra-space-step-4));
+    --install-room: calc(100svh - var(--install-footer, calc(var(--xtra-size-hairline) + var(--xtra-space-step-10) + var(--xtra-space-step-7) + var(--xtra-space-step-4) + var(--xtra-space-step-7) + var(--xtra-space-step-14))) - var(--install-under-index));
+    --install-text: min(calc(var(--step) * 93), calc(var(--install-room) - var(--step) * 44));
+    min-height: min(var(--install-height), calc(var(--install-room) + var(--install-top)));
+    /* Under 400 of room for them, the gaps close up, down to a quarter of what they are. */
+    --install-spare: calc(var(--install-room) - var(--step) * 100);
+    --install-steps-gap: clamp(var(--xtra-space-step-4), var(--install-spare), calc(var(--step) * 15));
+    --install-note-gap: clamp(var(--xtra-space-step-3), var(--install-spare), var(--xtra-space-step-5));
+    padding-bottom: clamp(var(--xtra-space-step-3), var(--install-spare), var(--xtra-space-step-7));
+  }
+
+  .js .install .action {
+    margin-top: clamp(var(--xtra-space-step-4), var(--install-spare), var(--xtra-space-step-8));
+  }
+}
+
+@media (max-width: 899.98px) {
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xtra-space-step-5);
+  }
 }
 
 /* ---------------------------------------------------------------- the footer */
@@ -1054,7 +1143,7 @@ main {
   align-items: center;
   gap: var(--xtra-space-step-4);
   padding: var(--xtra-space-step-10) var(--xtra-space-gutter) var(--xtra-space-step-14);
-  border-top: thin solid var(--md-sys-color-outline-variant);
+  border-top: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
 }
 
 .footer-row {
@@ -1062,7 +1151,7 @@ main {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--xtra-space-step-5);
+  gap: var(--xtra-space-step-2) var(--xtra-space-step-12);
   width: 100%;
   max-width: var(--content-max);
 }
@@ -1071,99 +1160,42 @@ main {
   display: flex;
   align-items: center;
   gap: var(--xtra-space-step-4);
+  margin-right: auto;
 }
 
+/* The project's links, then the languages, apart: another kind of choice. */
 .footer-links,
 .footer-languages ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--xtra-space-step-2) var(--xtra-space-step-6);
+  gap: 0 var(--xtra-space-step-6);
 }
 
 .footer-languages {
-  width: 100%;
   max-width: var(--content-max);
 }
 
-/* ---------------------------------------------------------------- without JavaScript */
-
-.no-js [role="tablist"],
-.no-js .index-button {
-  display: none;
+.footer a {
+  display: block;
+  padding-block: var(--xtra-space-step-1);
 }
 
-/* ---------------------------------------------------------------- Mobile */
+.footer a:hover {
+  text-decoration: underline;
+}
+
+.footer a[aria-current] {
+  color: var(--md-sys-color-on-surface);
+}
+
+/* 44 px to a finger. */
+@media (max-width: 899.98px), (pointer: coarse) {
+  .footer a {
+    padding-block: var(--xtra-space-step-3);
+  }
+}
 
 @media (max-width: 899.98px) {
-  .short {
-    display: inline;
-  }
-
-  .long,
-  .brand-name {
-    display: none;
-  }
-
-  .heading,
-  .heading-side {
-    align-items: center;
-    gap: var(--xtra-space-step-5);
-    text-align: center;
-  }
-
-  .heading-side .t-display-large {
-    font-size: var(--xtra-typescale-section-size);
-    line-height: var(--xtra-typescale-section-line-height);
-    letter-spacing: var(--xtra-typescale-section-tracking);
-  }
-
-  .facts,
-  .facts-install {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--xtra-space-step-5);
-  }
-
-  .split,
-  .split-following > .panel {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--xtra-space-section-gap);
-  }
-
-  .split-following > .pills,
-  .split-following .panel > .caption,
-  .split-people > .caption {
-    margin-top: 0;
-  }
-
-  .pills {
-    justify-content: center;
-  }
-
-  .split .caption {
-    text-align: center;
-  }
-
-  .screen-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--xtra-space-step-6) var(--xtra-space-step-5);
-  }
-
-  .screen-tab {
-    gap: var(--xtra-space-step-3);
-  }
-
-  .cards {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--xtra-space-step-12);
-  }
-
-  .details {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--xtra-space-step-5);
-  }
-
   .footer {
     padding-bottom: var(--xtra-space-step-30);
   }
@@ -1174,15 +1206,52 @@ main {
   }
 }
 
+/* Where the index is a button at the bottom right, the page's end leaves it its own room. */
+@media (max-width: 1319.98px) {
+  .js .footer {
+    padding-bottom: var(--xtra-space-step-30);
+  }
+
+  .js .footer a {
+    scroll-margin-bottom: calc(var(--xtra-space-step-6) + var(--index-button-height) + var(--xtra-space-step-3));
+  }
+}
+
+/* ---------------------------------------------------------------- without JavaScript */
+
+.no-js [role="tablist"],
+.no-js .index-button {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- a TV comes on as it enters the window (light-up.js) */
+
+/* Where the scroll can't drive it, a spring does. */
+@media (prefers-reduced-motion: no-preference) {
+  .light-up {
+    opacity: 0.12;
+    scale: 0.94;
+    transition:
+      scale var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-spatial),
+      opacity var(--md-sys-motion-spring-slow-spatial-duration) var(--md-sys-motion-spring-slow-effects);
+  }
+
+  .light-up.is-on {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 /* ---------------------------------------------------------------- CJK headlines */
 
-/* Japanese, Korean and Chinese fall back to system fonts whose glyphs fill the em: the display and headline roles'
-   tight line heights, drawn for Bricolage, would let their lines touch. Last, so it wins over Mobile's heading-side. */
-:is(.t-hero, .t-section, .t-display-large, .t-headline-large):is(:lang(ja), :lang(ko), :lang(zh-CN), :lang(zh-TW)) {
+/* Japanese, Korean and Chinese fall back to system fonts whose glyphs fill the em: the headline roles' tight line
+   heights, drawn for Bricolage, would let their lines touch. Last, so that it wins over every rule of those roles. */
+:is(.t-section, .t-headline-large):is(:lang(ja), :lang(ko), :lang(zh-CN), :lang(zh-TW)) {
   line-height: 1.2;
 }
 
-/* The 404 page: black, one headline, one line and the way home. */
+/* ---------------------------------------------------------------- the 404 page: black, one headline, one line and the way home */
+
 .not-found {
   display: flex;
   flex-direction: column;

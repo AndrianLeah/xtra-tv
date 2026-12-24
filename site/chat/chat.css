@@ -1,0 +1,652 @@
+/* "The chat, your way.": a TV, and right under it where its chat goes, its side and its text size. The two always fit the
+   window together: the TV is as wide as the window's height allows once the controls have their room. */
+
+.chatway {
+  container: chatway / inline-size;
+  isolation: isolate;
+}
+
+.chatway-demo {
+  /* The room above the TV, between it and the controls, for the controls (a name may take two lines) and under them. */
+  --chatway-head: var(--xtra-space-step-6);
+  --chatway-gap: var(--xtra-space-step-7);
+  --chatway-under: calc(var(--xtra-space-step-1) * 32);
+  --chatway-foot: var(--xtra-space-step-6);
+  /* What the window's height allows, the content's width, and what is left of the page beside it: the TV goes up to the
+     content's width, or, on a page no wider than the design's, to the page's when the height allows that. Under the least
+     width its chat could not be read. */
+  --chatway-high: calc((100svh - var(--chatway-head) - var(--chatway-gap) - var(--chatway-under) - var(--chatway-foot)) * 16 / 9);
+  --chatway-content: min(100cqw - 2 * var(--xtra-space-gutter), var(--xtra-size-content));
+  --chatway-bleed: clamp(0px, (var(--chatway-high) - 100cqw) * 999, 100cqw - var(--chatway-content));
+  --chatway-least: min(var(--chatway-content), var(--xtra-space-step-1) * 192);
+  --chatway-width: max(var(--chatway-least), min(var(--chatway-high), var(--chatway-content) + var(--chatway-bleed)));
+  --chatway-corner: clamp(0px, (100cqw - var(--chatway-width)) * 999, var(--chatway-width) * 0.03012); /* 40 on 1328 */
+  /* The controls' row: the four places grow with it, from 76 and 12 apart to 128 and 48. */
+  --chatway-row: min(var(--chatway-width), var(--chatway-content));
+  --chatway-tile: clamp(var(--xtra-space-step-1) * 19, (var(--chatway-row) - var(--xtra-space-step-1) * 192) * 0.12 + var(--xtra-space-step-1) * 19, var(--xtra-space-step-1) * 32);
+  --chatway-apart: clamp(var(--xtra-space-step-3), (var(--chatway-row) - var(--xtra-space-step-1) * 192) * 0.0975 + var(--xtra-space-step-3), var(--xtra-space-step-12));
+  --chatway-button: var(--xtra-space-step-14);
+  --chatway-tall: max(var(--chatway-button), var(--chatway-tile) * 9 / 16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--chatway-gap);
+}
+
+.section-full > .chatway-demo {
+  max-width: none;
+}
+
+.chatway .t-section,
+.chatway .caption {
+  text-wrap: balance;
+}
+
+.chatway-panel {
+  width: var(--chatway-width);
+}
+
+/* ---------------------------------------------------------------- the TV and the light it gives */
+
+/* What comes on (shared/light-up.js). Under everything else: its light must not veil the words. */
+.chatway-lit {
+  position: relative;
+  z-index: -1;
+}
+
+.chatway-light {
+  --tv-light-corner: var(--chatway-corner);
+  --tv-light-x: -3%;
+  --tv-light-y: 6%;
+}
+
+.chatway-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  container-type: inline-size;
+  border-radius: var(--chatway-corner);
+  background: var(--md-sys-color-background);
+}
+
+.chatway-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.chatway-tv {
+  transform-origin: 0 100%; /* chat.js moves it, on a phone */
+}
+
+.chatway-tv > noscript img {
+  width: 100%;
+  height: auto;
+}
+
+/* ---------------------------------------------------------------- the row under the TV */
+
+.chatway-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--xtra-space-step-4);
+  width: var(--chatway-row);
+}
+
+.no-js .chatway-controls {
+  display: none;
+}
+
+.chatway-tabs {
+  display: flex;
+  gap: var(--chatway-apart);
+}
+
+.chatway-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+  width: var(--chatway-tile);
+  padding: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.chatway-tab[aria-selected="true"] {
+  color: var(--md-sys-color-on-surface);
+}
+
+.chatway-tab:focus-visible {
+  box-shadow: none;
+}
+
+/* A name may be wider than its picture, as far as the next one's. */
+.chatway-name {
+  width: max-content;
+  max-width: calc(var(--chatway-tile) + min(var(--chatway-apart), var(--xtra-space-step-10)) - var(--xtra-space-step-1));
+  text-align: center;
+  text-wrap: balance;
+  -webkit-hyphens: none; /* the soft hyphens in the names are for where there is less room (below) */
+  hyphens: none;
+}
+
+/* ---------------------------------------------------------------- the four small screens */
+
+.chatway-thumb {
+  display: block;
+  width: var(--chatway-tile);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+}
+
+.chatway-tab[aria-selected="true"] .chatway-thumb {
+  border-radius: var(--md-sys-shape-corner-medium);
+}
+
+.chatway-tab:focus-visible .chatway-thumb {
+  box-shadow:
+    0 0 0 var(--ring-gap) var(--md-sys-color-background),
+    0 0 0 var(--ring) var(--md-sys-color-primary);
+}
+
+.chatway-small {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--md-sys-color-surface-container);
+  clip-path: inset(0 round var(--md-sys-shape-corner-extra-small));
+  transition: clip-path var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration);
+}
+
+.chatway-tab[aria-selected="true"] .chatway-small {
+  clip-path: inset(0 round var(--md-sys-shape-corner-medium));
+}
+
+.chatway-tab:active .chatway-small {
+  clip-path: inset(0 round var(--xtra-space-step-1));
+}
+
+.chatway-small rect {
+  fill: var(--md-sys-color-surface-container-highest);
+}
+
+.chatway-small .chatway-hill {
+  fill: var(--md-sys-color-surface-bright);
+}
+
+.chatway-video,
+.chatway-column {
+  transition: transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration);
+}
+
+.chatway.is-left .chatway-video {
+  transform: translateX(28.125%); /* 36 of the drawing's 128 */
+}
+
+.chatway.is-left .chatway-column {
+  transform: translateX(-64.0625%); /* -82 of 128 */
+}
+
+.chatway-small .chatway-back,
+.chatway-small .chatway-lines rect,
+.chatway-small .chatway-played {
+  transition:
+    fill var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration),
+    rx var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration),
+    stroke var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.chatway-small .chatway-back {
+  fill: var(--md-sys-color-surface-bright);
+  stroke: transparent;
+}
+
+.chatway-small .chatway-lines rect,
+.chatway-small .chatway-played {
+  fill: var(--md-sys-color-on-surface-variant);
+}
+
+.chatway-small .chatway-rest {
+  fill: var(--md-sys-color-surface-bright);
+}
+
+/* Over the video its own colour is the video's: an edge tells the solid one from it. */
+.chatway-tab.is-solid .chatway-back {
+  fill: var(--md-sys-color-surface-container);
+}
+
+.chatway-tab.is-see-through .chatway-back {
+  fill: var(--md-sys-color-surface-container);
+  fill-opacity: 0.4;
+  stroke: var(--md-sys-color-outline);
+}
+
+/* The chosen one's corner follows its tile's. */
+.chatway-tab[aria-selected="true"] .chatway-back {
+  rx: 7.8125%; /* 10 of 128 */
+}
+
+.chatway-tab[aria-selected="true"] .chatway-back,
+.chatway-tab[aria-selected="true"] .chatway-played {
+  fill: var(--md-sys-color-primary);
+}
+
+.chatway-tab.is-see-through[aria-selected="true"] .chatway-back {
+  stroke: var(--md-sys-color-primary);
+}
+
+.chatway-tab[aria-selected="true"] .chatway-lines rect {
+  fill: var(--md-sys-color-on-primary);
+}
+
+@media (hover: hover) {
+  .chatway-tab:hover {
+    color: var(--md-sys-color-on-surface);
+  }
+}
+
+/* ---------------------------------------------------------------- the two groups of buttons */
+
+.chatway-sets {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: clamp(var(--xtra-space-step-6), var(--chatway-apart), var(--xtra-space-step-10));
+}
+
+.chatway-set {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xtra-space-step-4);
+}
+
+.chatway-label {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.chatway-group {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-1);
+  height: var(--chatway-tall);
+}
+
+/* Its box stands still; ::before is the button one sees: its corners change when it is chosen, and pressed it takes a
+   little of its neighbours' room, as the app's groups do. */
+.chatway-choice {
+  --chatway-full: calc(var(--chatway-button) / 2);
+  --chatway-inner: var(--md-sys-shape-corner-small);
+  --chatway-give: calc(var(--xtra-space-step-1) * 1.5);
+  position: relative;
+  min-width: var(--chatway-button);
+  height: var(--chatway-button);
+  padding: 0 var(--xtra-space-step-5);
+  border-radius: var(--chatway-inner);
+  color: var(--md-sys-color-on-surface);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.chatway-group[data-set="side"] .chatway-choice {
+  min-width: calc(var(--xtra-space-step-1) * 23);
+}
+
+.chatway-group[data-set="size"] .chatway-choice {
+  padding: 0;
+  font-family: var(--md-ref-typeface-plain), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-strong);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: 1;
+}
+
+.chatway-group[data-set="size"] .chatway-choice:nth-child(2) {
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.chatway-group[data-set="size"] .chatway-choice:nth-child(3) {
+  font-size: var(--md-sys-typescale-label-large-size);
+}
+
+.chatway-group[data-set="size"] .chatway-choice:nth-child(4) {
+  font-size: var(--xtra-typescale-numeral-size);
+}
+
+.chatway-choice::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--xtra-space-step-2) * -1);
+  background: var(--md-sys-color-surface-container-high);
+  clip-path: inset(
+    0 calc(var(--xtra-space-step-2) + var(--to, 0px)) 0 calc(var(--xtra-space-step-2) + var(--from, 0px))
+    round var(--start, var(--chatway-inner)) var(--end, var(--chatway-inner)) var(--end, var(--chatway-inner)) var(--start, var(--chatway-inner))
+  );
+  pointer-events: none;
+  transition:
+    clip-path var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration),
+    background-color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.chatway-choice > span {
+  position: relative;
+}
+
+.chatway-choice:first-child {
+  --start: var(--chatway-full);
+  border-start-start-radius: var(--chatway-full);
+  border-end-start-radius: var(--chatway-full);
+}
+
+.chatway-choice:last-child {
+  --end: var(--chatway-full);
+  border-start-end-radius: var(--chatway-full);
+  border-end-end-radius: var(--chatway-full);
+}
+
+.chatway-choice[aria-checked="true"] {
+  --start: var(--chatway-full);
+  --end: var(--chatway-full);
+  border-radius: var(--chatway-full);
+  color: var(--md-sys-color-inverse-on-surface);
+}
+
+.chatway-choice[aria-checked="true"]::before {
+  background: var(--md-sys-color-inverse-surface);
+}
+
+@media (hover: hover) {
+  .chatway-choice[aria-checked="false"]:hover::before {
+    background: var(--md-sys-color-surface-bright);
+  }
+}
+
+.chatway-choice:active {
+  --start: var(--md-sys-shape-corner-extra-small);
+  --end: var(--md-sys-shape-corner-extra-small);
+}
+
+.chatway-choice:active:not(:first-child),
+.chatway-choice:has(+ :active) {
+  z-index: 1;
+}
+
+.chatway-choice:active:not(:first-child) {
+  --from: calc(var(--chatway-give) * -1);
+}
+
+.chatway-choice:active:not(:last-child) {
+  --to: calc(var(--chatway-give) * -1);
+}
+
+.chatway-choice:active + .chatway-choice {
+  --from: var(--chatway-give);
+}
+
+.chatway-choice:has(+ :active) {
+  --to: var(--chatway-give);
+}
+
+.chatway-choice:focus-visible {
+  z-index: 2;
+}
+
+/* The chosen ones in the visitor's own colours: a background alone would be gone. */
+@media (forced-colors: active) {
+  .chatway-choice {
+    border: var(--xtra-size-hairline) solid ButtonText;
+  }
+
+  .chatway-choice::before {
+    content: none;
+  }
+
+  .chatway-choice[aria-checked="true"] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .chatway-tab[aria-selected="true"] .chatway-thumb {
+    outline: medium solid Highlight;
+    outline-offset: var(--ring-gap);
+  }
+}
+
+/* ---------------------------------------------------------------- less room */
+
+/* The index is at the window's top: the TV stops under it. */
+@media (min-width: 1320px) {
+  .chatway-demo {
+    --chatway-head: calc(var(--xtra-space-step-1) * 22);
+  }
+}
+
+/* A page wider than the design's: the TV stays on the content's width. */
+@media (min-width: 1440.02px) {
+  .chatway-demo {
+    --chatway-bleed: 0px;
+  }
+}
+
+@media (max-width: 1319.98px), (max-height: 819.98px) {
+  .chatway-demo {
+    --chatway-gap: var(--xtra-space-step-6);
+    --chatway-under: calc(var(--xtra-space-step-1) * 27);
+    --chatway-button: var(--xtra-space-step-12);
+  }
+
+  .chatway-tab,
+  .chatway-set {
+    gap: var(--xtra-space-step-3);
+  }
+
+  /* Their longest names would run into the next one. */
+  .chatway-name:is(:lang(de), :lang(pl), :lang(ru)) {
+    -webkit-hyphens: manual;
+    hyphens: manual;
+  }
+
+  .chatway-group[data-set="side"] .chatway-choice {
+    min-width: calc(var(--xtra-space-step-1) * 20);
+    padding-inline: var(--xtra-space-step-3);
+  }
+}
+
+/* The index is a button at the window's bottom right: the controls stop above it. */
+@media (max-width: 1319.98px) {
+  .chatway-demo {
+    --chatway-foot: calc(var(--xtra-space-step-1) * 23);
+  }
+}
+
+/* A tablet: the places in one row, the two groups under it. */
+@media (max-width: 899.98px) {
+  .chatway-demo {
+    --chatway-content: calc(100cqw - 2 * var(--xtra-space-gutter));
+    --chatway-under: calc(var(--xtra-space-step-1) * 54);
+    --chatway-tile: calc(var(--xtra-space-step-1) * 28);
+    --chatway-apart: var(--xtra-space-step-5);
+  }
+
+  .chatway-controls {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--xtra-space-step-6);
+  }
+
+  .chatway-sets {
+    gap: var(--xtra-space-step-10);
+  }
+}
+
+/* A phone: the chat at a size one reads. The window is a close-up of the TV at the end where its chat is; each place has
+   its name beside it, and each group too, on the side where the index button would lie on them. Under the controls there
+   is the button's room. */
+@media (max-width: 599.98px), (max-height: 480px) {
+  .chatway-demo {
+    --chatway-head: var(--xtra-space-step-3);
+    --chatway-gap: var(--xtra-space-step-4);
+    --chatway-under: calc(var(--xtra-space-step-1) * 60);
+    --chatway-foot: calc(var(--xtra-space-step-1) * 23);
+    --chatway-width: var(--chatway-content);
+    --chatway-corner: var(--md-sys-shape-corner-large);
+    --chatway-tall: var(--chatway-button);
+    --chatway-button: var(--xtra-space-step-12);
+    --chatway-tile: clamp(var(--xtra-space-step-12), 100cqw * 0.36 - var(--xtra-space-step-1) * 21, var(--xtra-space-step-1) * 16);
+    /* What the window's height leaves, and never more than the close-up needs. */
+    --chatway-screen: max(var(--xtra-space-step-1) * 195, var(--chatway-close) * 16 / 9);
+    --chatway-close: clamp(var(--xtra-space-step-1) * 55, 100svh - var(--chatway-head) - var(--chatway-gap) - var(--chatway-under) - var(--chatway-foot), var(--xtra-space-step-1) * 119);
+  }
+
+  .chatway-window {
+    height: var(--chatway-close);
+    aspect-ratio: auto;
+  }
+
+  /* Where the window is lower than its TV the chat's oldest lines go out under its top edge, none cut in half. */
+  .chatway-window::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: clamp(0px, (var(--chatway-screen) * 9 / 16 - var(--chatway-close) - var(--xtra-size-hairline)) * 999, var(--xtra-space-step-14));
+    background: linear-gradient(var(--md-sys-color-background) 12%, transparent);
+    pointer-events: none;
+  }
+
+  .chatway-light {
+    --tv-light-x: 0%;
+    --tv-light-y: 0%;
+  }
+
+  /* Without scripts it is the stream's picture, whole. */
+  .no-js .chatway-window {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .no-js .chatway-window::before {
+    content: none;
+  }
+
+  .chatway-tv {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: max(100%, var(--chatway-screen));
+  }
+
+  .no-js .chatway-tv {
+    width: 100%;
+  }
+
+  .chatway-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--xtra-space-step-4);
+    max-width: calc(var(--xtra-space-step-1) * 100);
+  }
+
+  .chatway-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--xtra-space-step-2);
+  }
+
+  .chatway-tab {
+    flex-direction: row;
+    gap: var(--xtra-space-step-2);
+    width: auto;
+    min-height: var(--xtra-space-step-14);
+    text-align: start;
+  }
+
+  .chatway-thumb {
+    flex: none;
+  }
+
+  .chatway-name {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    text-align: start;
+    text-wrap: wrap;
+    -webkit-hyphens: manual;
+    hyphens: manual;
+  }
+
+  .chatway-sets {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--xtra-space-step-2);
+  }
+
+  .chatway-set {
+    flex-direction: row;
+    gap: var(--xtra-space-step-4);
+  }
+
+  .chatway-group {
+    flex: none;
+    width: calc(var(--xtra-space-step-1) * 47);
+  }
+
+  .chatway-group[data-set] .chatway-choice {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .chatway-label {
+    min-width: 0;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 560px) {
+  .chatway-name {
+    -webkit-hyphens: manual;
+    hyphens: manual;
+  }
+}
+
+/* A phone on its side, or any window as low: the controls beside the TV. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .chatway-demo {
+    --chatway-head: var(--xtra-space-step-4);
+    --chatway-gap: var(--xtra-space-step-6);
+    --chatway-under: 0px;
+    --chatway-foot: 0px;
+    --chatway-width: 100%;
+    --chatway-tile: var(--xtra-space-step-12);
+    --chatway-button: calc(var(--xtra-space-step-1) * 11);
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    width: var(--chatway-content);
+  }
+
+  .chatway-panel {
+    flex: 1;
+    min-width: 0;
+    max-width: var(--chatway-screen);
+  }
+
+  .chatway-controls {
+    flex: none;
+    width: calc(var(--xtra-space-step-1) * 76);
+  }
+
+  .chatway-tab {
+    min-height: var(--xtra-space-step-12);
+  }
+}

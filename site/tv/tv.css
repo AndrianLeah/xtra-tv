@@ -1,0 +1,1002 @@
+/* The app's screen in HTML. Every length is one of the app's tokens (app-tokens.css), px of its 1920 x 1080 frame, times
+   the TV's unit --u. A place that depends on the chat, on what is watched or on a word's width is in layout.js. */
+
+.xtv {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: inherit;
+  overflow: clip;
+  container-type: inline-size;
+  background: var(--md-sys-color-background);
+  text-align: start;
+  forced-color-adjust: none; /* a picture of the app: it keeps its colours */
+}
+
+.xtv-screen {
+  --u: calc(100cqw / 1920);
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  text-wrap: nowrap;
+  white-space: nowrap;
+  direction: ltr;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: none;
+}
+
+/* ---------------------------------------------------------------- the app's type roles, and who has them */
+
+.xtv-screen,
+:is(.xtv-card-title, .xtv-card-category, .xtv-meta, .xtv-raid-head, .xtv-raid-meta, .xtv-votes) {
+  font: var(--md-sys-typescale-body-small-weight) calc(var(--md-sys-typescale-body-small-size) * var(--u)) / calc(var(--md-sys-typescale-body-small-line-height) * var(--u)) var(--md-sys-typescale-body-small-font), "Rethink Stand-in", sans-serif;
+}
+
+:is(.xtv-live-word, .xtv-title, .xtv-title-over, .xtv-time, .xtv-end, .xtv-total) {
+  font: var(--md-sys-typescale-body-medium-weight) calc(var(--md-sys-typescale-body-medium-size) * var(--u)) / calc(var(--md-sys-typescale-body-medium-line-height) * var(--u)) var(--md-sys-typescale-body-medium-font), "Rethink Stand-in", sans-serif;
+}
+
+:is(.xtv-card-name, .xtv-arrow, .xtv-points-pill, .xtv-poll-title, .xtv-option) {
+  font: var(--md-sys-typescale-title-small-weight) calc(var(--md-sys-typescale-title-small-size) * var(--u)) / calc(var(--md-sys-typescale-title-small-line-height) * var(--u)) var(--md-sys-typescale-title-small-font), "Rethink Stand-in", sans-serif;
+}
+
+.xtv-raid-name {
+  font: var(--md-sys-typescale-title-medium-weight) calc(var(--md-sys-typescale-title-medium-size) * var(--u)) / calc(var(--md-sys-typescale-title-medium-line-height) * var(--u)) var(--md-sys-typescale-title-medium-font), "Rethink Stand-in", sans-serif;
+}
+
+:is(.xtv-tab, .xtv-button, .xtv-back-pill, .xtv-stay),
+.xtv-end .is-live {
+  font: var(--md-sys-typescale-label-large-weight) calc(var(--md-sys-typescale-label-large-size) * var(--u)) / calc(var(--md-sys-typescale-label-large-line-height) * var(--u)) var(--md-sys-typescale-label-large-font), "Rethink Stand-in", sans-serif;
+}
+
+:is(.xtv-badge, .xtv-chip, .xtv-poll-head) {
+  font: var(--md-sys-typescale-label-medium-weight) calc(var(--md-sys-typescale-label-medium-size) * var(--u)) / calc(var(--md-sys-typescale-label-medium-line-height) * var(--u)) var(--md-sys-typescale-label-medium-font), "Rethink Stand-in", sans-serif;
+}
+
+:is(.xtv-viewers, .xtv-uptime) {
+  font: var(--md-sys-typescale-label-small-weight) calc(var(--md-sys-typescale-label-small-size) * var(--u)) / calc(var(--md-sys-typescale-label-small-line-height) * var(--u)) var(--md-sys-typescale-label-small-font), "Rethink Stand-in", sans-serif;
+}
+
+.xtv-heading {
+  font: var(--md-sys-typescale-display-medium-weight) calc(var(--md-sys-typescale-display-medium-size) * var(--u)) / calc(var(--md-sys-typescale-display-medium-line-height) * var(--u)) var(--md-sys-typescale-display-medium-font), "Bricolage Stand-in", sans-serif;
+  letter-spacing: calc(var(--md-sys-typescale-display-medium-tracking) * var(--u));
+}
+
+.xtv-name {
+  font: var(--md-sys-typescale-headline-large-weight) calc(var(--md-sys-typescale-headline-large-size) * var(--u)) / calc(var(--md-sys-typescale-headline-large-line-height) * var(--u)) var(--md-sys-typescale-headline-large-font), "Bricolage Stand-in", sans-serif;
+  letter-spacing: calc(var(--md-sys-typescale-headline-large-tracking) * var(--u));
+}
+
+.xtv-option b {
+  font: var(--md-sys-typescale-headline-small-weight) calc(var(--md-sys-typescale-headline-small-size) * var(--u)) / calc(var(--md-sys-typescale-headline-small-line-height) * var(--u)) var(--md-sys-typescale-headline-small-font), "Bricolage Stand-in", sans-serif;
+  letter-spacing: calc(var(--md-sys-typescale-headline-small-tracking) * var(--u));
+}
+
+/* A count in a shape. */
+:is(.xtv-count, .xtv-points-burst) {
+  font: var(--xtra-typescale-numeral-weight) calc(var(--xtra-typescale-numeral-size) * var(--u)) / 1 var(--xtra-typescale-numeral-font), "Bricolage Stand-in", sans-serif;
+}
+
+/* ---------------------------------------------------------------- one box for every part */
+
+:where(.xtv-screen) :is(div, span, svg, img) {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.xtv-screen :is(b, i) {
+  font-weight: inherit;
+  font-style: normal;
+}
+
+.xtv-screen img {
+  max-width: none;
+}
+
+/* Waiting for its picture: Chrome draws an outline around one that has none. */
+.xtv-screen img:not([src]) {
+  visibility: hidden;
+}
+
+.xtv-screen svg {
+  display: block;
+  overflow: visible;
+  fill: currentColor;
+}
+
+/* An icon beside a word, a row of tabs or buttons, a card's lines: one after the other, as the app's rows and columns. */
+:is(.xtv-top-row, .xtv-nav, .xtv-tabs, .xtv-button, .xtv-raid-to),
+.xtv-arrow > div,
+.xtv-option > div {
+  display: flex;
+  align-items: center;
+}
+
+:is(.xtv-top-row, .xtv-nav, .xtv-tabs, .xtv-button, .xtv-raid-to, .xtv-raid, .xtv-poll, .xtv-card-text) > *,
+.xtv-arrow > div > *,
+.xtv-raid-to > :last-child > *,
+.xtv-option > div > * {
+  position: relative;
+  flex: none;
+}
+
+:is(.xtv-nav, .xtv-button, .xtv-heart, .xtv-arrow) svg {
+  width: calc(var(--xtra-size-icon-medium) * var(--u));
+  height: calc(var(--xtra-size-icon-medium) * var(--u));
+}
+
+/* A word in the middle of its box. */
+:is(.xtv-tab, .xtv-back-pill, .xtv-points-pill, .xtv-stay, .xtv-poll-head),
+.xtv-badge .xtv-text {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+/* What doesn't fit ends in an ellipsis. */
+:is(.xtv-raid-name, .xtv-poll-title),
+.xtv-card-text > div,
+.xtv-arrow b,
+.xtv-option span,
+.xtv-title .xtv-text,
+.xtv-title-over .xtv-text,
+.xtv-name .xtv-text,
+.xtv-meta .xtv-text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Someone's picture: their shape, or a circle, with their initial until it loads. One rule for every size. */
+.xtv-avatar {
+  --xtv-picture: var(--xtra-size-picture-card);
+  width: calc(var(--xtv-picture) * var(--u));
+  height: calc(var(--xtv-picture) * var(--u));
+  color: var(--xtv-on-shape);
+  font: var(--xtra-typescale-initial-weight) calc(0.46 * var(--xtv-picture) * var(--u)) / 1 var(--xtra-typescale-initial-font), "Bricolage Stand-in", sans-serif;
+}
+
+.xtv-avatar.is-accent {
+  --xtv-shape: var(--md-sys-color-primary);
+  --xtv-on-shape: var(--md-sys-color-on-primary);
+}
+
+.xtv-avatar path {
+  fill: var(--xtv-shape);
+  transition: fill var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+:is(.xtv-avatar, .xtv-count, .xtv-points-burst) > :is(svg, span) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+:is(.xtv-avatar, .xtv-count, .xtv-points-burst) > span {
+  display: grid;
+  place-items: center;
+}
+
+/* Set for one style pass when a change must not be seen moving. */
+.xtv.is-now,
+.xtv.is-now * {
+  transition: none !important;
+}
+
+/* A text that takes another's place: the old one goes first. */
+.xtv-text {
+  left: 0;
+  top: 0;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration) calc(var(--md-sys-motion-spring-fast-effects-duration) / 2);
+}
+
+/* What is new comes in from here, without the script having to ask for a first style. */
+:is(.xtv-text, .xtv-pic, .xtv-list, .xtv-line).is-new {
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.xtv-text.is-out {
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+/* ---------------------------------------------------------------- Following */
+
+.xtv-home {
+  inset: 0;
+  transition:
+    opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration),
+    visibility 0s;
+}
+
+.xtv.is-watching .xtv-home {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration),
+    visibility 0s var(--md-sys-motion-spring-default-effects-duration);
+}
+
+/* The title's own top is title-top: the count beside it is a little higher. */
+.xtv-top-row {
+  left: calc(var(--xtra-space-page) * var(--u));
+  top: calc((var(--xtra-space-title-top) - (var(--xtra-size-shape-count) - var(--md-sys-typescale-display-medium-line-height)) / 2) * var(--u));
+}
+
+.xtv-count {
+  width: calc(var(--xtra-size-shape-count) * var(--u));
+  height: calc(var(--xtra-size-shape-count) * var(--u));
+  margin-inline: calc(var(--xtra-space-title-count) * var(--u)) calc(var(--xtra-space-icon-label) * var(--u));
+  color: var(--md-sys-color-primary);
+}
+
+.xtv-count span {
+  color: var(--md-sys-color-on-primary);
+}
+
+.xtv-live-word {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.xtv-nav {
+  right: calc(var(--xtra-space-nav-end) * var(--u));
+  top: calc(var(--xtra-space-nav-top) * var(--u));
+  gap: calc(var(--xtra-space-group) * var(--u));
+  padding: calc(var(--xtra-space-nav-padding) * var(--u));
+  border-radius: calc(var(--xtra-size-nav-item) * var(--u));
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--xtra-color-on-surface-meta);
+}
+
+.xtv-nav > div {
+  display: grid;
+  place-items: center;
+  width: calc(var(--xtra-size-nav-item) * var(--u));
+  height: calc(var(--xtra-size-nav-item) * var(--u));
+}
+
+.xtv-nav > :first-child {
+  color: var(--md-sys-color-on-surface);
+}
+
+.xtv-nav .xtv-avatar {
+  --xtv-picture: var(--xtra-size-picture-nav);
+  --xtv-shape: var(--xtra-color-people-3);
+  --xtv-on-shape: color-mix(in srgb, var(--xtv-shape), black 82%);
+  position: relative;
+}
+
+.xtv-tabs {
+  left: calc(var(--xtra-space-page) * var(--u));
+  top: calc((var(--xtra-space-title-top) + var(--md-sys-typescale-display-medium-line-height) + var(--xtra-space-title-tabs)) * var(--u));
+  gap: calc(var(--xtra-space-group) * var(--u));
+}
+
+.xtv-tab {
+  height: calc(var(--xtra-size-tab) * var(--u));
+  padding-inline: calc(var(--xtra-space-tab-x) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-medium) * var(--u));
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.xtv-tab:first-child {
+  border-radius: calc(var(--xtra-size-tab) * var(--u));
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+}
+
+.xtv-tab:last-child {
+  border-start-end-radius: calc(var(--xtra-size-tab) * var(--u));
+  border-end-end-radius: calc(var(--xtra-size-tab) * var(--u));
+}
+
+.xtv-card {
+  width: calc(var(--xtra-size-card-width) * var(--u));
+  height: calc(var(--xtra-size-card-stream) * var(--u));
+  cursor: pointer;
+}
+
+.xtv-card.is-on {
+  z-index: 1;
+}
+
+/* The light it throws on the screen, and the container that grows out of it: an inset larger than it needs, for the
+   spring to go past its end. */
+.xtv-card-glow {
+  inset: calc(var(--xtra-space-focus-inset) * var(--u) * -1);
+  border-radius: calc(var(--md-sys-shape-corner-extra-large) * var(--u));
+  box-shadow: 0 0 calc(var(--xtra-size-card-glow) * var(--u)) color-mix(in srgb, var(--xtv-brand) 22%, transparent);
+}
+
+.xtv-card-back {
+  inset: calc(var(--xtra-space-focus-inset) * var(--u) * -2);
+  background: var(--xtv-container);
+}
+
+.xtv-card > :is(.xtv-card-glow, .xtv-card-back) {
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.xtv-card.is-on > :is(.xtv-card-glow, .xtv-card-back) {
+  opacity: 1;
+}
+
+.xtv-shot {
+  width: calc(var(--xtra-size-card-width) * var(--u));
+  height: calc(var(--xtra-size-card-preview) * var(--u));
+  overflow: clip;
+  border-radius: calc(var(--md-sys-shape-corner-large) * var(--u));
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.xtv-shot img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* While its picture is the video, the card leaves an empty place. */
+.xtv-card.is-away .xtv-shot {
+  opacity: 0;
+}
+
+:is(.xtv-viewers, .xtv-uptime) {
+  bottom: calc(var(--xtra-space-preview-inset) * var(--u));
+  padding: calc(var(--xtra-space-chip-y) * var(--u)) calc(var(--xtra-space-chip-x) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-small) * var(--u));
+  background: var(--xtra-color-preview-scrim);
+  color: var(--xtra-color-on-video);
+}
+
+.xtv-viewers {
+  left: calc(var(--xtra-space-preview-inset) * var(--u));
+}
+
+.xtv-uptime {
+  right: calc(var(--xtra-space-preview-inset) * var(--u));
+}
+
+/* A state's dot before its words. */
+:is(.xtv-viewers, .xtv-chip)::before {
+  content: "";
+  display: inline-block;
+  width: calc(var(--xtra-size-dot) * var(--u));
+  height: calc(var(--xtra-size-dot) * var(--u));
+  margin-right: calc(var(--xtra-space-chip-gap) * var(--u));
+  border-radius: 50%;
+  background: var(--xtra-color-viewer-dot);
+  vertical-align: middle;
+}
+
+.xtv-card :is(.xtv-avatar, .xtv-card-text) {
+  top: calc((var(--xtra-size-card-preview) + var(--xtra-space-card-text)) * var(--u));
+}
+
+.xtv-card-text {
+  left: calc((var(--xtra-size-picture-card) + var(--xtra-space-card-text)) * var(--u));
+  right: 0;
+  display: grid;
+  gap: calc(var(--xtra-space-card-lines) * var(--u));
+}
+
+.xtv-card-name {
+  transition: color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.xtv-card.is-on .xtv-card-name {
+  color: var(--xtv-text);
+}
+
+.xtv-card-title {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.xtv-card-category {
+  color: var(--md-sys-color-outline);
+}
+
+/* ---------------------------------------------------------------- the player */
+
+/* The video is always 1920 x 1080 here, and a transform puts it where it is seen. */
+.xtv-video {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  background: var(--md-sys-color-background);
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: 0 0;
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    visibility 0s var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-video.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+.xtv.is-moving .xtv-video {
+  will-change: transform;
+}
+
+/* The card's numbers stay where they were a moment longer than its picture. */
+.xtv-numbers {
+  width: calc(var(--xtra-size-card-width) * var(--u));
+  height: calc(var(--xtra-size-card-preview) * var(--u));
+  animation: xtv-gone var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration) both;
+}
+
+@keyframes xtv-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+:is(.xtv-pics, .xtv-pic),
+.xtv-pic img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.xtv-pic {
+  background: var(--md-sys-color-surface-container-low);
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv-pic img {
+  object-fit: cover;
+}
+
+.xtv-full {
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv-full.is-ready {
+  opacity: 1;
+}
+
+/* The one scrim under the controls: beside the chat it is the video's, there at 0.75 of its size. */
+.xtv-shade,
+.xtv-shade::before {
+  inset: auto 0 0;
+  height: calc(var(--xtra-size-scrim-beside) * var(--u) / 0.75);
+}
+
+.xtv-shade::before {
+  content: "";
+  position: absolute;
+  background: linear-gradient(transparent, var(--md-sys-color-scrim));
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-shade.is-on::before {
+  opacity: 1;
+}
+
+.xtv-scrim {
+  inset: auto 0 0;
+  height: calc(var(--xtra-size-scrim) * var(--u));
+  background: linear-gradient(transparent, var(--md-sys-color-scrim));
+}
+
+.xtv-chrome {
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    visibility 0s var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv.is-watching .xtv-chrome.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv.is-opening .xtv-chrome.is-on {
+  transition-delay: var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-chrome > :not(.xtv-scrim) {
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+.xtv-badge .xtv-text {
+  height: calc(var(--xtra-size-live-badge) * var(--u));
+  padding-inline: calc(var(--xtra-space-chip-x) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-small) * var(--u));
+  background: var(--xtra-color-live);
+  color: var(--xtra-color-on-video);
+}
+
+.xtv-badge .is-past {
+  background: var(--md-sys-color-surface-bright);
+}
+
+:is(.xtv-title, .xtv-title-over) {
+  height: calc(var(--md-sys-typescale-body-medium-line-height) * var(--u));
+}
+
+:is(.xtv-title, .xtv-end, .xtv-total, .xtv-meta) {
+  color: var(--xtra-color-on-surface-meta);
+}
+
+.xtv-meta {
+  white-space: pre;
+}
+
+.xtv-end .xtv-text {
+  right: 0;
+  left: auto;
+}
+
+.xtv-end .is-live {
+  color: var(--xtra-color-live);
+}
+
+.xtv-back-pill {
+  right: 0;
+  height: calc(var(--xtra-size-control-compact) * var(--u));
+  padding-inline: calc(var(--xtra-space-button-compact) * var(--u));
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.xtv-face {
+  --xtv-picture: var(--xtra-size-picture-large);
+}
+
+.xtv-face .xtv-text {
+  inset: 0;
+}
+
+.xtv-bar {
+  width: 100%;
+  height: calc(var(--xtra-size-bar-height) * var(--u));
+}
+
+.xtv-wave,
+.xtv-wave svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.xtv-wave svg {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-linecap: round;
+}
+
+.xtv-wave path {
+  stroke-width: var(--xtra-size-wave-stroke);
+  transition: stroke-width var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.xtv-bar.is-on path {
+  stroke-width: var(--xtra-size-wave-stroke-focused);
+}
+
+.xtv-rest {
+  top: calc((var(--xtra-size-bar-height) - var(--xtra-size-wave-stroke)) * var(--u) / 2);
+  width: 100%;
+  height: calc(var(--xtra-size-wave-stroke) * var(--u));
+  background: var(--xtra-color-track);
+}
+
+.xtv-thumb {
+  top: calc((var(--xtra-size-bar-height) - var(--xtra-size-wave-thumb-focused-height)) * var(--u) / 2);
+  width: calc(var(--xtra-size-wave-thumb-focused-width) * var(--u));
+  height: calc(var(--xtra-size-wave-thumb-focused-height) * var(--u));
+  background: var(--md-sys-color-on-primary-container);
+}
+
+/* The streams before and after this one. */
+.xtv-arrow {
+  visibility: hidden;
+}
+
+.xtv-arrow.is-on {
+  visibility: inherit;
+}
+
+.xtv-arrow > div {
+  height: calc(var(--xtra-size-zap-height) * var(--u));
+  gap: calc(var(--xtra-space-icon-label) * var(--u));
+  padding-inline: calc(var(--xtra-space-zap-edge) * var(--u)) calc(var(--xtra-space-zap-end) * var(--u));
+  border-radius: calc(var(--xtra-size-zap-height) * var(--u));
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.xtv-arrow .xtv-avatar {
+  --xtv-picture: var(--xtra-size-picture-small);
+  margin-inline-start: calc((var(--xtra-space-zap-gap) - var(--xtra-space-icon-label)) * var(--u));
+}
+
+.xtv-arrow b {
+  max-width: calc(var(--xtra-size-zap-name) * var(--u));
+}
+
+.xtv-arrow[data-way="previous"] > div > svg {
+  scale: -1 1;
+}
+
+.xtv-arrow[data-way="next"] > div {
+  right: 0;
+  direction: rtl;
+}
+
+.xtv-buttons {
+  height: calc(var(--xtra-size-control-regular) * var(--u));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration),
+    visibility 0s var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-buttons.is-on {
+  opacity: 1;
+  visibility: inherit;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) calc(var(--md-sys-motion-spring-fast-effects-duration) / 2);
+}
+
+:is(.xtv-button, .xtv-heart) {
+  left: 0;
+  top: 0;
+  height: calc(var(--xtra-size-control-regular) * var(--u));
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+.xtv-button {
+  justify-content: center;
+  gap: calc(var(--xtra-space-icon-label) * var(--u));
+  transition:
+    background-color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration),
+    color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+:is(.xtv-button, .xtv-stay).is-on {
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+}
+
+.xtv-heart {
+  display: grid;
+  place-items: center;
+  width: calc(var(--xtra-size-control-regular) * var(--u));
+  border-radius: 50%;
+}
+
+/* ---------------------------------------------------------------- what comes over the video */
+
+:is(.xtv-chip-place, .xtv-points) {
+  left: 0;
+  top: 0;
+}
+
+.xtv-chip {
+  right: 0;
+  padding: calc(var(--xtra-space-overlay-chip-y) * var(--u)) calc(var(--xtra-space-overlay-chip-x) * var(--u));
+  border-radius: calc(var(--xtra-size-control-regular) * var(--u));
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-secondary-container);
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.xtv-chip::before {
+  background: var(--xtra-color-ad-free);
+}
+
+.xtv-chip.is-on {
+  opacity: 1;
+}
+
+/* "+50" in the one magenta of the app, over the start of its pill. */
+.xtv-points {
+  width: calc(var(--xtra-size-shape-burst) * var(--u));
+  height: calc(var(--xtra-size-shape-burst) * var(--u));
+  opacity: 0;
+  transform-origin: 0 50%;
+  transition: opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-points.is-on {
+  opacity: 1;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+}
+
+.xtv-points-pill {
+  left: calc(var(--xtra-space-points-inset) * var(--u));
+  top: calc((var(--xtra-size-shape-burst) - var(--xtra-size-points-pill)) * var(--u) / 2);
+  height: calc(var(--xtra-size-points-pill) * var(--u));
+  padding-inline: calc(var(--xtra-space-points-label-start) * var(--u)) calc(var(--xtra-space-points-label-end) * var(--u));
+  border-radius: calc(var(--xtra-size-points-pill) * var(--u));
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.xtv-points-burst {
+  inset: 0;
+  color: var(--md-sys-color-tertiary);
+}
+
+.xtv-points-burst span {
+  color: var(--md-sys-color-on-tertiary);
+}
+
+/* ---------------------------------------------------------------- the chat */
+
+/* The app's column at its normal width, a quarter of the screen. */
+.xtv-chat {
+  left: 0;
+  top: 0;
+  width: 25%;
+  height: 100%;
+  visibility: hidden;
+}
+
+.xtv-chat.is-on {
+  visibility: visible;
+}
+
+/* The panel's colour goes a little past the screen's edge, where the spring may pull it from. */
+.xtv-chat-back {
+  inset: 0 -12% 0 0;
+  background: var(--md-sys-color-background);
+  transition: background-color var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv-chat.is-left .xtv-chat-back {
+  inset: 0 0 0 -12%;
+}
+
+.xtv-chat.is-see-through .xtv-chat-back {
+  background: var(--xtra-color-chat-scrim); /* the lightest of the app's three */
+}
+
+.xtv-chat.is-solid .xtv-chat-back {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+/* A border, not a width: never thinner than a pixel of the window's. */
+.xtv-chat-edge {
+  left: 0;
+  height: 100%;
+  border-left: calc(var(--xtra-size-hairline) * var(--u)) solid var(--md-sys-color-outline-variant);
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv-chat.is-left .xtv-chat-edge {
+  right: 0;
+  left: auto;
+}
+
+.xtv-chat.is-beside .xtv-chat-edge {
+  opacity: 1;
+}
+
+.xtv-chat-view {
+  inset: 0;
+}
+
+.xtv-list {
+  inset: auto 0 calc(var(--xtra-space-chat-y-over) * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--xtra-space-step-4) * var(--u));
+  padding-inline: calc(var(--xtra-space-chat-x) * var(--u));
+  font-size: calc(var(--xtv-chat-size) * var(--u));
+  line-height: 1.318;
+  text-wrap: wrap;
+  white-space: normal;
+  transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+.xtv-chat.is-beside .xtv-list {
+  bottom: calc(var(--xtra-space-chat-y) * var(--u));
+}
+
+.xtv-list.is-out {
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+}
+
+/* One text, as the app writes it (ChatPanel.kt): the badge, the name, the words and their emote, and what doesn't fit goes on
+   from the column's edge. */
+.xtv-line {
+  position: relative;
+  flex: none;
+  transform-origin: 0 0;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+}
+
+.xtv-line > * {
+  position: static;
+}
+
+.xtv-chat-badge {
+  display: inline-block;
+  width: calc(1.1 * var(--xtv-chat-size) * var(--u)); /* of the words beside it (ChatPanel.kt) */
+  height: calc(1.1 * var(--xtv-chat-size) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-extra-small) * var(--u));
+  background: var(--md-sys-color-primary);
+  vertical-align: middle;
+}
+
+.xtv-chat-badge.is-two {
+  background: var(--xtra-color-chat-badge);
+}
+
+.xtv-chat-badge.is-three {
+  background: var(--xtra-color-chat-1);
+}
+
+:is(.xtv-who, .xtv-notice) {
+  font-weight: 700;
+}
+
+.xtv-emote {
+  position: static;
+  display: inline-block;
+  width: calc(var(--xtra-space-step-10) * var(--u));
+  height: calc(var(--xtra-space-step-10) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-extra-small) * var(--u));
+  vertical-align: middle;
+  transform-origin: 0 50%;
+}
+
+.xtv-notice {
+  padding: calc(var(--xtra-space-notice-y) * var(--u)) calc(var(--xtra-space-notice-x) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-medium) * var(--u));
+  background: var(--xtra-color-notice-container);
+  color: var(--xtra-color-on-notice);
+}
+
+.xtv-notice > div {
+  transform-origin: 0 0;
+}
+
+/* The raid and the poll, at the top of the column, as wide as its words. */
+.xtv-top {
+  inset: calc(var(--xtra-space-live-card-top) * var(--u)) calc(var(--xtra-space-chat-x) * var(--u)) auto;
+  padding: calc(var(--xtra-space-live-card) * var(--u));
+  border-radius: calc(var(--md-sys-shape-corner-extra-large) * var(--u));
+  background: var(--md-sys-color-surface-container);
+  visibility: hidden;
+}
+
+.xtv-top.is-on {
+  visibility: inherit;
+}
+
+:is(.xtv-raid-head, .xtv-poll-head) {
+  font-variant-numeric: tabular-nums;
+}
+
+:is(.xtv-raid-head, .xtv-raid-meta) {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.xtv-raid-to {
+  gap: calc(var(--xtra-space-raid-gap) * var(--u));
+  margin-block: calc(var(--xtra-space-live-card-gap) * var(--u)) calc(var(--xtra-space-raid-gap) * var(--u));
+}
+
+.xtv-raid-to .xtv-avatar {
+  --xtv-picture: var(--xtra-size-picture-medium);
+}
+
+.xtv-raid-to > :last-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The meta takes a second line rather than lose the count. */
+.xtv-raid-meta {
+  text-wrap: wrap;
+  white-space: normal;
+}
+
+.xtv-stay {
+  height: calc(var(--xtra-size-control-regular) * var(--u));
+  border-radius: calc(var(--xtra-size-control-regular) * var(--u));
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  cursor: pointer;
+}
+
+:is(.xtv-poll-head, .xtv-votes) {
+  color: var(--xtra-color-on-surface-meta);
+}
+
+.xtv-poll-head {
+  justify-items: start;
+  height: calc(var(--xtra-size-live-card-button) * var(--u));
+  margin-bottom: calc(var(--xtra-space-live-card-head) * var(--u));
+}
+
+.xtv-options {
+  display: grid;
+  gap: calc(var(--xtra-space-group) * var(--u));
+  margin-block: calc(var(--xtra-space-live-card-gap) * var(--u));
+}
+
+.xtv-option {
+  position: relative;
+  height: calc(var(--xtra-size-poll-option) * var(--u));
+  overflow: clip;
+  border-radius: calc(var(--md-sys-shape-corner-extra-small) * var(--u));
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.xtv-options > .xtv-option {
+  position: relative;
+}
+
+.xtv-option:first-child {
+  border-start-start-radius: calc(var(--md-sys-shape-corner-large) * var(--u));
+  border-start-end-radius: calc(var(--md-sys-shape-corner-large) * var(--u));
+}
+
+.xtv-option:last-child {
+  border-end-start-radius: calc(var(--md-sys-shape-corner-large) * var(--u));
+  border-end-end-radius: calc(var(--md-sys-shape-corner-large) * var(--u));
+}
+
+.xtv-option > div {
+  inset: 0;
+  gap: calc(var(--xtra-space-group) * var(--u));
+  padding-inline: calc(var(--xtra-space-option-x) * var(--u));
+}
+
+.xtv-option span {
+  flex: 1 1 0;
+}
+
+/* A share: the option's own words again, in the ink for violet, cut where the votes end. */
+.xtv-option > .xtv-share {
+  background: var(--xtra-color-poll-share);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration) calc(var(--md-sys-motion-spring-fast-effects-duration) / 3 * var(--xtv-nth));
+}
+
+.xtv-option:first-child > .xtv-share {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.xtv-poll.is-counted .xtv-share {
+  clip-path: inset(0 calc(100% - var(--xtv-share)) 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xtv-option > .xtv-share {
+    transition: none;
+  }
+}

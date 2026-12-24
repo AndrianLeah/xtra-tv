@@ -2,7 +2,7 @@
 //
 //   node site/tools/light_gl_check.mjs
 //
-// For each picture of tests/light-reference.json, crossed (d = 0) and without the dither, the shader must match
+// For each picture of tests/light-reference.json, at rest (d = 0) and without the dither, the shader must match
 // renderLight within 2 levels per channel at the reference points (R18), in WebGL 2 and in WebGL 1. It also prints the
 // largest and mean difference over every pixel, the shader against Python's reference points, and the same comparison
 // with the beams swung and dimming (d = 0.25, 0.5, 0.75, 0.9). Set CHROME to the browser's path if it is not in the
@@ -26,19 +26,21 @@ const CHROMES = [
 
 // The page that runs the comparison: light.js and light-gl.js as the site serves them.
 const HARNESS = `<!doctype html><meta charset="utf-8"><script type="module">
-import { renderLight, sceneFor, shaderScene } from "./light.js";
+import { renderLight, sceneFor, shaderScene, useNoise } from "./light.js";
 import { glPainter } from "./light-gl.js";
 const reference = await (await fetch("./tests/light-reference.json")).json();
+if (!useNoise(await (await fetch("./light-noise.bin")).arrayBuffer())) throw new Error("no noise");
 
 function shader(scene, webgl2) {
   const canvas = document.createElement("canvas");
   const w = Math.floor(scene.width / scene.step);
-  const h = Math.floor(scene.height / scene.step);
+  const h = Math.floor((scene.height - (scene.from ?? 0)) / scene.step);
   canvas.width = w;
   canvas.height = h;
   const painter = glPainter(canvas, undefined, { webgl2 });
   if (!painter) throw new Error("no WebGL");
-  painter.draw([shaderScene(scene, 0)], { dither: false });
+  // The canvas starts at the picture's first row, which may be over the scene's top.
+  painter.draw([shaderScene(scene, -(scene.from ?? 0))], { dither: false });
   const { gl } = painter;
   const flipped = new Uint8Array(w * h * 4);
   gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, flipped);
@@ -52,7 +54,7 @@ window.results = (async () => {
   const rows = [];
   for (const [key, picture] of Object.entries(reference)) {
     for (const [d, webgl2] of [[0, true], [0, false], [0.25, true], [0.5, true], [0.5, false], [0.75, true], [0.9, true], [0.9, false]]) {
-      const scene = sceneFor(picture.name, picture.width, { d });
+      const scene = sceneFor(picture.name, picture.width, { ...picture.options, d });
       const cpu = renderLight(scene, { dither: false });
       const { out: gpu, version } = shader(scene, webgl2);
       const columns = scene.width / scene.step;
@@ -157,10 +159,10 @@ try {
     if (value === undefined) await new Promise((resolve) => setTimeout(resolve, 100));
   }
   client.close();
-  console.log("picture      d     WebGL  at the points  largest  mean    pixels > 2  against Python");
+  console.log("picture                d     WebGL  at the points  largest  mean    pixels > 2  against Python");
   for (const row of value) {
     console.log(
-      `${row.key.padEnd(12)} ${row.d.toFixed(2)}  ${row.version}      ${String(row.points).padEnd(13)}  ${String(row.worst).padEnd(7)}  ` +
+      `${row.key.padEnd(22)} ${row.d.toFixed(2)}  ${row.version}      ${String(row.points).padEnd(13)}  ${String(row.worst).padEnd(7)}  ` +
         `${row.mean.toFixed(3)}   ${String(row.over).padEnd(10)}  ${row.python ?? ""}`,
     );
   }
@@ -169,6 +171,7 @@ try {
 } finally {
   browser.kill();
   server.close();
-  setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500);
+  // Windows keeps the profile's files a moment after the browser has gone.
+  browser.once("exit", () => rmSync(profile, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 }));
 }
 process.exitCode = failed ? 1 : 0;
