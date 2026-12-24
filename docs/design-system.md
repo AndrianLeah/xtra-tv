@@ -404,5 +404,22 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 ## md.sys.motion and md.sys.state
 
 - `md.sys.motion.spring.*`: the M3 Expressive springs of `MotionScheme.expressive()` (material3 1.5.0), unchanged: fast spatial for the shape morphs of buttons, tabs and rows and the switch's thumb; default spatial for a card's focus and the points burst; default then slow spatial for the Follow heart's burst and its settling into the cookie, slow effects for its six little hearts; effects for fades. `xtra.motion.opening`: the opening's 900 ms linear tween.
+
+  | Spring | Damping ratio | Stiffness |
+  |---|---|---|
+  | `md.sys.motion.spring.fast.spatial` | 0.6 | 800 |
+  | `md.sys.motion.spring.fast.effects` | 1 | 3800 |
+  | `md.sys.motion.spring.default.spatial` | 0.8 | 380 |
+  | `md.sys.motion.spring.default.effects` | 1 | 1600 |
+  | `md.sys.motion.spring.slow.spatial` | 0.8 | 200 |
+  | `md.sys.motion.spring.slow.effects` | 1 | 800 |
+
+  On the landing each one is a CSS `linear()` curve with the time it takes to settle, written from these two numbers. With less motion asked for, the spatial ones take no time there: nothing travels, colours and fades stay.
 - `md.sys.state`: not used. Focus on a TV is drawn by colour roles (the inverse-surface pill, primary-container rows, a card's focus container), never by a state layer, so no state-layer opacity is needed.
 
+## The landing
+
+The page and the TV drawn on it are two scopes with the same names. The page takes `design/landing.figcraft`'s values (`site/tokens.css`): its accent is the key itself, its type and spaces are a page's. The TV takes this file's values (`site/tv/app-tokens.css`, under `.xtv`), its lengths multiplied by how large the TV is drawn. `site/test_tokens.py` compares both with the tables above.
+
+- **The same in both scopes:** `live`, `follow`, `on-follow`, `people/0` … `people/4`, `scrim`, `hairline` and the springs.
+- **The landing's own:** `xtra.color.edge`, `xtra.color.focus-ring`, the invented people's names in the chat (`xtra.color.chat/1` … `chat/9`, `chat-badge`), and the type roles `xtra.typescale.hero`, `section`, `social` and `clock` (the evening's clock: 116 / 102 with -0.58 px on a computer, 44 / 40 with -0.22 px on a phone).

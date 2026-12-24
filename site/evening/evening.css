@@ -1,0 +1,954 @@
+/* "One evening with Xtra TV": one TV that stands still while scrolling moves the evening on.
+   Two layouts share the HTML. As it is written first: five ordinary blocks one after the other, for a visitor who wants
+   less motion, a browser without the script, and a window too small for the scene. Then, inside one media query, the
+   scene that stays on screen. evening.js reads --evening-layout to know which one it is in, so the query is only here.
+   Lengths that have no token of their own are steps of the spacing scale. */
+
+.evening {
+  --evening-layout: blocks;
+  /* The clock's type role; a narrow window makes all three smaller alike. */
+  --evening-clock-size: min(var(--xtra-typescale-clock-size), 8.056vw);
+  --evening-clock-line: min(var(--xtra-typescale-clock-line-height), 7.089vw);
+  --evening-clock-tracking: max(var(--xtra-typescale-clock-tracking), -0.0403vw);
+  /* What lets the longest line, 8.65 em, stay whole beside the TV: its column is 31.93% of the scene, less the gap. */
+  --evening-title-fit: calc((0.319277 * (100vw - 2 * var(--xtra-space-gutter)) - var(--xtra-space-step-8)) / 8.65);
+  --evening-title-size: clamp(var(--step) * 8.5, var(--evening-title-fit), var(--md-sys-typescale-display-small-size));
+  --evening-title-line: 1;
+  --evening-text-size: var(--md-sys-typescale-body-medium-size);
+  --evening-text-gap: var(--xtra-space-step-6);
+  --evening-lane-name: var(--xtra-space-step-24);
+  --evening-lane-height: calc(var(--step) * 8.5);
+  --evening-wave: calc(var(--step) * 1.5);
+  --evening-tv-width: 100%;
+  position: relative;
+  padding: var(--xtra-space-section-y) var(--xtra-space-gutter);
+}
+
+.evening-scene {
+  max-width: var(--content-max);
+  margin-inline: auto;
+  isolation: isolate;
+}
+
+.evening-heading {
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-size: var(--xtra-typescale-section-size);
+  font-weight: var(--md-ref-typeface-weight-display);
+  line-height: var(--xtra-typescale-section-line-height);
+  letter-spacing: var(--xtra-typescale-section-tracking);
+  text-wrap: balance;
+}
+
+.evening-clock,
+.evening-time {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-size: var(--evening-clock-size);
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--evening-clock-line);
+  letter-spacing: var(--evening-clock-tracking);
+  white-space: nowrap;
+}
+
+.evening-title {
+  margin-top: var(--evening-text-gap);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-size: var(--evening-title-size);
+  font-weight: var(--md-ref-typeface-weight-display);
+  line-height: var(--evening-title-line);
+}
+
+.evening-text {
+  margin-top: var(--evening-text-gap);
+  font-size: var(--evening-text-size);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.evening-list {
+  display: grid;
+  gap: var(--xtra-space-section-y);
+  margin-top: var(--xtra-space-section-gap);
+}
+
+.evening-article {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--step) * 75), 392fr) minmax(0, 904fr); /* the words' lines stay whole */
+  column-gap: var(--xtra-space-step-8);
+  align-items: start;
+}
+
+.evening-article > .evening-words {
+  grid-row: 1 / span 2;
+}
+
+/* ---------------------------------------------------------------- the TV and the light it gives */
+
+/* Under everything else: its light must not veil the words and the lanes. */
+.evening-stage {
+  position: relative;
+  z-index: -1;
+  min-width: 0;
+}
+
+.evening-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  border-radius: 3.012% / 5.355%; /* 40 on a TV 1328 wide, and as round on a smaller one */
+  background: var(--md-sys-color-background);
+}
+
+/* Its edge; the second one is the shorter window's, when the lanes stand under it on a phone. */
+.evening-window::before,
+.evening-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: var(--xtra-size-hairline) solid var(--md-sys-color-outline-variant);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.evening-window::before {
+  bottom: var(--evening-cut, 0);
+  opacity: 0;
+}
+
+.evening-tv {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: 0 0; /* evening.js brings it close */
+  pointer-events: none;
+}
+
+.evening-tv > noscript img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.evening-lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* One light per channel: only their opacity changes, and where the light is on the screen. */
+.evening-light {
+  --tv-light-corner: 3.012% / 5.355%;
+  opacity: 0;
+  transition: opacity var(--md-sys-motion-spring-slow-effects) calc(var(--md-sys-motion-spring-slow-effects-duration) * 2);
+}
+
+.evening-light::before {
+  transition: transform var(--md-sys-motion-spring-slow-spatial) var(--md-sys-motion-spring-slow-spatial-duration);
+}
+
+.evening-light.is-lit {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- no ads: Twitch's line and ours */
+
+.evening-lanes {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: var(--evening-lane-name) minmax(0, 1fr);
+  grid-auto-rows: var(--evening-lane-height);
+  row-gap: var(--xtra-space-step-2);
+  align-items: center;
+  margin-top: var(--xtra-space-step-7);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.evening-lane-name.is-ours {
+  color: var(--md-sys-color-on-surface);
+}
+
+.evening-twitch {
+  display: flex;
+  align-items: center;
+  gap: var(--xtra-space-step-3);
+  height: 100%;
+}
+
+.evening-line {
+  flex: 300 1 0;
+  height: var(--evening-wave);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.evening-line:last-child {
+  flex-grow: 264;
+}
+
+.evening-ad {
+  position: relative;
+  display: grid;
+  flex: 220 0 auto;
+  place-items: center;
+  height: 100%;
+  padding-inline: var(--xtra-space-step-3);
+  overflow: clip;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container-high);
+  white-space: nowrap;
+}
+
+/* The ad plays while our wave goes on. */
+.evening-ad-played {
+  position: absolute;
+  inset: 0;
+  background: var(--md-sys-color-surface-bright);
+  transform: translateX(-100%);
+}
+
+.evening-ad span {
+  position: relative;
+}
+
+.evening-ours,
+.evening-played {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: var(--evening-wave);
+  stroke-linecap: round;
+}
+
+.evening-ours {
+  height: 100%;
+}
+
+/* With the visitor's own colours what is drawn with a background would go: it takes theirs, and the light goes. */
+@media (forced-colors: active) {
+  .evening-lights {
+    display: none;
+  }
+
+  .evening-line {
+    background: CanvasText;
+  }
+
+  .evening-ad {
+    border: var(--xtra-size-hairline) solid CanvasText;
+  }
+
+  .evening-ad-played {
+    background: Canvas;
+  }
+
+  .evening-ours,
+  .evening-played {
+    stroke: Highlight;
+  }
+}
+
+/* ---------------------------------------------------------------- what only the scene has */
+
+.evening-clock,
+.evening-live,
+.evening-bar {
+  display: none;
+}
+
+@media (max-width: 899.98px) {
+  .evening {
+    --evening-clock-size: var(--xtra-typescale-clock-size);
+    --evening-clock-line: var(--xtra-typescale-clock-line-height);
+    --evening-clock-tracking: var(--xtra-typescale-clock-tracking);
+    --evening-title-size: var(--md-sys-typescale-headline-large-size);
+    --evening-title-line: 1.05;
+    --evening-text-gap: var(--xtra-space-step-4);
+    --evening-lane-name: calc(var(--step) * 17);
+  }
+
+  .evening-article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .evening-article > .evening-words {
+    grid-row: auto;
+    margin-top: var(--xtra-space-step-8);
+  }
+
+  .evening-article > .evening-stage {
+    grid-row: 1;
+  }
+
+  .evening-lanes {
+    grid-column: 1;
+    margin-top: var(--xtra-space-step-4);
+  }
+
+  .evening-line,
+  .evening-line:last-child {
+    min-width: var(--xtra-space-step-6);
+  }
+
+  .evening-twitch {
+    gap: var(--xtra-space-step-2);
+  }
+
+  /* A window close on what matters: evening.js puts the TV behind it. */
+  .evening-window {
+    height: max(var(--step) * 72.5, (100vw - 2 * var(--xtra-space-gutter)) * 9 / 16);
+    aspect-ratio: auto;
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+
+  .evening-light {
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+
+  .evening-tv {
+    inset: 0 auto auto 0;
+    width: calc(var(--step) * 312);
+    border-radius: 0;
+  }
+}
+
+/* Without scripts, or when the page's own don't come (app.js), the words are enough, each with its stream's picture. */
+.no-js .evening-lanes {
+  display: none;
+}
+
+.no-js .evening-tv {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ================================================================ the scene that stays */
+
+/* The heights of an upright phone are chosen clear of what its browser's bar takes, or scrolling would change the layout. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 300px) and ((min-width: 600px) or (min-height: 540px)) {
+  :root:not(.no-js) {
+    .evening {
+      --evening-layout: desk;
+      --evening-top: clamp(var(--step) * 22, 12.45svh, var(--step) * 28);
+      --evening-foot: clamp(var(--step) * 4, 3.55svh, var(--step) * 8);
+      --evening-gap: clamp(var(--step) * 3, 3svh, var(--step) * 7);
+      --evening-bar-gap: clamp(var(--step) * 4, 4.4svh, var(--step) * 10);
+      --evening-bar-height: calc(var(--step) * 26);
+      --evening-lanes-height: calc(var(--evening-lane-height) * 2 + var(--xtra-space-step-2));
+      --evening-clock-size: min(var(--xtra-typescale-clock-size), 8.056vw, 12.9svh);
+      --evening-clock-line: min(var(--xtra-typescale-clock-line-height), 7.089vw, 11.35svh);
+      --evening-clock-tracking: max(var(--xtra-typescale-clock-tracking), -0.0403vw, -0.0645svh);
+      --evening-title-size: clamp(var(--step) * 8.5, min(var(--evening-title-fit), 5.34svh), var(--md-sys-typescale-display-small-size));
+      --evening-text-size: clamp(var(--step) * 4.25, 1.32vw, var(--md-sys-typescale-body-medium-size));
+      --evening-text-gap: clamp(var(--step) * 3, 2.67svh, var(--step) * 6);
+      /* How large the TV can be over the bar, and with the lanes between the two. The scene is as wide as the page's column,
+         and wider where the window is tall enough for a larger TV, always in the same proportions. */
+      --evening-tv-alone: calc((100svh - var(--evening-top) - var(--evening-foot) - var(--evening-bar-gap) - var(--evening-bar-height)) * 16 / 9);
+      --evening-tv-with-lanes: calc(var(--evening-tv-alone) - (var(--evening-gap) + var(--evening-lanes-height)) * 16 / 9);
+      --evening-width: min(100% - 2 * var(--xtra-space-gutter), clamp(var(--content-max), var(--evening-tv-with-lanes) / 0.680723, var(--content-max) * 1.6));
+      --evening-tv-width: min(68.0723%, 100% - var(--step) * 83, var(--evening-tv-alone));
+      --evening-camera-ms: calc(var(--md-sys-motion-spring-slow-spatial-duration) * 2); /* slow: it says where to look */
+      --evening-windows: 3.5; /* of scrolling; evening.js says how much of it each moment takes */
+      height: calc(100svh * (1 + var(--evening-windows)));
+      padding: 0;
+    }
+
+    /* Unseen until evening.js has put it at its time; if it never comes, there all the same after a while. */
+    .evening-scene {
+      animation: evening-wait calc(var(--md-sys-motion-spring-fast-effects-duration) * 0.007) calc(var(--md-sys-motion-spring-slow-effects-duration) * 13.34) backwards;
+    }
+
+    .evening.is-ready .evening-scene {
+      animation: none;
+    }
+
+    /* One style pass, when the page is laid out again: everything is at once where it goes. */
+    .evening.is-still :is(.evening-words, .evening-lanes, .evening-ad, .evening-live, .evening-window, .evening-window::before, .evening-window::after, .evening-tv, .evening-lights, .evening-light, .evening-light::before, .evening-stop::before, .evening-stop a) {
+      transition: none;
+    }
+
+    .evening-scene {
+      position: sticky;
+      top: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--evening-tv-width);
+      grid-template-rows: auto auto;
+      column-gap: var(--xtra-space-step-8);
+      align-content: center;
+      width: var(--evening-width);
+      max-width: none;
+      height: 100svh;
+      padding-block: var(--evening-top) var(--evening-foot);
+    }
+
+    .evening-list,
+    .evening-moment,
+    .evening-article {
+      display: contents;
+    }
+
+    .evening-still {
+      display: none;
+    }
+
+    .evening-live {
+      display: block;
+      grid-area: 1 / 2;
+      align-self: start;
+      transform-origin: 100% 0;
+      transition: transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration);
+    }
+
+    /* In a low window it makes room for the lanes. */
+    .evening-live.is-cut {
+      transform: scale(var(--evening-beside, 1));
+    }
+
+    .evening-live .evening-tv {
+      border-radius: 0;
+      isolation: isolate; /* its focused card stays under the opening */
+      transition: transform var(--md-sys-motion-spring-slow-spatial) var(--evening-camera-ms);
+    }
+
+    /* The app's opening, over the screen until the scene has come into the window: Opening.kt's room, lights and name, in
+       its px of 1920 x 1080, as wide as covers the window (evening.js moves them). It adds its light to what is under it, so
+       it must not be a layer of its own. */
+    .evening-opening {
+      --o: calc(var(--evening-opening, 100cqw) / 1920);
+      position: absolute;
+      left: calc(50% - 960 * var(--o));
+      top: calc(50% - 540 * var(--o));
+      width: calc(1920 * var(--o));
+      height: calc(1080 * var(--o));
+      pointer-events: none;
+    }
+
+    .evening-opening > * {
+      position: absolute;
+    }
+
+    .evening-opening-room {
+      inset: calc(-320 * var(--o));
+      background: var(--md-sys-color-background);
+    }
+
+    .evening-opening > :is(.evening-opening-steep, .evening-opening-flat, .evening-opening-cross) {
+      left: calc(-320 * var(--o));
+      top: calc(-320 * var(--o));
+      width: calc(2560 * var(--o));
+      height: calc(1720 * var(--o));
+      mix-blend-mode: plus-lighter;
+    }
+
+    .evening-opening-steep {
+      transform-origin: calc(466 * var(--o)) calc(123 * var(--o));
+    }
+
+    .evening-opening-flat {
+      transform-origin: calc(2431 * var(--o)) calc(3 * var(--o));
+    }
+
+    .evening-opening-name {
+      left: calc(1000 * var(--o));
+      top: calc(526 * var(--o));
+      width: calc(604 * var(--o));
+      height: calc(116 * var(--o));
+    }
+
+    /* The light behind the TV comes on just after the screen. */
+
+    .evening-live .evening-lights {
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+    }
+
+    .evening-live.is-on .evening-lights {
+      opacity: 1;
+      transition: opacity var(--md-sys-motion-spring-slow-effects) calc(var(--md-sys-motion-spring-slow-effects-duration) * 2) calc(var(--md-sys-motion-spring-slow-effects-duration) * 0.6);
+    }
+
+    /* The clock is the scene's; the words of each moment stand under it, all in the same place. */
+    .evening-clock {
+      display: block;
+      grid-area: 1 / 1;
+      align-self: start;
+      justify-self: start;
+    }
+
+    .evening-time {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+    }
+
+    .evening-article > .evening-words {
+      grid-area: 1 / 1;
+      margin-top: var(--evening-clock-line);
+      max-width: calc(var(--step) * 110);
+      padding-bottom: calc(var(--md-sys-typescale-title-medium-line-height) + var(--evening-gap));
+      opacity: 0;
+      transform: translateY(calc(var(--step) * 10));
+      transition:
+        transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration),
+        opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+      pointer-events: none;
+    }
+
+    .evening-moment.is-done .evening-words {
+      transform: translateY(calc(var(--step) * -6));
+    }
+
+    .evening-moment.is-now .evening-words {
+      opacity: 1;
+      transform: none;
+      transition:
+        transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration) calc(var(--md-sys-motion-spring-fast-effects-duration) * 0.7),
+        opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration) calc(var(--md-sys-motion-spring-fast-effects-duration) * 0.7);
+      pointer-events: auto;
+    }
+
+    /* The scene's title is a stream's: small, over its bar. */
+    .evening-heading {
+      grid-area: 1 / 1;
+      align-self: end;
+      margin-bottom: calc(var(--evening-bar-gap) * -0.55);
+      font-family: var(--md-ref-typeface-plain), sans-serif;
+      font-size: var(--md-sys-typescale-title-medium-size);
+      font-weight: var(--md-ref-typeface-weight-strong);
+      line-height: var(--md-sys-typescale-title-medium-line-height);
+      letter-spacing: 0;
+    }
+
+    /* Under the TV as it is then. Always there for who listens to the page. */
+    .evening-lanes {
+      grid-area: 1 / 2;
+      align-self: start;
+      justify-self: end;
+      width: min(100%, var(--evening-tv-with-lanes));
+      margin-top: calc(min(100%, var(--evening-tv-with-lanes)) * 9 / 16 + var(--evening-gap));
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+      pointer-events: none;
+    }
+
+    .evening-moment.is-now .evening-lanes {
+      opacity: 1;
+      transition: opacity var(--md-sys-motion-spring-slow-effects) var(--md-sys-motion-spring-slow-effects-duration);
+    }
+
+    .evening-ad {
+      opacity: 0;
+      transform: scale(0.72, 0.5);
+      transition:
+        transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration),
+        opacity var(--md-sys-motion-spring-fast-effects) var(--md-sys-motion-spring-fast-effects-duration);
+    }
+
+    .evening-ad.is-on {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* -------------------------------------------------------------- the evening's bar */
+
+    .evening-bar {
+      position: relative;
+      display: block;
+      grid-area: 2 / 1 / 3 / -1;
+      height: var(--evening-bar-height);
+      margin-top: var(--evening-bar-gap);
+    }
+
+    .evening-track {
+      position: relative;
+      height: var(--xtra-space-step-12);
+    }
+
+    .evening-played {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
+
+    .evening-rest {
+      position: absolute;
+      top: calc(50% - var(--evening-wave) / 2);
+      left: 0;
+      width: 100%;
+      height: var(--evening-wave);
+      background: var(--md-sys-color-surface-container-highest);
+    }
+
+    .evening-thumb {
+      position: absolute;
+      top: calc(50% - var(--step) * 5);
+      left: calc(var(--step) * -1);
+      width: var(--xtra-space-step-2);
+      height: var(--xtra-space-step-10);
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-on-surface);
+      will-change: transform;
+    }
+
+    .evening-stop {
+      position: absolute;
+      top: 0;
+      left: calc(100% * (60 + 290 * var(--stop)) / 1328);
+    }
+
+    .evening-stop::before {
+      content: "";
+      position: absolute;
+      top: calc(var(--step) * 4.75);
+      left: calc(var(--step) * -1.25);
+      width: calc(var(--step) * 2.5);
+      height: calc(var(--step) * 2.5);
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-on-surface-variant);
+      transition: transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-spring-fast-spatial-duration);
+    }
+
+    .evening-stop.is-passed::before {
+      transform: scale(0);
+    }
+
+    .evening-stop:hover:not(.is-passed)::before {
+      transform: scale(1.4);
+    }
+
+    .evening-stop a {
+      position: absolute;
+      top: calc(var(--step) * 13.5);
+      left: calc(var(--step) * -3);
+      display: grid;
+      gap: calc(var(--step) * 0.6);
+      min-width: var(--xtra-space-step-18);
+      padding: var(--xtra-space-step-1) var(--xtra-space-step-2);
+      border-radius: var(--md-sys-shape-corner-small);
+      color: var(--md-sys-color-on-surface-variant);
+      white-space: nowrap;
+      transition: color var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+    }
+
+    /* What the pointer finds: the stop on the bar too. */
+    .evening-stop a::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--step) * -13.5) calc(var(--step) * -4) 0 0;
+    }
+
+    .evening-stop a:hover,
+    .evening-stop a[aria-current] {
+      color: var(--md-sys-color-on-surface);
+    }
+
+    .evening-stop time {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .evening-now {
+      display: none;
+    }
+
+    /* The scene fills the window and leaves the index its place: a link to it stops where the scene does, not lower, as the
+       page's other sections do (scroll-padding-top in style.css). */
+    @media (min-width: 1320px) {
+      .evening {
+        scroll-margin-top: calc(-1 * (var(--xtra-space-step-6) + var(--xtra-space-step-12) + var(--xtra-space-step-4)));
+      }
+    }
+
+    /* -------------------------------------------------------------- where the index is a button at the bottom right */
+
+    @media (max-width: 1319.98px) {
+      .evening {
+        --evening-top: clamp(var(--step) * 5, 4.45svh, var(--step) * 10);
+        --evening-foot: calc(var(--xtra-space-step-6) + var(--index-button-height) + clamp(var(--step) * 1, 2.2svh, var(--step) * 5));
+      }
+    }
+
+    /* -------------------------------------------------------------- close on what matters: phones, and low windows */
+
+    @media (max-width: 899.98px), (max-height: 559.98px) {
+      .evening {
+        --evening-layout: close;
+        --evening-clock-size: var(--xtra-typescale-clock-size);
+        --evening-clock-line: var(--xtra-typescale-clock-line-height);
+        --evening-clock-tracking: var(--xtra-typescale-clock-tracking);
+        --evening-title-size: var(--md-sys-typescale-headline-large-size);
+        --evening-title-line: 1.05;
+        --evening-text-size: var(--md-sys-typescale-body-medium-size);
+        --evening-text-gap: clamp(var(--step) * 2.5, 1.9svh, var(--step) * 4);
+        --evening-lane-name: calc(var(--step) * 17);
+        --evening-lane-height: calc(var(--step) * 7.5);
+        --evening-cut: calc(var(--evening-lane-height) * 2 + var(--xtra-space-step-2) + var(--xtra-space-step-4));
+        --evening-top: clamp(var(--step) * 4, (100svh - var(--step) * 160) * 0.35, var(--step) * 18);
+        --evening-gap: clamp(var(--step) * 4, (100svh - var(--step) * 140) * 0.14, var(--step) * 10);
+        --evening-foot: var(--xtra-space-step-6);
+        --evening-width: calc(100% - 2 * var(--xtra-space-gutter));
+        --evening-camera-ms: var(--md-sys-motion-spring-slow-spatial-duration);
+      }
+
+      .evening-scene {
+        max-width: var(--content-max);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, max-content) max-content minmax(0, 1fr) max-content;
+        align-content: stretch;
+      }
+
+      .evening-live {
+        grid-area: 1 / 1;
+        align-self: stretch;
+        min-height: 0;
+        transform-origin: 50% 0;
+      }
+
+      .evening-live.is-cut {
+        transform: none;
+      }
+
+      /* As tall as a phone's window where there is room, and less where there isn't. */
+      .evening-live::before {
+        content: "";
+        display: block;
+        height: max(var(--step) * 72.5, (100vw - 2 * var(--xtra-space-gutter)) * 9 / 16);
+      }
+
+      .evening-window {
+        position: absolute;
+        inset: 0;
+        height: auto;
+        aspect-ratio: auto;
+        border-radius: var(--md-sys-shape-corner-large);
+        clip-path: inset(0 round var(--md-sys-shape-corner-large));
+        transition: clip-path var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration);
+      }
+
+      .evening-window::before,
+      .evening-window::after {
+        transition: opacity var(--md-sys-motion-spring-default-effects) var(--md-sys-motion-spring-default-effects-duration);
+      }
+
+      .evening-live.is-cut .evening-window {
+        clip-path: inset(0 0 var(--evening-cut) round var(--md-sys-shape-corner-large));
+      }
+
+      .evening-live.is-cut .evening-window::before {
+        opacity: 1;
+      }
+
+      .evening-live.is-cut .evening-window::after {
+        opacity: 0;
+      }
+
+      /* Without the faint edge, whose inner side would show round the lanes. */
+      .evening-light {
+        border-radius: 0;
+        box-shadow: none;
+        transform-origin: 50% 0;
+        transition:
+          opacity var(--md-sys-motion-spring-slow-effects) calc(var(--md-sys-motion-spring-slow-effects-duration) * 2),
+          transform var(--md-sys-motion-spring-default-spatial) var(--md-sys-motion-spring-default-spatial-duration);
+      }
+
+      .evening-light::before {
+        inset: -24% -20%;
+      }
+
+      .evening-live.is-cut .evening-light {
+        transform: scaleY(0.72);
+      }
+
+      .evening-tv {
+        inset: 0 auto auto 0;
+        width: calc(var(--step) * 312);
+      }
+
+      .evening-clock,
+      .evening-article > .evening-words {
+        grid-area: 2 / 1;
+      }
+
+      .evening-clock {
+        margin-top: var(--evening-gap);
+      }
+
+      .evening-article > .evening-words {
+        max-width: none;
+        margin-top: calc(var(--evening-gap) + var(--evening-clock-line));
+        padding-bottom: 0;
+      }
+
+      .evening-lanes {
+        grid-area: 1 / 1;
+        align-self: end;
+        justify-self: stretch;
+        width: auto;
+        margin-top: 0;
+      }
+
+      /* Once the window has made room for them. */
+      .evening-moment.is-now .evening-lanes {
+        transition-delay: calc(var(--md-sys-motion-spring-slow-effects-duration) * 0.5);
+      }
+
+      .evening-heading {
+        grid-area: 3 / 1;
+        align-self: end;
+        margin-bottom: 0;
+        font-size: var(--md-sys-typescale-label-medium-size);
+        line-height: var(--md-sys-typescale-label-medium-line-height);
+      }
+
+      .evening-bar {
+        grid-area: 4 / 1;
+        height: auto;
+        margin-top: var(--xtra-space-step-3);
+      }
+
+      .evening-track,
+      .evening-stops {
+        height: var(--xtra-space-step-10);
+      }
+
+      .evening-stops {
+        position: absolute;
+        inset: 0 0 auto;
+      }
+
+      .evening-stop::before {
+        top: calc(var(--step) * 3.75);
+      }
+
+      /* The names don't fit side by side: one line says which it is, the links stay on the bar. */
+      .evening-stop a {
+        top: calc(var(--step) * -0.5);
+        left: calc(var(--step) * -5.5);
+        display: block;
+        width: calc(var(--step) * 11);
+        min-width: 0;
+        height: calc(var(--step) * 11);
+        padding: 0;
+        overflow: hidden;
+        border-radius: var(--md-sys-shape-corner-full);
+        text-indent: 200%; /* well out: with forced colours a text has a plate around it */
+      }
+
+      .evening-stop a::before {
+        content: none;
+      }
+
+      /* Beside the index's button, that floats at the bottom right. */
+      .evening-now {
+        display: flex;
+        align-items: center;
+        gap: var(--xtra-space-step-3);
+        min-height: var(--index-button-height);
+        margin-top: var(--xtra-space-step-2);
+        white-space: nowrap;
+      }
+
+      .evening-now b {
+        color: var(--md-sys-color-on-surface);
+        font-weight: inherit;
+      }
+    }
+
+    /* A phone has no room for it, whether its browser's bar shows or not. */
+    @media (max-width: 899.98px) and (max-height: 859.98px), (max-height: 559.98px) {
+      .evening-heading {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+    }
+
+    /* A phone on its side: the words go beside the TV, and the bar beside the index's button. */
+    @media (min-width: 600px) and (max-height: 559.98px) {
+      .evening {
+        --evening-top: var(--xtra-space-step-4);
+        --evening-clock-size: min(var(--xtra-typescale-clock-size), var(--step) * 10);
+        --evening-clock-line: min(var(--xtra-typescale-clock-line-height), var(--step) * 9.2);
+        --evening-clock-tracking: max(var(--xtra-typescale-clock-tracking), var(--step) * -0.05);
+        --evening-title-size: calc(var(--step) * 6);
+        --evening-text-size: calc(var(--step) * 4);
+        --evening-text-gap: var(--xtra-space-step-2);
+      }
+
+      .evening-scene {
+        grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+        grid-template-rows: minmax(0, 1fr) max-content;
+        column-gap: var(--xtra-space-step-6);
+      }
+
+      .evening-live::before {
+        content: none;
+      }
+
+      .evening-clock,
+      .evening-article > .evening-words {
+        grid-area: 1 / 2;
+      }
+
+      .evening-clock {
+        margin-top: 0;
+      }
+
+      .evening-article > .evening-words {
+        margin-top: var(--evening-clock-line);
+      }
+
+      .evening-bar {
+        grid-area: 2 / 1 / 3 / -1;
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: var(--xtra-space-step-5);
+        margin-right: calc(var(--step) * 44);
+      }
+
+      .evening-track {
+        flex: 1;
+      }
+
+      .evening-now {
+        width: calc(var(--step) * 38);
+        margin-top: 0;
+      }
+
+      .evening-stops {
+        inset: calc(50% - var(--step) * 5) 0 auto calc(var(--step) * 43);
+      }
+    }
+
+    @media (forced-colors: active) {
+      .evening-rest,
+      .evening-thumb,
+      .evening-stop::before {
+        background: CanvasText;
+      }
+    }
+
+    /* Which one it is, where a phone has a line that says it. */
+    @media (forced-colors: active) and (min-width: 900px) and (min-height: 560px) {
+      .evening-stop a[aria-current] {
+        margin: calc(-1 * var(--xtra-size-hairline));
+        border: var(--xtra-size-hairline) solid CanvasText;
+      }
+    }
+  }
+}
+
+@keyframes evening-wait {
+  from {
+    opacity: 0;
+  }
+}

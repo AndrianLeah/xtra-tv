@@ -1,6 +1,7 @@
 """Tests for the landing site's build and its checks."""
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -93,6 +94,59 @@ class BuildTests(SiteCase):
         self.assertEqual(text.count(f'"./{hashed_b}"'), 3)
         self.assertTrue((self.out / manifest["b.js"]).is_file())
 
+    def test_a_part_is_rendered_in_its_language(self):
+        write(self.site / "parts" / "hero.html", '<p>{{t:meta.title}} <img src="{{a:img/x.webp}}" alt="x"></p>')
+        write(self.site / "img" / "x.webp", b"x")
+        self.template(HEAD + "</head><body>{{part:hero}}</body></html>")
+        manifest = self.build()
+        self.assertIn(f'<body><p>Ciao <img src="../{manifest["img/x.webp"]}" alt="x"></p></body>', self.built_page("it/index.html"))
+        self.assertFalse(list(self.out.rglob("*hero*")))
+
+    def test_a_part_that_is_missing_fails_the_build(self):
+        self.template(HEAD + "</head><body>{{part:nope}}</body></html>")
+        with self.assertRaisesRegex(ValueError, "nope"):
+            self.build()
+
+    def test_the_words_are_safe_json(self):
+        self.strings("en", {"meta.title": "Hello", "app.live": 'a </script> "b"', "say.focus": "{name}", "hero.lead": "no"})
+        self.template(HEAD + '<script type="application/json" id="words">{{words}}</script></head><body></body></html>')
+        self.build(["en"])
+        words = self.built_page().split('id="words">')[1].split("</script>")[0]
+        self.assertEqual({"app.live": 'a </script> "b"', "say.focus": "{name}"}, json.loads(words))
+
+    def test_the_modules_a_script_needs_are_preloaded_once(self):
+        write(self.site / "app.js", 'import { b } from "./part/b.js";\nimport { c } from "./c.js";\nimport("./late.js");')
+        write(self.site / "part" / "b.js", 'export { c as b } from "../c.js";')
+        write(self.site / "c.js", "export const c = 1;")
+        write(self.site / "late.js", "export const l = 1;")
+        self.template(HEAD + "{{modules:app.js}}</head><body></body></html>")
+        manifest = self.build(["en"])
+        links = "\n".join(f'<link rel="modulepreload" href="{manifest[name]}">' for name in ("part/b.js", "c.js"))
+        self.assertIn(links + "</head>", self.built_page())
+
+    def test_slim_keeps_what_runs(self):
+        js = """// a comment
+/* and
+   another */
+import { x } from "./x.js"; // why "x"
+
+  const quote = /["'`/*]/g, ratio = a / b / c; /* mid */ const d = 'it\\'s // here';
+  const text = `
+    // kept ${ x ? `/* kept */ ${ { a: 1 }.a }` : "}" }
+      indented`;
+  return /\\/\\/ x/.test(d)
+    ? "http://a" : [/* none */];
+"""
+        self.assertEqual("""import { x } from "./x.js";
+const quote = /["'`/*]/g, ratio = a / b / c;  const d = 'it\\'s // here';
+const text = `
+    // kept ${ x ? `/* kept */ ${ { a: 1 }.a }` : "}" }
+      indented`;
+return /\\/\\/ x/.test(d)
+? "http://a" : [];
+""", build.slim(js, ".js"))
+        self.assertEqual('.a::after {\ncontent: "/* kept */";\n}\n', build.slim('/* a */\n.a::after {\n  /* b\n  c */\n  content: "/* kept */";\n}\n', ".css"))
+
     def test_missing_key_fails(self):
         self.template(HEAD + "</head><body>{{t:nope}}</body></html>")
         with self.assertRaises(KeyError) as caught:
@@ -173,6 +227,14 @@ class BuildTests(SiteCase):
         self.assertIn("<a>English</a>", self.built_page())
         self.assertIn("<a>&lt;It&gt;</a>", self.built_page("it/index.html"))
 
+    def test_space_placeholder_is_nothing_where_sentences_have_none_between(self):
+        self.template(HEAD + "</head><body><b>a{{space}}b</b></body></html>")
+        write(self.site / "languages.json", json.dumps(LANGUAGES[:1] + [{"code": "zh-TW", "name": "Zh", "dir": "zh-TW"}]))
+        write(self.site / "i18n" / "zh-TW.json", (self.site / "i18n" / "en.json").read_text(encoding="utf-8"))
+        self.build()
+        self.assertIn("<b>a b</b>", self.built_page())
+        self.assertIn("<b>ab</b>", self.built_page("zh-TW/index.html"))
+
     def test_sitemap_and_robots(self):
         self.build()
         sitemap = (self.out / "sitemap.xml").read_text()
@@ -249,17 +311,28 @@ class RealIndexTests(unittest.TestCase):
         self.template = (self.SITE / "index.html").read_text(encoding="utf-8")
         self.css = (self.SITE / "style.css").read_text(encoding="utf-8")
 
-    def test_app_runs_before_the_light_so_the_redirect_does_not_wait_for_it(self):
-        self.assertLess(self.template.index("{{a:app.js}}"), self.template.index("{{a:light.js}}"))
+    def part(self, name):
+        return (self.SITE / "parts" / f"{name}.html").read_text(encoding="utf-8")
+
+    def test_the_redirect_waits_for_nothing(self):
+        order = [self.template.index(f"{{{{a:{name}}}}}") for name in ("language.js", "app.js", "light.js")]
+        self.assertEqual(sorted(order), order)
+        self.assertNotRegex((self.SITE / "language.js").read_text(encoding="utf-8"), r"(?m)^import ")
 
     def test_lists_keep_their_role_where_the_style_removes_the_bullets(self):
-        for opening in ('<ol class="facts" role="list">', '<ol class="facts facts-install" role="list">',
-                        '<ul class="details" role="list">', '<ul class="index-list t-label-small" role="list"'):
-            self.assertIn(opening, self.template)
-        self.assertEqual(self.template.count("<ol "), 2)
+        lists = [tag for part in ("hero", "index", "evening", "chat", "pieces", "install")
+                 for tag in re.findall(r"<[ou]l [^>]*>", self.part(part))]
+        self.assertGreater(len(lists), 5)
+        self.assertEqual([], [tag for tag in lists if 'role="list"' not in tag])
 
     def test_the_index_button_is_named_by_the_nav_label_then_the_section(self):
-        self.assertRegex(self.template, r'class="visually-hidden">\{\{t:nav\.label\}\} </span><span class="index-now">')
+        self.assertRegex(self.part("index"), r'class="visually-hidden">\{\{t:nav\.label\}\} </span><span class="index-now">')
+
+    def test_a_page_whose_scripts_dont_come_is_the_one_without_them(self):
+        self.assertRegex(self.template, r'src="\{\{a:app\.js\}\}" onerror="withoutScripts\(\)"')
+        self.assertLess(self.template.index("function withoutScripts()"), self.template.index("{{a:app.js}}"))
+        for part in ("hero", "evening", "chat"):
+            self.assertIn("<noscript><img ", self.part(part))
 
     def test_wide_pages_scroll_clear_of_the_fixed_index(self):
         self.assertRegex(self.css, r"min-width: 1320px\) \{\s*/\*[^*]*\*/\s*\.js \{\s*scroll-padding-top: calc\(")
@@ -361,6 +434,25 @@ class CheckTests(SiteCase):
         self.assertProblem(self.broken(html), "page budget")
         html = "<div>" + self.image(2_100_000, 'loading="lazy"') + "</div>"
         self.assertProblem(self.broken(html), "page budget")
+
+    def test_what_waits_is_off_the_first_screen(self):
+        """The page counts it, the first screen doesn't: what a dynamic import, `data-src-later`, a `data-later` stylesheet
+        or a <noscript> brings. What `data-src` names is fetched at once."""
+        write(self.site / "late.js", 'export const l = "' + "x" * 600_000 + '";')
+        write(self.site / "app.js", 'if (1) import("./late.js");')
+        write(self.site / "late.css", '.a::after { content: "' + "x" * 600_000 + '" }')
+        write(self.site / "big.png", b"x" * 600_000)
+        waits = ['<script type="module" src="{{a:app.js}}"></script>', '<i hidden data-src-later="{{a:big.png}}"></i>',
+                 '<link rel="stylesheet" href="{{a:late.css}}" data-later>', '<noscript><img src="{{a:big.png}}" alt="x"></noscript>']
+        for html in waits:
+            self.assertEqual([], self.broken(html), html)
+        problems = self.broken('<i hidden data-src="{{a:big.png}}"></i>')
+        self.assertProblem(problems, "first-screen budget")
+        self.assertProblem(self.broken(self.image(2_100_000).replace("src", "data-src-later").replace("img", "i")), "page budget")
+
+    def test_a_missing_file_that_waits_is_a_broken_link(self):
+        for name in ("data-src", "data-src-later"):
+            self.assertProblem(self.broken(f'<i hidden {name}="gone.webp"></i>'), "broken link gone.webp")
 
 
 if __name__ == "__main__":

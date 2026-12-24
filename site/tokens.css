@@ -1,5 +1,6 @@
 /* Exported from design/landing.figcraft by export_site.py: do not edit by hand.
-   Color in its Page mode, Scale in Desktop; Mobile redefines only what differs. */
+   Color in its Page mode, Scale in Desktop; Mobile redefines only what differs. A spring's damping and stiffness
+   become the curve and the time it takes to settle. */
 :root {
   --md-sys-color-primary: #7A3CFA;
   --md-sys-color-on-primary: #FFFFFF;
@@ -24,7 +25,7 @@
   --xtra-color-ad-free: #7EE2A8;
   --xtra-color-on-video: #FFFFFF;
   --xtra-color-preview-scrim: #000000A6;
-  --xtra-color-chat-scrim: #00000066;
+  --xtra-color-chat-scrim: #00000080;
   --xtra-color-track: #FFFFFF40;
   --xtra-color-poll-share: #402477;
   --xtra-color-notice-container: #271A42;
@@ -51,6 +52,15 @@
   --xtra-color-mark-cross-1: #DC8CFF;
   --md-ref-palette-primary-key: #7A3CFA;
   --md-ref-palette-tertiary-key: #E637B6;
+  --xtra-color-follow: #F0284A;
+  --xtra-color-on-follow: #FFFFFF;
+  --xtra-color-people-0: #FFC85A;
+  --xtra-color-people-1: #8FD3B6;
+  --xtra-color-people-2: #FF9E80;
+  --xtra-color-people-3: #7CC4FF;
+  --xtra-color-people-4: #FF90B3;
+  --md-sys-color-scrim: #000000D9;
+  --md-sys-color-on-secondary-container: #C8C8D0;
   --md-ref-typeface-brand: "Bricolage Grotesque";
   --md-ref-typeface-plain: "Rethink Sans";
   --md-ref-typeface-weight-display: 800;
@@ -127,6 +137,23 @@
   --xtra-space-section-y: 160px;
   --xtra-space-section-gap: 56px;
   --xtra-size-content: 1328px;
+  --xtra-typescale-clock-size: 116px;
+  --xtra-typescale-clock-line-height: 102.08px;
+  --xtra-typescale-clock-tracking: -0.58px;
+  --xtra-size-hairline: 1px;
+  --xtra-motion-opening: 900ms;
+  --md-sys-motion-spring-fast-spatial: linear(0, 0.05, 0.172, 0.331, 0.5, 0.659, 0.797, 0.907, 0.99, 1.045, 1.078, 1.093, 1.094, 1.086, 1.072, 1.056, 1.041, 1.026, 1.014, 1.005, 0.998, 0.994, 0.992, 0.991, 0.991, 0.992, 0.994, 0.995, 0.997, 1);
+  --md-sys-motion-spring-fast-spatial-duration: 348ms;
+  --md-sys-motion-spring-fast-effects: linear(0, 0.102, 0.293, 0.481, 0.635, 0.751, 0.833, 0.891, 0.929, 0.954, 0.971, 0.982, 0.988, 0.993, 0.996, 0.997, 1);
+  --md-sys-motion-spring-fast-effects-duration: 140ms;
+  --md-sys-motion-spring-default-spatial: linear(0, 0.025, 0.087, 0.171, 0.268, 0.368, 0.465, 0.557, 0.64, 0.714, 0.778, 0.832, 0.877, 0.913, 0.942, 0.964, 0.981, 0.994, 1.003, 1.009, 1.013, 1.014, 1.015, 1.015, 1.014, 1.013, 1.011, 1.01, 1.008, 1.007, 1.006, 1.005, 1.004, 1.003, 1);
+  --md-sys-motion-spring-default-spatial-duration: 412ms;
+  --md-sys-motion-spring-default-effects: linear(0, 0.082, 0.243, 0.413, 0.562, 0.682, 0.773, 0.841, 0.89, 0.925, 0.949, 0.965, 0.977, 0.984, 0.99, 0.993, 0.995, 0.997, 1);
+  --md-sys-motion-spring-default-effects-duration: 212ms;
+  --md-sys-motion-spring-slow-spatial: linear(0, 0.013, 0.049, 0.1, 0.162, 0.23, 0.302, 0.374, 0.445, 0.513, 0.577, 0.637, 0.692, 0.741, 0.785, 0.824, 0.859, 0.888, 0.914, 0.935, 0.953, 0.968, 0.98, 0.99, 0.998, 1.004, 1.008, 1.011, 1.013, 1.014, 1.015, 1.015, 1.015, 1.014, 1.013, 1.012, 1.011, 1.01, 1.009, 1.008, 1.007, 1.006, 1.005, 1.004, 1.004, 1.003, 1.002, 1);
+  --md-sys-motion-spring-slow-spatial-duration: 568ms;
+  --md-sys-motion-spring-slow-effects: linear(0, 0.046, 0.148, 0.271, 0.393, 0.506, 0.604, 0.686, 0.754, 0.809, 0.852, 0.887, 0.914, 0.934, 0.95, 0.963, 0.972, 0.979, 0.984, 0.988, 0.991, 0.993, 0.995, 0.996, 0.997, 1);
+  --md-sys-motion-spring-slow-effects-duration: 300ms;
 }
 
 @media (max-width: 899.98px) {
@@ -167,5 +194,17 @@
     --xtra-space-section-y: 72px;
     --xtra-space-section-gap: 32px;
     --xtra-size-content: 350px;
+    --xtra-typescale-clock-size: 44px;
+    --xtra-typescale-clock-line-height: 40.48px;
+    --xtra-typescale-clock-tracking: -0.22px;
+  }
+}
+
+/* With less motion nothing travels: a spatial spring is at once where it goes. Colours and fades stay. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-sys-motion-spring-fast-spatial-duration: 0ms;
+    --md-sys-motion-spring-default-spatial-duration: 0ms;
+    --md-sys-motion-spring-slow-spatial-duration: 0ms;
   }
 }
