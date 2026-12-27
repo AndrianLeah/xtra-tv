@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV si è chiusa all’improvviso</string>
+    <string name="report_name">Segnala un problema</string>
+    <string name="report_scan">Inquadra il codice con il telefono</string>
+    <string name="report_send">Leggi lì il rapporto, poi scegli come inviarlo</string>
+    <string name="report_write">Scrivi cosa non va, poi scegli come inviarlo</string>
+    <string name="report_note_crashed">Non parte niente finché non lo invii tu. Il rapporto non dice nulla del tuo account, dei canali che guardi o di cosa cerchi.</string>
+    <string name="report_note_last">Riguarda la chiusura improvvisa del %1$s alle %2$s. Non dice nulla del tuo account, dei canali che guardi o di cosa cerchi.</string>
+    <string name="report_note_none">Il rapporto contiene la versione di Xtra TV e il modello di questa TV. Non dice nulla del tuo account, dei canali che guardi o di cosa cerchi.</string>
+    <string name="report_continue">Continua</string>
+    <string name="report_done">Fatto</string>
+</resources>

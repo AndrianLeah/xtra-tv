@@ -8,5 +8,6 @@ dependencies {
     api(project(":core:navigation"))
     implementation(libs.activity.compose)
     implementation(libs.coil.compose)
+    implementation(libs.zxing.core)
     debugImplementation(libs.compose.ui.test.manifest)
 }

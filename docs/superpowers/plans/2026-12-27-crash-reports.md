@@ -27,7 +27,7 @@
 2. The report's own code fails, or its words are missing: the app opens all the same, and does not come back to it. → Task 1 (`trying`), Task 3 (`BeforeAllTest`).
 3. A crash whose message holds a channel's name, a token or a search: none of it is in the link. → Task 1 (`SentencesTest`, `AndroidReportsTest`).
 4. A link cut on its way or written by somebody else: "No report here", and never markup. → Task 4 (`report.test.mjs`).
-5. The language chosen in Settings, not the TV's, is the report's too; before "Who's watching?" it is the TV's. → Task 3.
+5. The language last chosen in Settings, not the TV's, is the report's too. → Task 3 (`BeforeAllTest`).
 
 ---
 
@@ -56,15 +56,15 @@
 
 ### Task 3: the screen, the row in About, the start
 
-**Files:** create `feature/report/{build.gradle.kts, …/BeforeAll.kt, ReportFeature.kt, ReportPage.kt}`, 15 `strings.xml`, `BeforeAllTest`, `FromSettingsTest`, `ReportPageTest`; `app/…/di/ReportModule.kt`, `ReportAtStartTest`; modify `settings.gradle.kts`, `app/build.gradle.kts`, `Routes.kt` (`data object ReportRoute : Route`), `XtraTvApp.kt`, `MainActivity.kt`, `Shell.kt` (`onPage: (String) -> Unit = {}`), `feature/update` (`AboutSection.kt`, `UpdateEntry.kt`, 15 `strings.xml`, `AboutSectionTest`), `ShellTest`.
+**Files:** create `feature/report/{build.gradle.kts, …/BeforeAll.kt, ReportEntry.kt, ReportPage.kt}`, 15 `strings.xml`, `BeforeAllTest`, `FromSettingsTest`, `ReportPageTest`; `app/…/di/ReportModule.kt`; modify `settings.gradle.kts`, `app/build.gradle.kts`, `Routes.kt` (`data object ReportRoute : Route`), `XtraTvApp.kt`, `MainActivity.kt`, `Shell.kt` (`onPage: (String) -> Unit = {}`), `feature/update` (`AboutSection.kt`, `UpdateEntry.kt`, 15 `strings.xml`, `AboutSectionTest`), `ShellTest`.
 
-**Produces:** `@Composable fun BeforeAll(reports: Reports, wanted: Boolean, app: @Composable () -> Unit)`; `fun mayBeginWithReport(opensChannel: Boolean, restored: Boolean, first: Boolean): Boolean`; `NavDestination.kind: String?` ("Player" for `PlayerRoute`).
+**Produces:** `@Composable fun BeforeAll(reports: Reports, wanted: Boolean, language: StateFlow<Locale>, onApp: () -> Unit, app: @Composable () -> Unit)`; `NavDestination.kind: String?` ("Player" for `PlayerRoute`).
 
 - [ ] `BeforeAllTest`: nothing of the app is composed while a report is looked for or shown; Continue and Back both open it; a start with nothing waiting composes it at once.
 - [ ] `ReportPageTest`: the drawing's words for each of the three cases, the focus on the button, the panel at `Rect(1028, 152, 1804, 928)`, the day and the time as the TV's clock is set.
 - [ ] `AboutSectionTest`: the row after "Check for updates automatically", empty without a crash, "Last crash: 27 Dec, 21:14" with one, in the app's language; it opens `ReportRoute`.
 - [ ] `ShellTest`: a page's kind reaches `onPage`, never its arguments.
-- [ ] The report before the app is in the TV's language and theme (`XtraTvTheme`, `WithLanguage`), and the window turns black when it shows.
+- [ ] The report before the app is in the app's language and theme (`XtraTvTheme`, `WithLanguage`), over the window's opening, which the app then has again.
 - [ ] `XtraTvApp.attachBaseContext` calls `watchRun` before Hilt; `onCreate` asks for `Reports` only if `lastMayHaveCrashed`.
 - [ ] Full suite; commit.
 

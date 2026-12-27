@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV beklenmedik şekilde kapandı</string>
+    <string name="report_name">Sorun bildir</string>
+    <string name="report_scan">Kodu telefonunla tara</string>
+    <string name="report_send">Raporu orada oku, sonra nasıl göndereceğini seç</string>
+    <string name="report_write">Sorunun ne olduğunu yaz, sonra nasıl göndereceğini seç</string>
+    <string name="report_note_crashed">Sen göndermeden hiçbir şey gönderilmez. Rapor hesabın, izlediğin kanallar veya aramaların hakkında bir şey söylemez.</string>
+    <string name="report_note_last">%1$s, %2$s tarihli çökmeyi içerir. Hesabın, izlediğin kanallar veya aramaların hakkında bir şey söylemez.</string>
+    <string name="report_note_none">Rapor, Xtra TV sürümünü ve bu TV’nin modelini içerir. Hesabın, izlediğin kanallar veya aramaların hakkında bir şey söylemez.</string>
+    <string name="report_continue">Devam</string>
+    <string name="report_done">Bitti</string>
+</resources>

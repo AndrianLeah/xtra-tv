@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">O Xtra TV fechou inesperadamente</string>
+    <string name="report_name">Relatar um problema</string>
+    <string name="report_scan">Escaneie o código com o celular</string>
+    <string name="report_send">Leia o relatório lá e escolha como enviar</string>
+    <string name="report_write">Escreva o que está errado e escolha como enviar</string>
+    <string name="report_note_crashed">Nada é enviado até você enviar. O relatório não diz nada sobre sua conta, os canais que você assiste ou o que você busca.</string>
+    <string name="report_note_last">Ele traz a falha de %1$s às %2$s. Não diz nada sobre sua conta, os canais que você assiste ou o que você busca.</string>
+    <string name="report_note_none">O relatório traz a versão do Xtra TV e o modelo desta TV. Não diz nada sobre sua conta, os canais que você assiste ou o que você busca.</string>
+    <string name="report_continue">Continuar</string>
+    <string name="report_done">Pronto</string>
+</resources>

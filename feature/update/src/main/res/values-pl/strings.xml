@@ -23,6 +23,8 @@
     <string name="about_up_to_date_on">Aktualna · sprawdzono %1$s o %2$s</string>
     <string name="about_available">Dostępna wersja Xtra TV %1$s</string>
     <string name="about_failed">Nie udało się sprawdzić</string>
+    <string name="about_report">Zgłoś problem</string>
+    <string name="about_last_crash">Ostatnia awaria: %1$s, %2$s</string>
     <string name="about_licence">Licencja</string>
     <string name="about_credits">Autorzy</string>
     <string name="about_credits_value">Na podstawie Xtra, autorstwa crackededed i współtwórców</string>

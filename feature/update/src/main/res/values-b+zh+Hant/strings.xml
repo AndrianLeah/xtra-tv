@@ -23,6 +23,8 @@
     <string name="about_up_to_date_on">已是最新版本 · %1$s %2$s 檢查過</string>
     <string name="about_available">Xtra TV %1$s 可供更新</string>
     <string name="about_failed">無法檢查</string>
+    <string name="about_report">回報問題</string>
+    <string name="about_last_crash">上次當機：%1$s %2$s</string>
     <string name="about_licence">授權條款</string>
     <string name="about_credits">致謝</string>
     <string name="about_credits_value">以 crackededed 與貢獻者開發的 Xtra 為基礎</string>

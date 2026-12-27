@@ -1,0 +1,66 @@
+12-27 09:05:47.983  3448  3448 F libc    : Fatal signal 11 (SIGSEGV), code 0, fault addr 0xd70 in tid 3448 (ianleah.xtratv)
+12-27 09:05:47.994  3508  3508 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-27 09:05:47.994  3508  3508 F DEBUG   : Build fingerprint: 'google/sdk_google_atv_x86/generic_x86:8.0.0/OSR1.180418.025/6695156:userdebug/test-keys'
+12-27 09:05:47.995  3508  3508 F DEBUG   : Revision: '0'
+12-27 09:05:47.995  3508  3508 F DEBUG   : ABI: 'x86'
+12-27 09:05:47.995  3508  3508 F DEBUG   : pid: 3448, tid: 3448, name: ianleah.xtratv  >>> io.github.andrianleah.xtratv <<<
+12-27 09:05:47.995  3508  3508 F DEBUG   : signal 11 (SIGSEGV), code 0 (SI_USER), fault addr --------
+12-27 09:05:47.995  3508  3508 F DEBUG   :     eax 000000f0  ebx a11f3574  ecx 00000089  edx 00000026
+12-27 09:05:47.995  3508  3508 F DEBUG   :     esi 00000000  edi 00000000
+12-27 09:05:47.995  3508  3508 F DEBUG   :     xcs 00000073  xds 0000007b  xes 0000007b  xfs 0000003b  xss 0000007b
+12-27 09:05:47.995  3508  3508 F DEBUG   :     eip b1de3ac2  ebp ffffffff  esp bffdf6e8  flags 00000296
+12-27 09:05:48.116  3508  3508 F DEBUG   : 
+12-27 09:05:48.116  3508  3508 F DEBUG   : backtrace:
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #00 pc 00000ac2  [vdso:b1de3000] (__kernel_vsyscall+14)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #01 pc 0001ef88  /system/lib/libc.so (syscall+40)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #02 pc 0006fee4  /system/lib/libc.so (pthread_cond_wait+100)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #03 pc 0004a08b  /system/lib/libhwui.so (_ZN7android10uirenderer12renderthread11RenderProxy11postAndWaitEPNS1_22MethodInvokeRenderTaskE+171)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #04 pc 0004b4be  /system/lib/libhwui.so (_ZN7android10uirenderer12renderthread11RenderProxy5fenceEv+94)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #05 pc 000cebb0  /system/lib/libandroid_runtime.so (_ZN7androidL35android_view_ThreadedRenderer_fenceEP7_JNIEnvP8_jobjectx+32)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #06 pc 005ea5c2  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.os.Binder.restoreCallingIdentity [DEDUPED]+162)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #07 pc 012e9b98  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.ViewRootImpl.performDraw+776)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #08 pc 012ed753  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.ViewRootImpl.performTraversals+12579)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #09 pc 012f2a92  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.ViewRootImpl.doTraversal+162)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #10 pc 005ee049  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.content.ContextWrapper.getBasePackageName [DEDUPED]+57)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #11 pc 011ee37d  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.Choreographer.doCallbacks+1101)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #12 pc 011eec9c  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.Choreographer.doFrame+1356)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #13 pc 011ecadb  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.view.Choreographer$FrameDisplayEventReceiver.run+75)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #14 pc 0069207d  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.os.Handler.dispatchMessage+77)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #15 pc 00efbefc  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.os.Looper.loop+1436)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #16 pc 006ac0f2  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (android.app.ActivityThread.main+866)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #17 pc 00638f22  /system/lib/libart.so (art_quick_invoke_static_stub+418)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #18 pc 00112b92  /system/lib/libart.so (_ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+306)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #19 pc 00533065  /system/lib/libart.so (_ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+101)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #20 pc 005350f6  /system/lib/libart.so (_ZN3art12InvokeMethodERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectS4_S4_j+1478)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #21 pc 004a2450  /system/lib/libart.so (_ZN3artL13Method_invokeEP7_JNIEnvP8_jobjectS3_S3_+80)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #22 pc 0026dbd8  /system/framework/x86/boot.oat (offset 0x1df000) (java.lang.Class.getDeclaredMethodInternal [DEDUPED]+168)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #23 pc 01614775  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (com.android.internal.os.Zygote$MethodAndArgsCaller.run+133)
+12-27 09:05:48.116  3508  3508 F DEBUG   :     #24 pc 01618453  /system/framework/x86/boot-framework.oat (offset 0x5e9000) (com.android.internal.os.ZygoteInit.main+2707)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #25 pc 00638f22  /system/lib/libart.so (art_quick_invoke_static_stub+418)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #26 pc 00112b92  /system/lib/libart.so (_ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+306)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #27 pc 00533065  /system/lib/libart.so (_ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+101)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #28 pc 00532d29  /system/lib/libart.so (_ZN3art17InvokeWithVarArgsERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectP10_jmethodIDPc+441)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #29 pc 004116d0  /system/lib/libart.so (_ZN3art3JNI21CallStaticVoidMethodVEP7_JNIEnvP7_jclassP10_jmethodIDPc+992)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #30 pc 000819be  /system/lib/libandroid_runtime.so (_ZN7_JNIEnv20CallStaticVoidMethodEP7_jclassP10_jmethodIDz+62)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #31 pc 00083e96  /system/lib/libandroid_runtime.so (_ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb+838)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #32 pc 00001db3  /system/bin/app_process32 (main+1603)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #33 pc 00015f34  /system/lib/libc.so (__libc_init+100)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #34 pc 000016be  /system/bin/app_process32 (_start+97)
+12-27 09:05:48.117  3508  3508 F DEBUG   :     #35 pc 00000004  <unknown>
+12-27 09:05:13.529  3080  3080 F libc    : Fatal signal 31 (SIGSYS), code 1 in tid 3080 (ianleah.xtratv)
+12-27 09:05:13.538  3244  3080 F libc    : Fatal signal 31 (SIGSYS), code 1 in tid 3244 (ianleah.xtratv)
+12-27 09:05:13.546  3080  3080 F libc    : crash_dump helper failed to exec
+12-27 09:05:13.559  3250  3250 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-27 09:05:13.559  3250  3250 F DEBUG   : Build fingerprint: 'google/sdk_google_atv_x86/generic_x86:8.0.0/OSR1.180418.025/6695156:userdebug/test-keys'
+12-27 09:05:13.559  3250  3250 F DEBUG   : Revision: '0'
+12-27 09:05:13.559  3250  3250 F DEBUG   : ABI: 'x86'
+12-27 09:05:13.559  3250  3250 F DEBUG   : pid: 3244, tid: 3244, name: ianleah.xtratv  >>> io.github.andrianleah.xtratv <<<
+12-27 09:05:13.559  3250  3250 F DEBUG   : signal 31 (SIGSYS), code 1 (SYS_SECCOMP), fault addr --------
+12-27 09:05:13.559  3250  3250 F DEBUG   : Cause: seccomp prevented call to disallowed x86 system call 7
+12-27 09:05:13.559  3250  3250 F DEBUG   :     eax 00000007  ebx 00000c08  ecx 00000000  edx 40000000
+12-27 09:05:13.560  3250  3250 F DEBUG   :     esi adeb6ce8  edi 00000000
+12-27 09:05:13.560  3250  3250 F DEBUG   :     xcs 00000073  xds 0000007b  xes 0000007b  xfs 0000003b  xss 0000007b
+12-27 09:05:13.560  3250  3250 F DEBUG   :     eip 9b71cec4  ebp 00000c08  esp adeb6bdc  flags 00200246
+12-27 09:05:13.560  3250  3250 F DEBUG   : 
+12-27 09:05:13.560  3250  3250 F DEBUG   : backtrace:
+12-27 09:05:13.560  3250  3250 F DEBUG   :     #00 pc 03538ec4  /system/app/WebViewGoogle/WebViewGoogle.apk (offset 0x890000)

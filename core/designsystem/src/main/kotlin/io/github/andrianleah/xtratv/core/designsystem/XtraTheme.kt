@@ -162,11 +162,13 @@ class XtraSpace {
     val pointsInset = 72.px
     val pointsLabelStart = 96.px
     val pointsLabelEnd = 68.px
+    val stepsGap = 20.px
+    val stepLabel = 24.px
+    val reportGap = 40.px
+    val reportColumns = 80.px
     val signinMarkTop = 96.px
     val signinTitleTop = 252.px
     val signinStepsTop = 384.px
-    val signinStepsGap = 20.px
-    val signinStepLabel = 24.px
     val signinLines = 4.px
     val signinCodeTop = 580.px
     val signinCodeGap = 40.px
@@ -274,7 +276,7 @@ class XtraSize {
     val codeWidth = 110.px
     val codeHeight = 150.px
     val qrPanel = 460.px
-    val qrCode = 348.px
+    val qrReport = 776.px
     val qrColumn = 540.px
 }
 

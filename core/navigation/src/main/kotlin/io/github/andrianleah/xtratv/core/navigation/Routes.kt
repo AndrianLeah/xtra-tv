@@ -34,6 +34,10 @@ data object SearchRoute : Route
 @Serializable
 data object SettingsRoute : Route
 
+/** "Report a problem", from Settings → About: a code that takes the last crash, or none, to a phone. */
+@Serializable
+data object ReportRoute : Route
+
 /** The "Update available" dialog, over the screen it was offered on. */
 @Serializable
 data object UpdateRoute : Route

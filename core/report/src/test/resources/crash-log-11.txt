@@ -1,0 +1,32 @@
+12-27 09:08:41.439  3045  3045 F libc    : Fatal signal 11 (SIGSEGV), code 0 (SI_USER from pid 3174, uid 10076) in tid 3045 (ianleah.xtratv), pid 3045 (ianleah.xtratv)
+12-27 09:08:41.475  3177  3177 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-27 09:08:41.475  3177  3177 F DEBUG   : Build fingerprint: 'google/sdk_google_atv_x86/generic_x86:11/RTU1.221129.002/9351025:user/dev-keys'
+12-27 09:08:41.475  3177  3177 F DEBUG   : Revision: '0'
+12-27 09:08:41.475  3177  3177 F DEBUG   : ABI: 'x86'
+12-27 09:08:41.476  3177  3177 F DEBUG   : Timestamp: 2026-12-27 09:08:41+0000
+12-27 09:08:41.476  3177  3177 F DEBUG   : pid: 3045, tid: 3045, name: ianleah.xtratv  >>> io.github.andrianleah.xtratv <<<
+12-27 09:08:41.476  3177  3177 F DEBUG   : uid: 10076
+12-27 09:08:41.476  3177  3177 F DEBUG   : signal 11 (SIGSEGV), code 0 (SI_USER from pid 3174, uid 10076), fault addr --------
+12-27 09:08:41.476  3177  3177 F DEBUG   :     eax e0a8f000  ebx e90111cc  ecx 00000370  edx ee501000
+12-27 09:08:41.476  3177  3177 F DEBUG   :     edi 00000066  esi 0000fb70
+12-27 09:08:41.476  3177  3177 F DEBUG   :     ebp ff841968  esp ff841900  eip e8a2f451
+12-27 09:08:41.653  3177  3177 F DEBUG   : backtrace:
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #00 pc 001e6451  /apex/com.android.art/lib/libart.so (art::ArtMethod* art::ClassLinker::ResolveMethod<(art::ClassLinker::ResolveMode)0>(art::Thread*, unsigned int, art::ArtMethod*, art::InvokeType)+145) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #01 pc 007a7044  /apex/com.android.art/lib/libart.so (MterpInvokeStatic+1860) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #02 pc 00135aa1  /apex/com.android.art/lib/libart.so (mterp_op_invoke_static+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #03 pc 002c3d9a  [anon:dalvik-classes21.dex extracted in memory from /data/app/~~nfHn33zKkpew3kAUeG7feQ==/io.github.andrianleah.xtratv-YhgLtMh7TMyjIVvYNALvrg==/base.apk!classes21.dex] (androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame+34)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #04 pc 007a53ae  /apex/com.android.art/lib/libart.so (MterpInvokeInterface+2126) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #05 pc 00135b21  /apex/com.android.art/lib/libart.so (mterp_op_invoke_interface+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #06 pc 002c3b3e  [anon:dalvik-classes21.dex extracted in memory from /data/app/~~nfHn33zKkpew3kAUeG7feQ==/io.github.andrianleah.xtratv-YhgLtMh7TMyjIVvYNALvrg==/base.apk!classes21.dex] (androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch+78)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #07 pc 007a62fe  /apex/com.android.art/lib/libart.so (MterpInvokeDirect+1454) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #08 pc 00135a21  /apex/com.android.art/lib/libart.so (mterp_op_invoke_direct+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #09 pc 002c3a28  [anon:dalvik-classes21.dex extracted in memory from /data/app/~~nfHn33zKkpew3kAUeG7feQ==/io.github.andrianleah.xtratv-YhgLtMh7TMyjIVvYNALvrg==/base.apk!classes21.dex] (androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #10 pc 007a6eae  /apex/com.android.art/lib/libart.so (MterpInvokeStatic+1454) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #11 pc 00135aa1  /apex/com.android.art/lib/libart.so (mterp_op_invoke_static+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #12 pc 002c36f2  [anon:dalvik-classes21.dex extracted in memory from /data/app/~~nfHn33zKkpew3kAUeG7feQ==/io.github.andrianleah.xtratv-YhgLtMh7TMyjIVvYNALvrg==/base.apk!classes21.dex] (androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame+38)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #13 pc 007a53ae  /apex/com.android.art/lib/libart.so (MterpInvokeInterface+2126) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #14 pc 00135b21  /apex/com.android.art/lib/libart.so (mterp_op_invoke_interface+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #15 pc 001eb2b4  /system/framework/framework.jar (offset 0x125f000) (android.view.Choreographer$CallbackRecord.run+24)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #16 pc 007a334e  /apex/com.android.art/lib/libart.so (MterpInvokeVirtual+1806) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #17 pc 00135921  /apex/com.android.art/lib/libart.so (mterp_op_invoke_virtual+33) (BuildId: e6e650d88cb22d795b3ca1ba96928c4e)
+12-27 09:08:41.654  3177  3177 F DEBUG   :       #18 pc 001eb92a  /system/framework/framework.jar (offset 0x125f000) (android.view.Choreographer.doCallbacks+158)

@@ -112,6 +112,33 @@ class ShellTest {
         }
     }
 
+    private object Player : FeatureEntry {
+        override fun NavGraphBuilder.register(navController: NavController) {
+            composable<PlayerRoute> { Text("playing") }
+        }
+    }
+
+    /** What a crash's report says of where it was: the kind of screen, never whose channel, known before the screen is made. */
+    @Test
+    fun aScreenIsToldByItsKindAloneBeforeItIsMade() {
+        val told = mutableListOf<String>()
+        var atFirst = emptyList<String>()
+        val first = object : FeatureEntry {
+            override val topNavItem = TopNavItem(FollowingRoute, label = 1, icon = 0, order = 0)
+            override fun NavGraphBuilder.register(navController: NavController) {
+                composable<FollowingRoute> {
+                    remember { told.toList().also { atFirst = it } }
+                    Button(onClick = { navController.navigate(PlayerRoute("lunaplays", zap = "polarnotes")) }) { Text("play") }
+                }
+            }
+        }
+        compose.setContent { Shell(setOf(first, Player), start = FollowingRoute, onPage = { told += it }) }
+        compose.onNodeWithText("play").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Following"), atFirst)
+        assertEquals(listOf("Following", "Player"), told)
+    }
+
     private object Who : FeatureEntry {
         override fun NavGraphBuilder.register(navController: NavController) {
             composable<WhoRoute> {

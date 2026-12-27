@@ -1,0 +1,309 @@
+Not answering
+Closed for lack of memory
+Last time: stopped on , no error found
+Page: none yet, 0 s after the start
+at libj2v8.so 
+at libmediandk.so 
+at libstagefright.so 
+at libGLESv2_mtk.so 
+at libGLESv2.so 
+at libEGL.so 
+at libgui.so 
+at libui.so 
+at libbinder.so 
+at libandroid_runtime.so 
+at libutils.so android::Thread::_threadLoop(void*)+
+at libhwui.so android::uirenderer::renderthread::RenderThread::threadLoop()+
+at libhwui.so android::uirenderer::renderthread::
+at libart.so art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+
+at libart.so art_quick_invoke_stub+
+at libart.so art_quick_generic_jni_trampoline+
+at libart.so art::Runtime::Abort(char const*)+
+at libc.so __pthread_start(void*)+
+at libc.so __start_thread+
+at libc.so syscall+
+at libc.so abort+
+SIGSEGV
+SIGABRT
+SIGBUS
+SIGILL
+SIGFPE
+SIGTRAP
+io.reactivex.exceptions.UndeliverableException
+io.reactivex.exceptions.OnErrorNotImplementedException
+kotlin.UninitializedPropertyAccessException: lateinit property  has not been initialized
+java.lang.NoSuchMethodError: No virtual method ()V in class L; or its super classes
+java.lang.NoSuchMethodError: No static method 
+java.lang.NoClassDefFoundError
+java.lang.UnsatisfiedLinkError
+java.lang.StackOverflowError
+java.lang.AssertionError
+java.lang.SecurityException
+java.lang.ArithmeticException
+java.lang.NumberFormatException
+java.lang.UnsupportedOperationException
+java.util.concurrent.TimeoutException
+java.util.concurrent.ExecutionException
+java.util.concurrent.RejectedExecutionException
+java.util.ConcurrentModificationException
+java.util.NoSuchElementException
+java.io.IOException
+android.os.DeadObjectException
+android.app.RemoteServiceException
+android.view.WindowManager$BadTokenException
+android.database.sqlite.SQLiteException
+android.database.sqlite.SQLiteFullException
+android.media.MediaCodec$CodecException
+at android.media.MediaCodec.native_configure:native
+at android.media.MediaCodec.native_dequeueOutputBuffer:native
+at android.media.MediaCodec.releaseOutputBuffer:
+at android.os.BinderProxy.transactNative:native
+at android.os.BinderProxy.transact:
+java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed: Try again
+java.lang.OutOfMemoryError: Failed to allocate a  byte allocation with  free bytes and  until OOM
+java.lang.StringIndexOutOfBoundsException
+java.lang.ArrayIndexOutOfBoundsException: length=; index=
+java.lang.IndexOutOfBoundsException: Index  out of bounds for length 
+java.lang.IndexOutOfBoundsException: Index: , Size: 
+java.lang.ClassCastException:  cannot be cast to 
+java.lang.NullPointerException: Attempt to read from field '' on a null object reference in method '
+java.lang.NullPointerException: Attempt to invoke interface method '' on a null object reference
+java.lang.NullPointerException: Attempt to invoke virtual method '' on a null object reference
+java.lang.IllegalArgumentException
+java.lang.IllegalStateException
+java.lang.RuntimeException
+wrapped in java.lang.
+… more lines
+at com.google.android.exoplayer2.
+at io.github.andrianleah.cathode.
+at androidx.compose.ui.text.AndroidParagraph.<init>:
+at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper.$r8$lambda$ckxKwxFhIKl9B2U6cDZe-vASCgQ:
+at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper.addCommonHeaders$lambda$4:
+at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper$$ExternalSyntheticLambda0.intercept:
+at okio.RealBufferedSource.readUtf8LineStrict:
+at androidx.compose.material3.RippleDefaults.LoadingIndicatorImpl-eopBjH0:
+at coil3.decode.BitmapFactoryDecoder.decode:
+at coil3.compose.internal.UtilsKt$$ExternalSyntheticLambda0.invoke:
+at com.liskovsoft.googlecommon.common.converters.regexp.converter.RegExpResponseBodyConverter.convert:
+at com.liskovsoft.googlecommon.common.converters.regexp.typeadapter.RegExpTypeAdapter.read:
+at androidx.compose.ui.node.LayoutNode.replace$androidx_compose_ui_ui:
+at io.github.andrianleah.cathode.core.feed.InTurnKt$$ExternalSyntheticLambda1.invoke:
+at androidx.compose.animation.AnimatedContentKt.AnimatedEnterExitImpl:
+at com.liskovsoft.sharedutils.helpers.FileHelpers.toString:
+at sun.nio.cs.StreamDecoder.read:
+at sun.nio.cs.StreamDecoder.implRead:
+at java.io.InputStreamReader.read:
+at kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core:
+at androidx.compose.ui.layout.Placeable$PlacementScope.placeWithLayer$default:
+at androidx.compose.ui.draw.PainterNode$$ExternalSyntheticLambda0.invoke:
+at okio.ForwardingSource.read:
+at androidx.compose.foundation.text.modifiers.ParagraphLayoutCache.layoutWithConstraints-K40F9xA:
+at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren:
+at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default:
+at androidx.compose.ui.node.MeasurePassDelegate.layoutChildren:
+at androidx.compose.ui.node.MeasurePassDelegate.onNodePlaced$androidx_compose_ui_ui:
+at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno:
+at androidx.compose.ui.node.MeasurePassDelegate.placeOuterCoordinator-MLgxB_4:
+at androidx.compose.ui.node.InnerNodeCoordinator.placeAt-f8xVGno:
+at okio.RealBufferedSource.read:
+at okio.GzipSource.read:
+at kotlinx.coroutines.CancellableContinuationImpl.dispatchResume:
+at androidx.compose.runtime.composer.gapbuffer.changelist.Operation$InsertSlotsWithFixups.execute:
+at coil3.ImageLoader$Builder$$ExternalSyntheticLambda1.invoke:
+at io.github.andrianleah.cathode.core.designsystem.component.FeedCardKt.FeedCard:
+at okio.Buffer$inputStream$1.read:
+at coil3.disk.DiskLruCache$launchCleanup$1.invokeSuspend:
+at androidx.navigation.compose.NavHostKt.NavHost:
+at io.github.andrianleah.cathode.shell.ShellKt$$ExternalSyntheticLambda7.invoke:
+at androidx.compose.ui.node.LayoutNodeDrawScope.drawDirect-eZhPAX0$androidx_compose_ui_ui:
+at androidx.compose.foundation.lazy.LazyListKt$rememberLazyListMeasurePolicy$1$1$measuredItemProvider$1.getAndMeasure-0kLqBqw:
+at android.app.ActivityThread$H.handleMessage:
+at okio.InputStreamSource.read:
+at androidx.compose.foundation.layout.OffsetNode.measure-3p2s80s:
+at androidx.compose.foundation.text.modifiers.TextStringSimpleNode.measure-3p2s80s:
+at android.os.BinderProxy.transactNative:
+at android.os.BinderProxy.transact:
+at java.lang.System.nanoTime:
+at io.github.andrianleah.cathode.core.designsystem.component.KeyKt.LoadingShape:
+at androidx.compose.material3.RippleDefaults.LoadingIndicator-3IgeMak:
+at androidx.compose.ui.node.NodeCoordinator$$ExternalSyntheticLambda2.invoke:
+at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke$androidx$compose$ui$node$NodeCoordinator$$ExternalSyntheticLambda3:
+at androidx.compose.ui.layout.LayoutNodeSubcompositionsState$createMeasurePolicy$1.measure-3p2s80s:
+at androidx.compose.ui.platform.AndroidComposeView$$ExternalSyntheticLambda1.invoke:
+at io.github.andrianleah.cathode.shell.ShellKt$$ExternalSyntheticLambda2.invoke:
+at androidx.compose.ui.node.NodeCoordinator.drawContainedDrawModifiers:
+at androidx.compose.ui.node.LayoutModifierNodeCoordinator.performDraw:
+at androidx.compose.ui.graphics.layer.GraphicsLayer.drawWithChildTracking:
+at androidx.compose.ui.node.NodeCoordinator.performDraw:
+at androidx.compose.ui.node.NodeCoordinator.draw:
+at androidx.compose.ui.node.LayoutNode.draw$androidx_compose_ui_ui:
+at androidx.compose.ui.node.NodeCoordinator.updateLayerParameters:
+at androidx.compose.ui.node.LayoutNode$$ExternalSyntheticLambda2.invoke:
+at kotlin.uuid.UuidKt.Shell:
+at net.minidev.asm.ASMUtil.BeforeAll:
+at io.github.andrianleah.cathode.MainActivity$$ExternalSyntheticLambda2.invoke:
+at okhttp3.internal.http.BridgeInterceptor.intercept:
+at okhttp3.internal.cache.CacheInterceptor.intercept:
+at okhttp3.internal.connection.ConnectInterceptor.intercept:
+at androidx.compose.runtime.BroadcastFrameClock$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.ui.graphics.layer.GraphicsLayerV23.record:
+at androidx.compose.ui.platform.GraphicsLayerOwnerLayer.updateDisplayList:
+at androidx.compose.runtime.saveable.SaveableStateHolderImpl.SaveableStateProvider:
+at androidx.compose.ui.ComposedModifierKt$$ExternalSyntheticLambda0.invoke:
+at androidx.tracing.Trace.WithLanguage:
+at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke$io$github$andrianleah$cathode$AsSetKt$$ExternalSyntheticLambda2:
+at androidx.compose.material3.TextKt.ProvideTextStyle:
+at androidx.compose.material3.MaterialThemeKt$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.material3.PrecisionPointer_androidKt.EnsurePrecisionPointerListenersRegistered:
+at okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept:
+at coil3.ComponentRegistry$Builder.flushAndDispatchAwaiters:
+at androidx.compose.material3.MaterialThemeKt.MaterialTheme:
+at androidx.compose.foundation.layout.FlowLayoutKt$$ExternalSyntheticLambda0.invoke:
+at okhttp3.internal.http.RealInterceptorChain.proceed:
+at okhttp3.internal.connection.RealCall.execute:
+at okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp:
+at com.liskovsoft.sharedutils.okhttp.interceptors.UnzippingInterceptor.intercept:
+at androidx.compose.ui.platform.ComposeView.Content:
+at io.github.andrianleah.cathode.MainActivity$$ExternalSyntheticLambda0.invoke:
+at io.github.andrianleah.cathode.core.designsystem.theme.CathodeThemeKt.CathodeTheme:
+at androidx.compose.ui.platform.CompositionLocalsKt.ProvideCommonCompositionLocals:
+at androidx.compose.ui.platform.ComposeViewContext$$ExternalSyntheticLambda3.invoke:
+at androidx.compose.ui.platform.ComposeViewContext.ProvideCompositionLocals$androidx_compose_ui_ui:
+at kotlin.UnsignedKt.AsSet:
+at kotlinx.coroutines.DelayKt.withContext:
+at io.github.andrianleah.cathode.AsSetKt$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.ui.platform.WrappedComposition.setContent:
+at androidx.compose.ui.platform.WrappedComposition.onStateChanged:
+at androidx.compose.ui.platform.AndroidComposeView.setOnReadyForComposition:
+at coil3.disk.DiskLruCache$$ExternalSyntheticLambda0.invoke:
+at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend:
+at androidx.compose.ui.platform.AndroidComposeView.onAttachedToWindow:
+at androidx.lifecycle.LifecycleRegistry.addObserver:
+at kotlin.ResultKt.startUndispatched:
+at androidx.compose.runtime.composer.gapbuffer.changelist.ChangeList.executeAndFlushAllPendingChanges:
+at androidx.compose.runtime.composer.gapbuffer.changelist.Operations.executeAndFlushAllPendingOperations:
+at androidx.compose.foundation.lazy.layout.AndroidPrefetchScheduler.run:
+at androidx.compose.foundation.lazy.layout.PrefetchHandleProvider$HandleAndRequestImpl.executeRequest:
+at androidx.compose.foundation.lazy.layout.PrefetchHandleProvider$HandleAndRequestImpl.execute:
+at androidx.lifecycle.LifecycleRegistry$ObserverWithState.dispatchEvent:
+at androidx.compose.foundation.layout.WrapContentNode.measure-3p2s80s:
+at androidx.compose.runtime.snapshots.SnapshotKt.advanceGlobalSnapshot:
+at io.github.andrianleah.cathode.core.designsystem.component.DrawnAheadKt$$ExternalSyntheticLambda7.invoke:
+at io.github.andrianleah.cathode.core.designsystem.component.DrawnAheadKt.DrawnAhead:
+at retrofit2.OkHttpCall.parseResponse:
+at kotlin.coroutines.CombinedContext$$ExternalSyntheticLambda0.invoke:
+at android.view.View.dispatchAttachedToWindow:
+at android.view.ViewGroup.dispatchAttachedToWindow:
+at io.github.andrianleah.cathode.core.designsystem.component.ExactTextKt$$ExternalSyntheticLambda1.invoke:
+at androidx.compose.foundation.layout.ColumnMeasurePolicy.measure-3p2s80s:
+at androidx.compose.runtime.CompositionImpl.setContent:
+at okio.internal.-Path.commonResolve:
+at okio.internal.-Path.toPath:
+at androidx.compose.foundation.layout.OffsetKt.measure:
+at androidx.compose.runtime.internal.Expect_jvmKt.invokeComposable:
+at androidx.compose.ui.graphics.SimpleGraphicsLayerModifier.measure-3p2s80s:
+at androidx.compose.ui.layout.LayoutModifierImpl.measure-3p2s80s:
+at okio.FileMetadata.remeasureIfNeeded:
+at androidx.compose.runtime.Stack.CompositionLocalProvider:
+at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$androidx_compose_ui_ui$default:
+at androidx.compose.runtime.CompositionImpl.composeContent:
+at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run:
+at java.lang.Object.getClass:
+at com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.get:
+at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch:
+at androidx.compose.runtime.CompositionImpl.applyChangesInLocked:
+at androidx.compose.runtime.CompositionImpl.applyChanges:
+at androidx.compose.foundation.layout.PaddingNode.measure-3p2s80s:
+at com.google.android.exoplayer2.ExoPlayerImplInternal.handleMessage:
+at com.google.android.exoplayer2.ExoPlayerImplInternal.doSomeWork:
+at androidx.compose.ui.graphics.BlockGraphicsLayerModifier.measure-3p2s80s:
+at androidx.compose.foundation.layout.FillNode.measure-3p2s80s:
+at com.liskovsoft.sharedutils.rx.RxHelper.$r8$lambda$lSS-B5oYhWDEwx6_Wk_zklDIxQI:
+at com.liskovsoft.sharedutils.rx.RxHelper.lambda$fromRunnable$13:
+at androidx.compose.runtime.Recomposer.composeInitial$androidx_compose_runtime_runtime:
+at androidx.compose.foundation.layout.BoxMeasurePolicy.measure-3p2s80s:
+at coil3.disk.DiskLruCache$Entry.<init>:
+at okio.Path.resolve:
+at androidx.compose.foundation.layout.SizeNode.measure-3p2s80s:
+at androidx.compose.ui.platform.AndroidComposeView.measureAndLayout:
+at coil3.disk.DiskLruCache.readJournalLine:
+at okio.FileMetadata.measureAndLayout:
+at retrofit2.OkHttpCall.execute:
+at com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.getResponse:
+at retrofit2.ExecutorCallAdapterFactory$ExecutorCallbackCall.execute:
+at androidx.compose.ui.node.MeasurePassDelegate.measure-BRTryo0:
+at androidx.navigation.NavController$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.ui.node.InnerNodeCoordinator.measure-BRTryo0:
+at coil3.disk.DiskLruCache.initialize:
+at coil3.disk.DiskLruCache.readJournal:
+at androidx.compose.ui.node.MeasurePassDelegate.remeasure-BRTryo0:
+at okio.FileMetadata.doRemeasure-sdFAvZA:
+at androidx.compose.ui.node.LayoutModifierNodeCoordinator.measure-BRTryo0:
+at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$androidx_compose_ui_ui:
+at androidx.compose.runtime.GapComposer.recomposeToGroupEnd:
+at androidx.compose.runtime.GapComposer.skipCurrentGroup:
+at androidx.compose.runtime.CompositionImpl.recompose:
+at coil3.disk.DiskLruCache.get:
+at androidx.compose.runtime.Recomposer.performRecompose:
+at android.os.HandlerThread.run:
+at coil3.network.NetworkFetcher.fetch:
+at coil3.network.NetworkFetcher.doFetch:
+at coil3.intercept.EngineInterceptor.fetch:
+at androidx.compose.runtime.GapComposer$$ExternalSyntheticLambda3.invoke:
+at android.view.ViewGroup.recreateChildDisplayList:
+at android.view.ViewGroup.dispatchGetDisplayList:
+at androidx.compose.ui.node.MeasurePassDelegate$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.ui.platform.AndroidComposeView.dispatchDraw:
+at com.liskovsoft.sharedutils.rx.RxHelper.lambda$wrapOnSubscribe$16:
+at androidx.activity.OnBackPressedDispatcher$OnBackPressedEventInput$$ExternalSyntheticLambda0.subscribe:
+at io.reactivex.internal.operators.observable.ObservableCreate.subscribeActual:
+at io.reactivex.Observable.subscribe:
+at com.liskovsoft.sharedutils.rx.RxHelper.$r8$lambda$tkq-D7fwdm9d7YHO6TPHg-1DQTQ:
+at io.reactivex.internal.operators.observable.ObservableSubscribeOn$SubscribeTask.run:
+at android.view.View.draw:
+at io.reactivex.internal.schedulers.ScheduledDirectTask.call:
+at android.view.ThreadedRenderer.updateRootDisplayList:
+at android.view.ThreadedRenderer.updateViewTreeDisplayList:
+at android.view.View.updateDisplayListIfDirty:
+at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke:
+at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke:
+at android.view.ThreadedRenderer.draw:
+at android.view.ViewRootImpl.draw:
+at android.view.ViewRootImpl.performDraw:
+at coil3.network.NetworkFetcher$fetch$2.invoke:
+at java.util.concurrent.FutureTask.run:
+at coil3.intercept.EngineInterceptor.execute:
+at coil3.intercept.EngineInterceptor$intercept$2.invokeSuspend:
+at java.util.concurrent.ThreadPoolExecutor$Worker.run:
+at java.util.concurrent.ThreadPoolExecutor.runWorker:
+at java.lang.Thread.run:
+at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg:
+at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads:
+at androidx.core.app.ActivityRecreator$1.run:
+at kotlinx.coroutines.scheduling.TaskImpl.run:
+at android.view.ViewRootImpl.performTraversals:
+at android.view.ViewRootImpl.doTraversal:
+at android.view.ViewRootImpl$TraversalRunnable.run:
+at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run:
+at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke:
+at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame:
+at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame:
+at kotlinx.coroutines.DispatchedTask.run:
+at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith:
+at android.view.Choreographer$CallbackRecord.run:
+at android.view.Choreographer.doCallbacks:
+at android.view.Choreographer.doFrame:
+at android.view.Choreographer$FrameDisplayEventReceiver.run:
+at android.os.Handler.handleCallback:
+at android.app.ActivityThread.main:
+at com.android.internal.os.ZygoteInit.main:
+at com.android.internal.os.Zygote$MethodAndArgsCaller.run:
+at java.lang.reflect.Method.invoke:
+at android.os.Handler.dispatchMessage:
+at android.os.Looper.loop:
+When: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2026, Jan 2027, 
+Page: Player, Search, Settings, Channel, Library, Subscriptions, Live, Home,  s after the start
+Page: Home,  min after the start
+TV: NVIDIA SHIELD Android TV, Google Chromecast, Xiaomi MIBOX, Sony BRAVIA, Amazon AFT, Android 10, 64-bit, Android 11, 64-bit, Android 9, 32-bit
+Memory:  MB free of  GB
+Cathode 0.3.0

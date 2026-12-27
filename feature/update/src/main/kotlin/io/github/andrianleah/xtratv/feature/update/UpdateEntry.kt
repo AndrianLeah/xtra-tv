@@ -16,6 +16,7 @@ import io.github.andrianleah.xtratv.core.navigation.AppStartScope
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.navigation.leave
+import io.github.andrianleah.xtratv.core.report.Reports
 import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.InAppLanguage
 import io.github.andrianleah.xtratv.core.settings.SettingsSection
@@ -55,6 +56,6 @@ object UpdateFeatureModule {
     fun entry(checker: UpdateChecker, store: SettingsStore, downloader: ReleaseDownloader): FeatureEntry = UpdateEntry(checker, store, downloader)
 
     @Provides @IntoSet
-    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, @ApplicationContext context: Context): SettingsSection =
-        aboutSection(strings, checker, installed, use24Hour = { DateFormat.is24HourFormat(context) })
+    fun about(strings: AppStrings, checker: UpdateChecker, installed: InstalledVersion, reports: Reports, @ApplicationContext context: Context): SettingsSection =
+        aboutSection(strings, checker, installed, reports, use24Hour = { DateFormat.is24HourFormat(context) })
 }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV s’est fermé de façon inattendue</string>
+    <string name="report_name">Signaler un problème</string>
+    <string name="report_scan">Scannez le code avec votre téléphone</string>
+    <string name="report_send">Lisez-y le rapport, puis choisissez comment l’envoyer</string>
+    <string name="report_write">Écrivez ce qui ne va pas, puis choisissez comment l’envoyer</string>
+    <string name="report_note_crashed">Rien n’est envoyé sans vous. Le rapport ne dit rien de votre compte, des chaînes que vous regardez ni de vos recherches.</string>
+    <string name="report_note_last">Il contient le plantage du %1$s à %2$s. Il ne dit rien de votre compte, des chaînes que vous regardez ni de vos recherches.</string>
+    <string name="report_note_none">Le rapport contient la version de Xtra TV et le modèle de cette TV. Il ne dit rien de votre compte, des chaînes que vous regardez ni de vos recherches.</string>
+    <string name="report_continue">Continuer</string>
+    <string name="report_done">Terminé</string>
+</resources>

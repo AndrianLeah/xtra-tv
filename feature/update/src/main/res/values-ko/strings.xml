@@ -23,6 +23,8 @@
     <string name="about_up_to_date_on">최신 버전 · %1$s %2$s에 확인함</string>
     <string name="about_available">Xtra TV %1$s 사용 가능</string>
     <string name="about_failed">확인하지 못했습니다</string>
+    <string name="about_report">문제 신고</string>
+    <string name="about_last_crash">마지막 비정상 종료: %1$s %2$s</string>
     <string name="about_licence">라이선스</string>
     <string name="about_credits">만든 사람들</string>
     <string name="about_credits_value">crackededed와 기여자들의 Xtra를 바탕으로 만들었습니다</string>

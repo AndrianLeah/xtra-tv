@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV неожиданно закрылся</string>
+    <string name="report_name">Сообщить о проблеме</string>
+    <string name="report_scan">Отсканируйте код телефоном</string>
+    <string name="report_send">Прочитайте там отчёт и выберите, как его отправить</string>
+    <string name="report_write">Напишите, что не так, и выберите, как это отправить</string>
+    <string name="report_note_crashed">Ничего не отправится, пока вы не сделаете это сами. В отчёте нет ничего о вашем аккаунте, каналах, которые вы смотрите, или поиске.</string>
+    <string name="report_note_last">В нём сбой от %1$s, %2$s. В отчёте нет ничего о вашем аккаунте, каналах, которые вы смотрите, или поиске.</string>
+    <string name="report_note_none">В отчёте есть версия Xtra TV и модель этого телевизора. В нём нет ничего о вашем аккаунте, каналах, которые вы смотрите, или поиске.</string>
+    <string name="report_continue">Продолжить</string>
+    <string name="report_done">Готово</string>
+</resources>

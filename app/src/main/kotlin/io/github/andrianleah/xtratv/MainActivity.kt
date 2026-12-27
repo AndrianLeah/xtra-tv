@@ -12,6 +12,8 @@ import io.github.andrianleah.xtratv.core.accounts.People
 import io.github.andrianleah.xtratv.core.designsystem.prepareShapes
 import io.github.andrianleah.xtratv.core.navigation.FeatureEntry
 import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
+import io.github.andrianleah.xtratv.core.report.Reports
+import io.github.andrianleah.xtratv.feature.report.BeforeAll
 import io.github.andrianleah.xtratv.language.AppLocale
 import io.github.andrianleah.xtratv.shell.AwayClock
 import io.github.andrianleah.xtratv.shell.Shell
@@ -27,21 +29,34 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var people: People
     @Inject lateinit var identities: IdentityRefresh
     @Inject lateinit var language: AppLocale
+    @Inject lateinit var reports: Reports
 
     private val startAgain = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(away.kept(savedInstanceState))
+        val kept = away.kept(savedInstanceState)
+        super.onCreate(kept)
         // Android starts the activity again when the device's language changes.
         language.deviceIs(resources.configuration.locales[0])
+        val debugRoute = debugRoute()
+        // Only as the app starts anew, not over screens that were here a moment ago.
+        val report = reports.waiting && kept == null && debugRoute == null
+        if (!report) begin()
         setContent {
-            Shell(
-                entries, start = startRoute(people.all.value), initialRoute = debugRoute(), person = people.current, people = people.all, startAgain = startAgain,
-                language = language.locale, deviceLanguage = language.device,
-                // Until here the window has the opening; left there, it would show through every fade between screens.
-                onOpened = { window.setBackgroundDrawableResource(android.R.color.black) },
-            )
+            BeforeAll(reports, wanted = report, language.locale, onApp = ::begin) {
+                Shell(
+                    entries, start = startRoute(people.all.value), initialRoute = debugRoute, person = people.current, people = people.all, startAgain = startAgain,
+                    language = language.locale, deviceLanguage = language.device,
+                    // Until here the window has the opening; left there, it would show through every fade between screens.
+                    onOpened = { window.setBackgroundDrawableResource(android.R.color.black) },
+                    onPage = (application as XtraTvApp).run::page,
+                )
+            }
         }
+    }
+
+    /** What the app does as it starts, beside its screens; after the report of a crash, since it may be what crashed. */
+    private fun begin() {
         // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.
         lifecycleScope.launch { identities.refresh() }
         lifecycleScope.launch(Dispatchers.Default) { prepareShapes() }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV 意外關閉</string>
+    <string name="report_name">回報問題</string>
+    <string name="report_scan">用手機掃描 QR 碼</string>
+    <string name="report_send">在手機上閱讀報告，然後選擇傳送方式</string>
+    <string name="report_write">寫下問題所在，然後選擇傳送方式</string>
+    <string name="report_note_crashed">在你傳送之前，不會傳送任何內容。報告不包含你的帳號、觀看的頻道或搜尋的任何資訊。</string>
+    <string name="report_note_last">其中包含 %1$s %2$s 的當機。報告不包含你的帳號、觀看的頻道或搜尋的任何資訊。</string>
+    <string name="report_note_none">報告包含 Xtra TV 的版本和這台電視的型號，不包含你的帳號、觀看的頻道或搜尋的任何資訊。</string>
+    <string name="report_continue">繼續</string>
+    <string name="report_done">完成</string>
+</resources>
