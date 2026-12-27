@@ -10,6 +10,7 @@ import io.github.andrianleah.xtratv.core.settings.AppStrings
 import io.github.andrianleah.xtratv.core.settings.LocaleStrings
 import io.github.andrianleah.xtratv.core.settings.SettingsStore
 import io.github.andrianleah.xtratv.language.AppLocale
+import io.github.andrianleah.xtratv.language.languagePrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,7 +21,7 @@ import javax.inject.Singleton
 object LanguageModule {
     @Provides @Singleton
     fun language(@ApplicationContext context: Context, store: SettingsStore): AppLocale = AppLocale(
-        store, context.getSharedPreferences("xtratv_language", Context.MODE_PRIVATE),
+        store, languagePrefs(context),
         CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), context.resources.configuration.locales[0],
     )
 

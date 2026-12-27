@@ -21,21 +21,22 @@ internal sealed interface Ending {
 
 /**
  * Asks Android how a run ended: from version 11 its list of how each process did, and before that, or for more of an error in
- * native code, its log of crashes, which lasts until the TV restarts. By the process, never by the time: a TV's clock may
- * be wrong until the network sets it.
+ * native code, its log of crashes, which lasts until the TV restarts. By the process: a TV's clock may be wrong until the
+ * network sets it, so the time only leaves out what ended before the run began, when another process had its number.
  */
 internal class AndroidEndings(private val context: Context, private val readLog: () -> String = ::crashLog) {
     fun of(run: LastRun): Ending {
         run.trace?.let { return Ending.Crash(it, run.at) }
-        return listed(run.pid) ?: nativeTrace(readLog(), run.pid)?.let { Ending.Crash(it, at = null) } ?: Ending.Unknown
+        return listed(run) ?: nativeTrace(readLog(), run.pid)?.let { Ending.Crash(it, at = null) } ?: Ending.Unknown
     }
 
     /** What Android's list says for certain, or null. */
-    private fun listed(pid: Int): Ending? {
+    private fun listed(run: LastRun): Ending? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
-        val info = context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, pid, 1).firstOrNull()
-        val trace = when (info?.reason) {
-            ApplicationExitInfo.REASON_CRASH_NATIVE -> nativeTrace(readLog(), pid) ?: Trace(listOf(signal(info.status)))
+        val info = context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, run.pid, 1).firstOrNull()
+            ?.takeIf { it.timestamp > run.at - (run.seconds + MOMENT) * 1000L } ?: return null
+        val trace = when (info.reason) {
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> nativeTrace(readLog(), run.pid) ?: Trace(listOf(signal(info.status)))
             ApplicationExitInfo.REASON_ANR -> Trace(listOf("Not answering") + mainThread(info::getTraceInputStream))
             ApplicationExitInfo.REASON_LOW_MEMORY -> Trace(listOf("Closed for lack of memory"))
             in MEANT -> return Ending.Meant
@@ -51,6 +52,9 @@ internal class AndroidEndings(private val context: Context, private val readLog:
     }.orEmpty()
 
     private companion object {
+        /** Seconds that Android's time and the run's own may differ by. */
+        const val MOMENT = 60
+
         val MEANT = setOf(
             ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED, ApplicationExitInfo.REASON_EXIT_SELF,
             ApplicationExitInfo.REASON_PERMISSION_CHANGE, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE,

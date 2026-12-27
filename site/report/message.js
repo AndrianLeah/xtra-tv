@@ -1,8 +1,8 @@
 // What is sent of a report: always in English, but for what was written.
 
-// GitHub writes the address of its form once more into that of its sign-in page. Tried on 2026-12-27, up to 6,700
-// characters came through; with more the form was empty, or there was only an error.
-const LONGEST_ADDRESS = 6500;
+// GitHub writes the address of its form once more into that of its sign-in page. Tried in a browser on 2026-12-27, 5,800
+// characters came through and 6,000 gave only an error: they count together with what else a browser sends, such as cookies.
+const LONGEST_ADDRESS = 5000;
 const LONGEST_TITLE = 80;
 
 export const isCrash = (report) => report.lines.length > 0;

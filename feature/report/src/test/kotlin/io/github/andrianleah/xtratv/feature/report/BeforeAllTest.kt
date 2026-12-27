@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import io.github.andrianleah.xtratv.core.testing.FakeReports
 import io.github.andrianleah.xtratv.core.testing.TvMode
 import io.github.andrianleah.xtratv.core.testing.press
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +29,7 @@ class BeforeAllTest {
     /** How often the app was made: a Following that crashes must not have begun. */
     private var made = 0
     private var begun = 0
-    private val language = MutableStateFlow(Locale.ENGLISH)
+    private var language = Locale.ENGLISH
     private var back = {}
 
     private fun show(reports: FakeReports, wanted: Boolean = true) = compose.setContent {
@@ -73,13 +72,14 @@ class BeforeAllTest {
         compose.onNodeWithText(TITLE).assertExists()
         compose.waitUntil(5_000) { reports.shown.isNotEmpty() }
         assertEquals(setOf(FakeReports.CRASHED), reports.shown)
+        assertTrue("Android may make the screen again", reports.left.isEmpty())
         assertEquals(0 to 0, made to begun)
 
         compose.press(Key.DirectionCenter)
         assertApp()
         assertNoPage()
         assertEquals(1, begun)
-        assertEquals(1, reports.shown.size)
+        assertEquals(listOf(FakeReports.CRASHED), reports.left)
     }
 
     @Test
@@ -96,7 +96,7 @@ class BeforeAllTest {
 
     /** Or the next start would take it for a page that failed, and keep the next crash to itself. */
     @Test
-    fun leftBeforeItsCodeIsDrawnItCountsAsShown() {
+    fun itIsLeftEvenBeforeItsCodeIsDrawn() {
         val reports = FakeReports(waiting = true)
         reports.found.complete(FakeReports.CRASHED)
         compose.mainClock.autoAdvance = false
@@ -104,7 +104,7 @@ class BeforeAllTest {
         repeat(20) { if (compose.onAllNodesWithText(TITLE).fetchSemanticsNodes().isEmpty()) compose.mainClock.advanceTimeByFrame() }
         assertTrue("the code isn't there yet", reports.shown.isEmpty())
         compose.runOnUiThread { back() }
-        assertEquals(setOf(FakeReports.CRASHED), reports.shown)
+        assertEquals(listOf(FakeReports.CRASHED), reports.left)
     }
 
     @Test
@@ -122,7 +122,7 @@ class BeforeAllTest {
     /** The app is in the language last chosen in Settings, whatever the TV's. */
     @Test
     fun itIsInTheAppsLanguage() {
-        language.value = Locale.ITALIAN
+        language = Locale.ITALIAN
         val reports = FakeReports(waiting = true)
         reports.found.complete(FakeReports.CRASHED)
         show(reports)

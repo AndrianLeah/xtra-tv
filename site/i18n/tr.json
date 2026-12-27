@@ -134,6 +134,7 @@
   "report.share": "Paylaş",
   "report.copy": "Kopyala",
   "report.copied": "Kopyalandı",
+  "report.refused": "Bu tarayıcı sayfanın kopyalamasına izin vermiyor. Rapor seçili: elle kopyala.",
   "report.says": "Raporda ne yazıyor",
   "report.tv": "TV",
   "report.memory": "Bellek",
@@ -143,5 +144,5 @@
   "report.lines": "Hatanın satırları",
   "report.all": "{n} satırın tümünü göster",
   "report.less": "Daha az göster",
-  "report.paste": "Raporu buraya yapıştır: kopyalandı."
+  "report.paste": "Raporu buraya yapıştır. Hiçbir şey kopyalanmadıysa önce raporun sayfasından kopyala."
 }

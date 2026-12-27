@@ -5,18 +5,23 @@ import io.github.andrianleah.xtratv.core.report.Reports
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Reports that stand where a test puts them, and remember which were shown. */
+/** Reports that stand where a test puts them, and remember which were shown and left. */
 class FakeReports(override var waiting: Boolean = false, last: Report? = null) : Reports {
     override val last = MutableStateFlow(last)
 
     /** What a start finds, once it has. */
     val found = CompletableDeferred<Report?>()
     val shown = mutableSetOf<Report>()
+    val left = mutableListOf<Report>()
 
     override suspend fun toShow(): Report? = found.await()
 
     override fun shown(report: Report) {
         shown += report
+    }
+
+    override fun left(report: Report) {
+        left += report
     }
 
     override suspend fun now() = NOTHING_CRASHED

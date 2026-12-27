@@ -1,7 +1,12 @@
 package io.github.andrianleah.xtratv.core.report
 
 import io.github.andrianleah.xtratv.core.testing.assertContains
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -18,6 +23,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.Instant
 import java.util.TimeZone
+import kotlin.coroutines.CoroutineContext
 
 /** Which crash a start shows, once, and what Settings has. */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -41,6 +47,7 @@ class AndroidReportsTest {
     private fun TestScope.start(
         before: LastRun?,
         version: String = "0.10.0",
+        background: CoroutineScope = backgroundScope,
         ending: suspend (LastRun) -> Ending = { run -> run.trace?.let { Ending.Crash(it, run.at) } ?: Ending.Unknown },
     ) = AndroidReports(
         folder = File(folder.root, "report"),
@@ -53,7 +60,7 @@ class AndroidReportsTest {
         },
         links = { links },
         clock = { Instant.parse("2026-12-27T20:40:00Z").toEpochMilli() },
-        background = backgroundScope,
+        background = background,
     )
 
     private val Report?.text get() = links.textIn(this!!.link)!!
@@ -246,6 +253,64 @@ class AndroidReportsTest {
         delay(5_000)
         assertContains(reports.last.value.text, "SIGSEGV")
         assertContains(start(fine).toShow().text, "SIGSEGV")
+    }
+
+    /** Android makes the screen again when what the TV is plugged into changes, and the phone may be about to read the code. */
+    @Test
+    fun itStaysTheOneToShowUntilItIsLeft() = runTest {
+        val reports = start(crash())
+        val report = reports.toShow()!!
+        reports.shown(report)
+        runCurrent()
+        assertTrue(reports.waiting)
+        assertEquals(report, reports.toShow())
+        reports.left(report)
+        assertFalse(reports.waiting)
+        assertNull(reports.toShow())
+    }
+
+    /** It wasn't on the screen: nothing says that its page fails. */
+    @Test
+    fun oneThatIsReadyTooLateIsShownByTheNextStart() = runTest {
+        var slow = false
+        val late = mutableListOf<Runnable>()
+        val disk = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                if (slow) late += block else backgroundScope.launch { block.run() }
+            }
+        }
+        val reports = start(crash(), background = backgroundScope + disk)
+        runCurrent()
+        slow = true
+        assertNull(reports.toShow())
+        slow = false
+        late.forEach(Runnable::run)
+        runCurrent()
+        assertContains(start(fine).toShow().text, "java.lang.Error")
+    }
+
+    /** Or every start would show it, and one whose page fails would never get further. */
+    @Test
+    fun whereItsKindCantBeWrittenDownItIsShownOnceAllTheSame() = runTest {
+        for (pageFails in listOf(false, true)) {
+            val report = start(crash()).run { toShow()!!.also { if (!pageFails) shown(it) } }
+            File(folder.root, "report/seen/full").mkdirs()
+            runCurrent()
+            val next = start(fine)
+            assertNull(next.toShow())
+            assertEquals(report.link, next.last.also { runCurrent() }.value?.link)
+            assertFalse(start(fine).waiting)
+            folder.root.resolve("report").deleteRecursively()
+        }
+    }
+
+    @Test
+    fun oneThatCantBeReadIsntWaitedForAgain() = runTest {
+        File(folder.root, "report").mkdirs()
+        File(folder.root, "report/new").writeText("half of")
+        assertNull(start(fine).toShow())
+        runCurrent()
+        assertFalse(start(fine).waiting)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.github.andrianleah.xtratv.language
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.andrianleah.xtratv.core.model.enumOrNull
@@ -24,11 +25,10 @@ import java.util.Locale
  */
 class AppLocale(store: SettingsStore, prefs: SharedPreferences, scope: CoroutineScope, device: Locale) {
     private val deviceLocale = MutableStateFlow(device)
-    private val last = enumOrNull<AppLanguage>(prefs.getString(LAST, null)) ?: AppLanguage.Device
 
     val locale: StateFlow<Locale> = combine(
         store.flow(LanguageSettings.language).onEach { prefs.edit { putString(LAST, it.name) } }, deviceLocale, ::appLocale,
-    ).stateIn(scope, SharingStarted.Eagerly, appLocale(last, device))
+    ).stateIn(scope, SharingStarted.Eagerly, lastLocale(prefs, device))
 
     /** The device's language, or English: for "Who's watching?", before anyone's choice counts. */
     val device: StateFlow<Locale> = deviceLocale.map { appLocale(AppLanguage.Device, it) }
@@ -38,8 +38,11 @@ class AppLocale(store: SettingsStore, prefs: SharedPreferences, scope: Coroutine
     fun deviceIs(locale: Locale) {
         deviceLocale.value = locale
     }
-
-    private companion object {
-        const val LAST = "last"
-    }
 }
+
+/** What the app was shown in last, known without opening anyone's settings: what comes before the app is in it too. */
+fun lastLocale(prefs: SharedPreferences, device: Locale): Locale = appLocale(enumOrNull<AppLanguage>(prefs.getString(LAST, null)) ?: AppLanguage.Device, device)
+
+fun languagePrefs(context: Context): SharedPreferences = context.getSharedPreferences("xtratv_language", Context.MODE_PRIVATE)
+
+private const val LAST = "last"

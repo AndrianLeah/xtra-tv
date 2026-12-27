@@ -6,6 +6,7 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.andrianleah.xtratv.core.accounts.IdentityRefresh
 import io.github.andrianleah.xtratv.core.accounts.People
@@ -15,6 +16,8 @@ import io.github.andrianleah.xtratv.core.navigation.PlayerRoute
 import io.github.andrianleah.xtratv.core.report.Reports
 import io.github.andrianleah.xtratv.feature.report.BeforeAll
 import io.github.andrianleah.xtratv.language.AppLocale
+import io.github.andrianleah.xtratv.language.languagePrefs
+import io.github.andrianleah.xtratv.language.lastLocale
 import io.github.andrianleah.xtratv.shell.AwayClock
 import io.github.andrianleah.xtratv.shell.Shell
 import io.github.andrianleah.xtratv.shell.startRoute
@@ -25,27 +28,27 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var entries: Set<@JvmSuppressWildcards FeatureEntry>
-    @Inject lateinit var people: People
-    @Inject lateinit var identities: IdentityRefresh
-    @Inject lateinit var language: AppLocale
     @Inject lateinit var reports: Reports
+
+    // Made once the app has its turn (MainActivityTest).
+    @Inject lateinit var entries: Lazy<Set<@JvmSuppressWildcards FeatureEntry>>
+    @Inject lateinit var people: Lazy<People>
+    @Inject lateinit var identities: Lazy<IdentityRefresh>
+    @Inject lateinit var language: Lazy<AppLocale>
 
     private val startAgain = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val kept = away.kept(savedInstanceState)
-        super.onCreate(kept)
-        // Android starts the activity again when the device's language changes.
-        language.deviceIs(resources.configuration.locales[0])
+        super.onCreate(away.kept(savedInstanceState))
         val debugRoute = debugRoute()
-        // Only as the app starts anew, not over screens that were here a moment ago.
-        val report = reports.waiting && kept == null && debugRoute == null
+        val report = reports.waiting && debugRoute == null
         if (!report) begin()
         setContent {
-            BeforeAll(reports, wanted = report, language.locale, onApp = ::begin) {
+            BeforeAll(reports, wanted = report, lastLocale(languagePrefs(this), deviceLanguage), onApp = ::begin) {
+                val people = people.get()
+                val language = language.get()
                 Shell(
-                    entries, start = startRoute(people.all.value), initialRoute = debugRoute, person = people.current, people = people.all, startAgain = startAgain,
+                    entries.get(), start = startRoute(people.all.value), initialRoute = debugRoute, person = people.current, people = people.all, startAgain = startAgain,
                     language = language.locale, deviceLanguage = language.device,
                     // Until here the window has the opening; left there, it would show through every fade between screens.
                     onOpened = { window.setBackgroundDrawableResource(android.R.color.black) },
@@ -57,10 +60,15 @@ class MainActivity : ComponentActivity() {
 
     /** What the app does as it starts, beside its screens; after the report of a crash, since it may be what crashed. */
     private fun begin() {
+        // Android starts the activity again when the device's language changes.
+        language.get().deviceIs(deviceLanguage)
         // Names and pictures as Twitch has them now, and the identity of the person moved over from 0.2.
+        val identities = identities.get()
         lifecycleScope.launch { identities.refresh() }
         lifecycleScope.launch(Dispatchers.Default) { prepareShapes() }
     }
+
+    private val deviceLanguage get() = resources.configuration.locales[0]
 
     override fun onStart() {
         super.onStart()

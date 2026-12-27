@@ -12,6 +12,7 @@ const field = find("textarea");
 const issue = find(".issue");
 const share = find(".share");
 const copy = find(".copy");
+const facts = find(".card dl");
 const lines = find(".lines");
 const more = find(".more");
 const status = find('[role="status"]');
@@ -28,6 +29,7 @@ const NAMES = { TV: "tv", Memory: "memory", Page: "page", When: "when", "Last ti
 
 let report = null;
 let copied = 0; // The timer that takes "Copied" back.
+let refused = false; // Whether this browser keeps the clipboard from the page.
 
 const written = () => field.value.trim();
 
@@ -74,22 +76,38 @@ function byHand(text) {
 function sayCopied(is) {
   clearTimeout(copied);
   copy.classList.toggle("done", is);
+  status.classList.add("visually-hidden");
   status.textContent = is ? words("copied") : "";
   if (is) copied = setTimeout(sayCopied, SAYS_COPIED, false);
+}
+
+/** Copies what is sent; where the browser doesn't let it, the report is all there and chosen, to be copied by hand. */
+async function copyAll() {
+  if (await toClipboard(whole(report, written()))) return true;
+  refused = true;
+  sayCopied(false);
+  status.classList.remove("visually-hidden");
+  status.textContent = words("refused");
+  showLines(true);
+  const chosen = document.createRange();
+  chosen.setStartBefore(facts);
+  chosen.setEndAfter(lines);
+  getSelection().removeAllRanges();
+  getSelection().addRange(chosen);
+  return false;
 }
 
 issue.addEventListener("click", async (event) => {
   if (asksFirst()) {
     event.preventDefault();
-  } else if (!addressIssue()) {
+  } else if (!addressIssue() && !refused) {
     event.preventDefault();
-    if (await toClipboard(whole(report, written()))) location.assign(issue.href);
-    else copy.focus();
+    if (await copyAll()) location.assign(issue.href);
   }
 });
 
 copy.addEventListener("click", async () => {
-  if (!asksFirst() && await toClipboard(whole(report, written()))) sayCopied(true);
+  if (!asksFirst() && await copyAll()) sayCopied(true);
 });
 
 share.hidden = !navigator.share;
@@ -114,7 +132,10 @@ const kept = (text) => text.replaceAll("-", "-\u2060");
 
 const element = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
 
-const showLead = (...sentences) => lead.replaceChildren(...sentences.map((key) => element("span", words(key))));
+function showLead(...sentences) {
+  lead.textContent = "";
+  lead.append(...sentences.map((key) => element("span", words(key))));
+}
 
 function showReport() {
   const kind = isCrash(report) ? "crash" : "problem";
@@ -123,7 +144,7 @@ function showReport() {
   else showLead("problem.lead");
   find("label").textContent = words(`${kind}.ask`);
   field.placeholder = words(`${kind}.hint`);
-  find(".card dl").replaceChildren(...report.facts.flatMap(([name, said]) => [element("dt", NAMES[name] ? words(NAMES[name]) : name), element("dd", kept(said))]));
+  facts.replaceChildren(...report.facts.flatMap(([name, said]) => [element("dt", NAMES[name] ? words(NAMES[name]) : name), element("dd", kept(said))]));
   find(".card hr").hidden = lines.hidden = kind !== "crash";
   more.hidden = report.lines.length <= FIRST_LINES;
   find(".first").textContent = report.lines.slice(0, FIRST_LINES).join("\n");
@@ -131,7 +152,7 @@ function showReport() {
   showLines(false);
   sayCopied(false);
   addressIssue();
-  main.dataset.shows = kind;
+  main.dataset.shows = "report";
 }
 
 function showNothing(...why) {

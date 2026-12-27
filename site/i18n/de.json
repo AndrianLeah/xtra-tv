@@ -134,6 +134,7 @@
   "report.share": "Teilen",
   "report.copy": "Kopieren",
   "report.copied": "Kopiert",
+  "report.refused": "Dieser Browser lässt die Seite nicht kopieren. Der Bericht ist markiert: Kopiere ihn selbst.",
   "report.says": "Das steht im Bericht",
   "report.tv": "TV",
   "report.memory": "Speicher",
@@ -143,5 +144,5 @@
   "report.lines": "Zeilen des Fehlers",
   "report.all": "Alle {n} Zeilen anzeigen",
   "report.less": "Weniger anzeigen",
-  "report.paste": "Füge den Bericht hier ein: Er wurde kopiert."
+  "report.paste": "Füge den Bericht hier ein. Wurde nichts kopiert, kopiere ihn zuerst auf seiner Seite."
 }

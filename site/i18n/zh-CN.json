@@ -134,6 +134,7 @@
   "report.share": "分享",
   "report.copy": "复制",
   "report.copied": "已复制",
+  "report.refused": "此浏览器不允许页面复制。报告已选中，请手动复制。",
   "report.says": "报告内容",
   "report.tv": "电视",
   "report.memory": "内存",
@@ -143,5 +144,5 @@
   "report.lines": "错误的各行",
   "report.all": "显示全部 {n} 行",
   "report.less": "收起",
-  "report.paste": "请在此粘贴报告：已复制。"
+  "report.paste": "请在此粘贴报告。如果没有复制成功，请先在报告页面复制。"
 }

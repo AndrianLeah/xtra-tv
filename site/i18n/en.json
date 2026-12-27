@@ -134,6 +134,7 @@
   "report.share": "Share",
   "report.copy": "Copy",
   "report.copied": "Copied",
+  "report.refused": "This browser doesn’t let the page copy. The report is selected: copy it by hand.",
   "report.says": "What the report says",
   "report.tv": "TV",
   "report.memory": "Memory",
@@ -143,5 +144,5 @@
   "report.lines": "Lines of the error",
   "report.all": "Show all {n} lines",
   "report.less": "Show less",
-  "report.paste": "Paste the report here: it has been copied."
+  "report.paste": "Paste the report here. If nothing was copied, copy it from its page first."
 }

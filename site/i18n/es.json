@@ -134,6 +134,7 @@
   "report.share": "Compartir",
   "report.copy": "Copiar",
   "report.copied": "Copiado",
+  "report.refused": "Este navegador no deja que la página copie. El informe está seleccionado: cópialo a mano.",
   "report.says": "Qué dice el informe",
   "report.tv": "TV",
   "report.memory": "Memoria",
@@ -143,5 +144,5 @@
   "report.lines": "Líneas del error",
   "report.all": "Mostrar las {n} líneas",
   "report.less": "Mostrar menos",
-  "report.paste": "Pega aquí el informe: ya está copiado."
+  "report.paste": "Pega aquí el informe. Si no se ha copiado nada, cópialo antes desde su página."
 }

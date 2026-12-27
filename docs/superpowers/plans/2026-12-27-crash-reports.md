@@ -74,7 +74,7 @@
 
 **Produces:** `build/site/report/index.html`, one page with `{{report-words}}`: the `report.*` strings of every language as JSON; `unpack(hash, wordsOf): Promise<{facts, lines} | null>`; `issueAddress`, `whole`, `titleOf` in `message.js`.
 
-- [ ] `report.test.mjs`: every example of `reports.json` unpacks to its facts and lines; a link that is cut, of version 2, of 3,001 digits, or with markup in its lines gives null or drops them; the issue's address holds the report up to 6,500 characters once encoded twice, and else asks to paste it.
+- [ ] `report.test.mjs`: every example of `reports.json` unpacks to its facts and lines; a link that is cut, of version 2, of 3,001 digits, or with markup in its lines gives null or drops them; the issue's address holds the report up to 5,000 characters once encoded twice, and else asks to paste it.
 - [ ] `test_site.py`: the page is built once, is not in the sitemap, loads the words by their hashed name; `404.html` sends `/report/%23…` to `/report/#…`.
 - [ ] Look at it in a browser at 390 and 1440 px, with a crash, a problem and no report, in English, German, Russian and Japanese; the keyboard; Copy; the issue's address. Commit.
 

@@ -134,6 +134,7 @@
   "report.share": "Delen",
   "report.copy": "Kopiëren",
   "report.copied": "Gekopieerd",
+  "report.refused": "Deze browser laat de pagina niet kopiëren. Het rapport is geselecteerd: kopieer het zelf.",
   "report.says": "Wat het rapport zegt",
   "report.tv": "Tv",
   "report.memory": "Geheugen",
@@ -143,5 +144,5 @@
   "report.lines": "Regels van de fout",
   "report.all": "Alle {n} regels tonen",
   "report.less": "Minder tonen",
-  "report.paste": "Plak het rapport hier: het is gekopieerd."
+  "report.paste": "Plak het rapport hier. Is er niets gekopieerd, kopieer het dan eerst op de pagina van het rapport."
 }

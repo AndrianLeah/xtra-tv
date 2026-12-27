@@ -336,6 +336,15 @@ class RealReportTests(unittest.TestCase):
         self.assertRegex(self.page, r"<script nomodule>withoutScripts\(\);</script>")
         self.assertRegex(self.page, r'<span class="old">[^<]+</span><span class="not-loaded">[^<]+</span>')
 
+    def test_a_browser_too_old_for_a_report_still_shows_that_it_is(self):
+        """It says so with nothing it may not have: a rule with one selector it doesn't know would be dropped whole."""
+        self.assertIn('addEventListener("unhandledrejection", function () { withoutScripts(); });', self.page)
+        script = (self.site / "report" / "report.js").read_text(encoding="utf-8")
+        for name in ("showLead", "showNothing"):
+            self.assertNotRegex(re.search(rf"{name}\(\.\.\.\w+\) .*?\n\}}\n", script, re.S).group(0), "replaceChildren|replaceAll")
+        hides = re.search(r"([^{}]*\.not-loaded[^{}]*)\{\s*display: none;", (self.site / "report" / "report.css").read_text(encoding="utf-8")).group(1)
+        self.assertNotRegex(hides, r":is\(|:not\([^)]*,")
+
     def test_nobody_finds_it_but_with_a_code(self):
         self.assertIn('name="robots" content="noindex"', self.page)
         self.assertNotIn("report", (self.out / "sitemap.xml").read_text(encoding="utf-8"))
@@ -353,7 +362,8 @@ class RealReportTests(unittest.TestCase):
     def test_a_code_opened_with_its_mark_written_out_gets_there(self):
         cut = re.search(r"const cut = /(.*)/\.exec", (self.out / "404.html").read_text(encoding="utf-8")).group(1).replace("\\/", "/")
         self.assertEqual(("/xtra-tv/report/", "123"), re.match(cut, "/xtra-tv/report/%23123").groups())
-        self.assertIsNone(re.match(cut, "/xtra-tv/report/other"))
+        for other in ("/xtra-tv/report/other", "//example.com/report/%23123", "/xtra-tv/x/report/%23123"):
+            self.assertIsNone(re.match(cut, other))
 
 
 class RealIndexTests(unittest.TestCase):

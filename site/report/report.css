@@ -66,10 +66,13 @@
   visibility: hidden;
 }
 
+/* An old browser drops the whole rule for one selector it doesn't know, so there is no list inside any of these. */
 .unloaded .old,
 html:not(.unloaded) .not-loaded,
-.report main:not([data-shows="crash"], [data-shows="problem"]) :is(.ask, .ways, .says),
-.report main:is([data-shows="crash"], [data-shows="problem"]) .about {
+.report main:not([data-shows="report"]) .ask,
+.report main:not([data-shows="report"]) .ways,
+.report main:not([data-shows="report"]) .says,
+.report main[data-shows="report"] .about {
   display: none;
 }
 
@@ -170,12 +173,18 @@ textarea::placeholder {
 }
 
 .issue,
-.public {
+.public,
+.said {
   flex: 1 0 100%;
 }
 
 .public {
   order: 1;
+}
+
+.said {
+  order: 3;
+  color: var(--md-sys-color-on-surface);
 }
 
 :is(.share, .copy) {
@@ -282,7 +291,7 @@ textarea::placeholder {
     max-width: none;
   }
 
-  .report main:is([data-shows="crash"], [data-shows="problem"]) {
+  .report main[data-shows="report"] {
     grid-template-columns: minmax(calc(var(--step) * 116), 500fr) minmax(0, 764fr);
     align-items: start;
   }

@@ -10,12 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.designsystem.XtraTvTheme
 import io.github.andrianleah.xtratv.core.report.Report
 import io.github.andrianleah.xtratv.core.report.Reports
 import io.github.andrianleah.xtratv.core.settings.WithLanguage
-import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 /**
@@ -24,7 +22,7 @@ import java.util.Locale
  * the app is there at once. [onApp] is said once, as the app takes its place, unless it was there from the first.
  */
 @Composable
-fun BeforeAll(reports: Reports, wanted: Boolean, language: StateFlow<Locale>, onApp: () -> Unit, app: @Composable () -> Unit) {
+fun BeforeAll(reports: Reports, wanted: Boolean, language: Locale, onApp: () -> Unit, app: @Composable () -> Unit) {
     var looking by remember { mutableStateOf(wanted) }
     var report by remember { mutableStateOf<Report?>(null) }
     if (looking) {
@@ -38,14 +36,13 @@ fun BeforeAll(reports: Reports, wanted: Boolean, language: StateFlow<Locale>, on
     when (val crash = report) {
         null -> app()
         else -> {
-            val locale by language.collectAsStateWithLifecycle()
             XtraTvTheme {
-                WithLanguage(locale) {
+                WithLanguage(language) {
                     Box(Modifier.background(MaterialTheme.colorScheme.background)) {
                         ReportPage(
                             crash, afterCrash = true, onShown = { reports.shown(crash) },
                             onLeave = {
-                                reports.shown(crash) // Its code may not be there yet.
+                                reports.left(crash)
                                 report = null
                                 onApp()
                             },

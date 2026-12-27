@@ -134,6 +134,7 @@
   "report.share": "分享",
   "report.copy": "複製",
   "report.copied": "已複製",
+  "report.refused": "此瀏覽器不允許頁面複製。報告已選取，請手動複製。",
   "report.says": "報告內容",
   "report.tv": "電視",
   "report.memory": "記憶體",
@@ -143,5 +144,5 @@
   "report.lines": "錯誤的各行",
   "report.all": "顯示全部 {n} 行",
   "report.less": "收起",
-  "report.paste": "請在此貼上報告：已複製。"
+  "report.paste": "請在此貼上報告。如果沒有複製成功，請先在報告頁面複製。"
 }

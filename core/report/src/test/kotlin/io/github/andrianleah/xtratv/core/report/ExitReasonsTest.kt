@@ -29,8 +29,8 @@ class ExitReasonsTest {
     private val last = LastRun(7, "0.10.0", "Following", seconds = 13, freeMb = 214, at = 1_000, onScreen = true, trace = null)
     private var log = ""
 
-    private fun ended(reason: Int, status: Int = 0, pid: Int = 7, trace: String? = null) {
-        val info = ApplicationExitInfoBuilder.newBuilder().setPid(pid).setReason(reason).setStatus(status).setTimestamp(9_000)
+    private fun ended(reason: Int, status: Int = 0, pid: Int = 7, trace: String? = null, at: Long = 9_000) {
+        val info = ApplicationExitInfoBuilder.newBuilder().setPid(pid).setReason(reason).setStatus(status).setTimestamp(at)
             .setProcessName(app.packageName).setTraceInputStream(trace?.byteInputStream()).build()
         shadowOf(app.getSystemService(ActivityManager::class.java)).addApplicationExitInfo(info)
     }
@@ -72,6 +72,17 @@ class ExitReasonsTest {
     fun noMemoryLeftIsOneWhereTheTVSaysSo() {
         ended(REASON_LOW_MEMORY)
         assertEquals(listOf("Closed for lack of memory") to 9_000L, ending().crash())
+    }
+
+    /** The list outlives a restart of the TV, after which another process can have the same number. */
+    @Test
+    fun whatEndedBeforeTheRunBeganIsOfAnother() {
+        val began = 10_000_000L
+        val run = last.copy(at = began + last.seconds * 1_000)
+        ended(REASON_LOW_MEMORY, at = began - 3_600_000)
+        assertEquals(Ending.Unknown, ending(run))
+        ended(REASON_LOW_MEMORY, at = began + 20_000)
+        assertEquals(listOf("Closed for lack of memory") to began + 20_000, ending(run).crash())
     }
 
     @Test

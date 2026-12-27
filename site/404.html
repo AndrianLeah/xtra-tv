@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <script>
 /* An app that opens the code of a report may write its "#" as "%23": the report is still in the address. */
-const cut = /^(.*\/report\/)%23(\d+)/.exec(location.pathname);
+const cut = /^(\/xtra-tv\/report\/)%23(\d+)/.exec(location.pathname);
 if (cut) location.replace(cut[1] + "#" + cut[2]);
 </script>
 <title>Page not found - Xtra TV</title>

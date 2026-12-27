@@ -9,7 +9,7 @@ const EXAMPLES = JSON.parse(readFileSync(new URL("./reports.json", import.meta.u
 const WORDS = new Uint8Array(readFileSync(new URL("../report/words/words-1.txt", import.meta.url)));
 const wordsOf = async (version) => (version === 1 ? WORDS : null);
 const FORM = "https://github.com/AndrianLeah/xtra-tv/issues/new";
-const PASTE = "Paste the report here: it has been copied.";
+const PASTE = "Paste the report here.";
 
 const hashOf = (example) => example.link.slice(example.link.indexOf("#"));
 const read = (hash) => unpack(hash, wordsOf);

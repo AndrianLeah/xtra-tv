@@ -11,6 +11,7 @@ function withoutScripts(why) {
   document.documentElement.className = why ? "no-js " + why : "no-js";
 }
 addEventListener("error", function () { withoutScripts(); });
+addEventListener("unhandledrejection", function () { withoutScripts(); });
 </script>
 <script nomodule>withoutScripts();</script>
 <title>Report - Xtra TV</title>
@@ -48,6 +49,7 @@ addEventListener("error", function () { withoutScripts(); });
 <button class="action soft share" type="button"></button>
 <button class="action soft copy" type="button"><span class="before"></span><span class="after"></span></button>
 <p class="t-body-small public"></p>
+<p class="t-body-small said visually-hidden" role="status"></p>
 </div>
 </div>
 <section class="says" aria-labelledby="says">
@@ -59,7 +61,6 @@ addEventListener("error", function () { withoutScripts(); });
 <button class="more" type="button" aria-expanded="false"></button>
 </div>
 </section>
-<p class="visually-hidden" role="status"></p>
 </main>
 </body>
 </html>

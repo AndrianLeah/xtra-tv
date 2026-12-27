@@ -134,6 +134,7 @@
   "report.share": "Condividi",
   "report.copy": "Copia",
   "report.copied": "Copiato",
+  "report.refused": "Questo browser non permette alla pagina di copiare. Il rapporto è selezionato: copialo a mano.",
   "report.says": "Cosa dice il rapporto",
   "report.tv": "TV",
   "report.memory": "Memoria",
@@ -143,5 +144,5 @@
   "report.lines": "Righe dell’errore",
   "report.all": "Mostra tutte le {n} righe",
   "report.less": "Mostra meno",
-  "report.paste": "Incolla qui il rapporto: è stato copiato."
+  "report.paste": "Incolla qui il rapporto. Se non è stato copiato nulla, copialo prima dalla sua pagina."
 }

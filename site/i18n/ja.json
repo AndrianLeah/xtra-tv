@@ -134,6 +134,7 @@
   "report.share": "共有",
   "report.copy": "コピー",
   "report.copied": "コピーしました",
+  "report.refused": "このブラウザーではページからコピーできません。レポートを選択してあるので、手動でコピーしてください。",
   "report.says": "レポートの内容",
   "report.tv": "テレビ",
   "report.memory": "メモリ",
@@ -143,5 +144,5 @@
   "report.lines": "エラーの行",
   "report.all": "{n}行をすべて表示",
   "report.less": "一部だけ表示",
-  "report.paste": "ここにレポートを貼り付けてください（コピー済みです）。"
+  "report.paste": "ここにレポートを貼り付けてください。コピーされていない場合は、先にレポートのページでコピーしてください。"
 }

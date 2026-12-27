@@ -134,6 +134,7 @@
   "report.share": "Udostępnij",
   "report.copy": "Kopiuj",
   "report.copied": "Skopiowano",
+  "report.refused": "Ta przeglądarka nie pozwala stronie kopiować. Raport jest zaznaczony: skopiuj go ręcznie.",
   "report.says": "Co mówi raport",
   "report.tv": "TV",
   "report.memory": "Pamięć",
@@ -143,5 +144,5 @@
   "report.lines": "Wiersze błędu",
   "report.all": "Pokaż wszystkie wiersze ({n})",
   "report.less": "Pokaż mniej",
-  "report.paste": "Wklej tutaj raport: został skopiowany."
+  "report.paste": "Wklej tutaj raport. Jeśli nic nie zostało skopiowane, najpierw skopiuj go z jego strony."
 }

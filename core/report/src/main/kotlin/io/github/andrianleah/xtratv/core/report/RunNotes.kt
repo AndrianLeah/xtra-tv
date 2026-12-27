@@ -76,17 +76,15 @@ class RunNotes(
     }
 
     /**
-     * Whole or not at all: the TV may be unplugged at any time. A run that showed nothing, which Android starts for work of
-     * its own, leaves the file as it is: the next one that a person opens has still to hear of the last that they saw.
+     * A run that showed nothing, which Android starts for work of its own, leaves the file as it is: the next one that a person
+     * opens has still to hear of the last that they saw.
      */
     fun save() {
         synchronized(writing) {
             val run = worthSaving() ?: return
             try {
                 folder.mkdirs()
-                val new = File(folder, "run.new")
-                new.writeText(textOf(run))
-                Files.move(new.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                file.writeWhole(textOf(run))
             } catch (_: IOException) {
                 // A full disk: the next start knows nothing of this run.
             }
@@ -95,6 +93,17 @@ class RunNotes(
 
     @Synchronized
     private fun worthSaving() = run?.takeIf { hasShown || it.trace != null }
+}
+
+/** Whole or not at all: the TV may be unplugged at any time, and its disk full. */
+internal fun File.writeWhole(text: String) {
+    val new = File(parentFile, "$name.new")
+    try {
+        new.writeText(text)
+        Files.move(new.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        new.delete()
+    }
 }
 
 private const val FORM = "1"

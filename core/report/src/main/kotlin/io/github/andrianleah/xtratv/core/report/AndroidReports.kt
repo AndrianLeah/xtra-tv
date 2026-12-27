@@ -6,6 +6,8 @@ import android.os.Process
 import io.github.andrianleah.xtratv.core.model.quietly
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -49,6 +51,7 @@ class AndroidReports internal constructor(
     private val seen = File(folder, "seen")
 
     private val crash = MutableStateFlow<Report?>(null)
+    private var showing: Report? = null
     private var lastTime: String? = null
 
     override var waiting = before?.endedBadly == true || toCome.exists()
@@ -62,11 +65,12 @@ class AndroidReports internal constructor(
     private suspend fun look() {
         if (trying.exists()) {
             // It was about to show and never did: whatever stopped it, this start isn't stopped too.
-            toCome.takeIf(File::exists)?.let { seenNow(it) }
+            seenNow()
         }
         // Android may not answer: what looks for a crash must not be one.
         quietly { before?.takeIf { it.endedBadly }?.let { hearOf(it) } }
-        if (crash.value == null) crash.value = (read(toCome) ?: read(kept)?.takeIf { it.version == version })?.report
+        val next = read(toCome) ?: null.also { toCome.delete() } // One that can't be read isn't waited for again.
+        if (crash.value == null) crash.value = (next ?: read(kept)?.takeIf { it.version == version })?.report
         trying.delete()
     }
 
@@ -93,29 +97,41 @@ class AndroidReports internal constructor(
         writing {
             if (trying.exists() || found.kind in kindsSeen()) {
                 toCome.delete()
-                kept.writeText(found.text)
+                kept.writeWhole(found.text)
             } else {
-                toCome.writeText(found.text)
+                toCome.writeWhole(found.text)
             }
         }
     }
 
     override suspend fun toShow(): Report? {
         if (!waiting) return null
+        showing?.let { return it }
         val report = withTimeoutOrNull(MOST) {
             looked.await()
             background.async { read(toCome)?.report?.takeIf { writing { trying.writeText("") } } }.await()
         }
+        if (report == null) {
+            background.launch {
+                looked.await()
+                trying.delete() // It was ready too late to show: that says nothing against it.
+            }
+        }
+        showing = report
         waiting = report != null
         return report
     }
 
     override fun shown(report: Report) {
-        waiting = false
         background.launch {
-            seenNow(toCome)
+            seenNow()
             trying.delete()
         }
+    }
+
+    override fun left(report: Report) {
+        waiting = false
+        shown(report)
     }
 
     override suspend fun now(): Report {
@@ -127,18 +143,15 @@ class AndroidReports internal constructor(
         }.await()
     }
 
-    private fun seenNow(file: File) {
-        val one = read(file)
-        writing {
-            if (one != null) {
-                seen.writeText((kindsSeen() + one.kind).takeLast(MOST_KINDS).joinToString("\n"))
-                kept.writeText(one.text)
-            }
-            file.delete()
-        }
+    /** What was to come has been. On a full disk its kind may be forgotten, but it goes all the same, or every start would show it. */
+    private fun seenNow() {
+        val one = read(toCome) ?: return
+        writing { Files.move(toCome.toPath(), kept.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        toCome.delete()
+        writing { seen.writeWhole((kindsSeen() + one.kind).takeLast(MOST_KINDS).joinToString("\n")) }
     }
 
-    private fun kindsSeen(): List<String> = if (seen.exists()) seen.readLines() else emptyList()
+    private fun kindsSeen(): List<String> = quietly { if (seen.exists()) seen.readLines() else null }.orEmpty()
 
     /** Whether it could be: a disk may be full. */
     private inline fun writing(what: () -> Unit): Boolean = try {
