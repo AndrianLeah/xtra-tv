@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV nieoczekiwanie się zamknął</string>
+    <string name="report_name">Zgłoś problem</string>
+    <string name="report_scan">Zeskanuj kod telefonem</string>
+    <string name="report_send">Przeczytaj tam raport i wybierz, jak go wysłać</string>
+    <string name="report_write">Napisz, co nie działa, i wybierz, jak to wysłać</string>
+    <string name="report_note_crashed">Nic nie zostanie wysłane, dopóki tego nie zrobisz. Raport nie mówi nic o Twoim koncie, oglądanych kanałach ani wyszukiwaniach.</string>
+    <string name="report_note_last">Zawiera awarię z %1$s, %2$s. Nie mówi nic o Twoim koncie, oglądanych kanałach ani wyszukiwaniach.</string>
+    <string name="report_note_none">Raport zawiera wersję Xtra TV i model tego telewizora. Nie mówi nic o Twoim koncie, oglądanych kanałach ani wyszukiwaniach.</string>
+    <string name="report_continue">Dalej</string>
+    <string name="report_done">Gotowe</string>
+</resources>

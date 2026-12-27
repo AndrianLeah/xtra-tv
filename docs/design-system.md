@@ -269,11 +269,13 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.space.points-inset` | 72 | the points burst's left edge to the start of the pill |
 | `xtra.space.points-label-start` | 96 | the pill's start to "Channel points" (the burst covers the first part) |
 | `xtra.space.points-label-end` | 68 | "Channel points" to the pill's end |
+| `xtra.space.steps-gap` | 20 | Sign in and a report: between the two steps (the file draws 18 on Sign in) |
+| `xtra.space.step-label` | 24 | the same: a step's number to its text |
+| `xtra.space.report-gap` | 40 | a report: between the mark, the title, the steps, the note and the button |
+| `xtra.space.report-columns` | 80 | a report: its words to the code's panel |
 | `xtra.space.signin-mark-top` | 96 | Sign in: the mark's top |
 | `xtra.space.signin-title-top` | 252 | Sign in: the title's top |
 | `xtra.space.signin-steps-top` | 384 | Sign in: the first step's top |
-| `xtra.space.signin-steps-gap` | 20 | Sign in: between the two steps (the file draws 18) |
-| `xtra.space.signin-step-label` | 24 | Sign in: a step's number to its text |
 | `xtra.space.signin-lines` | 4 | Sign in: between the two lines of the waiting text or of what went wrong |
 | `xtra.space.signin-code-top` | 580 | Sign in: the code boxes' top |
 | `xtra.space.signin-code-gap` | 40 | Sign in: between the two groups of the code (the file draws 42) |
@@ -378,11 +380,11 @@ The landing also uses `step/18` = 72 and `step/30` = 120.
 | `xtra.size.prediction-outcome` | 84 | an outcome of a prediction |
 | `xtra.size.zap-name` | 260 | the widest an arrow's name runs before it is cut |
 | `xtra.size.tile/name` | 320 | a person's name on Who's watching?, the widest before it is cut |
-| `xtra.size.mark` | 120 | the app's mark on Sign in |
+| `xtra.size.mark` | 120 | the app's mark on Sign in and on a report |
 | `xtra.size.code/width` | 110 | a letter of the sign-in code |
 | `xtra.size.code/height` | 150 | a letter of the sign-in code |
-| `xtra.size.qr/panel` | 460 | the QR's white panel |
-| `xtra.size.qr/code` | 348 | the QR inside it |
+| `xtra.size.qr/panel` | 460 | Sign in: the QR's white panel. The code in a panel takes what whole pixels a module and four modules free on each side leave it: 348 here |
+| `xtra.size.qr/report` | 776 | the same of a report: up to 89 modules of 8 |
 | `xtra.size.qr/column` | 540 | the width of the panel's column: room for the line under it |
 
 ## xtra.opacity

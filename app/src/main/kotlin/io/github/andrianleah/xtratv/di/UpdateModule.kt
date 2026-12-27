@@ -19,14 +19,16 @@ import okhttp3.OkHttpClient
 import java.io.File
 import javax.inject.Singleton
 
+/** The version this APK was built as, as it is written: "0.10.0". */
+internal fun versionNameOf(context: Context): String = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
 /** The updater: GitHub's latest release against the version this APK was built as. */
 @Module
 @InstallIn(SingletonComponent::class)
 object UpdateModule {
     @Provides
     fun installed(@ApplicationContext context: Context): InstalledVersion {
-        val name = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-        val version = Version.parse(name) ?: Version(0, 0, 0)
+        val version = Version.parse(versionNameOf(context)) ?: Version(0, 0, 0)
         return InstalledVersion { version }
     }
 

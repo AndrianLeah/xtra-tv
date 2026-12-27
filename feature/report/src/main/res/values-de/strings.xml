@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV wurde unerwartet beendet</string>
+    <string name="report_name">Problem melden</string>
+    <string name="report_scan">Scanne den Code mit deinem Handy</string>
+    <string name="report_send">Lies dort den Bericht und wähle, wie du ihn sendest</string>
+    <string name="report_write">Schreib, was nicht stimmt, und wähle, wie du es sendest</string>
+    <string name="report_note_crashed">Gesendet wird erst, wenn du es tust. Der Bericht sagt nichts über dein Konto, die Kanäle, die du schaust, oder deine Suchen.</string>
+    <string name="report_note_last">Er enthält den Absturz vom %1$s um %2$s. Er sagt nichts über dein Konto, die Kanäle, die du schaust, oder deine Suchen.</string>
+    <string name="report_note_none">Der Bericht enthält die Version von Xtra TV und das Modell dieses Fernsehers. Er sagt nichts über dein Konto, die Kanäle, die du schaust, oder deine Suchen.</string>
+    <string name="report_continue">Weiter</string>
+    <string name="report_done">Fertig</string>
+</resources>

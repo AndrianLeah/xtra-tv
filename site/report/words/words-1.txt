@@ -1,0 +1,372 @@
+at libGLESv2_mtk.so 
+at libGLESv2.so 
+at libEGL.so 
+at libgui.so 
+at libui.so 
+at libbinder.so 
+at libandroid_runtime.so 
+at libutils.so android::Thread::_threadLoop(void*)+
+at libhwui.so android::uirenderer::renderthread::RenderThread::threadLoop()+
+at libhwui.so android::uirenderer::renderthread::
+at libart.so art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+
+at libart.so art_quick_invoke_stub+
+at libart.so art_quick_generic_jni_trampoline+
+at libart.so art::Runtime::Abort(char const*)+
+at libc.so __pthread_start(void*)+
+at libc.so __start_thread+
+at libc.so syscall+
+at libc.so abort+
+at [vdso] __kernel_vsyscall+
+at app_process32 _start+
+at app_process32 main+
+at boot-framework.oat android.app.ActivityThread.main+
+at boot-framework.oat android.app.NativeActivity.onWindowFocusChangedNative [DEDUPED]+
+at boot-framework.oat android.os.Looper.loop+
+at boot-framework.oat android.os.MessageQueue.next+
+at boot-framework.oat art_jni_trampoline+
+at boot-framework.oat com.android.internal.os.Zygote$MethodAndArgsCaller.run+
+at boot-framework.oat com.android.internal.os.ZygoteInit.main+
+at boot.oat java.lang.Class.getDeclaredMethodInternal [DEDUPED]+
+at framework.jar android.os.Looper.loop+
+at libandroid_runtime.so _JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+
+at libandroid_runtime.so _ZN7_JNIEnv20CallStaticVoidMethodEP7_jclassP10_jmethodIDz+
+at libandroid_runtime.so _ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb+
+at libandroid_runtime.so _ZN7androidL38android_os_MessageQueue_nativePollOnceEP7_JNIEnvP8_jobjectxi+
+at libandroid_runtime.so android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+
+at libandroid_runtime.so android::android_os_MessageQueue_nativePollOnce(_JNIEnv*, _jobject*, long long, int)+
+at libart.so MterpInvokeVirtual+
+at libart.so _ZN3art12InvokeMethodERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectS4_S4_j+
+at libart.so _ZN3art17InvokeWithVarArgsERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectP10_jmethodIDPc+
+at libart.so _ZN3art3JNI21CallStaticVoidMethodVEP7_JNIEnvP7_jclassP10_jmethodIDPc+
+at libart.so _ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+
+at libart.so _ZN3artL13Method_invokeEP7_JNIEnvP8_jobjectS3_S3_+
+at libart.so _ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+
+at libart.so art::JNI<true>::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, char*)+
+at libart.so art::JValue art::InvokeWithVarArgs<_jmethodID*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, char*)+
+at libart.so art::interpreter::ArtInterpreterToCompiledCodeBridge(art::Thread*, art::ArtMethod*, art::ShadowFrame*, unsigned short, art::JValue*)+
+at libart.so art::interpreter::ArtInterpreterToInterpreterBridge(art::Thread*, art::CodeItemDataAccessor const&, art::ShadowFrame*, art::JValue*)+
+at libart.so art::interpreter::Execute(art::Thread*, art::CodeItemDataAccessor const&, art::ShadowFrame&, art::JValue, bool, bool) (.llvm.10827788305307183576)+
+at libart.so art_quick_invoke_static_stub+
+at libart.so bool art::interpreter::DoCall<false, false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, art::JValue*)+
+at libart.so bool art::interpreter::DoCall<false, true>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, art::JValue*)+
+at libart.so mterp_op_invoke_virtual+
+at libc.so __epoll_pwait+
+at libc.so __libc_init+
+at libc.so epoll_pwait+
+at libc.so epoll_wait+
+at libutils.so _ZN7android6Looper8pollOnceEiPiS1_PPv+
+at libutils.so _ZN7android6Looper9pollInnerEi+
+at libutils.so android::Looper::pollInner(int)+
+at libutils.so android::Looper::pollOnce(int, int*, int*, void**)+
+SIGSEGV
+SIGABRT
+SIGBUS
+SIGILL
+SIGFPE
+SIGTRAP
+kotlin.UninitializedPropertyAccessException: lateinit property  has not been initialized
+java.lang.NoSuchMethodError: No virtual method ()V in class L; or its super classes
+java.lang.NoSuchMethodError: No static method 
+java.lang.NoClassDefFoundError
+java.lang.UnsatisfiedLinkError
+java.lang.StackOverflowError
+java.lang.AssertionError
+java.lang.SecurityException
+java.lang.ArithmeticException
+java.lang.NumberFormatException
+java.lang.UnsupportedOperationException
+java.util.concurrent.TimeoutException
+java.util.concurrent.ExecutionException
+java.util.concurrent.RejectedExecutionException
+java.util.ConcurrentModificationException
+java.util.NoSuchElementException
+java.io.IOException
+android.os.DeadObjectException
+android.app.RemoteServiceException
+android.view.WindowManager$BadTokenException
+android.database.sqlite.SQLiteException
+android.database.sqlite.SQLiteFullException
+android.media.MediaCodec$CodecException
+java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed: Try again
+java.lang.OutOfMemoryError: Failed to allocate a  byte allocation with  free bytes and  until OOM
+java.lang.StringIndexOutOfBoundsException
+java.lang.ArrayIndexOutOfBoundsException: length=; index=
+java.lang.IndexOutOfBoundsException: Index  out of bounds for length 
+java.lang.IndexOutOfBoundsException: Index: , Size: 
+java.lang.ClassCastException:  cannot be cast to 
+java.lang.NullPointerException: Attempt to read from field '' on a null object reference in method '
+java.lang.NullPointerException: Attempt to invoke interface method '' on a null object reference
+java.lang.NullPointerException: Attempt to invoke virtual method '' on a null object reference
+java.lang.IllegalArgumentException
+java.lang.IllegalStateException
+java.lang.RuntimeException
+wrapped in java.lang.
+… more lines
+at android.media.MediaCodec.native_configure:native
+at android.os.BinderProxy.transactNative:
+at java.lang.System.nanoTime:
+at java.util.concurrent.FutureTask.run:
+at java.lang.reflect.Method.invoke:
+at android.view.View.dispatchKeyEvent:
+at android.os.Looper.loopOnce:
+.next: .getSnapshotObserver: .startActivityForResult: .toArray: .serializer: .hasNext: .dispatchKeyEvent: .drawTextRun: .equals: .onLayout: .write: .flush: .setOnReadyForComposition: .<clinit>: .close: .onAttachedToWindow: .read: .onMeasure: .onCreate: .setValue: .handleMessage: .getValue: .dispatchDraw: .<init>: .doFrame:
+at android.view.InputEventReceiver.consumeBatchedInputEvents:
+at java.lang.Math.max:
+at android.view.Surface.allocateBuffers:
+at android.view.Surface.nativeAllocateBuffers:native
+at android.view.FrameInfo.markAnimationsStart:
+at android.view.ThreadedRenderer.nDestroyHardwareResources:native
+at java.lang.Float.intBitsToFloat:native
+at android.view.FrameInfo.markInputHandlingStart:
+at android.view.ThreadedRenderer.nSyncAndDrawFrame:native
+at android.content.res.AssetManager.openXmlAssetNative:native
+at android.view.Choreographer$CallbackQueue.extractDueCallbacksLocked:
+at android.graphics.HardwareRenderer.nSetStopped:native
+at android.graphics.HardwareRenderer.setStopped:
+at com.android.org.conscrypt.NativeCrypto.EVP_marshal_public_key:native
+at java.util.HashMap.put:
+at java.lang.System.arraycopy:native
+at java.lang.String.substring:
+at android.os.Handler.post:
+at android.os.MessageQueue.nativeWake:native
+at android.content.pm.IPackageManager$Stub$Proxy.getPackageInfo:
+at android.app.ApplicationPackageManager.getPackageInfoAsUser:
+at android.app.ApplicationPackageManager.getPackageInfo:
+at java.util.concurrent.SynchronousQueue$TransferStack.awaitFulfill:
+at java.util.concurrent.SynchronousQueue.poll:
+at java.util.concurrent.ThreadPoolExecutor.getTask:
+at android.text.TextLine.draw:
+at android.text.TextLine.drawTextRun:
+at android.text.TextLine.drawRun:
+at android.text.StaticLayout.<init>:
+at android.view.ThreadedRenderer.destroyHardwareResources:
+at android.app.servertransaction.TransactionExecutor.executeLifecycleState:
+at android.view.Choreographer.postCallback:
+at android.view.Choreographer.postCallbackDelayed:
+at android.view.ViewRootImpl$InputStage.onDeliverToNext:
+at android.view.ViewRootImpl$InputStage.apply:
+at javax.security.auth.x500.X500Principal.<init>:
+at sun.security.x509.X500Name.parseDER:
+at sun.security.x509.RDN.<init>:
+at sun.security.x509.X500Name.<init>:
+at java.util.ArrayList.add:
+at android.view.WindowManagerGlobal.addView:
+at android.view.WindowManagerImpl.addView:
+at android.text.TextLine.metrics:
+at android.text.TextLine.measureRun:
+at android.text.Layout.measurePara:
+at android.graphics.Paint.nGetRunAdvance:native
+at android.text.TextLine.measure:
+at java.util.regex.Pattern.<init>:
+at sun.security.jca.GetInstance.getInstance:
+at java.nio.HeapByteBuffer.<init>:
+at sun.security.util.DisabledAlgorithmConstraints.checkConstraints:
+at android.app.ActivityThread.handleResumeActivity:
+at android.view.Choreographer.scheduleFrameLocked:
+at android.content.ContentResolver.registerContentObserver:
+at sun.security.provider.certpath.PolicyChecker.checkPolicy:
+at sun.security.provider.certpath.PolicyChecker.check:
+at java.net.InetAddress.getAllByName:
+at java.net.Inet6AddressImpl.lookupAllHostAddr:
+at java.net.Inet6AddressImpl.lookupHostByName:
+at libcore.io.ForwardingOs.android_getaddrinfo:
+at libcore.io.Linux.android_getaddrinfo:native
+at java.util.regex.Pattern.split:
+at android.content.res.ResourcesImpl.loadXmlResourceParser:
+at android.content.res.AssetManager.openXmlBlockAsset:
+at android.content.Context.getDrawable:
+at android.content.res.Configuration.equals:
+at libcore.io.ForwardingOs.open:
+at libcore.io.BlockGuardOs.open:
+at java.io.FileOutputStream.<init>:
+at android.app.ActivityThread$AndroidOs.open:
+at libcore.io.Linux.open:native
+at libcore.io.IoBridge.open:
+at sun.security.provider.certpath.RevocationChecker.checkOCSP:
+at android.os.Handler.sendMessageDelayed:
+at java.util.concurrent.SynchronousQueue$TransferStack.transfer:
+at sun.security.provider.certpath.BasicChecker.verifySignature:
+at android.text.Layout.drawText:
+at android.view.ViewRootImpl.relayoutWindow:
+at android.view.IWindowSession$Stub$Proxy.relayout:
+at java.util.concurrent.ThreadPoolExecutor.execute:
+at java.util.ArrayList.<init>:
+at java.lang.System.arraycopy:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLOutputStream.writeInternal:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLOutputStream.write:
+at libcore.io.BlockGuardOs.poll:
+at libcore.io.IoBridge.isConnected:
+at libcore.io.Linux.poll:native
+at android.graphics.drawable.Drawable.createFromXmlInner:
+at android.content.res.TypedArray.getDrawableForDensity:
+at android.graphics.drawable.BitmapDrawable.updateStateFromTypedArray:
+at android.content.res.TypedArray.getDrawable:
+at android.graphics.drawable.BitmapDrawable.inflate:
+at sun.security.util.DisabledAlgorithmConstraints.permits:
+at sun.security.provider.certpath.AlgorithmChecker.check:
+at android.view.ViewRootImpl.destroyHardwareResources:
+at android.graphics.BitmapFactory.decodeStreamInternal:
+at android.graphics.BitmapFactory.nativeDecodeStream:native
+at android.os.Handler.enqueueMessage:
+at android.os.MessageQueue.enqueueMessage:
+at sun.security.provider.certpath.BasicChecker.check:
+at com.android.org.conscrypt.NativeCrypto.X509_verify:native
+at com.android.org.conscrypt.OpenSSLX509Certificate.verifyOpenSSL:
+at com.android.org.conscrypt.OpenSSLX509Certificate.verify:
+at android.view.Choreographer$CallbackQueue.addCallbackLocked:
+at android.view.ViewRootImpl$InputStage.deliver:
+at android.view.ViewRootImpl$AsyncInputStage.forward:
+at com.android.org.conscrypt.TrustManagerImpl.<init>:
+at android.graphics.drawable.DrawableInflater.inflateFromXmlForDensity:
+at android.graphics.drawable.LayerDrawable.inflateLayers:
+at android.graphics.drawable.Drawable.createFromXmlInnerForDensity:
+at android.graphics.drawable.Drawable.createFromXmlForDensity:
+at android.graphics.drawable.LayerDrawable.inflate:
+at java.lang.ref.Reference.get:
+at android.view.Choreographer.postFrameCallbackDelayed:
+at android.view.Choreographer.postFrameCallback:
+at android.view.DisplayEventReceiver.scheduleVsync:
+at android.view.DisplayEventReceiver.nativeScheduleVsync:native
+at android.view.Choreographer.scheduleVsyncLocked:
+at com.android.org.conscrypt.OpenSSLSocketImpl$SSLInputStream.read:
+at com.android.org.conscrypt.NativeCrypto.SSL_read:native
+at android.content.res.Resources.getDrawableForDensity:
+at android.content.res.Resources.loadDrawable:
+at android.content.res.Resources.getDrawable:
+at android.graphics.ImageDecoder.decodeBitmap:
+at android.graphics.ImageDecoder.decodeBitmapImpl:
+at java.net.AbstractPlainSocketImpl.connectToAddress:
+at java.net.Socket.connect:
+at java.net.PlainSocketImpl.socketConnect:
+at java.net.SocksSocketImpl.connect:
+at java.net.AbstractPlainSocketImpl.doConnect:
+at libcore.io.IoBridge.connect:
+at java.net.AbstractPlainSocketImpl.connect:
+at libcore.io.IoBridge.connectErrno:
+at java.lang.Thread.nativeCreate:native
+at java.lang.Thread.start:
+at com.android.internal.policy.PhoneWindow.installDecor:
+at com.android.internal.policy.PhoneWindow.generateLayout:
+at com.android.internal.policy.PhoneWindow.getDecorView:
+at android.graphics.BitmapFactory.decodeStream:
+at android.graphics.ImageDecoder.nDecodeBitmap:native
+at android.graphics.ImageDecoder.decodeBitmapInternal:
+at android.text.TextLine.handleText:
+at android.text.TextLine.handleRun:
+at android.text.Layout.getDesiredWidth:
+at android.graphics.Paint.getRunAdvance:
+at java.util.regex.Pattern.compile:
+at android.os.MessageQueue.postSyncBarrier:
+at sun.security.provider.certpath.RevocationChecker.check:
+at android.view.Choreographer.postCallbackDelayedInternal:
+at android.content.res.ResourcesImpl.loadDrawableForCookie:
+at android.content.res.ResourcesImpl.loadDrawable:
+at android.app.servertransaction.TransactionExecutor.executeCallbacks:
+at android.app.servertransaction.LaunchActivityItem.execute:
+at android.view.Choreographer$FrameDisplayEventReceiver.onVsync:
+at android.view.DisplayEventReceiver.dispatchVsync:
+at android.text.Layout.draw:
+at android.view.ViewRootImpl.onDescendantInvalidated:
+at android.view.View.invalidateInternal:
+at android.view.ViewRootImpl.scheduleTraversals:
+at android.view.ViewRootImpl.invalidate:
+at android.view.ViewGroup.invalidateChild:
+at com.android.internal.policy.DecorView.onMeasure:
+at android.view.ViewRootImpl.performMeasure:
+at android.widget.LinearLayout.measureVertical:
+at android.widget.FrameLayout.onMeasure:
+at android.widget.LinearLayout.onMeasure:
+at android.view.ViewGroup.measureChildWithMargins:
+at android.view.ViewRootImpl.measureHierarchy:
+at android.widget.LinearLayout.measureChildBeforeLayout:
+at android.view.View.measure:
+at com.android.org.conscrypt.OpenSSLSocketImpl.verifyCertificateChain:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.readFromSocket:
+at java.net.SocketInputStream.socketRead0:native
+at java.net.SocketInputStream.socketRead:
+at android.os.Handler.sendMessageAtTime:
+at android.view.ViewGroup.onDescendantInvalidated:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.readUntilDataAvailable:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read:
+at android.app.servertransaction.TransactionExecutor.execute:
+at com.android.org.conscrypt.OpenSSLSocketImpl.startHandshake:
+at com.android.org.conscrypt.NativeCrypto.SSL_do_handshake:native
+at android.app.ActivityThread.-wrap11:
+at android.app.Instrumentation.callActivityOnCreate:
+at android.os.MessageQueue.nativePollOnce:native
+at sun.security.provider.certpath.PKIXMasterCertPathValidator.validate:
+at android.os.MessageQueue.next:
+at android.view.View.dispatchAttachedToWindow:
+at android.app.ActivityThread.performLaunchActivity:
+at java.lang.System.nanoTime:native
+at java.security.cert.CertPathValidator.validate:
+at sun.security.provider.certpath.PKIXCertPathValidator.engineValidate:
+at android.app.Activity.performCreate:
+at android.view.View.invalidate:
+at com.android.org.conscrypt.ConscryptEngineSocket$2.checkServerTrusted:
+at java.lang.Object.getClass:
+at java.net.SocketInputStream.read:
+at com.android.org.conscrypt.ConscryptEngine.verifyCertificateChain:
+at android.app.ActivityThread.handleLaunchActivity:
+at com.android.org.conscrypt.ConscryptEngine.readPlaintextData:
+at com.android.org.conscrypt.NativeCrypto.ENGINE_SSL_read_direct:native
+at com.android.org.conscrypt.ConscryptEngine.readPlaintextDataDirect:
+at com.android.org.conscrypt.TrustManagerImpl.verifyChain:
+at com.android.org.conscrypt.NativeSsl.readDirectByteBuffer:
+at com.android.org.conscrypt.ConscryptEngineSocket.doHandshake:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.access$100:
+at android.os.BinderProxy.transact:
+at android.os.BinderProxy.transactNative:native
+at android.app.ActivityThread$H.handleMessage:
+at com.android.org.conscrypt.ConscryptEngineSocket.startHandshake:
+at android.os.HandlerThread.run:
+at com.android.org.conscrypt.TrustManagerImpl.getTrustedChainForServer:
+at com.android.org.conscrypt.Platform.checkServerTrusted:
+at android.security.net.config.NetworkSecurityTrustManager.checkServerTrusted:
+at android.security.net.config.RootTrustManager.checkServerTrusted:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.processDataFromSocket:
+at android.view.ViewGroup.dispatchAttachedToWindow:
+at sun.security.provider.certpath.PKIXCertPathValidator.validate:
+at com.android.org.conscrypt.TrustManagerImpl.checkTrusted:
+at android.view.ViewGroup.recreateChildDisplayList:
+at android.view.View.draw:
+at android.view.ViewGroup.dispatchGetDisplayList:
+at android.view.ThreadedRenderer.updateViewTreeDisplayList:
+at android.view.ThreadedRenderer.updateRootDisplayList:
+at android.view.ThreadedRenderer.draw:
+at com.android.org.conscrypt.ConscryptEngine.unwrap:
+at android.view.ViewRootImpl.draw:
+at com.android.org.conscrypt.TrustManagerImpl.checkTrustedRecursive:
+at android.view.ViewRootImpl.performDraw:
+at android.view.View.updateDisplayListIfDirty:
+at android.view.ViewRootImpl.performTraversals:
+at android.view.ViewRootImpl.doTraversal:
+at android.view.ViewRootImpl$TraversalRunnable.run:
+at java.util.concurrent.ThreadPoolExecutor.runWorker:
+at java.lang.Thread.run:
+at java.util.concurrent.ThreadPoolExecutor$Worker.run:
+at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run:
+at com.android.internal.os.Zygote$MethodAndArgsCaller.run:
+at android.view.Choreographer$CallbackRecord.run:
+at android.view.Choreographer.doCallbacks:
+at android.view.Choreographer$FrameDisplayEventReceiver.run:
+at android.view.Choreographer.doFrame:
+at android.os.Handler.handleCallback:
+at com.android.internal.os.ZygoteInit.main:
+at android.app.ActivityThread.main:
+at java.lang.reflect.Method.invoke:native
+at android.os.Handler.dispatchMessage:
+at android.os.Looper.loop:
+No interface method  cannot be cast to  on a null object reference
+wrapped in java.lang.RuntimeException
+Not answering
+Closed for lack of memory
+Last time: stopped on Player, no error found
+When: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2028, Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2026, Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2027, 
+Page: none yet, Report, Who, SignIn, Update, SearchAll, Settings, Search, Category, Browse, Clip, Vod, Channel, Following, Player,  h after the start
+Page: Player,  s after the start
+Page: Following,  min after the start
+TV: Google Chromecast HD, Google TV Streamer, TCL Smart TV, Hisense, Philips, Sony BRAVIA 4K, onn. 4K, Xiaomi MiTV-, Xiaomi MIBOX4, Amazon AFTMM, NVIDIA SHIELD Android TV, Android 14, 64-bit, Android 12, 64-bit, Android 10, 32-bit, Android 8.0.0, 32-bit, Android 9, 32-bit, Android 11, 32-bit, Android 11, 64-bit
+Memory:  MB free of 1.9 GB
+Memory:  MB free of 2.9 GB
+Xtra TV 0.10.

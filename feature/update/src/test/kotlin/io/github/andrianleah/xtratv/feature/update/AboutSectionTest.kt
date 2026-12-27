@@ -2,11 +2,13 @@ package io.github.andrianleah.xtratv.feature.update
 
 import androidx.test.core.app.ApplicationProvider
 import io.github.andrianleah.xtratv.core.navigation.Route
+import io.github.andrianleah.xtratv.core.navigation.ReportRoute
 import io.github.andrianleah.xtratv.core.navigation.UpdateRoute
 import io.github.andrianleah.xtratv.core.settings.ActionScope
 import io.github.andrianleah.xtratv.core.settings.LocaleStrings
 import io.github.andrianleah.xtratv.core.settings.SectionShape
 import io.github.andrianleah.xtratv.core.settings.SettingItem
+import io.github.andrianleah.xtratv.core.testing.FakeReports
 import io.github.andrianleah.xtratv.core.update.ReleaseSource
 import io.github.andrianleah.xtratv.core.update.UpdateChecker
 import io.github.andrianleah.xtratv.core.update.Version
@@ -34,11 +36,12 @@ class AboutSectionTest {
 
     private val locale = MutableStateFlow(Locale.ENGLISH)
 
+    private val reports = FakeReports()
     private var use24Hour = true
     private var now = Instant.ofEpochMilli(at)
 
     private fun section(source: ReleaseSource) = aboutSection(
-        LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) },
+        LocaleStrings(ApplicationProvider.getApplicationContext(), locale), UpdateChecker(source, { Version(0, 3, 2) }, clock = { at }), { Version(0, 3, 2) }, reports,
         use24Hour = { use24Hour }, now = { now }, zone = ZoneOffset.UTC,
     )
 
@@ -61,7 +64,7 @@ class AboutSectionTest {
     fun aboutListsItsRows() {
         val items = section { null }.items
         assertEquals(
-            listOf(R.string.about_version, R.string.about_check_now, R.string.update_auto, R.string.about_licence, R.string.about_credits),
+            listOf(R.string.about_version, R.string.about_check_now, R.string.update_auto, R.string.about_report, R.string.about_licence, R.string.about_credits),
             items.map {
                 when (it) {
                     is SettingItem.Heading -> error("no heading here")
@@ -78,10 +81,26 @@ class AboutSectionTest {
     fun theRowsFollowTheLanguage() = runTest {
         val about = section { null }
         action(about, 1).run(Navigations())
-        val english = listOf(1, 3, 4).map { action(about, it).detail.first() }
+        reports.last.value = FakeReports.CRASHED
+        val english = listOf(1, 3, 4, 5).map { action(about, it).detail.first() }
         locale.value = Locale.ITALIAN
         assertEquals("Aggiornata · controllato oggi alle 17:02", action(about, 1).detail.first())
-        assertNotEquals(english, listOf(1, 3, 4).map { action(about, it).detail.first() })
+        val italian = listOf(1, 3, 4, 5).map { action(about, it).detail.first() }
+        assertNotEquals(english, italian)
+        assertEquals("Ultima chiusura improvvisa: 27 dic, 07:16", italian[1])
+    }
+
+    /** Mockup "Settings — About, after a crash": when the last crash was, or nothing. */
+    @Test
+    fun aProblemIsReportedFromHere() = runTest {
+        val about = section { null }
+        val report = action(about, 3)
+        assertEquals(null, report.detail.first())
+        reports.last.value = FakeReports.CRASHED
+        assertEquals("Last crash: Dec 27, 07:16", report.detail.first())
+        val navigations = Navigations()
+        report.run(navigations)
+        assertEquals(listOf<Pair<Route, Boolean>>(ReportRoute to false), navigations.routes)
     }
 
     @Test

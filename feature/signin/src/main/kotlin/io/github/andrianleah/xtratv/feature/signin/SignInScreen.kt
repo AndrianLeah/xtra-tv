@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
@@ -34,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.graphics.shapes.RoundedPolygon
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrianleah.xtratv.core.accounts.MAX_PEOPLE
@@ -42,6 +38,8 @@ import io.github.andrianleah.xtratv.core.designsystem.ConfirmDialog
 import io.github.andrianleah.xtratv.core.designsystem.FocusAfter
 import io.github.andrianleah.xtratv.core.designsystem.PillButton
 import io.github.andrianleah.xtratv.core.designsystem.PillButtonSize
+import io.github.andrianleah.xtratv.core.designsystem.QrCode
+import io.github.andrianleah.xtratv.core.designsystem.Steps
 import io.github.andrianleah.xtratv.core.designsystem.XtraMark
 import io.github.andrianleah.xtratv.core.designsystem.XtraTheme
 import io.github.andrianleah.xtratv.core.designsystem.formatDuration
@@ -92,10 +90,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRemove: 
             stringResource(R.string.signin_title), style = MaterialTheme.typography.displayLarge, color = colors.onSurface,
             modifier = Modifier.absoluteOffset(space.page, space.signinTitleTop),
         )
-        Column(Modifier.absoluteOffset(space.page, space.signinStepsTop), verticalArrangement = Arrangement.spacedBy(space.signinStepsGap)) {
-            Step(MaterialShapes.Cookie4Sided, "1", stringResource(R.string.signin_step_open))
-            Step(MaterialShapes.Clover4Leaf, "2", stringResource(R.string.signin_step_enter))
-        }
+        Steps(stringResource(R.string.signin_step_open), stringResource(R.string.signin_step_enter), Modifier.absoluteOffset(space.page, space.signinStepsTop))
         CodeBoxes(code?.userCode, Modifier.absoluteOffset(space.page, space.signinCodeTop).alpha(if (problem) XtraTheme.opacity.codeFaded else 1f))
         val focus = remember { FocusRequester() }
         when (state) {
@@ -126,13 +121,7 @@ internal fun SignInContent(state: SignInState, onNewCode: () -> Unit, onRemove: 
             LaunchedEffect(problem) { if (!problem) removeFocus.requestFocus() }
         }
         Column(Modifier.absoluteOffset(space.signinQrX, space.signinQrTop).width(size.qrColumn), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.testTag("qr-panel").size(size.qrPanel).alpha(if (problem || code == null) XtraTheme.opacity.qrFaded else 1f)
-                    .background(XtraTheme.colors.onVideo, MaterialTheme.shapes.extraExtraLarge),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (code != null) QrCode(code.verificationUri, Modifier.size(size.qrCode))
-            }
+            QrCode(code?.verificationUri, size.qrPanel, Modifier.testTag("qr-panel").alpha(if (problem || code == null) XtraTheme.opacity.qrFaded else 1f))
             Text(
                 stringResource(R.string.signin_scan),
                 style = MaterialTheme.typography.bodyLarge,
@@ -175,18 +164,6 @@ private fun CodeBoxes(code: String?, modifier: Modifier) {
 
 /** Twitch's 8-letter codes read better as two groups: HXYF-NDSC. */
 private fun grouped(code: String) = if (code.length == 8 && '-' !in code) code.take(4) + "-" + code.drop(4) else code
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Step(shape: RoundedPolygon, number: String, text: String) {
-    val colors = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(XtraTheme.space.signinStepLabel), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(XtraTheme.size.pictureSmall).clip(shape.toShape()).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
-            Text(number, style = XtraTheme.type.initial(XtraTheme.size.pictureSmall), color = colors.onPrimaryContainer)
-        }
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
-    }
-}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

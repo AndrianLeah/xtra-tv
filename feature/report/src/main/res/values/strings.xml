@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The title of the page that comes before all else after a crash, and of the one that Settings opens. -->
+    <string name="report_crashed">Xtra TV closed unexpectedly</string>
+    <string name="report_name">Report a problem</string>
+    <!-- What to do: the first is on the phone's camera, the second on the page it opens, with a crash and without. -->
+    <string name="report_scan">Scan the code with your phone</string>
+    <string name="report_send">Read the report there, then choose how to send it</string>
+    <string name="report_write">Write what is wrong, then choose how to send it</string>
+    <!-- Under them: after a crash; from Settings with the last one, its day and its time; from Settings without any. -->
+    <string name="report_note_crashed">Nothing is sent until you do. The report says nothing about your account, the channels you watch or what you search for.</string>
+    <string name="report_note_last">It has the crash of %1$s at %2$s. It says nothing about your account, the channels you watch or what you search for.</string>
+    <string name="report_note_none">The report has the version of Xtra TV and the model of this TV. It says nothing about your account, the channels you watch or what you search for.</string>
+    <!-- Leaves the page: for the app after a crash, for Settings. -->
+    <string name="report_continue">Continue</string>
+    <string name="report_done">Done</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TVが予期せず終了しました</string>
+    <string name="report_name">問題を報告</string>
+    <string name="report_scan">スマートフォンでコードをスキャンする</string>
+    <string name="report_send">そこでレポートを読み、送信方法を選ぶ</string>
+    <string name="report_write">問題の内容を書き、送信方法を選ぶ</string>
+    <string name="report_note_crashed">自分で送信するまで、何も送信されません。レポートには、アカウント、見ているチャンネル、検索に関する情報は含まれません。</string>
+    <string name="report_note_last">%1$s %2$sのクラッシュの内容です。アカウント、見ているチャンネル、検索に関する情報は含まれません。</string>
+    <string name="report_note_none">レポートの内容は、Xtra TVのバージョンとこのテレビの機種です。アカウント、見ているチャンネル、検索に関する情報は含まれません。</string>
+    <string name="report_continue">続ける</string>
+    <string name="report_done">完了</string>
+</resources>

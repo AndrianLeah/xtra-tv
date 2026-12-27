@@ -9,4 +9,5 @@
 - **Routes:** every route lives in `core/navigation`'s `Routes.kt`, the file `RoutesTest` reads. A route's arguments are strings, numbers and booleans; an enum goes as its name (`PlayerRoute.arrivedFrom`), because R8 renames enum classes and a release build can't find them by name.
 - **Requests:** a request goes through `core/network`'s `fetch` (or `stream`), never `execute()`: cancelled, it ends at once.
 - **Failures:** one that only gives a default goes through `core/model`'s `quietly`, which lets a cancellation through; `runCatching` swallows it (`FailuresTest`). What must come sooner or later while a video plays is asked for with `untilAnswered`.
+- **Crash reports:** a report (`core/report`) says nothing of whoever watches: no account, channel, message or search. Of an error's own words only the sentences of `Sentences.kt` go in, and of a page only its kind. `site/report/words/words-1.txt` was released: it never changes, and better words are a new file with a new version. `site/tests/reports.json` holds the examples that the app and the page must both read.
 - **See also:** `docs/design-system.md`, `RELEASING.md`, `UPSTREAM.md`.

@@ -26,6 +26,7 @@ class AppLocaleTest {
         val language = AppLocale(store, prefs, backgroundScope, german)
         runCurrent()
         assertEquals(german, language.locale.value)
+        assertEquals(german, lastLocale(prefs, german))
         store.set(LanguageSettings.language, AppLanguage.Japanese)
         runCurrent()
         assertEquals("ja", language.locale.value.toLanguageTag())
@@ -44,6 +45,7 @@ class AppLocaleTest {
         runCurrent()
         val again = AppLocale(store, prefs, backgroundScope, german)
         assertEquals("ja", again.locale.value.toLanguageTag())
+        assertEquals("known without anyone's settings", "ja", lastLocale(prefs, german).toLanguageTag())
     }
 
     @Test

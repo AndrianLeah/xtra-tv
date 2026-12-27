@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+/* An app that opens the code of a report may write its "#" as "%23": the report is still in the address. */
+const cut = /^(\/xtra-tv\/report\/)%23(\d+)/.exec(location.pathname);
+if (cut) location.replace(cut[1] + "#" + cut[2]);
+</script>
 <title>Page not found - Xtra TV</title>
 <link rel="icon" href="{{a:img/mark.svg}}" type="image/svg+xml">
 <link rel="stylesheet" href="{{a:tokens.css}}">

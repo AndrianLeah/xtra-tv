@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV 意外关闭</string>
+    <string name="report_name">报告问题</string>
+    <string name="report_scan">用手机扫描二维码</string>
+    <string name="report_send">在手机上阅读报告，然后选择发送方式</string>
+    <string name="report_write">写下问题所在，然后选择发送方式</string>
+    <string name="report_note_crashed">在你发送之前，不会发送任何内容。报告不包含你的账号、观看的频道或搜索的任何信息。</string>
+    <string name="report_note_last">其中包含 %1$s %2$s 的崩溃。报告不包含你的账号、观看的频道或搜索的任何信息。</string>
+    <string name="report_note_none">报告包含 Xtra TV 的版本和这台电视的型号，不包含你的账号、观看的频道或搜索的任何信息。</string>
+    <string name="report_continue">继续</string>
+    <string name="report_done">完成</string>
+</resources>

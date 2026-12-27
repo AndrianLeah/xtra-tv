@@ -1,0 +1,66 @@
+<!doctype html>
+<html class="no-js" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* What to show is known once the link is read; until then nothing does. When a script doesn't come (`unloaded`), or this
+   browser can't run it, the page's own words say so. */
+document.documentElement.classList.replace("no-js", "js");
+function withoutScripts(why) {
+  document.documentElement.className = why ? "no-js " + why : "no-js";
+}
+addEventListener("error", function () { withoutScripts(); });
+addEventListener("unhandledrejection", function () { withoutScripts(); });
+</script>
+<script nomodule>withoutScripts();</script>
+<title>Report - Xtra TV</title>
+<meta name="description" content="Shows the report that Xtra TV put in a link on a TV, and helps to send it.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="{{a:img/mark.svg}}" type="image/svg+xml">
+<link rel="preload" href="{{a:fonts/bricolage-grotesque-bold.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{a:fonts/rethink-sans-medium.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{a:fonts/rethink-sans-semibold.woff2}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{a:tokens.css}}">
+<link rel="stylesheet" href="{{a:style.css}}">
+<link rel="stylesheet" href="{{a:report/report.css}}">
+<link rel="preload" href="{{a:report/words/words-1.txt}}" as="fetch" crossorigin data-words="1">
+<script type="application/json" id="report-words">{{report-words}}</script>
+{{modules:report/report.js}}
+<script type="module" src="{{a:report/report.js}}" onerror="withoutScripts('unloaded')"></script>
+</head>
+<body class="report">
+<header>
+<a class="brand t-title-medium" href="../"><img class="mark" src="{{a:img/mark.svg}}" width="40" height="40" alt="" aria-hidden="true">Xtra TV</a>
+</header>
+<main>
+<div class="send">
+<div class="words">
+<h1>{{t:report.none}}</h1>
+<p class="lead"><span class="old">{{t:report.old}}</span><span class="not-loaded">{{t:report.unloaded.1}} {{t:report.unloaded.2}}</span></p>
+</div>
+<a class="action soft about" href="../">{{t:report.about}}</a>
+<div class="ask">
+<label for="written"></label>
+<textarea id="written" rows="2"></textarea>
+</div>
+<div class="ways">
+<a class="action issue" href="https://github.com/AndrianLeah/xtra-tv/issues/new"></a>
+<button class="action soft share" type="button"></button>
+<button class="action soft copy" type="button"><span class="before"></span><span class="after"></span></button>
+<p class="t-body-small public"></p>
+<p class="t-body-small said visually-hidden" role="status"></p>
+</div>
+</div>
+<section class="says" aria-labelledby="says">
+<h2 id="says"></h2>
+<div class="card t-body-small">
+<dl></dl>
+<hr>
+<pre class="lines" tabindex="0" role="region"><span class="first"></span><span class="rest"></span></pre>
+<button class="more" type="button" aria-expanded="false"></button>
+</div>
+</section>
+</main>
+</body>
+</html>

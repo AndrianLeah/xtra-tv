@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV несподівано закрився</string>
+    <string name="report_name">Повідомити про проблему</string>
+    <string name="report_scan">Відскануйте код телефоном</string>
+    <string name="report_send">Прочитайте там звіт і виберіть, як його надіслати</string>
+    <string name="report_write">Напишіть, що не так, і виберіть, як це надіслати</string>
+    <string name="report_note_crashed">Нічого не буде надіслано, доки ви не зробите це самі. У звіті немає нічого про ваш обліковий запис, канали, які ви дивитеся, чи пошук.</string>
+    <string name="report_note_last">У ньому збій від %1$s, %2$s. У звіті немає нічого про ваш обліковий запис, канали, які ви дивитеся, чи пошук.</string>
+    <string name="report_note_none">У звіті є версія Xtra TV і модель цього телевізора. У ньому немає нічого про ваш обліковий запис, канали, які ви дивитеся, чи пошук.</string>
+    <string name="report_continue">Продовжити</string>
+    <string name="report_done">Готово</string>
+</resources>

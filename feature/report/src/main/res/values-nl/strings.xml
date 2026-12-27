@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV is onverwacht gesloten</string>
+    <string name="report_name">Probleem melden</string>
+    <string name="report_scan">Scan de code met je telefoon</string>
+    <string name="report_send">Lees daar het rapport en kies hoe je het verstuurt</string>
+    <string name="report_write">Schrijf wat er mis is en kies hoe je het verstuurt</string>
+    <string name="report_note_crashed">Er wordt niets verstuurd tot jij dat doet. Het rapport zegt niets over je account, de kanalen die je kijkt of wat je zoekt.</string>
+    <string name="report_note_last">Het bevat de crash van %1$s om %2$s. Het zegt niets over je account, de kanalen die je kijkt of wat je zoekt.</string>
+    <string name="report_note_none">Het rapport bevat de versie van Xtra TV en het model van deze tv. Het zegt niets over je account, de kanalen die je kijkt of wat je zoekt.</string>
+    <string name="report_continue">Doorgaan</string>
+    <string name="report_done">Klaar</string>
+</resources>

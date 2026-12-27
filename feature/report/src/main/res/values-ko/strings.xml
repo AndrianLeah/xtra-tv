@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_crashed">Xtra TV가 예기치 않게 종료되었습니다</string>
+    <string name="report_name">문제 신고</string>
+    <string name="report_scan">휴대전화로 코드를 스캔하세요</string>
+    <string name="report_send">휴대전화에서 보고서를 읽고 보낼 방법을 선택하세요</string>
+    <string name="report_write">무엇이 문제인지 쓰고 보낼 방법을 선택하세요</string>
+    <string name="report_note_crashed">직접 보내기 전에는 아무것도 전송되지 않습니다. 보고서에는 계정, 시청하는 채널, 검색에 관한 내용이 없습니다.</string>
+    <string name="report_note_last">%1$s %2$s에 발생한 비정상 종료에 대한 보고서입니다. 계정, 시청하는 채널, 검색에 관한 내용은 없습니다.</string>
+    <string name="report_note_none">보고서에는 Xtra TV 버전과 이 TV의 모델이 들어 있습니다. 계정, 시청하는 채널, 검색에 관한 내용은 없습니다.</string>
+    <string name="report_continue">계속</string>
+    <string name="report_done">완료</string>
+</resources>

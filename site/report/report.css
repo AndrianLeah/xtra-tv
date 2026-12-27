@@ -1,0 +1,306 @@
+/* The page of a report, as the page "Crash reports" of design/xtra-tv.figcraft draws it: one column, and in a wide window
+   what is written beside what the report says. */
+
+:root {
+  --report-top: var(--xtra-space-step-4);
+  --report-bottom: var(--xtra-space-step-10);
+  --report-gap: var(--xtra-space-step-8);
+  --report-send-gap: var(--xtra-space-step-7);
+  --report-words-gap: var(--xtra-space-step-3);
+  --report-column: calc(var(--step) * 140);
+  --report-button: calc(var(--step) * 15);
+  --report-label-size: calc(var(--step) * 4.5); /* 18 at both widths, as drawn */
+  --report-field: calc(var(--step) * 22);
+  --report-card: var(--xtra-space-step-5);
+  --report-names: calc(var(--step) * 19);
+  --report-line-size: var(--xtra-space-step-3);
+  --report-line-height: calc(var(--step) * 4.5);
+  --report-edge: calc(var(--xtra-size-hairline) * 2);
+}
+
+@media (min-width: 900px) {
+  :root {
+    --report-top: var(--xtra-space-step-12);
+    --report-bottom: var(--xtra-space-step-16);
+    --report-gap: var(--xtra-space-step-16);
+    --report-send-gap: var(--xtra-space-step-8);
+    --report-words-gap: var(--xtra-space-step-5);
+    --report-button: var(--xtra-space-step-16);
+    --report-field: calc(var(--step) * 33);
+    --report-card: var(--xtra-space-step-7);
+    --report-names: var(--xtra-space-step-24);
+    --report-line-size: calc(var(--step) * 3.25);
+    --report-line-height: var(--xtra-space-step-5);
+  }
+}
+
+.report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--report-gap);
+  max-width: calc(var(--xtra-size-content) + 2 * var(--xtra-space-gutter));
+  margin-inline: auto;
+  padding: var(--report-top) var(--xtra-space-gutter) var(--report-bottom);
+}
+
+.report header {
+  display: flex;
+}
+
+.report .brand {
+  gap: var(--xtra-space-step-3);
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+}
+
+.report main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--report-gap);
+  width: 100%;
+  max-width: var(--report-column);
+  overflow: visible;
+}
+
+.js .report main:not([data-shows]) {
+  visibility: hidden;
+}
+
+/* An old browser drops the whole rule for one selector it doesn't know, so there is no list inside any of these. */
+.unloaded .old,
+html:not(.unloaded) .not-loaded,
+.report main:not([data-shows="report"]) .ask,
+.report main:not([data-shows="report"]) .ways,
+.report main:not([data-shows="report"]) .says,
+.report main[data-shows="report"] .about {
+  display: none;
+}
+
+.send,
+.words,
+.ask,
+.says,
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.send {
+  gap: var(--report-send-gap);
+}
+
+.words {
+  gap: var(--report-words-gap);
+}
+
+.report h1 {
+  font-family: var(--md-ref-typeface-brand), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-display);
+  font-size: var(--md-sys-typescale-display-large-size);
+  line-height: var(--md-sys-typescale-display-large-line-height);
+  letter-spacing: var(--md-sys-typescale-display-large-tracking);
+  overflow-wrap: break-word;
+}
+
+.report h1:is(:lang(ja), :lang(ko), :lang(zh-CN), :lang(zh-TW)) {
+  line-height: 1.2;
+}
+
+/* A sentence is a line of its own, and its lines come out about as long as each other. */
+.lead span {
+  display: block;
+  text-wrap: balance;
+}
+
+.lead:is(:lang(ja), :lang(zh-CN), :lang(zh-TW)) {
+  word-break: auto-phrase;
+}
+
+.lead:lang(ko) {
+  word-break: keep-all;
+}
+
+.report :is(label, h2, .action) {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain), sans-serif;
+  font-weight: var(--md-ref-typeface-weight-strong);
+  font-size: var(--report-label-size);
+  line-height: 1.2;
+}
+
+/* ---------------------------------------------------------------- what is written, and the ways to send it */
+
+.ask,
+.says {
+  gap: var(--xtra-space-step-3);
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--report-field);
+  max-height: 60vh;
+  margin: 0;
+  padding: var(--xtra-space-step-4) var(--xtra-space-step-5);
+  border: var(--report-edge) solid var(--md-sys-color-surface-bright);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+textarea::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 1;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xtra-space-step-3);
+}
+
+.report .action {
+  min-height: var(--report-button);
+  padding: var(--xtra-space-step-2) var(--xtra-space-step-4);
+  text-align: center;
+}
+
+.report .soft {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.issue,
+.public,
+.said {
+  flex: 1 0 100%;
+}
+
+.public {
+  order: 1;
+}
+
+.said {
+  order: 3;
+  color: var(--md-sys-color-on-surface);
+}
+
+:is(.share, .copy) {
+  flex: 1 1 0;
+  order: 2;
+}
+
+/* Both of its words are there, one of them unseen, so that it stays as wide as it is. */
+.report .copy {
+  display: inline-grid;
+  place-items: center;
+}
+
+.copy span {
+  grid-area: 1 / 1;
+}
+
+.report .copy.done {
+  background: var(--md-sys-color-background);
+  box-shadow: inset 0 0 0 var(--report-edge) var(--md-sys-color-surface-bright);
+}
+
+.copy .after,
+.copy.done .before {
+  visibility: hidden;
+}
+
+.copy.done .after {
+  visibility: visible;
+}
+
+/* ---------------------------------------------------------------- what the report says */
+
+.card {
+  gap: calc(var(--step) * 2.5);
+  padding: var(--report-card);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.card dl {
+  display: grid;
+  grid-template-columns: minmax(var(--report-names), max-content) minmax(0, 1fr);
+  gap: calc(var(--step) * 2.5) var(--xtra-space-step-3);
+  margin: 0;
+}
+
+.card dd {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.card hr {
+  width: 100%;
+  height: var(--report-edge);
+  margin: 0;
+  border: 0;
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.lines {
+  margin: 0;
+  overflow-x: auto;
+  color: var(--md-sys-color-on-surface);
+  font-family: ui-monospace, Consolas, Menlo, monospace;
+  font-size: var(--report-line-size);
+  line-height: var(--report-line-height);
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-sys-color-surface-bright) transparent;
+}
+
+.lines:not(.all) .rest {
+  display: none;
+}
+
+/* A finger's room above and under it, taken from the card's own. */
+.more {
+  justify-self: start;
+  margin-block: calc(var(--step) * -2.5);
+  padding: calc(var(--step) * 2.5) 0;
+  color: var(--md-sys-color-on-surface);
+  text-decoration: underline;
+}
+
+@media (min-width: 900px) {
+  .report .action {
+    padding-inline: var(--xtra-space-step-8);
+  }
+
+  .about {
+    justify-self: start;
+  }
+
+  .ways > .action {
+    flex: none;
+    order: 0;
+  }
+}
+
+/* Where both columns have their room, the report stands beside what is written, whole. */
+@media (min-width: 1100px) {
+  .report main {
+    max-width: none;
+  }
+
+  .report main[data-shows="report"] {
+    grid-template-columns: minmax(calc(var(--step) * 116), 500fr) minmax(0, 764fr);
+    align-items: start;
+  }
+
+  .lines:not(.all) .rest {
+    display: inline;
+  }
+
+  .more {
+    display: none;
+  }
+}
