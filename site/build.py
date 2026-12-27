@@ -1,4 +1,4 @@
-"""Builds the landing site: one page per language and the hashed assets.
+"""Builds the landing site: one page per language, the page of a report and the hashed assets.
 
 Standard library only. Run `python -I site/build.py --out build/site`.
 """
@@ -247,6 +247,10 @@ class Page:
         """What the scripts say in this language, as JSON safe inside a `<script type="application/json">`."""
         return safe_json({key: text for key, text in self.strings.items() if key.startswith(SCRIPT_WORDS)})
 
+    def p_report_words(self, _) -> str:
+        """What the report's page says, in every language: its address can't know the phone's."""
+        return safe_json(self.report_words)
+
     def p_modules(self, logical: str) -> str:
         """The scripts `logical` needs, asked for at once instead of one after the other."""
         return "\n".join(f'<link rel="modulepreload" href="{self.p_a(name)}">' for name in self.modules(logical))
@@ -312,6 +316,12 @@ class Page:
 def safe_json(value) -> str:
     """JSON that can stand inside a `<script>`: nothing in it can close the element."""
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def report_words(site: Path, codes: list[str]) -> dict[str, dict[str, str]]:
+    """The strings of the report's page by language."""
+    tables = {code: json.loads((site / "i18n" / f"{code}.json").read_text(encoding="utf-8")) for code in codes}
+    return {code: {key: text for key, text in table.items() if key.startswith("report.")} for code, table in tables.items()}
 
 
 def page_url(language: dict) -> str:
@@ -382,6 +392,13 @@ def build(site: Path, out: Path, codes: list[str] | None = None) -> dict[str, st
 
     english = next(lang for lang in languages if lang["code"] == "en")
     strings = json.loads((site / "i18n" / "en.json").read_text(encoding="utf-8"))
+    # One page for every language: the code on the TV leads there.
+    report = site / "report" / "index.html"
+    if report.is_file():
+        page = Page({**english, "dir": "report"}, strings, manifest, languages, codes, parts, assets.modules)
+        page.report_words = report_words(site, codes)
+        write(out / "report" / "index.html", page.render(report.read_text(encoding="utf-8")))
+
     not_found = (site / "404.html").read_text(encoding="utf-8")
     write(out / "404.html", Page(english, strings, manifest, languages, codes, parts, assets.modules).render(add_base(not_found)))
 

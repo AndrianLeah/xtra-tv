@@ -26,7 +26,8 @@ export function pickLanguage(browserLanguages, stored, codes) {
   return "en";
 }
 
-function storedLanguage() {
+/** What was chosen in the picker, if anything. */
+export function storedLanguage() {
   try {
     return localStorage.getItem(STORAGE_KEY);
   } catch {

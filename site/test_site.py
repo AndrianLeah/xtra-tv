@@ -304,6 +304,51 @@ class RealNotFoundTests(unittest.TestCase):
             )
 
 
+class RealReportTests(unittest.TestCase):
+    """The page that the code on the TV leads to: one for every language, whose words it all has."""
+
+    @classmethod
+    def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.out = Path(tmp.name) / "out"
+        cls.site = Path(build.__file__).resolve().parent
+        cls.manifest = build.build(cls.site, cls.out)
+        cls.page = (cls.out / "report" / "index.html").read_text(encoding="utf-8")
+
+    def test_it_has_every_language(self):
+        words = json.loads(re.search(r'id="report-words">(.*?)</script>', self.page).group(1))
+        codes = [lang["code"] for lang in json.loads((self.site / "languages.json").read_text(encoding="utf-8"))]
+        self.assertEqual(sorted(codes), sorted(words))
+        self.assertGreater(len(words["en"]), 20)
+
+    def test_every_word_its_script_asks_for_is_there(self):
+        script = (self.site / "report" / "report.js").read_text(encoding="utf-8")
+        english = json.loads((self.site / "i18n" / "en.json").read_text(encoding="utf-8"))
+        asked = set(re.findall(r'words\("([^"]+)"\)|showLead\("([^"]+)"', script))
+        self.assertGreater(len(asked), 10)
+        self.assertEqual([], [key for pair in asked for key in pair if key and f"report.{key}" not in english])
+
+    def test_what_doesnt_come_is_not_the_browsers_age(self):
+        """Before its scripts run the page has words of its own for both."""
+        self.assertRegex(self.page, r'src="[^"]+report\.\w+\.js" onerror="withoutScripts\(\'unloaded\'\)"')
+        self.assertRegex(self.page, r"<script nomodule>withoutScripts\(\);</script>")
+        self.assertRegex(self.page, r'<span class="old">[^<]+</span><span class="not-loaded">[^<]+</span>')
+
+    def test_nobody_finds_it_but_with_a_code(self):
+        self.assertIn('name="robots" content="noindex"', self.page)
+        self.assertNotIn("report", (self.out / "sitemap.xml").read_text(encoding="utf-8"))
+
+    def test_the_words_of_the_reports_come_from_the_file_the_app_packs_with(self):
+        self.assertIn(f'href="../{self.manifest["report/words/words-1.txt"]}" as="fetch"', self.page)
+        self.assertEqual((self.site / "report" / "words" / "words-1.txt").read_bytes(), (self.out / self.manifest["report/words/words-1.txt"]).read_bytes())
+
+    def test_a_code_opened_with_its_mark_written_out_gets_there(self):
+        cut = re.search(r"const cut = /(.*)/\.exec", (self.out / "404.html").read_text(encoding="utf-8")).group(1).replace("\\/", "/")
+        self.assertEqual(("/xtra-tv/report/", "123"), re.match(cut, "/xtra-tv/report/%23123").groups())
+        self.assertIsNone(re.match(cut, "/xtra-tv/report/other"))
+
+
 class RealIndexTests(unittest.TestCase):
     SITE = Path(build.__file__).resolve().parent
 
