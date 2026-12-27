@@ -1,5 +1,6 @@
 """Tests for the landing site's build and its checks."""
 
+import hashlib
 import json
 import re
 import sys
@@ -342,6 +343,12 @@ class RealReportTests(unittest.TestCase):
     def test_the_words_of_the_reports_come_from_the_file_the_app_packs_with(self):
         self.assertIn(f'href="../{self.manifest["report/words/words-1.txt"]}" as="fetch"', self.page)
         self.assertEqual((self.site / "report" / "words" / "words-1.txt").read_bytes(), (self.out / self.manifest["report/words/words-1.txt"]).read_bytes())
+
+    def test_released_words_never_change(self):
+        """A TV goes on packing with the list it was built with. Better words are a new file, with its own line here."""
+        released = {"words-1.txt": "92dd5f17cd757d45e89106e54a88e0976e866ba6ae71f72d74c495b09f555693"}
+        words = self.site / "report" / "words"
+        self.assertEqual(released, {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in words.iterdir()})
 
     def test_a_code_opened_with_its_mark_written_out_gets_there(self):
         cut = re.search(r"const cut = /(.*)/\.exec", (self.out / "404.html").read_text(encoding="utf-8")).group(1).replace("\\/", "/")

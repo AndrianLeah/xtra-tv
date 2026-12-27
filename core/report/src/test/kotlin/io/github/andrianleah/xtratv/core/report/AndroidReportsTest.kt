@@ -221,6 +221,21 @@ class AndroidReportsTest {
     }
 
     @Test
+    fun howLongItRanGoesOnToTheEndThatAndroidTells() = runTest {
+        suspend fun page(later: Long): String {
+            val reports = start(cut, ending = { Ending.Crash(Trace(listOf("SIGSEGV", "at libc.so abort+$later")), crashedAt + later) })
+            val report = reports.toShow()!!
+            reports.shown(report)
+            runCurrent()
+            return report.text.lines()[3]
+        }
+        assertEquals("Page: Following, 34 s after the start", page(later = 21_000))
+        // The TV's clock was set meanwhile, one way or the other.
+        assertEquals("Page: Following, 13 s after the start", page(later = 3_600_000))
+        assertEquals("Page: Following, 13 s after the start", page(later = -21_000))
+    }
+
+    @Test
     fun afterASecondTheStartGoesOnWithoutItAndTheNextOneHasIt() = runTest {
         val reports = start(cut) {
             delay(5_000)

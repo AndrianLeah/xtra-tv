@@ -20,6 +20,8 @@ jobs:
       - uses: ./.github/actions/android-setup
       - name: Test and build
         run: ./gradlew test :app:assembleDebug :app:assembleRelease --console=plain
+      - name: Test the script that reads a crash report
+        run: pwsh -NoProfile -File scripts/read-report.tests.ps1
 
   site:
     runs-on: ubuntu-latest

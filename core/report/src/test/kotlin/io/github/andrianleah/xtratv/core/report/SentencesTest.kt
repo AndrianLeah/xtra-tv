@@ -37,6 +37,8 @@ class SentencesTest {
     fun aClassThatIsAnotherSaysWhichTwo() {
         stays("java.lang.Integer cannot be cast to java.lang.String")
         stays("com.example.Card\$Look cannot be cast to kotlin.jvm.functions.Function0")
+        stays("k9 cannot be cast to zn0")
+        stays("java.lang.Integer cannot be cast to a")
     }
 
     @Test
@@ -93,6 +95,7 @@ class SentencesTest {
         assertNull(sentence("Attempt to invoke virtual method 'meteor shower all night' on a null object reference"))
         assertNull(sentence("lateinit property on an empty beach has not been initialized"))
         assertNull(sentence("beach cannot be cast to rain"))
+        assertNull(sentence("k9 cannot be cast to Kai"))
         assertNull(sentence("Index: 123456789012, Size: 3"))
     }
 }

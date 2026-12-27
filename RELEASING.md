@@ -17,13 +17,31 @@ GitHub release; Xtra TV finds it on its next start (or Settings → About → Ch
    ```
 
 4. Tag a commit on `main` and push: `git tag -a v0.2.0 -F notes.txt`, then `git push origin v0.2.0`.
-5. The **Release** workflow publishes `xtra-tv.apk` under Releases. Check the page and its notes.
+5. The **Release** workflow publishes `xtra-tv.apk` and `xtra-tv-mapping.txt.gz` under Releases. Check the page and
+   its notes.
 
 Every release names its APK `xtra-tv.apk`, so https://github.com/AndrianLeah/xtra-tv/releases/latest/download/xtra-tv.apk
 is always the newest one; the app's updater takes a release's first `.apk`, whatever its name.
 
 Versions are plain `vX.Y.Z` with minor and patch below 100. The version code is `X*10000 + Y*100 + Z`, so every
 release must be newer than the last; pre-release tags (`v0.2.0-rc1`) are refused by the build and never offered.
+
+## Read a crash report
+
+A release's report names places in the shrunk code (`at g3.b0.a:214`). `xtra-tv-mapping.txt.gz`, which each release
+carries, turns them into those of the source: save the report's text in a file, or copy it, and run
+
+```
+.\scripts\read-report.ps1 report.txt
+Get-Clipboard | .\scripts\read-report.ps1
+```
+
+The first time it reads a version it says how to download that version's mapping. `-Mapping <file>` reads the report of a
+build that isn't a release, with its own `app/build/outputs/mapping/release/mapping.txt`.
+
+What a report says and how it is packed into the code's link is in `core/report`; the page the link opens is
+`site/report`. Both pack with `site/report/words/words-1.txt`: a TV with an old version goes on writing with the list it was
+built with, so a list that was released never changes. Better words are a new file with a new number, beside the old one.
 
 ## The release key
 

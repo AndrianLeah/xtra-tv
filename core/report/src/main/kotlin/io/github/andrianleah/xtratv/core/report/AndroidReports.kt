@@ -82,9 +82,11 @@ class AndroidReports internal constructor(
 
     private fun keep(run: LastRun, ending: Ending.Crash) {
         val at = ending.at ?: run.at
+        // The run wrote its seconds down a moment before; much more than a moment is a clock that was set meanwhile.
+        val more = ((at - run.at) / 1000).takeIf { it in 0..MOMENT.inWholeSeconds } ?: 0
         val tv = device()
         val facts = Facts(
-            run.version, tv.tv, tv.android, tv.bits, run.freeMb, tv.totalMb, run.page, run.seconds, localTime(at), lastTime = null,
+            run.version, tv.tv, tv.android, tv.bits, run.freeMb, tv.totalMb, run.page, run.seconds + more.toInt(), localTime(at), lastTime = null,
         )
         val found = Kept(kindOf(run, ending.trace), Report(links().of(facts, ending.trace), Instant.ofEpochMilli(at)))
         crash.value = found.report
@@ -149,6 +151,7 @@ class AndroidReports internal constructor(
 
     private companion object {
         val MOST = 1.seconds
+        val MOMENT = 60.seconds
         const val MOST_KINDS = 50
     }
 }

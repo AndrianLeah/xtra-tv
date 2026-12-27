@@ -38,6 +38,10 @@ From then on it updates itself: when there is a new version, Xtra TV offers it a
 
 Twitch, for everything you watch; recent-messages.robotty.de, for the chat's last messages before you opened it; BTTV, 7TV and FFZ, for their emotes; GitHub, to look for updates. Your sign-in stays on the TV and goes only to Twitch. When every copy of a stream has an ad and the channel's recording can't be read, Xtra TV may ask a public proxy for the stream: the proxy receives the channel name, nothing else.
 
+## When something goes wrong
+
+If Xtra TV closes by itself, its next start shows a code. Scan it with your phone: a page opens with the report, for you to read and then send as a GitHub issue, share or copy. The report is in the link itself, so nothing leaves the TV or your phone until you send it, and it says nothing of your account, the channels you watch or what you search for. For any other problem the same code is in **Settings › About › Report a problem**.
+
 ## Why it isn't on the Play Store
 
 Xtra TV removes Twitch's ads and uses Twitch's private API, so it is installed from here only. It is not made or endorsed by Twitch.

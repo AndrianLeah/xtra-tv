@@ -3,6 +3,9 @@ package io.github.andrianleah.xtratv.core.report
 // The names code has, which nobody writes: a class with its package, a type, a method with what it takes.
 private const val NAME = """[\w$]+"""
 private const val CLASS = """$NAME(?:\.$NAME)+"""
+
+/** A class as a release has it: R8 leaves two or three letters, and no package. */
+private const val ANY_CLASS = """(?:$CLASS|[a-z][a-z0-9]{0,2})"""
 private const val TYPE = """$NAME(?:\.$NAME)*(?:\[])*"""
 private const val METHOD = """$TYPE $CLASS\((?:$TYPE(?:, $TYPE)*)?\)"""
 private const val NUMBER = """-?\d{1,10}"""
@@ -20,7 +23,7 @@ private val SHAPES = listOf(
     "length=$NUMBER; index=$NUMBER",
     "fromIndex: $NUMBER > toIndex: $NUMBER",
     "toIndex = $NUMBER",
-    """$CLASS cannot be cast to $CLASS""",
+    """$ANY_CLASS cannot be cast to $ANY_CLASS""",
     """Failed to allocate a \d{1,12} byte allocation with \d{1,12} free bytes and \d{1,12}[KMG]?B until OOM""" +
         """(?:, target footprint \d{1,12}, growth limit \d{1,12})?""",
     """pthread_create \(\d{1,9}KB stack\) failed: Try again""",

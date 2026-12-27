@@ -1,10 +1,3 @@
-Not answering
-Closed for lack of memory
-Last time: stopped on , no error found
-Page: none yet, 0 s after the start
-at libj2v8.so 
-at libmediandk.so 
-at libstagefright.so 
 at libGLESv2_mtk.so 
 at libGLESv2.so 
 at libEGL.so 
@@ -23,14 +16,54 @@ at libc.so __pthread_start(void*)+
 at libc.so __start_thread+
 at libc.so syscall+
 at libc.so abort+
+at [vdso] __kernel_vsyscall+
+at app_process32 _start+
+at app_process32 main+
+at boot-framework.oat android.app.ActivityThread.main+
+at boot-framework.oat android.app.NativeActivity.onWindowFocusChangedNative [DEDUPED]+
+at boot-framework.oat android.os.Looper.loop+
+at boot-framework.oat android.os.MessageQueue.next+
+at boot-framework.oat art_jni_trampoline+
+at boot-framework.oat com.android.internal.os.Zygote$MethodAndArgsCaller.run+
+at boot-framework.oat com.android.internal.os.ZygoteInit.main+
+at boot.oat java.lang.Class.getDeclaredMethodInternal [DEDUPED]+
+at framework.jar android.os.Looper.loop+
+at libandroid_runtime.so _JNIEnv::CallStaticVoidMethod(_jclass*, _jmethodID*, ...)+
+at libandroid_runtime.so _ZN7_JNIEnv20CallStaticVoidMethodEP7_jclassP10_jmethodIDz+
+at libandroid_runtime.so _ZN7android14AndroidRuntime5startEPKcRKNS_6VectorINS_7String8EEEb+
+at libandroid_runtime.so _ZN7androidL38android_os_MessageQueue_nativePollOnceEP7_JNIEnvP8_jobjectxi+
+at libandroid_runtime.so android::AndroidRuntime::start(char const*, android::Vector<android::String8> const&, bool)+
+at libandroid_runtime.so android::android_os_MessageQueue_nativePollOnce(_JNIEnv*, _jobject*, long long, int)+
+at libart.so MterpInvokeVirtual+
+at libart.so _ZN3art12InvokeMethodERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectS4_S4_j+
+at libart.so _ZN3art17InvokeWithVarArgsERKNS_33ScopedObjectAccessAlreadyRunnableEP8_jobjectP10_jmethodIDPc+
+at libart.so _ZN3art3JNI21CallStaticVoidMethodVEP7_JNIEnvP7_jclassP10_jmethodIDPc+
+at libart.so _ZN3art9ArtMethod6InvokeEPNS_6ThreadEPjjPNS_6JValueEPKc+
+at libart.so _ZN3artL13Method_invokeEP7_JNIEnvP8_jobjectS3_S3_+
+at libart.so _ZN3artL18InvokeWithArgArrayERKNS_33ScopedObjectAccessAlreadyRunnableEPNS_9ArtMethodEPNS_8ArgArrayEPNS_6JValueEPKc+
+at libart.so art::JNI<true>::CallStaticVoidMethodV(_JNIEnv*, _jclass*, _jmethodID*, char*)+
+at libart.so art::JValue art::InvokeWithVarArgs<_jmethodID*>(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, char*)+
+at libart.so art::interpreter::ArtInterpreterToCompiledCodeBridge(art::Thread*, art::ArtMethod*, art::ShadowFrame*, unsigned short, art::JValue*)+
+at libart.so art::interpreter::ArtInterpreterToInterpreterBridge(art::Thread*, art::CodeItemDataAccessor const&, art::ShadowFrame*, art::JValue*)+
+at libart.so art::interpreter::Execute(art::Thread*, art::CodeItemDataAccessor const&, art::ShadowFrame&, art::JValue, bool, bool) (.llvm.10827788305307183576)+
+at libart.so art_quick_invoke_static_stub+
+at libart.so bool art::interpreter::DoCall<false, false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, art::JValue*)+
+at libart.so bool art::interpreter::DoCall<false, true>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, art::JValue*)+
+at libart.so mterp_op_invoke_virtual+
+at libc.so __epoll_pwait+
+at libc.so __libc_init+
+at libc.so epoll_pwait+
+at libc.so epoll_wait+
+at libutils.so _ZN7android6Looper8pollOnceEiPiS1_PPv+
+at libutils.so _ZN7android6Looper9pollInnerEi+
+at libutils.so android::Looper::pollInner(int)+
+at libutils.so android::Looper::pollOnce(int, int*, int*, void**)+
 SIGSEGV
 SIGABRT
 SIGBUS
 SIGILL
 SIGFPE
 SIGTRAP
-io.reactivex.exceptions.UndeliverableException
-io.reactivex.exceptions.OnErrorNotImplementedException
 kotlin.UninitializedPropertyAccessException: lateinit property  has not been initialized
 java.lang.NoSuchMethodError: No virtual method ()V in class L; or its super classes
 java.lang.NoSuchMethodError: No static method 
@@ -54,11 +87,6 @@ android.view.WindowManager$BadTokenException
 android.database.sqlite.SQLiteException
 android.database.sqlite.SQLiteFullException
 android.media.MediaCodec$CodecException
-at android.media.MediaCodec.native_configure:native
-at android.media.MediaCodec.native_dequeueOutputBuffer:native
-at android.media.MediaCodec.releaseOutputBuffer:
-at android.os.BinderProxy.transactNative:native
-at android.os.BinderProxy.transact:
 java.lang.OutOfMemoryError: pthread_create (1040KB stack) failed: Try again
 java.lang.OutOfMemoryError: Failed to allocate a  byte allocation with  free bytes and  until OOM
 java.lang.StringIndexOutOfBoundsException
@@ -74,236 +102,271 @@ java.lang.IllegalStateException
 java.lang.RuntimeException
 wrapped in java.lang.
 … more lines
-at com.google.android.exoplayer2.
-at io.github.andrianleah.cathode.
-at androidx.compose.ui.text.AndroidParagraph.<init>:
-at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper.$r8$lambda$ckxKwxFhIKl9B2U6cDZe-vASCgQ:
-at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper.addCommonHeaders$lambda$4:
-at com.liskovsoft.googlecommon.common.helpers.RetrofitOkHttpHelper$$ExternalSyntheticLambda0.intercept:
-at okio.RealBufferedSource.readUtf8LineStrict:
-at androidx.compose.material3.RippleDefaults.LoadingIndicatorImpl-eopBjH0:
-at coil3.decode.BitmapFactoryDecoder.decode:
-at coil3.compose.internal.UtilsKt$$ExternalSyntheticLambda0.invoke:
-at com.liskovsoft.googlecommon.common.converters.regexp.converter.RegExpResponseBodyConverter.convert:
-at com.liskovsoft.googlecommon.common.converters.regexp.typeadapter.RegExpTypeAdapter.read:
-at androidx.compose.ui.node.LayoutNode.replace$androidx_compose_ui_ui:
-at io.github.andrianleah.cathode.core.feed.InTurnKt$$ExternalSyntheticLambda1.invoke:
-at androidx.compose.animation.AnimatedContentKt.AnimatedEnterExitImpl:
-at com.liskovsoft.sharedutils.helpers.FileHelpers.toString:
-at sun.nio.cs.StreamDecoder.read:
-at sun.nio.cs.StreamDecoder.implRead:
-at java.io.InputStreamReader.read:
-at kotlinx.coroutines.CancellableContinuationImpl.resumeImpl$kotlinx_coroutines_core:
-at androidx.compose.ui.layout.Placeable$PlacementScope.placeWithLayer$default:
-at androidx.compose.ui.draw.PainterNode$$ExternalSyntheticLambda0.invoke:
-at okio.ForwardingSource.read:
-at androidx.compose.foundation.text.modifiers.ParagraphLayoutCache.layoutWithConstraints-K40F9xA:
-at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren:
-at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default:
-at androidx.compose.ui.node.MeasurePassDelegate.layoutChildren:
-at androidx.compose.ui.node.MeasurePassDelegate.onNodePlaced$androidx_compose_ui_ui:
-at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno:
-at androidx.compose.ui.node.MeasurePassDelegate.placeOuterCoordinator-MLgxB_4:
-at androidx.compose.ui.node.InnerNodeCoordinator.placeAt-f8xVGno:
-at okio.RealBufferedSource.read:
-at okio.GzipSource.read:
-at kotlinx.coroutines.CancellableContinuationImpl.dispatchResume:
-at androidx.compose.runtime.composer.gapbuffer.changelist.Operation$InsertSlotsWithFixups.execute:
-at coil3.ImageLoader$Builder$$ExternalSyntheticLambda1.invoke:
-at io.github.andrianleah.cathode.core.designsystem.component.FeedCardKt.FeedCard:
-at okio.Buffer$inputStream$1.read:
-at coil3.disk.DiskLruCache$launchCleanup$1.invokeSuspend:
-at androidx.navigation.compose.NavHostKt.NavHost:
-at io.github.andrianleah.cathode.shell.ShellKt$$ExternalSyntheticLambda7.invoke:
-at androidx.compose.ui.node.LayoutNodeDrawScope.drawDirect-eZhPAX0$androidx_compose_ui_ui:
-at androidx.compose.foundation.lazy.LazyListKt$rememberLazyListMeasurePolicy$1$1$measuredItemProvider$1.getAndMeasure-0kLqBqw:
-at android.app.ActivityThread$H.handleMessage:
-at okio.InputStreamSource.read:
-at androidx.compose.foundation.layout.OffsetNode.measure-3p2s80s:
-at androidx.compose.foundation.text.modifiers.TextStringSimpleNode.measure-3p2s80s:
+at android.media.MediaCodec.native_configure:native
 at android.os.BinderProxy.transactNative:
-at android.os.BinderProxy.transact:
 at java.lang.System.nanoTime:
-at io.github.andrianleah.cathode.core.designsystem.component.KeyKt.LoadingShape:
-at androidx.compose.material3.RippleDefaults.LoadingIndicator-3IgeMak:
-at androidx.compose.ui.node.NodeCoordinator$$ExternalSyntheticLambda2.invoke:
-at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke$androidx$compose$ui$node$NodeCoordinator$$ExternalSyntheticLambda3:
-at androidx.compose.ui.layout.LayoutNodeSubcompositionsState$createMeasurePolicy$1.measure-3p2s80s:
-at androidx.compose.ui.platform.AndroidComposeView$$ExternalSyntheticLambda1.invoke:
-at io.github.andrianleah.cathode.shell.ShellKt$$ExternalSyntheticLambda2.invoke:
-at androidx.compose.ui.node.NodeCoordinator.drawContainedDrawModifiers:
-at androidx.compose.ui.node.LayoutModifierNodeCoordinator.performDraw:
-at androidx.compose.ui.graphics.layer.GraphicsLayer.drawWithChildTracking:
-at androidx.compose.ui.node.NodeCoordinator.performDraw:
-at androidx.compose.ui.node.NodeCoordinator.draw:
-at androidx.compose.ui.node.LayoutNode.draw$androidx_compose_ui_ui:
-at androidx.compose.ui.node.NodeCoordinator.updateLayerParameters:
-at androidx.compose.ui.node.LayoutNode$$ExternalSyntheticLambda2.invoke:
-at kotlin.uuid.UuidKt.Shell:
-at net.minidev.asm.ASMUtil.BeforeAll:
-at io.github.andrianleah.cathode.MainActivity$$ExternalSyntheticLambda2.invoke:
-at okhttp3.internal.http.BridgeInterceptor.intercept:
-at okhttp3.internal.cache.CacheInterceptor.intercept:
-at okhttp3.internal.connection.ConnectInterceptor.intercept:
-at androidx.compose.runtime.BroadcastFrameClock$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.ui.graphics.layer.GraphicsLayerV23.record:
-at androidx.compose.ui.platform.GraphicsLayerOwnerLayer.updateDisplayList:
-at androidx.compose.runtime.saveable.SaveableStateHolderImpl.SaveableStateProvider:
-at androidx.compose.ui.ComposedModifierKt$$ExternalSyntheticLambda0.invoke:
-at androidx.tracing.Trace.WithLanguage:
-at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke$io$github$andrianleah$cathode$AsSetKt$$ExternalSyntheticLambda2:
-at androidx.compose.material3.TextKt.ProvideTextStyle:
-at androidx.compose.material3.MaterialThemeKt$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.material3.PrecisionPointer_androidKt.EnsurePrecisionPointerListenersRegistered:
-at okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept:
-at coil3.ComponentRegistry$Builder.flushAndDispatchAwaiters:
-at androidx.compose.material3.MaterialThemeKt.MaterialTheme:
-at androidx.compose.foundation.layout.FlowLayoutKt$$ExternalSyntheticLambda0.invoke:
-at okhttp3.internal.http.RealInterceptorChain.proceed:
-at okhttp3.internal.connection.RealCall.execute:
-at okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp:
-at com.liskovsoft.sharedutils.okhttp.interceptors.UnzippingInterceptor.intercept:
-at androidx.compose.ui.platform.ComposeView.Content:
-at io.github.andrianleah.cathode.MainActivity$$ExternalSyntheticLambda0.invoke:
-at io.github.andrianleah.cathode.core.designsystem.theme.CathodeThemeKt.CathodeTheme:
-at androidx.compose.ui.platform.CompositionLocalsKt.ProvideCommonCompositionLocals:
-at androidx.compose.ui.platform.ComposeViewContext$$ExternalSyntheticLambda3.invoke:
-at androidx.compose.ui.platform.ComposeViewContext.ProvideCompositionLocals$androidx_compose_ui_ui:
-at kotlin.UnsignedKt.AsSet:
-at kotlinx.coroutines.DelayKt.withContext:
-at io.github.andrianleah.cathode.AsSetKt$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.ui.platform.WrappedComposition.setContent:
-at androidx.compose.ui.platform.WrappedComposition.onStateChanged:
-at androidx.compose.ui.platform.AndroidComposeView.setOnReadyForComposition:
-at coil3.disk.DiskLruCache$$ExternalSyntheticLambda0.invoke:
-at kotlinx.coroutines.InterruptibleKt$runInterruptible$2.invokeSuspend:
-at androidx.compose.ui.platform.AndroidComposeView.onAttachedToWindow:
-at androidx.lifecycle.LifecycleRegistry.addObserver:
-at kotlin.ResultKt.startUndispatched:
-at androidx.compose.runtime.composer.gapbuffer.changelist.ChangeList.executeAndFlushAllPendingChanges:
-at androidx.compose.runtime.composer.gapbuffer.changelist.Operations.executeAndFlushAllPendingOperations:
-at androidx.compose.foundation.lazy.layout.AndroidPrefetchScheduler.run:
-at androidx.compose.foundation.lazy.layout.PrefetchHandleProvider$HandleAndRequestImpl.executeRequest:
-at androidx.compose.foundation.lazy.layout.PrefetchHandleProvider$HandleAndRequestImpl.execute:
-at androidx.lifecycle.LifecycleRegistry$ObserverWithState.dispatchEvent:
-at androidx.compose.foundation.layout.WrapContentNode.measure-3p2s80s:
-at androidx.compose.runtime.snapshots.SnapshotKt.advanceGlobalSnapshot:
-at io.github.andrianleah.cathode.core.designsystem.component.DrawnAheadKt$$ExternalSyntheticLambda7.invoke:
-at io.github.andrianleah.cathode.core.designsystem.component.DrawnAheadKt.DrawnAhead:
-at retrofit2.OkHttpCall.parseResponse:
-at kotlin.coroutines.CombinedContext$$ExternalSyntheticLambda0.invoke:
-at android.view.View.dispatchAttachedToWindow:
-at android.view.ViewGroup.dispatchAttachedToWindow:
-at io.github.andrianleah.cathode.core.designsystem.component.ExactTextKt$$ExternalSyntheticLambda1.invoke:
-at androidx.compose.foundation.layout.ColumnMeasurePolicy.measure-3p2s80s:
-at androidx.compose.runtime.CompositionImpl.setContent:
-at okio.internal.-Path.commonResolve:
-at okio.internal.-Path.toPath:
-at androidx.compose.foundation.layout.OffsetKt.measure:
-at androidx.compose.runtime.internal.Expect_jvmKt.invokeComposable:
-at androidx.compose.ui.graphics.SimpleGraphicsLayerModifier.measure-3p2s80s:
-at androidx.compose.ui.layout.LayoutModifierImpl.measure-3p2s80s:
-at okio.FileMetadata.remeasureIfNeeded:
-at androidx.compose.runtime.Stack.CompositionLocalProvider:
-at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$androidx_compose_ui_ui$default:
-at androidx.compose.runtime.CompositionImpl.composeContent:
-at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run:
-at java.lang.Object.getClass:
-at com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.get:
-at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch:
-at androidx.compose.runtime.CompositionImpl.applyChangesInLocked:
-at androidx.compose.runtime.CompositionImpl.applyChanges:
-at androidx.compose.foundation.layout.PaddingNode.measure-3p2s80s:
-at com.google.android.exoplayer2.ExoPlayerImplInternal.handleMessage:
-at com.google.android.exoplayer2.ExoPlayerImplInternal.doSomeWork:
-at androidx.compose.ui.graphics.BlockGraphicsLayerModifier.measure-3p2s80s:
-at androidx.compose.foundation.layout.FillNode.measure-3p2s80s:
-at com.liskovsoft.sharedutils.rx.RxHelper.$r8$lambda$lSS-B5oYhWDEwx6_Wk_zklDIxQI:
-at com.liskovsoft.sharedutils.rx.RxHelper.lambda$fromRunnable$13:
-at androidx.compose.runtime.Recomposer.composeInitial$androidx_compose_runtime_runtime:
-at androidx.compose.foundation.layout.BoxMeasurePolicy.measure-3p2s80s:
-at coil3.disk.DiskLruCache$Entry.<init>:
-at okio.Path.resolve:
-at androidx.compose.foundation.layout.SizeNode.measure-3p2s80s:
-at androidx.compose.ui.platform.AndroidComposeView.measureAndLayout:
-at coil3.disk.DiskLruCache.readJournalLine:
-at okio.FileMetadata.measureAndLayout:
-at retrofit2.OkHttpCall.execute:
-at com.liskovsoft.googlecommon.common.helpers.RetrofitHelper.getResponse:
-at retrofit2.ExecutorCallAdapterFactory$ExecutorCallbackCall.execute:
-at androidx.compose.ui.node.MeasurePassDelegate.measure-BRTryo0:
-at androidx.navigation.NavController$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.ui.node.InnerNodeCoordinator.measure-BRTryo0:
-at coil3.disk.DiskLruCache.initialize:
-at coil3.disk.DiskLruCache.readJournal:
-at androidx.compose.ui.node.MeasurePassDelegate.remeasure-BRTryo0:
-at okio.FileMetadata.doRemeasure-sdFAvZA:
-at androidx.compose.ui.node.LayoutModifierNodeCoordinator.measure-BRTryo0:
-at androidx.compose.ui.node.LayoutNode.remeasure-_Sx5XlM$androidx_compose_ui_ui:
-at androidx.compose.runtime.GapComposer.recomposeToGroupEnd:
-at androidx.compose.runtime.GapComposer.skipCurrentGroup:
-at androidx.compose.runtime.CompositionImpl.recompose:
-at coil3.disk.DiskLruCache.get:
-at androidx.compose.runtime.Recomposer.performRecompose:
-at android.os.HandlerThread.run:
-at coil3.network.NetworkFetcher.fetch:
-at coil3.network.NetworkFetcher.doFetch:
-at coil3.intercept.EngineInterceptor.fetch:
-at androidx.compose.runtime.GapComposer$$ExternalSyntheticLambda3.invoke:
-at android.view.ViewGroup.recreateChildDisplayList:
-at android.view.ViewGroup.dispatchGetDisplayList:
-at androidx.compose.ui.node.MeasurePassDelegate$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.ui.platform.AndroidComposeView.dispatchDraw:
-at com.liskovsoft.sharedutils.rx.RxHelper.lambda$wrapOnSubscribe$16:
-at androidx.activity.OnBackPressedDispatcher$OnBackPressedEventInput$$ExternalSyntheticLambda0.subscribe:
-at io.reactivex.internal.operators.observable.ObservableCreate.subscribeActual:
-at io.reactivex.Observable.subscribe:
-at com.liskovsoft.sharedutils.rx.RxHelper.$r8$lambda$tkq-D7fwdm9d7YHO6TPHg-1DQTQ:
-at io.reactivex.internal.operators.observable.ObservableSubscribeOn$SubscribeTask.run:
-at android.view.View.draw:
-at io.reactivex.internal.schedulers.ScheduledDirectTask.call:
-at android.view.ThreadedRenderer.updateRootDisplayList:
-at android.view.ThreadedRenderer.updateViewTreeDisplayList:
-at android.view.View.updateDisplayListIfDirty:
-at androidx.compose.runtime.internal.ComposableLambdaImpl.invoke:
-at androidx.compose.material3.TextKt$$ExternalSyntheticLambda1.invoke:
-at android.view.ThreadedRenderer.draw:
-at android.view.ViewRootImpl.draw:
-at android.view.ViewRootImpl.performDraw:
-at coil3.network.NetworkFetcher$fetch$2.invoke:
 at java.util.concurrent.FutureTask.run:
-at coil3.intercept.EngineInterceptor.execute:
-at coil3.intercept.EngineInterceptor$intercept$2.invokeSuspend:
-at java.util.concurrent.ThreadPoolExecutor$Worker.run:
-at java.util.concurrent.ThreadPoolExecutor.runWorker:
-at java.lang.Thread.run:
-at androidx.compose.runtime.GapComposer.doCompose-aFTiNEg:
-at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads:
-at androidx.core.app.ActivityRecreator$1.run:
-at kotlinx.coroutines.scheduling.TaskImpl.run:
+at java.lang.reflect.Method.invoke:
+at android.view.View.dispatchKeyEvent:
+at android.os.Looper.loopOnce:
+.next: .getSnapshotObserver: .startActivityForResult: .toArray: .serializer: .hasNext: .dispatchKeyEvent: .drawTextRun: .equals: .onLayout: .write: .flush: .setOnReadyForComposition: .<clinit>: .close: .onAttachedToWindow: .read: .onMeasure: .onCreate: .setValue: .handleMessage: .getValue: .dispatchDraw: .<init>: .doFrame:
+at android.view.InputEventReceiver.consumeBatchedInputEvents:
+at java.lang.Math.max:
+at android.view.Surface.allocateBuffers:
+at android.view.Surface.nativeAllocateBuffers:native
+at android.view.FrameInfo.markAnimationsStart:
+at android.view.ThreadedRenderer.nDestroyHardwareResources:native
+at java.lang.Float.intBitsToFloat:native
+at android.view.FrameInfo.markInputHandlingStart:
+at android.view.ThreadedRenderer.nSyncAndDrawFrame:native
+at android.content.res.AssetManager.openXmlAssetNative:native
+at android.view.Choreographer$CallbackQueue.extractDueCallbacksLocked:
+at android.graphics.HardwareRenderer.nSetStopped:native
+at android.graphics.HardwareRenderer.setStopped:
+at com.android.org.conscrypt.NativeCrypto.EVP_marshal_public_key:native
+at java.util.HashMap.put:
+at java.lang.System.arraycopy:native
+at java.lang.String.substring:
+at android.os.Handler.post:
+at android.os.MessageQueue.nativeWake:native
+at android.content.pm.IPackageManager$Stub$Proxy.getPackageInfo:
+at android.app.ApplicationPackageManager.getPackageInfoAsUser:
+at android.app.ApplicationPackageManager.getPackageInfo:
+at java.util.concurrent.SynchronousQueue$TransferStack.awaitFulfill:
+at java.util.concurrent.SynchronousQueue.poll:
+at java.util.concurrent.ThreadPoolExecutor.getTask:
+at android.text.TextLine.draw:
+at android.text.TextLine.drawTextRun:
+at android.text.TextLine.drawRun:
+at android.text.StaticLayout.<init>:
+at android.view.ThreadedRenderer.destroyHardwareResources:
+at android.app.servertransaction.TransactionExecutor.executeLifecycleState:
+at android.view.Choreographer.postCallback:
+at android.view.Choreographer.postCallbackDelayed:
+at android.view.ViewRootImpl$InputStage.onDeliverToNext:
+at android.view.ViewRootImpl$InputStage.apply:
+at javax.security.auth.x500.X500Principal.<init>:
+at sun.security.x509.X500Name.parseDER:
+at sun.security.x509.RDN.<init>:
+at sun.security.x509.X500Name.<init>:
+at java.util.ArrayList.add:
+at android.view.WindowManagerGlobal.addView:
+at android.view.WindowManagerImpl.addView:
+at android.text.TextLine.metrics:
+at android.text.TextLine.measureRun:
+at android.text.Layout.measurePara:
+at android.graphics.Paint.nGetRunAdvance:native
+at android.text.TextLine.measure:
+at java.util.regex.Pattern.<init>:
+at sun.security.jca.GetInstance.getInstance:
+at java.nio.HeapByteBuffer.<init>:
+at sun.security.util.DisabledAlgorithmConstraints.checkConstraints:
+at android.app.ActivityThread.handleResumeActivity:
+at android.view.Choreographer.scheduleFrameLocked:
+at android.content.ContentResolver.registerContentObserver:
+at sun.security.provider.certpath.PolicyChecker.checkPolicy:
+at sun.security.provider.certpath.PolicyChecker.check:
+at java.net.InetAddress.getAllByName:
+at java.net.Inet6AddressImpl.lookupAllHostAddr:
+at java.net.Inet6AddressImpl.lookupHostByName:
+at libcore.io.ForwardingOs.android_getaddrinfo:
+at libcore.io.Linux.android_getaddrinfo:native
+at java.util.regex.Pattern.split:
+at android.content.res.ResourcesImpl.loadXmlResourceParser:
+at android.content.res.AssetManager.openXmlBlockAsset:
+at android.content.Context.getDrawable:
+at android.content.res.Configuration.equals:
+at libcore.io.ForwardingOs.open:
+at libcore.io.BlockGuardOs.open:
+at java.io.FileOutputStream.<init>:
+at android.app.ActivityThread$AndroidOs.open:
+at libcore.io.Linux.open:native
+at libcore.io.IoBridge.open:
+at sun.security.provider.certpath.RevocationChecker.checkOCSP:
+at android.os.Handler.sendMessageDelayed:
+at java.util.concurrent.SynchronousQueue$TransferStack.transfer:
+at sun.security.provider.certpath.BasicChecker.verifySignature:
+at android.text.Layout.drawText:
+at android.view.ViewRootImpl.relayoutWindow:
+at android.view.IWindowSession$Stub$Proxy.relayout:
+at java.util.concurrent.ThreadPoolExecutor.execute:
+at java.util.ArrayList.<init>:
+at java.lang.System.arraycopy:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLOutputStream.writeInternal:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLOutputStream.write:
+at libcore.io.BlockGuardOs.poll:
+at libcore.io.IoBridge.isConnected:
+at libcore.io.Linux.poll:native
+at android.graphics.drawable.Drawable.createFromXmlInner:
+at android.content.res.TypedArray.getDrawableForDensity:
+at android.graphics.drawable.BitmapDrawable.updateStateFromTypedArray:
+at android.content.res.TypedArray.getDrawable:
+at android.graphics.drawable.BitmapDrawable.inflate:
+at sun.security.util.DisabledAlgorithmConstraints.permits:
+at sun.security.provider.certpath.AlgorithmChecker.check:
+at android.view.ViewRootImpl.destroyHardwareResources:
+at android.graphics.BitmapFactory.decodeStreamInternal:
+at android.graphics.BitmapFactory.nativeDecodeStream:native
+at android.os.Handler.enqueueMessage:
+at android.os.MessageQueue.enqueueMessage:
+at sun.security.provider.certpath.BasicChecker.check:
+at com.android.org.conscrypt.NativeCrypto.X509_verify:native
+at com.android.org.conscrypt.OpenSSLX509Certificate.verifyOpenSSL:
+at com.android.org.conscrypt.OpenSSLX509Certificate.verify:
+at android.view.Choreographer$CallbackQueue.addCallbackLocked:
+at android.view.ViewRootImpl$InputStage.deliver:
+at android.view.ViewRootImpl$AsyncInputStage.forward:
+at com.android.org.conscrypt.TrustManagerImpl.<init>:
+at android.graphics.drawable.DrawableInflater.inflateFromXmlForDensity:
+at android.graphics.drawable.LayerDrawable.inflateLayers:
+at android.graphics.drawable.Drawable.createFromXmlInnerForDensity:
+at android.graphics.drawable.Drawable.createFromXmlForDensity:
+at android.graphics.drawable.LayerDrawable.inflate:
+at java.lang.ref.Reference.get:
+at android.view.Choreographer.postFrameCallbackDelayed:
+at android.view.Choreographer.postFrameCallback:
+at android.view.DisplayEventReceiver.scheduleVsync:
+at android.view.DisplayEventReceiver.nativeScheduleVsync:native
+at android.view.Choreographer.scheduleVsyncLocked:
+at com.android.org.conscrypt.OpenSSLSocketImpl$SSLInputStream.read:
+at com.android.org.conscrypt.NativeCrypto.SSL_read:native
+at android.content.res.Resources.getDrawableForDensity:
+at android.content.res.Resources.loadDrawable:
+at android.content.res.Resources.getDrawable:
+at android.graphics.ImageDecoder.decodeBitmap:
+at android.graphics.ImageDecoder.decodeBitmapImpl:
+at java.net.AbstractPlainSocketImpl.connectToAddress:
+at java.net.Socket.connect:
+at java.net.PlainSocketImpl.socketConnect:
+at java.net.SocksSocketImpl.connect:
+at java.net.AbstractPlainSocketImpl.doConnect:
+at libcore.io.IoBridge.connect:
+at java.net.AbstractPlainSocketImpl.connect:
+at libcore.io.IoBridge.connectErrno:
+at java.lang.Thread.nativeCreate:native
+at java.lang.Thread.start:
+at com.android.internal.policy.PhoneWindow.installDecor:
+at com.android.internal.policy.PhoneWindow.generateLayout:
+at com.android.internal.policy.PhoneWindow.getDecorView:
+at android.graphics.BitmapFactory.decodeStream:
+at android.graphics.ImageDecoder.nDecodeBitmap:native
+at android.graphics.ImageDecoder.decodeBitmapInternal:
+at android.text.TextLine.handleText:
+at android.text.TextLine.handleRun:
+at android.text.Layout.getDesiredWidth:
+at android.graphics.Paint.getRunAdvance:
+at java.util.regex.Pattern.compile:
+at android.os.MessageQueue.postSyncBarrier:
+at sun.security.provider.certpath.RevocationChecker.check:
+at android.view.Choreographer.postCallbackDelayedInternal:
+at android.content.res.ResourcesImpl.loadDrawableForCookie:
+at android.content.res.ResourcesImpl.loadDrawable:
+at android.app.servertransaction.TransactionExecutor.executeCallbacks:
+at android.app.servertransaction.LaunchActivityItem.execute:
+at android.view.Choreographer$FrameDisplayEventReceiver.onVsync:
+at android.view.DisplayEventReceiver.dispatchVsync:
+at android.text.Layout.draw:
+at android.view.ViewRootImpl.onDescendantInvalidated:
+at android.view.View.invalidateInternal:
+at android.view.ViewRootImpl.scheduleTraversals:
+at android.view.ViewRootImpl.invalidate:
+at android.view.ViewGroup.invalidateChild:
+at com.android.internal.policy.DecorView.onMeasure:
+at android.view.ViewRootImpl.performMeasure:
+at android.widget.LinearLayout.measureVertical:
+at android.widget.FrameLayout.onMeasure:
+at android.widget.LinearLayout.onMeasure:
+at android.view.ViewGroup.measureChildWithMargins:
+at android.view.ViewRootImpl.measureHierarchy:
+at android.widget.LinearLayout.measureChildBeforeLayout:
+at android.view.View.measure:
+at com.android.org.conscrypt.OpenSSLSocketImpl.verifyCertificateChain:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.readFromSocket:
+at java.net.SocketInputStream.socketRead0:native
+at java.net.SocketInputStream.socketRead:
+at android.os.Handler.sendMessageAtTime:
+at android.view.ViewGroup.onDescendantInvalidated:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.readUntilDataAvailable:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read:
+at android.app.servertransaction.TransactionExecutor.execute:
+at com.android.org.conscrypt.OpenSSLSocketImpl.startHandshake:
+at com.android.org.conscrypt.NativeCrypto.SSL_do_handshake:native
+at android.app.ActivityThread.-wrap11:
+at android.app.Instrumentation.callActivityOnCreate:
+at android.os.MessageQueue.nativePollOnce:native
+at sun.security.provider.certpath.PKIXMasterCertPathValidator.validate:
+at android.os.MessageQueue.next:
+at android.view.View.dispatchAttachedToWindow:
+at android.app.ActivityThread.performLaunchActivity:
+at java.lang.System.nanoTime:native
+at java.security.cert.CertPathValidator.validate:
+at sun.security.provider.certpath.PKIXCertPathValidator.engineValidate:
+at android.app.Activity.performCreate:
+at android.view.View.invalidate:
+at com.android.org.conscrypt.ConscryptEngineSocket$2.checkServerTrusted:
+at java.lang.Object.getClass:
+at java.net.SocketInputStream.read:
+at com.android.org.conscrypt.ConscryptEngine.verifyCertificateChain:
+at android.app.ActivityThread.handleLaunchActivity:
+at com.android.org.conscrypt.ConscryptEngine.readPlaintextData:
+at com.android.org.conscrypt.NativeCrypto.ENGINE_SSL_read_direct:native
+at com.android.org.conscrypt.ConscryptEngine.readPlaintextDataDirect:
+at com.android.org.conscrypt.TrustManagerImpl.verifyChain:
+at com.android.org.conscrypt.NativeSsl.readDirectByteBuffer:
+at com.android.org.conscrypt.ConscryptEngineSocket.doHandshake:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.access$100:
+at android.os.BinderProxy.transact:
+at android.os.BinderProxy.transactNative:native
+at android.app.ActivityThread$H.handleMessage:
+at com.android.org.conscrypt.ConscryptEngineSocket.startHandshake:
+at android.os.HandlerThread.run:
+at com.android.org.conscrypt.TrustManagerImpl.getTrustedChainForServer:
+at com.android.org.conscrypt.Platform.checkServerTrusted:
+at android.security.net.config.NetworkSecurityTrustManager.checkServerTrusted:
+at android.security.net.config.RootTrustManager.checkServerTrusted:
+at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.processDataFromSocket:
+at android.view.ViewGroup.dispatchAttachedToWindow:
+at sun.security.provider.certpath.PKIXCertPathValidator.validate:
+at com.android.org.conscrypt.TrustManagerImpl.checkTrusted:
+at android.view.ViewGroup.recreateChildDisplayList:
+at android.view.View.draw:
+at android.view.ViewGroup.dispatchGetDisplayList:
+at android.view.ThreadedRenderer.updateViewTreeDisplayList:
+at android.view.ThreadedRenderer.updateRootDisplayList:
+at android.view.ThreadedRenderer.draw:
+at com.android.org.conscrypt.ConscryptEngine.unwrap:
+at android.view.ViewRootImpl.draw:
+at com.android.org.conscrypt.TrustManagerImpl.checkTrustedRecursive:
+at android.view.ViewRootImpl.performDraw:
+at android.view.View.updateDisplayListIfDirty:
 at android.view.ViewRootImpl.performTraversals:
 at android.view.ViewRootImpl.doTraversal:
 at android.view.ViewRootImpl$TraversalRunnable.run:
-at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run:
-at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke:
-at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame:
-at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame:
-at kotlinx.coroutines.DispatchedTask.run:
-at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith:
+at java.util.concurrent.ThreadPoolExecutor.runWorker:
+at java.lang.Thread.run:
+at java.util.concurrent.ThreadPoolExecutor$Worker.run:
+at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run:
+at com.android.internal.os.Zygote$MethodAndArgsCaller.run:
 at android.view.Choreographer$CallbackRecord.run:
 at android.view.Choreographer.doCallbacks:
-at android.view.Choreographer.doFrame:
 at android.view.Choreographer$FrameDisplayEventReceiver.run:
+at android.view.Choreographer.doFrame:
 at android.os.Handler.handleCallback:
-at android.app.ActivityThread.main:
 at com.android.internal.os.ZygoteInit.main:
-at com.android.internal.os.Zygote$MethodAndArgsCaller.run:
-at java.lang.reflect.Method.invoke:
+at android.app.ActivityThread.main:
+at java.lang.reflect.Method.invoke:native
 at android.os.Handler.dispatchMessage:
 at android.os.Looper.loop:
-When: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2026, Jan 2027, 
-Page: Player, Search, Settings, Channel, Library, Subscriptions, Live, Home,  s after the start
-Page: Home,  min after the start
-TV: NVIDIA SHIELD Android TV, Google Chromecast, Xiaomi MIBOX, Sony BRAVIA, Amazon AFT, Android 10, 64-bit, Android 11, 64-bit, Android 9, 32-bit
-Memory:  MB free of  GB
-Cathode 0.3.0
+No interface method  cannot be cast to  on a null object reference
+wrapped in java.lang.RuntimeException
+Not answering
+Closed for lack of memory
+Last time: stopped on Player, no error found
+When: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2028, Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2026, Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec 2027, 
+Page: none yet, Report, Who, SignIn, Update, SearchAll, Settings, Search, Category, Browse, Clip, Vod, Channel, Following, Player,  h after the start
+Page: Player,  s after the start
+Page: Following,  min after the start
+TV: Google Chromecast HD, Google TV Streamer, TCL Smart TV, Hisense, Philips, Sony BRAVIA 4K, onn. 4K, Xiaomi MiTV-, Xiaomi MIBOX4, Amazon AFTMM, NVIDIA SHIELD Android TV, Android 14, 64-bit, Android 12, 64-bit, Android 10, 32-bit, Android 8.0.0, 32-bit, Android 9, 32-bit, Android 11, 32-bit, Android 11, 64-bit
+Memory:  MB free of 1.9 GB
+Memory:  MB free of 2.9 GB
+Xtra TV 0.10.
