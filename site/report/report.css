@@ -174,7 +174,8 @@ textarea::placeholder {
 
 .issue,
 .public,
-.said {
+.said,
+.by-hand {
   flex: 1 0 100%;
 }
 
@@ -182,9 +183,18 @@ textarea::placeholder {
   order: 1;
 }
 
-.said {
+.said,
+.by-hand {
   order: 3;
+}
+
+.said {
   color: var(--md-sys-color-on-surface);
+}
+
+/* Low enough to leave the ways to send it in sight: all of it is chosen already. */
+.by-hand {
+  max-height: calc(var(--step) * 40);
 }
 
 :is(.share, .copy) {
