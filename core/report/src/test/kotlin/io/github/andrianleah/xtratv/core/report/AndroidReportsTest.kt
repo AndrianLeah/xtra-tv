@@ -3,6 +3,7 @@ package io.github.andrianleah.xtratv.core.report
 import io.github.andrianleah.xtratv.core.testing.assertContains
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -285,6 +286,17 @@ class AndroidReportsTest {
         assertNull(reports.toShow())
         slow = false
         late.forEach(Runnable::run)
+        runCurrent()
+        assertContains(start(fine).toShow().text, "java.lang.Error")
+    }
+
+    /** Xtra TV was left just as it was about to show: that says nothing against it either. */
+    @Test
+    fun oneThatNobodyWaitedForIsShownByTheNextStart() = runTest {
+        val reports = start(crash())
+        runCurrent()
+        val opened = launch(start = CoroutineStart.UNDISPATCHED) { reports.toShow() }
+        opened.cancel()
         runCurrent()
         assertContains(start(fine).toShow().text, "java.lang.Error")
     }

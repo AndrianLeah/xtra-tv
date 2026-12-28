@@ -107,14 +107,18 @@ class AndroidReports internal constructor(
     override suspend fun toShow(): Report? {
         if (!waiting) return null
         showing?.let { return it }
-        val report = withTimeoutOrNull(MOST) {
-            looked.await()
-            background.async { read(toCome)?.report?.takeIf { writing { trying.writeText("") } } }.await()
-        }
-        if (report == null) {
-            background.launch {
+        var report: Report? = null
+        try {
+            report = withTimeoutOrNull(MOST) {
                 looked.await()
-                trying.delete() // It was ready too late to show: that says nothing against it.
+                background.async { read(toCome)?.report?.takeIf { writing { trying.writeText("") } } }.await()
+            }
+        } finally {
+            if (report == null) {
+                background.launch {
+                    looked.await()
+                    trying.delete() // It was ready too late, or nobody waited for it: that says nothing against it.
+                }
             }
         }
         showing = report
