@@ -46,8 +46,15 @@ If Xtra TV closes by itself, its next start shows a code. Scan it with your phon
 
 Xtra TV removes Twitch's ads and uses Twitch's private API, so it is installed from here only. It is not made or endorsed by Twitch.
 
+## More for your TV
+
+Made by the same person, free and open source too:
+
+- **[Lanternfish Launcher](https://github.com/AndrianLeah/lanternfish-launcher)** is a home screen you fill yourself, where the app you're on lights up in its own colour and shape.
+- **[Cathode](https://github.com/AndrianLeah/cathode)** is a video app with SmartTube's engine and an interface of its own, with comments and live chat beside the video.
+
 ## Built on Xtra
 
-The Twitch, playback and ad-skipping code comes from [Xtra](https://github.com/crackededed/Xtra), through the fork by [thiscallnet](https://github.com/thiscallnet/Xtra), under a new interface made for the TV. [UPSTREAM.md](UPSTREAM.md) lists what was taken; [RELEASING.md](RELEASING.md) says how a version is published. Its sibling for the home screen is [Lanternfish Launcher](https://andrianleah.github.io/lanternfish-launcher/).
+The Twitch, playback and ad-skipping code comes from [Xtra](https://github.com/crackededed/Xtra), through the fork by [thiscallnet](https://github.com/thiscallnet/Xtra), under a new interface made for the TV. [UPSTREAM.md](UPSTREAM.md) lists what was taken; [RELEASING.md](RELEASING.md) says how a version is published.
 
 [AGPL-3.0](LICENSE), like Xtra.
